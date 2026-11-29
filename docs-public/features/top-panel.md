@@ -117,8 +117,11 @@ captures use the system Qt Quick Controls style, not an offscreen substitute.
 Brightness is validated against the live PowerDevil service read-only; a provider
 write and a physical sweep confirmed the native path. Playback is covered by QML
 doubles and by two owned MPRIS players on a private bus, where the playing player
-wins and only its announced commands are dispatched. A visual capture with a real
-player and the broader physical checks remain pending. The
+wins and only its announced commands are dispatched. The compact card is covered
+by QML for section order, conditional media/storage, a 760 px window, Escape,
+outside press and focus restore; light, high-DPI and temporary Breeze Dark captures
+were inspected. A real-player and real-drive capture, real KWin input injection,
+maximized/fullscreen and multi-output remain pending. The
 session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
 6.32.0 and Quickshell 0.2.1; it is an observation, not a new compatibility row.
 
