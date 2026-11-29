@@ -98,6 +98,7 @@ ColumnLayout {
                 }
             }
             PunchiTopBarSection {
+                objectName: "topBarMediaSection"
                 Layout.fillWidth: true
                 visible: root.controls !== null && root.controls.media !== null
                     && root.controls.media.available === true
@@ -108,6 +109,7 @@ ColumnLayout {
                 }
             }
             PunchiTopBarSection {
+                objectName: "topBarStorageSection"
                 Layout.fillWidth: true
                 visible: root.controls !== null && root.controls.storage !== null
                     && root.controls.storage.devices.length > 0
