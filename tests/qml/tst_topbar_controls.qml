@@ -209,11 +209,54 @@ TestCase {
         bluetoothProvider.blocked = false
         bluetoothProvider.available = true
         bluetoothProvider.lastRequest = false
+        storageFake.devices = [{
+            id: "/org/freedesktop/UDisks2/drives/Test",
+            name: "Test stick",
+            volumes: [
+                {path: "/org/freedesktop/UDisks2/block_devices/sdb1", label: "Photos", mounted: true, size: 1000},
+                {path: "/org/freedesktop/UDisks2/block_devices/sdb2", label: "Backup", mounted: false, size: 1000}
+            ],
+            mountedCount: 1,
+            protectedMounted: false,
+            canRemove: true,
+            ejectable: true
+        }]
         storageFake.pending = false
         storageFake.lastOperation = ""
         storageFake.lastSuccess = false
         storageFake.lastError = ""
         storageFake.calls = []
+    }
+    function test_mediaAndStorageSectionsFollowTheirContent(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        openControls(view)
+        wait(0)
+        const mediaSection = findChild(view, "topBarMediaSection")
+        const storageSection = findChild(view, "topBarStorageSection")
+        verify(mediaSection !== null && storageSection !== null)
+        compare(mediaSection.visible, false)
+        compare(storageSection.visible, true)
+        mediaProvider.players = [mediaPlayerA]
+        tryCompare(mediaSection, "visible", true)
+        storageFake.devices = []
+        tryCompare(storageSection, "visible", false)
+    }
+    function test_compactCardFitsANarrowWindow(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        view.width = 760
+        view.height = 640
+        openControls(view)
+        wait(0)
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        const card = findChild(view, "topBarControlsCard")
+        verify(popup !== null && card !== null)
+        verify(popup.width <= view.width - popup.screenMargin * 2)
+        verify(popup.x >= popup.screenMargin)
+        verify(popup.x + popup.width <= view.width - popup.screenMargin + 1)
+        verify(card.width <= popup.width)
+        verify(findChild(view, "topBarConnectivitySection").width <= card.width)
     }
     function test_compactGroupsKeepSettingsNextToTheirControl(): void {
         resetFakes()
