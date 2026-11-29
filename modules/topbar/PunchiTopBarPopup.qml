@@ -70,8 +70,13 @@ Popup {
         Math.min(root.windowHeight - root.height - root.screenMargin,
             root.anchorBottomY + Kirigami.Units.smallSpacing)))
     onOpened: Qt.callLater(root.focusFirst)
-    onClosed: if (root.anchorItem && root.anchorItem.visible && root.anchorItem.enabled)
-        root.anchorItem.forceActiveFocus(Qt.PopupFocusReason)
+    onClosed: Qt.callLater(function() {
+        // The popup overlay restores its own focus after onClosed; defer the
+        // trigger restore so closing with Escape or an outside press does not
+        // leave focus on the overlay.
+        if (root.anchorItem && root.anchorItem.enabled)
+            root.anchorItem.forceActiveFocus(Qt.PopupFocusReason)
+    })
     function focusFirst(): void {
         const items = contentColumn.children
         for (let index = 0; index < items.length; ++index) {
