@@ -73,6 +73,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Changed
 
+- Add a **Panel** settings category below Menu and move **Show top panel** from
+  General into it, keeping the same draft and persistence behavior.
 - Reorganize the top-panel quick controls into compact groups: Wi-Fi, Bluetooth
   and Do Not Disturb at the top; brightness and volume as bands; media and
   removable storage only when their providers have content. KDE settings links
@@ -116,6 +118,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Restore focus to the trigger after a top-panel popup closes with Escape or an
+  outside press. The restore now runs after the overlay finishes its own close
+  focus handling and no longer rejects the enabled trigger just because its
+  effective visibility is already false.
 - Show **Do Not Disturb** as On or Off only after an asynchronous, typed and
   owner-checked read. A missing property, invalid type, lost owner or failed read
   now leaves the row unavailable instead of displaying the default Off.
