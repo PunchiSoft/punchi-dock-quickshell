@@ -116,6 +116,25 @@ TestCase {
             compare(popup.background, null, name)
         }
     }
+    function test_escapeAndOutsideClickCloseThePopupAndRestoreFocus(): void {
+        const view = createTemporaryObject(fixture, test)
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        const button = findChild(view, "topBarQuickControls")
+        verify(popup !== null && button !== null)
+        view.openQuickControls()
+        tryCompare(popup, "visible", true)
+        keyClick(Qt.Key_Escape)
+        tryCompare(popup, "visible", false)
+        compare(view.popupOpen, false)
+        tryCompare(button, "activeFocus", true)
+        view.openQuickControls()
+        tryCompare(popup, "visible", true)
+        // A press on the bar outside the card follows the same close policy.
+        mouseClick(view, 8, view.height - 8)
+        tryCompare(popup, "visible", false)
+        compare(view.popupOpen, false)
+        tryCompare(button, "activeFocus", true)
+    }
     function test_quickControlsAlignToTheRightOfTheirTrigger(): void {
         const view = createTemporaryObject(fixture, test)
         const popup = findChild(view, "topBarQuickControlsPopup")
