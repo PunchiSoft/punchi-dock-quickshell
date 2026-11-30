@@ -247,6 +247,7 @@ software each group needs.
 - Plasma Workspace
 - Plasma Activities
 - Plasma Activities Stats
+- Process status tools (`ps`, from procps-ng)
 
 **To build the native components:**
 
@@ -284,11 +285,11 @@ distribution, paths and captured compiler output.
 Quickshell uses private Qt APIs, so its binary must match the Qt version it was
 built for. Other distributions need their own Quickshell/Qt package combination and
 their own validation. The assistant checks the required commands (`qs`,
-`kbuildsycoca6`, `plasmashell`, `kwin_wayland`, `cmake`, `ninja`, a C++ compiler,
-`pkg-config`, `wayland-scanner`, `qtpaths6` and the Qt validation tools) and reports
-what is missing. Fedora package names are validated. Debian/Ubuntu (including
-Kubuntu) and Arch have best-effort package maps; verify the names with the
-distribution before installing them.
+`kbuildsycoca6`, `plasmashell`, `kwin_wayland`, `ps`, `cmake`, `ninja`, a C++
+compiler, `pkg-config`, `wayland-scanner`, `qtpaths6` and the Qt validation
+tools) and reports what is missing. Fedora package names are validated.
+Debian/Ubuntu (including Kubuntu) and Arch have best-effort package maps; verify
+the names with the distribution before installing them.
 
 See [Compatibility](compatibility.md) for the rows this project has actually
 tested.

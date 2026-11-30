@@ -205,8 +205,15 @@ ShellRoot {
         assert result.returncode == 0
         assert 'PUNCHI_ADAPTER_CONTRACT_OK' in output
         assert 'PUNCHI_ADAPTER_CONTRACT_FAILED' not in output
+        # Quickshell uses KDE's workspace library for session management. A
+        # container has no logind/systemd session backend, so libkworkspace logs
+        # this single setup line at startup. It comes from the environment, not
+        # from an adapter under test, and a real Plasma session does not emit it;
+        # every other WARN or ERROR still fails the probe.
+        session_backend_setup = 'Could not load a session backend.'
         unexpected = '\n'.join(line for line in output.splitlines()
-                               if 'PUNCHI_ADAPTER_CONTRACT_OK' not in line)
+                               if 'PUNCHI_ADAPTER_CONTRACT_OK' not in line
+                               and session_backend_setup not in line)
         assert not any(marker in unexpected for marker in ('WARN', 'Warning:', 'ERROR', 'Error:'))
     return 0
 

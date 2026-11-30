@@ -23,7 +23,8 @@ punchi_fedora_runtime_packages() {
         kf6-kglobalaccel \
         plasma-workspace \
         plasma-activities \
-        plasma-activities-stats
+        plasma-activities-stats \
+        procps-ng
 }
 
 punchi_fedora_build_packages() {
@@ -66,7 +67,8 @@ punchi_debian_runtime_packages() {
         libkf6globalaccel6 \
         plasma-workspace \
         libplasmaactivities6 \
-        libplasmaactivitiesstats1
+        libplasmaactivitiesstats1 \
+        procps
 }
 
 punchi_debian_build_packages() {
@@ -113,7 +115,8 @@ punchi_arch_runtime_packages() {
         kglobalaccel \
         plasma-workspace \
         plasma-activities \
-        plasma-activities-stats
+        plasma-activities-stats \
+        procps-ng
 }
 
 punchi_arch_build_packages() {
@@ -323,7 +326,7 @@ punchi_resolve_command() {
 punchi_command_group() {
     local group="${1:?command group is required}"
     case "$group" in
-        runtime) printf '%s\n' qs kbuildsycoca6 plasmashell kwin_wayland ;;
+        runtime) printf '%s\n' qs kbuildsycoca6 plasmashell kwin_wayland ps ;;
         build) printf '%s\n' cmake ninja c++ pkg-config wayland-scanner qtpaths6 ;;
         validation) printf '%s\n' qmllint qmltestrunner python3 dbus-run-session update-desktop-database ;;
         *) return 1 ;;
