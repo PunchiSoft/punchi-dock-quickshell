@@ -55,6 +55,10 @@ QtObject {
     function isSelectedUrl(url): bool {
         return root.selectedUrls.indexOf(String(url)) >= 0
     }
+    function focusIndex(index: int): void {
+        const entry = root.contents.get(index)
+        if (entry.entryUrl) root.selectedUrl = entry.entryUrl
+    }
     function isSelectedIndex(index: int): bool {
         const entry = root.contents.get(index)
         return entry.entryUrl ? root.isSelectedUrl(entry.entryUrl) : false

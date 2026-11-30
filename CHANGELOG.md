@@ -15,6 +15,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   window, reveal, new folder and properties through the file manager. The KIO
   folder job stays asynchronous and bounded, the in-popup name prompt validates
   the name before calling the adapter, and unavailable actions stay hidden.
+- Extend the folder-container multi-selection to the keyboard: Ctrl+Space
+  toggles the current row, Shift+arrows extend the range and Ctrl+A selects the
+  listing, with the existing focus band preserved.
 - Add a durable multi-selection to folder containers: Ctrl-click toggles, Shift
   extends, Ctrl+A selects the listing, and the entry menu opens a batch menu for
   copy/cut/paste, duplicate, create link, compress, new folder with the

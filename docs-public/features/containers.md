@@ -27,6 +27,19 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
 - Every presentation ends with an **Open** row and marks browsable folders with a
   chevron. A right-click on an entry offers **Open in File Manager** and
   **Copy Path**.
+- The same menu offers **New Window in Dolphin**, **Reveal in Dolphin**, **New
+  Folder…** and **Properties**. Folder creation uses an asynchronous KIO job and
+  an in-popup name prompt; a failed job shows the KIO message in the container
+  instead of closing it, and actions whose backend is unavailable stay hidden.
+- Hold **Ctrl** and click entries to build a durable selection, or **Shift** to
+  extend it. With the keyboard, **Ctrl+Space** toggles the current row,
+  **Shift+arrows** extend the range and **Ctrl+A** selects the listing;
+  activating an entry or navigating clears the selection. With a selection, the
+  entry menu opens **Selected Items…** with Copy, Cut, Paste, Duplicate, Create
+  Link, Compress, New Folder with Selection, Move to Trash and Clear Selection.
+  Trash asks for confirmation first and can restore from the trash. The selection
+  fill replaces the pointer band, and the keyboard current row keeps a separate
+  focus outline.
 - Columns come from the space the popup really has, so scrolling appears only when
   the entries do not fit, with a slim indicator that fades while the listing rests.
 - A listing publishes at most 5,000 entries; a larger folder or an accidental
