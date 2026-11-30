@@ -265,6 +265,26 @@ Item {
         root.requestCurrentIndexSync()
         Qt.callLater(function() { root.focusFirst(Qt.TabFocusReason) })
     }
+    // Shift+arrow keeps the current row as the range anchor and moves the
+    // keyboard row without clearing the durable selection.
+    function shiftSelectGrid(index: int): void {
+        if (!root.controller.selectionActive)
+            root.controller.toggleSelected(root.controller.selectedIndex)
+        root.controller.extendSelected(index)
+        root.controller.focusIndex(index)
+        root.pointerEmphasis = false
+        root.requestCurrentIndexSync()
+        Qt.callLater(function() { root.focusFirst(Qt.TabFocusReason) })
+    }
+    function shiftSelectRow(index: int): void {
+        if (!root.controller.selectionActive)
+            root.controller.toggleSelected(root.controller.selectedIndex)
+        root.controller.extendSelected(index)
+        root.controller.focusIndex(index)
+        root.pointerEmphasis = false
+        root.requestCurrentIndexSync()
+        Qt.callLater(function() { root.focusFirst(Qt.TabFocusReason) })
+    }
     function selectRow(index: int): void {
         root.pointerEmphasis = false
         listActionSelected = !root.controller.contents.loading && index === root.entryCount
@@ -456,10 +476,37 @@ Item {
                     onContextRequested: function(anchor) {
                         root.openEntryMenu(anchor, root.controller.contents.get(gridEntry.index))
                     }
-                    Keys.onLeftPressed: root.selectGrid(Math.max(0, gridEntry.index - 1))
-                    Keys.onRightPressed: root.selectGrid(Math.min(gridView.count - 1, gridEntry.index + 1))
-                    Keys.onUpPressed: root.selectGrid(Math.max(0, gridEntry.index - root.columns))
-                    Keys.onDownPressed: root.selectGrid(Math.min(gridView.count - 1, gridEntry.index + root.columns))
+                    Keys.onLeftPressed: function(event) {
+                        const target = Math.max(0, gridEntry.index - 1)
+                        if (event.modifiers & Qt.ShiftModifier) root.shiftSelectGrid(target)
+                        else root.selectGrid(target)
+                        event.accepted = true
+                    }
+                    Keys.onRightPressed: function(event) {
+                        const target = Math.min(gridView.count - 1, gridEntry.index + 1)
+                        if (event.modifiers & Qt.ShiftModifier) root.shiftSelectGrid(target)
+                        else root.selectGrid(target)
+                        event.accepted = true
+                    }
+                    Keys.onUpPressed: function(event) {
+                        const target = Math.max(0, gridEntry.index - root.columns)
+                        if (event.modifiers & Qt.ShiftModifier) root.shiftSelectGrid(target)
+                        else root.selectGrid(target)
+                        event.accepted = true
+                    }
+                    Keys.onDownPressed: function(event) {
+                        const target = Math.min(gridView.count - 1, gridEntry.index + root.columns)
+                        if (event.modifiers & Qt.ShiftModifier) root.shiftSelectGrid(target)
+                        else root.selectGrid(target)
+                        event.accepted = true
+                    }
+                    Keys.onSpacePressed: function(event) {
+                        if ((event.modifiers & Qt.ControlModifier) !== 0) {
+                            root.pointerEmphasis = false
+                            root.controller.toggleSelected(gridEntry.index)
+                            event.accepted = true
+                        }
+                    }
                 }
                 onCurrentIndexChanged: {
                     positionViewAtIndex(currentIndex, GridView.Contain)
@@ -524,8 +571,25 @@ Item {
                     onContextRequested: function(anchor) {
                         root.openEntryMenu(anchor, root.controller.contents.get(listEntry.index))
                     }
-                    Keys.onUpPressed: root.selectRow(Math.max(0, listEntry.index - 1))
-                    Keys.onDownPressed: root.selectRow(Math.min(list.count - 1, listEntry.index + 1))
+                    Keys.onUpPressed: function(event) {
+                        const target = Math.max(0, listEntry.index - 1)
+                        if (event.modifiers & Qt.ShiftModifier) root.shiftSelectRow(target)
+                        else root.selectRow(target)
+                        event.accepted = true
+                    }
+                    Keys.onDownPressed: function(event) {
+                        const target = Math.min(list.count - 1, listEntry.index + 1)
+                        if (event.modifiers & Qt.ShiftModifier) root.shiftSelectRow(target)
+                        else root.selectRow(target)
+                        event.accepted = true
+                    }
+                    Keys.onSpacePressed: function(event) {
+                        if ((event.modifiers & Qt.ControlModifier) !== 0) {
+                            root.pointerEmphasis = false
+                            root.controller.toggleSelected(listEntry.index)
+                            event.accepted = true
+                        }
+                    }
                 }
                 onCurrentIndexChanged: {
                     positionViewAtIndex(currentIndex, ListView.Contain)

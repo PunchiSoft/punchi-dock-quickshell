@@ -1486,4 +1486,29 @@ TestCase {
         verify(selectionCall.endsWith("|Grouped|2"), selectionCall)
         window.close()
     }
+
+    function test_keyboardSelection(): void {
+        const window = openWindow("bottom")
+        const content = window.popup.contentItem
+        const controller = window.popup.controller
+        const grid = findChild(content, "folderGrid")
+        const first = findChild(grid, "folderGridEntry-0")
+        tryVerify(function() { return first.visible })
+        first.forceActiveFocus(Qt.TabFocusReason)
+        // Ctrl+Space toggles the current row without activating it.
+        keyClick(Qt.Key_Space, Qt.ControlModifier)
+        compare(controller.selectionCount, 1)
+        keyClick(Qt.Key_Space, Qt.ControlModifier)
+        compare(controller.selectionCount, 0)
+        // Shift+Right seeds the current row and extends the range.
+        keyClick(Qt.Key_Space, Qt.ControlModifier)
+        compare(controller.selectionCount, 1)
+        keyClick(Qt.Key_Right, Qt.ShiftModifier)
+        tryCompare(controller, "selectionCount", 2)
+        tryCompare(controller, "selectedIndex", 1)
+        // Ctrl+A selects every listed entry.
+        keyClick(Qt.Key_A, Qt.ControlModifier)
+        tryCompare(controller, "selectionCount", controller.contents.count)
+        window.close()
+    }
 }
