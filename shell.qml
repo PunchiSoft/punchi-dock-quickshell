@@ -31,6 +31,7 @@ ShellRoot {
     // dock item, the IPC commands and the surfaces never disagree.
     PunchiMenuController { id: menuController }
     Native.ScreenInfo { id: screenInfo }
+    Native.KWinTilingEditor { id: tilingEditor }
     PunchiScreenPolicy {
         id: screenPolicy
         settings: shellSettings
@@ -133,5 +134,6 @@ ShellRoot {
         screens: Quickshell.screens
         primaryScreenName: screenInfo.primaryName
         runningApplications: dockServices.runningApplications
+        tilingEditor: tilingEditor
     }
 }

@@ -72,6 +72,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/windows/screeninfo.h adapters/kde/native/windows/screeninfo.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.h adapters/kde/native/shortcuts/menushortcutcontroller.cpp
         adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp
+        adapters/kde/native/windows/kwintilingeditor.h adapters/kde/native/windows/kwintilingeditor.cpp
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
         adapters/kde/native/profile/distributioninfo.h adapters/kde/native/profile/distributioninfo.cpp
         adapters/kde/native/brightness/screenbrightnesscontrol.h adapters/kde/native/brightness/screenbrightnesscontrol.cpp
@@ -198,6 +199,10 @@ if(BUILD_TESTING)
     target_link_libraries(kwin_minimize_effect_test PRIVATE Qt6::Test Qt6::DBus KF6::ConfigCore)
     target_compile_definitions(kwin_minimize_effect_test PRIVATE
         PUNCHI_RESTORE_SCRIPT="${CMAKE_SOURCE_DIR}/scripts-user/restore-kde.sh")
+    add_executable(kwin_tiling_editor_test tests/kwin_tiling_editor_test.cpp
+        adapters/kde/native/windows/kwintilingeditor.cpp)
+    target_include_directories(kwin_tiling_editor_test PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(kwin_tiling_editor_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
     add_executable(menu_shortcut_controller_test tests/menu_shortcut_controller_test.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.cpp)
     target_include_directories(menu_shortcut_controller_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -358,6 +363,10 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kwin_minimize_effect_test>)
     set_tests_properties(kwin_minimize_effect PROPERTIES TIMEOUT 45)
+    add_test(NAME kwin_tiling_editor COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kwin_tiling_editor_test>)
+    set_tests_properties(kwin_tiling_editor PROPERTIES TIMEOUT 45)
     add_test(NAME window_activation_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -492,6 +501,7 @@ if(BUILD_TESTING)
         application_media
         window_activation
         kwin_minimize_effect
+        kwin_tiling_editor
         menu_shortcut_controller
         window_models
         running_state

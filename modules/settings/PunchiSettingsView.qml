@@ -20,6 +20,9 @@ Pane {
     property var screens: []
     property string primaryScreenName: ""
     property var runningApplications: null
+    // Injected native KWin action owner for the Windows category. The view stays
+    // import-clean so Qt Quick Test can pass a double or leave it null.
+    property var tilingEditor: null
     property int currentPage: 1
     property bool hasPendingChanges: false
     property bool aboutDialogOpen: false
@@ -43,7 +46,7 @@ Pane {
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 32,
         Math.max(generalPage.implicitHeight, popupsPage.implicitHeight,
             Math.max(profilePage.implicitHeight, Math.max(menuPage.implicitHeight,
-                panelPage.implicitHeight)))
+                Math.max(panelPage.implicitHeight, windowsPage.implicitHeight))))
         + padding * 2 + footer.implicitHeight + Kirigami.Units.largeSpacing)
     function focusFirst(): void {
         if (currentPage === 0) itemsPage.focusFirst()
@@ -52,6 +55,7 @@ Pane {
         else if (currentPage === 3) aboutPage.focusFirst()
         else if (currentPage === 5) menuPage.focusFirst()
         else if (currentPage === 6) panelPage.focusFirst()
+        else if (currentPage === 7) windowsPage.focusFirst()
         else profilePage.focusFirst()
     }
     function cancelAddingItem(restoreFocus: bool): void { itemsPage.cancelAddItem(restoreFocus) }
@@ -64,6 +68,7 @@ Pane {
         case 4: return {page: profilePage, viewport: profileViewport}
         case 5: return {page: menuPage, viewport: menuViewport}
         case 6: return {page: panelPage, viewport: panelViewport}
+        case 7: return {page: windowsPage, viewport: windowsViewport}
         }
         return null
     }
@@ -130,6 +135,17 @@ Pane {
                     highlighted: checked
                     ButtonGroup.group: navigation
                     onClicked: { root.currentPage = 1; generalPage.focusFirst() }
+                }
+                PunchiSettingsCategoryButton {
+                    objectName: "windowsSettingsPage"
+                    Layout.fillWidth: true
+                    text: qsTr("Windows")
+                    icon.name: "preferences-system-windows-actions"
+                    checkable: true
+                    checked: root.currentPage === 7
+                    highlighted: checked
+                    ButtonGroup.group: navigation
+                    onClicked: { root.currentPage = 7; windowsPage.focusFirst() }
                 }
                 PunchiSettingsCategoryButton {
                     objectName: "popupSettingsPage"
@@ -420,6 +436,39 @@ Pane {
                             primaryScreenName: root.primaryScreenName
                             runningApplications: root.runningApplications
                             width: panelViewport.width
+                        }
+                    }
+                }
+                ScrollView {
+                    id: windowsScroll
+                    objectName: "settingsWindowsScroll"
+                    Layout.minimumHeight: 0
+                    clip: true
+                    contentWidth: availableWidth
+                    rightPadding: ScrollBar.vertical.width + Kirigami.Units.smallSpacing * 2
+                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                    ScrollBar.vertical: PunchiPopupScrollBar {
+                        objectName: "settingsWindowsScrollBar"
+                        orientation: Qt.Vertical
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: implicitWidth
+                        alwaysVisible: true
+                        motionEnabled: !root.settings.reducedMotion
+                    }
+                    Flickable {
+                        id: windowsViewport
+                        objectName: "settingsWindowsViewport"
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        contentWidth: width
+                        contentHeight: windowsPage.implicitHeight
+                        PunchiDockWindowsSettings {
+                            id: windowsPage
+                            objectName: "settingsDockWindows"
+                            tilingEditor: root.tilingEditor
+                            width: windowsViewport.width
                         }
                     }
                 }

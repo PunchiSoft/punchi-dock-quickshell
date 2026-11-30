@@ -11,6 +11,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add an **Edit tiling layout** button to a new Settings → Windows category. It
+  invokes KWin's native `Edit Tiles` action through KGlobalAccel — the same
+  editor `Meta+T` opens — and is disabled while KWin, the KGlobalAccel service or
+  that exact action is unavailable. KWin owns and persists every layout change
+  made in the editor; Punchi writes no tiling key, spacing or recovery record.
 - Grow a single-window launcher into an in-dock **window preview** after a
   500 ms dwell, with the neighbouring icons yielding space and the same
   reversible progress closing from its current geometry. The captured frame is a

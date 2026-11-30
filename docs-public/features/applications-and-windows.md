@@ -103,6 +103,21 @@ Only the horizontal bottom dock is validated. The current profile contract
 accepts Bottom, Left and Right; top-edge placement is not a selectable dock
 position yet.
 
+## Native tiling editor
+
+Settings → Windows offers **Edit tiling layout**, which invokes KWin's own
+`Edit Tiles` global action through KGlobalAccel — the same editor `Meta+T` opens
+by default. The button is enabled only after KWin's action is confirmed; it is
+disabled while KWin, KGlobalAccel or that action is unavailable and follows a late
+service appearance or disappearance without a restart.
+
+Punchi only triggers the action. Inside KWin's editor you can split, move or
+remove custom tiles and choose the direction and place of each one; KWin owns the
+editor and persists every tile, layout and padding change the user makes there.
+The button does not define tiles, write `kwinrc` or carry a recovery record.
+Clicking it with nothing to edit leaves the layout untouched and still opens
+KWin's editor.
+
 ## Not included
 
 Task/window management beyond the documented actions is not ported. Close, Move

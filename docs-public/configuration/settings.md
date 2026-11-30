@@ -10,6 +10,7 @@ category. **Apply** saves pending changes, **Accept** saves and closes, and
 | --- | --- |
 | **Items** | The pinned item list, Add Item, ordering, item configuration and removal |
 | **General** | Icon size, magnification, window-preview geometry, bounce, minimize reaction, reduced motion, position, visibility, screens and desktops, updates and autostart |
+| **Windows** | The button that opens KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations |
 | **Menu** | Fullscreen-menu blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
 | **Panel** | The optional top-panel switch, visibility, height, icon size, opacity, floating, screen/desktop placement, the control-centre size modes and the Punchi menu button icon/text |
@@ -27,6 +28,13 @@ changes the pending draft.
 *Expand width only* for the in-dock window preview. The choice applies live and
 is saved with the profile; see
 [Applications and windows](../features/applications-and-windows.md#window-previews).
+
+**Windows** opens KWin's native tiling editor — the same editor the `Edit Tiles`
+global shortcut (`Meta+T` by default) opens — through KGlobalAccel. In that editor
+you can split, move or remove custom tiles and choose the direction and place of
+each one. The button is disabled while KWin or the action is unavailable. KWin
+owns the layout, spacing and persistence of everything changed in that editor;
+this page writes no tiling setting and creates no recovery record.
 
 **Popups** applies size, height and icon size to the folder containers. The grid,
 the list/detail rows and the fan keep independent glyph sizes.
