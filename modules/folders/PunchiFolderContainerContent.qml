@@ -49,8 +49,33 @@ Item {
         && root.folderActions.available === true
     readonly property bool dolphinActionsAvailable: root.folderActions !== null
         && root.folderActions.dolphinAvailable === true
+    readonly property bool arkActionAvailable: root.folderActions !== null
+        && root.folderActions.arkAvailable === true
     // Raw KIO error text from the last action; empty after a success.
     property string actionError: ""
+    // Pointer selection uses Ctrl/Shift, and Qt's ItemDelegate.clicked does not
+    // forward mouse modifiers. Track the modifier keys as they are pressed while
+    // the popup holds focus, then consult them in the row handlers.
+    property bool controlHeld: false
+    property bool shiftHeld: false
+    Keys.onPressed: function(event) {
+        root.controlHeld = (event.modifiers & Qt.ControlModifier) !== 0
+        root.shiftHeld = (event.modifiers & Qt.ShiftModifier) !== 0
+        if (root.controlHeld && event.key === Qt.Key_A) {
+            root.controller.selectAll()
+            event.accepted = true
+        } else if (event.key === Qt.Key_Control) {
+            root.controlHeld = true
+        } else if (event.key === Qt.Key_Shift) {
+            root.shiftHeld = true
+        }
+    }
+    Keys.onReleased: function(event) {
+        root.controlHeld = (event.key === Qt.Key_Control) ? false
+            : (event.modifiers & Qt.ControlModifier) !== 0
+        root.shiftHeld = (event.key === Qt.Key_Shift) ? false
+            : (event.modifiers & Qt.ShiftModifier) !== 0
+    }
     readonly property url folderLocation: root.controller.contents.location
     readonly property bool motionEnabled: !reducedMotion && Kirigami.Units.longDuration > 1
     readonly property PunchiPopupMetrics metrics: PunchiPopupMetrics {
@@ -78,6 +103,8 @@ Item {
         function onOperationFinished(operation, success, error) {
             if (success) {
                 root.actionError = ""
+                if (operation === "trash" || operation === "new-folder-selection")
+                    root.controller.clearSelection()
                 return
             }
             root.actionError = String(error || "")
@@ -247,6 +274,7 @@ Item {
     }
     function openEntryMenu(anchor: Item, entry: var): bool {
         if (!anchor || !entry || root.fanMode) return false
+        root.entryMenuAnchor = anchor
         entryMenu.entryName = String(entry.entryName || "")
         entryMenu.entryUrl = entry.entryUrl
         entryMenu.entryPath = root.controller.localPath(entry.entryUrl)
@@ -407,11 +435,23 @@ Item {
                     motionEnabled: root.motionEnabled
                     highlighted: GridView.isCurrentItem
                     pointerEmphasis: root.pointerEmphasis
+                    selectedEntry: root.controller.isSelectedIndex(gridEntry["index"])
+                    selectionActive: root.controller.selectionActive
                     browsable: gridEntry.directory && root.browseSubfolders
                     onHoveredChanged: if (gridEntry.hovered) root.pointerEmphasis = true
                     onClicked: {
-                        if (gridEntry.locationAction) root.controller.openLocation()
-                        else { root.controller.select(gridEntry.index); root.controller.activate(gridEntry.index) }
+                        if (gridEntry.locationAction) { root.controller.openLocation(); return }
+                        if (root.controlHeld) {
+                            root.pointerEmphasis = false
+                            root.controller.toggleSelected(gridEntry.index)
+                            return
+                        }
+                        if (root.shiftHeld) {
+                            root.controller.extendSelected(gridEntry.index)
+                            return
+                        }
+                        root.controller.select(gridEntry.index)
+                        root.controller.activate(gridEntry.index)
                     }
                     onContextRequested: function(anchor) {
                         root.openEntryMenu(anchor, root.controller.contents.get(gridEntry.index))
@@ -462,10 +502,21 @@ Item {
                     motionEnabled: root.motionEnabled
                     highlighted: ListView.isCurrentItem
                     pointerEmphasis: root.pointerEmphasis
+                    selectedEntry: root.controller.isSelectedIndex(listEntry["index"])
+                    selectionActive: root.controller.selectionActive
                     browsable: listEntry.directory && root.browseSubfolders
                     onHoveredChanged: if (listEntry.hovered) root.pointerEmphasis = true
                     onClicked: {
                         if (listEntry.locationAction) { root.controller.openLocation(); return }
+                        if (root.controlHeld) {
+                            root.pointerEmphasis = false
+                            root.controller.toggleSelected(listEntry.index)
+                            return
+                        }
+                        if (root.shiftHeld) {
+                            root.controller.extendSelected(listEntry.index)
+                            return
+                        }
                         root.listActionSelected = false
                         root.controller.select(listEntry.index)
                         root.controller.activate(listEntry.index)
@@ -514,6 +565,8 @@ Item {
         copyAvailable: root.copyAvailable
         actionsAvailable: root.folderActionsAvailable
         dolphinAvailable: root.dolphinActionsAvailable
+        selectionCount: root.controller.selectionCount
+        canPaste: root.folderActions !== null && root.folderActions.canPaste === true
         onOpenLocationRequested: {
             // A directory opens where it lives; a file reveals the folder that
             // holds it, which is what the label promises.
@@ -527,9 +580,23 @@ Item {
         onRevealRequested: if (root.folderActionsAvailable)
             root.folderActions.revealInDolphin(entryMenu.entryUrl)
         onNewFolderRequested: root.openNameDialog("create", "", root.folderLocation)
+        onRenameRequested: root.openNameDialog("rename", entryMenu.entryName,
+            entryMenu.entryUrl)
+        onSelectionMenuRequested: {
+            const anchor = root.entryMenuAnchor
+            Qt.callLater(function() {
+                if (anchor && anchor.visible) selectionMenu.open(anchor)
+            })
+        }
+        onPasteRequested: {
+            const destination = entryMenu.directory && entryMenu.entryUrl.toString().length > 0
+                ? entryMenu.entryUrl : root.folderLocation
+            root.folderActions.paste(destination)
+        }
         onPropertiesRequested: if (root.folderActionsAvailable)
             root.folderActions.showProperties(entryMenu.entryUrl)
     }
+    property Item entryMenuAnchor: null
     function openNameDialog(mode: string, initialName: string, itemUrl: url): void {
         namePrompt.openFor(mode, initialName, itemUrl,
             mode === "create" ? root.folderLocation : itemUrl)
@@ -543,10 +610,11 @@ Item {
         property string initialName: ""
         property url itemUrl: ""
         property url targetLocation: ""
-        readonly property string titleText: namePrompt.mode === "create"
-            ? qsTr("New Folder") : qsTr("Rename")
-        readonly property string acceptText: namePrompt.mode === "create"
-            ? qsTr("Create") : qsTr("Rename")
+        readonly property string titleText: namePrompt.mode === "rename"
+            ? qsTr("Rename") : namePrompt.mode === "selection"
+                ? qsTr("New Folder with Selection") : qsTr("New Folder")
+        readonly property string acceptText: namePrompt.mode === "rename"
+            ? qsTr("Rename") : qsTr("Create")
         readonly property string normalizedName: nameField.text.trim()
         readonly property bool nameValid: normalizedName.length > 0
             && normalizedName !== "." && normalizedName !== ".."
@@ -587,10 +655,13 @@ Item {
                 namePrompt.close()
                 return
             }
-            if (namePrompt.mode === "create")
-                root.folderActions.newFolder(namePrompt.targetLocation, normalizedName)
-            else
+            if (namePrompt.mode === "rename")
                 root.folderActions.rename(namePrompt.itemUrl, normalizedName)
+            else if (namePrompt.mode === "selection")
+                root.folderActions.newFolderWithSelection(namePrompt.targetLocation,
+                    normalizedName, root.controller.selectedUrls)
+            else
+                root.folderActions.newFolder(namePrompt.targetLocation, normalizedName)
             namePrompt.close()
         }
         // The prompt overlay is the only visible layer: it must take focus for
@@ -655,6 +726,119 @@ Item {
                         objectName: "folderNameCancel"
                         text: qsTr("Cancel")
                         onClicked: namePrompt.close()
+                    }
+                }
+            }
+        }
+    }
+    PunchiFolderSelectionMenu {
+        id: selectionMenu
+        motionEnabled: root.motionEnabled
+        actionsAvailable: root.folderActionsAvailable
+        arkAvailable: root.arkActionAvailable
+        selectionCount: root.controller.selectionCount
+        canPaste: root.folderActions !== null && root.folderActions.canPaste === true
+        clipboardCount: root.folderActions !== null ? root.folderActions.clipboardCount : 0
+        onCopyRequested: if (root.folderActionsAvailable)
+            root.folderActions.copy(root.controller.selectedUrls)
+        onCutRequested: if (root.folderActionsAvailable)
+            root.folderActions.cut(root.controller.selectedUrls)
+        onPasteRequested: if (root.folderActionsAvailable) {
+            const destination = entryMenu.directory && entryMenu.entryUrl.toString().length > 0
+                ? entryMenu.entryUrl : root.folderLocation
+            root.folderActions.paste(destination)
+        }
+        onDuplicateRequested: if (root.folderActionsAvailable)
+            root.folderActions.duplicate(root.controller.selectedUrls)
+        onLinkRequested: if (root.folderActionsAvailable)
+            root.folderActions.createLink(root.controller.selectedUrls)
+        onCompressRequested: if (root.folderActionsAvailable)
+            root.folderActions.compress(root.controller.selectedUrls)
+        onNewFolderWithSelectionRequested: root.openNameDialog("selection", "",
+            root.folderLocation)
+        onTrashRequested: root.openTrashPrompt()
+        onClearSelectionRequested: root.controller.clearSelection()
+    }
+    function openTrashPrompt(): void {
+        trashPrompt.count = root.controller.selectionCount
+        trashPrompt.controlsArmed = false
+        trashPrompt.visible = false
+        trashPromptShowTimer.restart()
+    }
+    Timer {
+        id: trashPromptShowTimer
+        interval: 50
+        onTriggered: {
+            trashPrompt.visible = true
+            trashPrompt.controlsArmed = true
+            trashAccept.forceActiveFocus()
+        }
+    }
+    // Approved destructive-action confirmation. Only these exact strings may
+    // change; the owner approved them before implementation.
+    Item {
+        id: trashPrompt
+        objectName: "folderTrashPrompt"
+        property int count: 0
+        property bool controlsArmed: false
+        anchors.fill: parent
+        visible: false
+        z: 100
+        Keys.onEscapePressed: trashPrompt.visible = false
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.55)
+            MouseArea {
+                anchors.fill: parent
+                enabled: trashPrompt.controlsArmed
+                onClicked: trashPrompt.visible = false
+            }
+        }
+        Rectangle {
+            width: Math.min(parent.width - Kirigami.Units.largeSpacing * 2,
+                Kirigami.Units.gridUnit * 24)
+            height: trashColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
+            anchors.centerIn: parent
+            radius: root.metrics.rowRadius
+            color: Kirigami.Theme.backgroundColor
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
+            ColumnLayout {
+                id: trashColumn
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+                Label {
+                    objectName: "folderTrashTitle"
+                    Layout.fillWidth: true
+                    text: qsTr("Move to Trash?")
+                    font.bold: true
+                }
+                Label {
+                    objectName: "folderTrashBody"
+                    Layout.fillWidth: true
+                    text: qsTr("Move %1 selected items to the Trash? You can restore them from the Trash.")
+                        .arg(trashPrompt.count)
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Item { Layout.fillWidth: true }
+                    Button {
+                        id: trashAccept
+                        objectName: "folderTrashAccept"
+                        enabled: trashPrompt.controlsArmed
+                        text: qsTr("Move to Trash")
+                        onClicked: {
+                            root.folderActions.moveToTrash(root.controller.selectedUrls)
+                            trashPrompt.visible = false
+                        }
+                    }
+                    Button {
+                        objectName: "folderTrashCancel"
+                        text: qsTr("Cancel")
+                        onClicked: trashPrompt.visible = false
                     }
                 }
             }

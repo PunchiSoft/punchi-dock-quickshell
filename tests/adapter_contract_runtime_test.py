@@ -171,15 +171,19 @@ ShellRoot {
         probe.checkMethods(folderActions, "Native.FolderActions",
             ["openInDolphin", "openInNewDolphinWindow", "revealInDolphin",
              "showProperties", "newFolder", "rename", "duplicate", "createLink",
-             "compress"])
+             "compress", "copy", "cut", "paste", "newFolderWithSelection",
+             "moveToTrash"])
         probe.checkProperties(folderActions, "Native.FolderActions",
-            ["dolphinAvailable", "arkAvailable", "busy", "lastError"])
+            ["dolphinAvailable", "arkAvailable", "busy", "lastError",
+             "canPaste", "clipboardCount", "clipboardCut"])
         probe.checkMethods(folderActionsService, "PunchiFolderActionsService",
             ["openInDolphin", "openInNewDolphinWindow", "revealInDolphin",
              "showProperties", "newFolder", "rename", "duplicate", "createLink",
-             "compress"])
+             "compress", "copy", "cut", "paste", "newFolderWithSelection",
+             "moveToTrash"])
         probe.checkProperties(folderActionsService, "PunchiFolderActionsService",
-            ["available", "dolphinAvailable", "arkAvailable", "busy", "lastError"])
+            ["available", "dolphinAvailable", "arkAvailable", "busy",
+             "lastError", "canPaste", "clipboardCount", "clipboardCut"])
         probe.checkMethods(sessionActions, "PunchiSessionActionService", ["canRequest", "request"])
         probe.checkProperties(sessionActions, "PunchiSessionActionService",
             ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])

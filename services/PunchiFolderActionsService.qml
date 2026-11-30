@@ -14,6 +14,9 @@ QtObject {
         && root.actions.arkAvailable === true
     readonly property bool busy: root.actions !== null && root.actions.busy === true
     readonly property string lastError: root.actions !== null ? String(root.actions.lastError || "") : ""
+    readonly property bool canPaste: root.actions !== null && root.actions.canPaste === true
+    readonly property int clipboardCount: root.actions !== null ? root.actions.clipboardCount : 0
+    readonly property bool clipboardCut: root.actions !== null && root.actions.clipboardCut === true
     signal operationFinished(string operation, bool success, string error)
 
     readonly property Connections backend: Connections {
@@ -41,13 +44,28 @@ QtObject {
     function rename(itemUrl: url, name: string): bool {
         return root.available && root.actions.rename(itemUrl, name)
     }
-    function duplicate(itemUrl: url): bool {
-        return root.available && root.actions.duplicate(itemUrl)
+    function duplicate(itemUrls): bool {
+        return root.available && root.actions.duplicate(itemUrls)
     }
-    function createLink(itemUrl: url): bool {
-        return root.available && root.actions.createLink(itemUrl)
+    function createLink(itemUrls): bool {
+        return root.available && root.actions.createLink(itemUrls)
     }
-    function compress(itemUrl: url): bool {
-        return root.available && root.actions.compress(itemUrl)
+    function compress(itemUrls): bool {
+        return root.available && root.actions.compress(itemUrls)
+    }
+    function copy(itemUrls): bool {
+        return root.available && root.actions.copy(itemUrls)
+    }
+    function cut(itemUrls): bool {
+        return root.available && root.actions.cut(itemUrls)
+    }
+    function paste(destinationUrl: url): bool {
+        return root.available && root.actions.paste(destinationUrl)
+    }
+    function newFolderWithSelection(parentUrl: url, name: string, itemUrls): bool {
+        return root.available && root.actions.newFolderWithSelection(parentUrl, name, itemUrls)
+    }
+    function moveToTrash(itemUrls): bool {
+        return root.available && root.actions.moveToTrash(itemUrls)
     }
 }

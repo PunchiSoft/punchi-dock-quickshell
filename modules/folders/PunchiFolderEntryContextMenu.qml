@@ -59,6 +59,9 @@ Item {
     // owns every adapter call.
     property bool actionsAvailable: false
     property bool dolphinAvailable: false
+    readonly property bool selectionActive: root.selectionCount > 0
+    property int selectionCount: 0
+    property bool canPaste: false
     readonly property bool localEntry: String(root.entryUrl.toString()).startsWith("file://")
     readonly property PunchiPopupMetrics metrics: PunchiPopupMetrics {}
     signal openLocationRequested()
@@ -66,6 +69,9 @@ Item {
     signal newWindowRequested()
     signal revealRequested()
     signal newFolderRequested()
+    signal renameRequested()
+    signal selectionMenuRequested()
+    signal pasteRequested()
     signal propertiesRequested()
     anchors.fill: parent
     visible: false
@@ -176,6 +182,46 @@ Item {
 
 
 
+            PunchiPopupActionRow {
+                objectName: "folderEntryRename"
+                pointerEmphasis: root.pointerEmphasis
+                Layout.fillWidth: true
+                motionEnabled: root.motionEnabled
+                visible: root.actionsAvailable && root.localEntry
+                text: qsTr("Rename…")
+                icon.name: "edit-rename"
+                onClicked: {
+                    root.renameRequested()
+                    root.close()
+                }
+            }
+            PunchiPopupActionRow {
+                objectName: "folderEntrySelectionActions"
+                pointerEmphasis: root.pointerEmphasis
+                Layout.fillWidth: true
+                motionEnabled: root.motionEnabled
+                visible: root.selectionActive && root.actionsAvailable
+                text: qsTr("Selected Items…")
+                icon.name: "edit-select-all"
+                submenu: true
+                onClicked: {
+                    root.selectionMenuRequested()
+                    root.close()
+                }
+            }
+            PunchiPopupActionRow {
+                objectName: "folderEntryPaste"
+                pointerEmphasis: root.pointerEmphasis
+                Layout.fillWidth: true
+                motionEnabled: root.motionEnabled
+                visible: root.canPaste
+                text: qsTr("Paste")
+                icon.name: "edit-paste"
+                onClicked: {
+                    root.pasteRequested()
+                    root.close()
+                }
+            }
             PunchiPopupActionRow {
                 objectName: "folderEntryProperties"
                 pointerEmphasis: root.pointerEmphasis
