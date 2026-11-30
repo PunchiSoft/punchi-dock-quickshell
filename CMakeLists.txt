@@ -330,6 +330,10 @@ if(BUILD_TESTING)
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/tooltip_theme_runtime_test.py)
     set_tests_properties(tooltip_theme_runtime PROPERTIES TIMEOUT 45)
+    add_test(NAME dock_context_legibility COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/dock_context_legibility_test.py)
+    set_tests_properties(dock_context_legibility PROPERTIES TIMEOUT 45)
     add_test(NAME trash_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -479,7 +483,7 @@ if(BUILD_TESTING)
 
     # `unit` and `qml` run without a compositor; `session` needs a live
     # Plasma/KWin Wayland session and is never selected by CI.
-    set(PUNCHI_QML_TESTS qml_lint dock_components folder_container)
+    set(PUNCHI_QML_TESTS qml_lint dock_components folder_container dock_context_legibility)
     set(PUNCHI_UNIT_TESTS
         test_timing_contract
         flaky_quarantine

@@ -5,12 +5,12 @@ with a label, and CI runs only the labels a compositor-free Fedora host can sati
 
 ## Labels
 
-63 entries: 3 `qml`, 42 `unit`, 18 `session`.
+64 entries: 4 `qml`, 42 `unit`, 18 `session`.
 
 | Label | Needs | Entries | Selected by |
 | --- | --- | --- | --- |
 | `unit` | nothing beyond the built artifacts | 42 registered unit entries; see `PUNCHI_UNIT_TESTS` in `CMakeLists.txt` | `ctest --preset headless`, CI |
-| `qml` | `qmltestrunner`, offscreen | `qml_lint`, `dock_components` over `qml/`, `folder_container` over `folder-container/` | `ctest --preset headless`, CI |
+| `qml` | `qmltestrunner`, offscreen | `qml_lint`, `dock_components` over `qml/`, `folder_container` over `folder-container/`, `dock_context_legibility` over `runtime/dock-context-legibility/` | `ctest --preset headless`, CI |
 | `session` | a live Plasma/KWin Wayland session | 18 Python probes over `runtime/` fixtures | a developer, never CI |
 
 `session` results belong to a real desktop. A passing `unit` or `qml` run is not visual

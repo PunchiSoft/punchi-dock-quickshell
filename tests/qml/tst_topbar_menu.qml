@@ -8,6 +8,7 @@ TestCase {
     id: test
     name: "TopBarMenu"
     when: windowShown
+    visible: true
     width: 420
     height: 800
 
@@ -111,6 +112,75 @@ TestCase {
         discover.clicked()
         compare(discoverSpy.count, 1)
     }
+    function textLabelIn(item) {
+        const children = item.children || []
+        for (let index = 0; index < children.length; ++index) {
+            const child = children[index]
+            if (typeof child.text === "string" && child.text.length > 0
+                    && child.contentWidth !== undefined)
+                return child
+            const nested = textLabelIn(child)
+            if (nested) return nested
+        }
+        return null
+    }
+
+    function test_discoverBadgeCentersOnTheRowContent(): void {
+        updateNotice.enabled = true
+        updateNotice.available = true
+        updateNotice.count = 65
+        updateNotice.securityCount = 0
+        updateNotice.updating = false
+        const menu = buildMenu()
+        const discover = findChild(menu, "topBarDiscover")
+        const host = findChild(discover, "topBarDiscoverBadgeHost")
+        const badge = findChild(discover, "launcher-update-badge")
+        verify(discover !== null && host !== null && badge !== null)
+        // The installed KDE style uses asymmetric delegate padding and insets;
+        // reproduce its measured 10/4 split so the control centre and the
+        // content centre differ. The overlay must follow the content.
+        discover.topPadding = 10
+        discover.bottomPadding = 4
+        wait(50)
+        const content = discover.contentItem
+        verify(content !== null)
+        compare(host.y + host.height / 2, content.y + content.height / 2)
+        compare(badge.x + badge.width / 2, host.width / 2)
+        const label = textLabelIn(content)
+        verify(label !== null)
+        verify(label.mapToItem(discover, label.contentWidth, 0).x <= host.x)
+        // Counts 65 and 99+, the hidden rest state and the applying glyph all
+        // keep the same centred overlay.
+        const states = [
+            {count: 65, updating: false, text: "65"},
+            {count: 150, updating: false, text: "99+"},
+            {count: 0, updating: false, text: "0"},
+            {count: 65, updating: true, text: "65"}
+        ]
+        for (const state of states) {
+            updateNotice.count = state.count
+            updateNotice.updating = state.updating
+            wait(50)
+            compare(badge.label, state.text, JSON.stringify(state))
+            compare(badge.visible, state.count > 0 || state.updating,
+                JSON.stringify({count: state.count, updating: state.updating}))
+            compare(host.y + host.height / 2, content.y + content.height / 2)
+            const glyph = findChild(badge, "launcher-update-badge-glyph")
+            verify(glyph !== null)
+            compare(glyph.visible, state.updating)
+            if (state.updating) {
+                compare(glyph.x + glyph.width / 2, badge.width / 2)
+                compare(glyph.y + glyph.height / 2, badge.height / 2)
+            }
+        }
+        // Returning to symmetric padding keeps the same content centre, so the
+        // alignment is not a fixed offset.
+        discover.topPadding = 6
+        discover.bottomPadding = 6
+        wait(50)
+        compare(host.y + host.height / 2, content.y + content.height / 2)
+    }
+
     function test_rowsExposeEveryAccessAndSessionIntent(): void {
         const menu = buildMenu()
         verify(menu !== null)

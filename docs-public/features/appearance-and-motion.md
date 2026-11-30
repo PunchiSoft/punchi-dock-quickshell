@@ -46,8 +46,9 @@ The geometry and cosine formulas are described in
 - The fullscreen menu, folder and recent containers, Fan rows and their labels
   keep the 0.25 theme-aware text shadow.
 - **Settings → Menu → Right-click menu text shadow** controls only the dock's
-  right-click menu. It is on by default and can be turned off for readers who
-  find the doubled edge harder to read, including some with astigmatism.
+  right-click menu. It is off by default so the 10 pt system font keeps a single
+  sharp edge; turn it on for the doubled 0.25 theme-aware edge. A profile that
+  already saved a choice keeps it.
 - The Fan rows keep their shadow independently of that switch.
 
 ## Launch feedback
