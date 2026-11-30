@@ -5,8 +5,10 @@ import Quickshell
 import Quickshell.Wayland
 import org.kde.kirigami as Kirigami
 import "../../config"
+import "../../config/PunchiPanelLayers.js" as PunchiPanelLayers
 import "../../config/PunchiMotion.js" as PunchiMotion
 import "../../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
+import "../../components"
 import "../../services"
 import "../../adapters/kde"
 
@@ -22,6 +24,14 @@ PanelWindow {
     required property var menuController
     required property var applications
     property var distribution: null
+    // Live state published by the top-bar instance on this same screen.
+    readonly property int topBarRevision: root.menuController
+        ? root.menuController.topBarRevision : 0
+    readonly property bool topBarVisible: {
+        root.topBarRevision
+        return root.menuController && root.screenKey.length > 0
+            && root.menuController.topBarVisible(root.screenKey)
+    }
 
     readonly property string screenKey: root.screen ? root.screen.name : ""
     readonly property bool open: root.menuController
@@ -48,6 +58,17 @@ PanelWindow {
     // after the menu closes.
     readonly property bool dockOverMenu: root.settings
         ? root.settings.menuShowDock : root.profileDefaults.menuShowDock
+    readonly property bool topBarOverMenu: root.settings
+        ? root.settings.topBarOverMenu === true : false
+    PunchiMenuTopBarReserve {
+        id: topBarReserve
+        menuController: root.menuController
+        screenKey: root.screenKey
+        topBarOverMenu: root.topBarOverMenu
+    }
+    readonly property bool topBarActuallyOverMenu: root.topBarOverMenu
+        && topBarReserve.topBarVisible && root.settings && root.settings.topBarEnabled
+    readonly property real dockOverlayReserve: topBarReserve.reserve
 
     // The surface outlives `open` for the closing fade, and the dock has to stay
     // above it for that whole time.
@@ -69,7 +90,14 @@ PanelWindow {
     color: "transparent"
     // Stay mapped while the closing fade runs, then leave the compositor alone.
     visible: root.open || backdrop.opacity > 0.001
-    WlrLayershell.layer: root.dockOverMenu ? WlrLayer.Top : WlrLayer.Overlay
+    // Distinct layers make the result independent of surface creation order:
+    // when the top bar is above the menu it takes Overlay, so the menu must stay
+    // in Top; the bottom dock policy still selects Top for its own overlay.
+    // qmllint disable unqualified
+    WlrLayershell.layer: PunchiPanelLayers.menuUsesTop(
+        root.topBarOverMenu, root.topBarActuallyOverMenu,
+        root.dockOverMenu) ? WlrLayer.Top : WlrLayer.Overlay
+    // qmllint enable unqualified
     WlrLayershell.namespace: "punchi-menu"
     WlrLayershell.keyboardFocus: root.open
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -134,7 +162,7 @@ PanelWindow {
         anchors.fill: parent
         anchors.leftMargin: Kirigami.Units.gridUnit * 3
         anchors.rightMargin: Kirigami.Units.gridUnit * 3
-        anchors.topMargin: Kirigami.Units.largeSpacing
+        anchors.topMargin: Kirigami.Units.largeSpacing + root.dockOverlayReserve
         anchors.bottomMargin: Kirigami.Units.gridUnit * 4
         opacity: root.open ? 1.0 : 0.0
         scale: root.open || !root.motionEnabled ? 1.0 : 0.97

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 // Compact quick-controls card: connectivity and Do Not Disturb first, then
 // brightness and volume bands, then media and removable storage only when their
@@ -13,14 +13,69 @@ ColumnLayout {
     id: root
     property var controls: null
     property real maximumHeight: Kirigami.Units.gridUnit * 24
+    // The selected size profile: Small always stacks Wi-Fi and Bluetooth;
+    // Full height fills the available card area even with little content.
+    property bool singleColumn: false
+    property bool fillHeight: false
     property bool reducedMotion: false
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
     objectName: "topBarControlsCard"
     spacing: Kirigami.Units.smallSpacing
     implicitHeight: flick.implicitHeight
+    readonly property int connectivityColumns: root.singleColumn ? 1
+        : root.width >= Kirigami.Units.gridUnit * 9 * 2 + Kirigami.Units.smallSpacing ? 2 : 1
+    property string detailSection: ""
+    property bool detailOpen: false
+    property bool resettingDetail: false
+    property rect detailOrigin
+    property real detailProgress: root.detailOpen ? 1 : 0
+    Keys.onEscapePressed: event => {
+        if (root.detailOpen) root.closeDetail()
+        else event.accepted = false
+    }
+    Behavior on detailProgress {
+        enabled: !root.reducedMotion && !root.resettingDetail
+        NumberAnimation {
+            duration: Kirigami.Units.longDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: PunchiMotion.move
+        }
+    }
+    function showDetail(section: string, tile: Item): void {
+        const origin = tile.mapToItem(flick, 0, 0)
+        root.detailOrigin = Qt.rect(origin.x, origin.y, tile.width, tile.height)
+        root.forceActiveFocus(Qt.PopupFocusReason)
+        root.detailSection = section
+        root.detailOpen = true
+    }
+    function resetDetail(): void {
+        root.resettingDetail = true
+        root.detailSection = ""
+        root.detailOpen = false
+        root.resettingDetail = false
+    }
+    function closeDetail(): void {
+        root.detailOpen = false
+        root.restoreDetailFocus()
+    }
+    function restoreDetailFocus(): void {
+        if (root.detailOpen || root.detailProgress !== 0 || root.detailSection.length === 0) return
+        const wasBluetooth = root.detailSection === "bluetooth"
+        root.detailSection = ""
+        if (wasBluetooth) bluetooth.focusDetails()
+        else wifi.focusDetails()
+    }
+    onDetailProgressChanged: {
+        if (root.detailOpen && root.detailProgress === 1) detail.focusFirst()
+        root.restoreDetailFocus()
+    }
+    function resetTransientResults(): void {
+        if (storage) storage.clearTransientResult()
+    }
     function focusFirst(): void {
-        if (wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
+        if (root.detailOpen) detail.focusFirst()
+        else if (wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
         else if (brightness.ready) brightness.focusFirst()
         else if (volume) volume.focusFirst()
     }
@@ -29,24 +84,30 @@ ColumnLayout {
         objectName: "topBarControlsFlickable"
         Layout.fillWidth: true
         Layout.preferredHeight: implicitHeight
-        implicitHeight: Math.min(body.implicitHeight, root.maximumHeight)
+        implicitHeight: root.fillHeight ? root.maximumHeight
+            : Math.min(body.implicitHeight, root.maximumHeight)
         contentWidth: width
         contentHeight: body.implicitHeight
         clip: true
-        interactive: contentHeight > height
+        interactive: !root.detailOpen && contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
         ColumnLayout {
             id: body
             objectName: "topBarControlsBody"
             width: flick.width
+            opacity: 1 - root.detailProgress
+            visible: root.detailProgress < 1
+            enabled: root.detailSection.length === 0
             spacing: Kirigami.Units.smallSpacing
             GridLayout {
                 objectName: "topBarConnectivitySection"
                 Layout.fillWidth: true
-                columns: 2
+                columns: root.connectivityColumns
                 columnSpacing: Kirigami.Units.smallSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
                 PunchiTopBarSection {
+                    id: wifiTile
+                    objectName: "topBarWifiSection"
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 9
                     PunchiTopBarWifiControl {
@@ -55,17 +116,22 @@ ColumnLayout {
                         compact: true
                         control: root.controls ? root.controls.network : null
                         onSettingsRequested: root.settingsRequested("network")
+                        onDetailsRequested: root.showDetail("network", wifiTile)
                     }
                 }
                 PunchiTopBarSection {
+                    id: bluetoothTile
+                    objectName: "topBarBluetoothSection"
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 9
                     PunchiTopBarBluetoothControl {
+                        id: bluetooth
                         Layout.fillWidth: true
                         compact: true
                         control: root.controls ? root.controls.bluetooth : null
                         onSettingsRequested: root.settingsRequested("bluetooth")
                         onPairRequested: root.bluetoothPairingRequested()
+                        onDetailsRequested: root.showDetail("bluetooth", bluetoothTile)
                     }
                 }
             }
@@ -112,7 +178,8 @@ ColumnLayout {
                 objectName: "topBarStorageSection"
                 Layout.fillWidth: true
                 visible: root.controls !== null && root.controls.storage !== null
-                    && root.controls.storage.devices.length > 0
+                    && (root.controls.storage.devices.length > 0
+                        || root.controls.storage.lastOperation.length > 0)
                 PunchiTopBarStorageControl {
                     id: storage
                     Layout.fillWidth: true
@@ -120,6 +187,28 @@ ColumnLayout {
                     onSettingsRequested: root.settingsRequested("storage")
                 }
             }
+        }
+        Rectangle {
+            parent: flick
+            visible: root.detailProgress > 0
+            x: root.detailOrigin.x * (1 - root.detailProgress)
+            y: root.detailOrigin.y * (1 - root.detailProgress)
+            width: root.detailOrigin.width + (flick.width - root.detailOrigin.width) * root.detailProgress
+            height: root.detailOrigin.height + (flick.height - root.detailOrigin.height) * root.detailProgress
+            radius: Kirigami.Units.cornerRadius
+            color: Kirigami.Theme.backgroundColor
+        }
+        PunchiTopBarConnectivityDetail {
+            id: detail
+            parent: flick
+            anchors.fill: parent
+            visible: root.detailProgress > 0.5
+            opacity: Math.max(0, (root.detailProgress - 0.5) * 2)
+            enabled: root.detailOpen && root.detailProgress === 1
+            bluetooth: root.detailSection === "bluetooth"
+            control: root.controls ? (detail.bluetooth ? root.controls.bluetooth : root.controls.network) : null
+            onBackRequested: root.closeDetail()
+            onSettingsRequested: root.settingsRequested(detail.bluetooth ? "bluetooth" : "network")
         }
     }
 }

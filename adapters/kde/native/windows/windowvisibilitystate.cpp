@@ -17,6 +17,12 @@ bool WindowVisibilityState::overlaps(const QRectF &region) const {
     for (const auto &window : m_windows) if (window.intersects(region)) return true;
     return false;
 }
+bool WindowVisibilityState::overlapsFullscreen(const QRectF &region) const {
+    if (!m_available || m_showingDesktop || !safeRect(region)) return false;
+    for (const auto &window : m_fullscreenWindows)
+        if (window.contains(region)) return true;
+    return false;
+}
 void WindowVisibilityState::accept(const QJsonObject &snapshot) {
     if (!snapshot.value("available").isBool() || !snapshot.value("available").toBool()
         || !snapshot.value("showingDesktop").isBool() || !snapshot.value("rectangles").isArray()) { clear(); return; }
@@ -31,12 +37,28 @@ void WindowVisibilityState::accept(const QJsonObject &snapshot) {
         if (!safeRect(rect)) { clear(); return; }
         windows.append(rect);
     }
-    update(true, snapshot.value("showingDesktop").toBool(), windows);
+    QVector<QRectF> fullscreenWindows;
+    const auto fullscreenArray = snapshot.value("fullscreenRectangles");
+    if (fullscreenArray.isArray()) {
+        if (fullscreenArray.toArray().size() > 512) { clear(); return; }
+        for (const auto value : fullscreenArray.toArray()) {
+            if (!value.isArray() || value.toArray().size() != 4) { clear(); return; }
+            const auto r = value.toArray();
+            for (const auto coordinate : r) if (!coordinate.isDouble()) { clear(); return; }
+            const QRectF rect(r[0].toDouble(), r[1].toDouble(), r[2].toDouble(), r[3].toDouble());
+            if (!safeRect(rect)) { clear(); return; }
+            fullscreenWindows.append(rect);
+        }
+    }
+    update(true, snapshot.value("showingDesktop").toBool(), windows, fullscreenWindows);
 }
 void WindowVisibilityState::clear() { update(false, false); }
-void WindowVisibilityState::update(bool available, bool showingDesktop, const QVector<QRectF> &windows) {
-    if (m_available == available && m_showingDesktop == showingDesktop && m_windows == windows) return;
+void WindowVisibilityState::update(bool available, bool showingDesktop,
+    const QVector<QRectF> &windows, const QVector<QRectF> &fullscreenWindows) {
+    if (m_available == available && m_showingDesktop == showingDesktop
+            && m_windows == windows && m_fullscreenWindows == fullscreenWindows) return;
     m_available = available; m_showingDesktop = showingDesktop; m_windows = windows;
+    m_fullscreenWindows = fullscreenWindows;
     m_revision = m_revision == INT_MAX ? 0 : m_revision + 1;
     emit changed();
 }

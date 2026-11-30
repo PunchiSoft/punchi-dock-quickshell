@@ -60,6 +60,21 @@ QtObject {
         return ""
     }
 
+    // Desktop id of the updater that owns the badge. The menu uses this to
+    // avoid showing Discover's badge when KDE selected another updater.
+    readonly property string targetDesktopId: {
+        root.revision
+        if (!catalog || catalog.count === undefined) return ""
+        for (const candidate of root.updaterDesktopIds) {
+            for (let index = 0; index < catalog.count; ++index) {
+                const row = catalog.get(index)
+                if (row && root.normalizedDesktopId(row.desktopId) === candidate)
+                    return candidate
+            }
+        }
+        return ""
+    }
+
     function refresh(): void { backend.refresh() }
 
     // KDE reports storage ids with the `.desktop` suffix, so compare without it.

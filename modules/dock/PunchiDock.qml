@@ -29,6 +29,10 @@ PanelWindow {
     // (`menuMapped`, which includes the closing fade).
     property bool menuOpen: false
     property bool menuMapped: false
+    // The menu uses the Top layer for the top-bar-over-menu combination while
+    // the dock is intentionally not over the menu. Keep the dock's reservation
+    // but remove its visual and input surface for the whole mapped lifetime.
+    property bool menuCovered: false
     readonly property bool screenAllowed: screenPolicy && root.screen
         ? screenPolicy.allows(root.screen) : true
     readonly property bool desktopAllowed: desktopPolicy ? desktopPolicy.desktopAllowed : true
@@ -90,29 +94,35 @@ PanelWindow {
         Region {
             x: root.windowAllowed ? Math.floor(inputArea.x) : 0
             y: root.windowAllowed ? Math.floor(inputArea.y) : 0
-            width: root.windowAllowed ? Math.ceil(inputArea.width) : 0
-            height: root.windowAllowed ? Math.ceil(inputArea.height) : 0
+            width: root.windowAllowed && !root.menuCovered ? Math.ceil(inputArea.width) : 0
+            height: root.windowAllowed && !root.menuCovered ? Math.ceil(inputArea.height) : 0
         }
         Region {
-            x: root.windowAllowed && root.contextMenu ? Math.floor(root.contextMenu.x) : 0
-            y: root.windowAllowed && root.contextMenu ? Math.floor(root.contextMenu.y) : 0
-            width: root.windowAllowed && root.contextMenu && root.contextMenu.visible ? Math.ceil(root.contextMenu.width) : 0
-            height: root.windowAllowed && root.contextMenu && root.contextMenu.visible ? Math.ceil(root.contextMenu.height) : 0
+            x: root.windowAllowed && !root.menuCovered && root.contextMenu ? Math.floor(root.contextMenu.x) : 0
+            y: root.windowAllowed && !root.menuCovered && root.contextMenu ? Math.floor(root.contextMenu.y) : 0
+            width: root.windowAllowed && !root.menuCovered && root.contextMenu && root.contextMenu.visible ? Math.ceil(root.contextMenu.width) : 0
+            height: root.windowAllowed && !root.menuCovered && root.contextMenu && root.contextMenu.visible ? Math.ceil(root.contextMenu.height) : 0
         }
         Region {
-            x: root.windowAllowed && root.folderPopup ? Math.floor(root.folderPopup.x) : 0
-            y: root.windowAllowed && root.folderPopup ? Math.floor(root.folderPopup.y) : 0
-            width: root.windowAllowed && root.folderPopup && root.folderPopup.visible ? Math.ceil(root.folderPopup.width) : 0
-            height: root.windowAllowed && root.folderPopup && root.folderPopup.visible ? Math.ceil(root.folderPopup.height) : 0
+            x: root.windowAllowed && !root.menuCovered && root.folderPopup ? Math.floor(root.folderPopup.x) : 0
+            y: root.windowAllowed && !root.menuCovered && root.folderPopup ? Math.floor(root.folderPopup.y) : 0
+            width: root.windowAllowed && !root.menuCovered && root.folderPopup && root.folderPopup.visible ? Math.ceil(root.folderPopup.width) : 0
+            height: root.windowAllowed && !root.menuCovered && root.folderPopup && root.folderPopup.visible ? Math.ceil(root.folderPopup.height) : 0
         }
         Region {
-            x: root.windowAllowed && root.recentPopup ? Math.floor(root.recentPopup.x) : 0
-            y: root.windowAllowed && root.recentPopup ? Math.floor(root.recentPopup.y) : 0
-            width: root.windowAllowed && root.recentPopup && root.recentPopup.visible ? Math.ceil(root.recentPopup.width) : 0
-            height: root.windowAllowed && root.recentPopup && root.recentPopup.visible ? Math.ceil(root.recentPopup.height) : 0
+            x: root.windowAllowed && !root.menuCovered && root.recentPopup ? Math.floor(root.recentPopup.x) : 0
+            y: root.windowAllowed && !root.menuCovered && root.recentPopup ? Math.floor(root.recentPopup.y) : 0
+            width: root.windowAllowed && !root.menuCovered && root.recentPopup && root.recentPopup.visible ? Math.ceil(root.recentPopup.width) : 0
+            height: root.windowAllowed && !root.menuCovered && root.recentPopup && root.recentPopup.visible ? Math.ceil(root.recentPopup.height) : 0
         }
     }
     onVisibleChanged: if (!visible) { if (root.contextMenu) root.contextMenu.dismiss(); if (root.folderPopup) root.folderPopup.dismiss(); if (root.recentPopup) root.recentPopup.dismiss(); trash.cancel() }
+    onMenuCoveredChanged: if (root.menuCovered) {
+        if (root.contextMenu) root.contextMenu.dismiss()
+        if (root.folderPopup) root.folderPopup.dismiss()
+        if (root.recentPopup) root.recentPopup.dismiss()
+        trash.cancel()
+    }
     onWindowAllowedChanged: if (!root.windowAllowed) {
         if (root.contextMenu) root.contextMenu.dismiss()
         if (root.folderPopup) root.folderPopup.dismiss()
@@ -129,6 +139,7 @@ PanelWindow {
     PunchiDockFocusPolicy {
         id: dockFocusPolicy
         surfaceVisible: visibilityController.surfaceVisible && root.windowAllowed
+            && !root.menuCovered
         menuOpen: view.contextMenuOpen || (root.recentPopup ? root.recentPopup.visible || root.recentPopup.preparingToShow : false)
         keyboardNavigationRequested: view.keyboardNavigationRequested
     }
@@ -140,6 +151,7 @@ PanelWindow {
         bottomMargin: visibilityController.edgeMode ? 0 : root.settings.edgeMargin
         edgeHeight: root.settings.metrics.borderWidth
         surfaceVisible: visibilityController.surfaceVisible && root.windowAllowed
+            && !root.menuCovered
     }
     PunchiDockVisibilityController {
         id: visibilityController
@@ -595,8 +607,8 @@ PanelWindow {
             : root.vertical ? root.edgeClearance : (root.width - width) / 2
         y: root.vertical ? (root.height - height) / 2 + view.contentCenterOffset
             : root.height - height - root.edgeClearance
-        visible: root.windowAllowed && visibilityController.surfaceVisible
-        opacity: root.windowAllowed ? visibilityController.opacity : 0
+        visible: root.windowAllowed && visibilityController.surfaceVisible && !root.menuCovered
+        opacity: root.windowAllowed && !root.menuCovered ? visibilityController.opacity : 0
         transform: Translate {
             id: slideTransform
             x: visibilityController.edgeMode && root.vertical

@@ -368,6 +368,21 @@ TestCase {
     function test_topPanelIsOptInAndOffByDefault() {
         const settings = createTemporaryObject(settingsFixture, test)
         compare(settings.topBarEnabled, false)
+        compare(settings.topBarVisibility, "reserve")
+        compare(settings.topBarOverMenu, false)
+        compare(settings.topBarScreenMode, "dock")
+        compare(settings.topBarDesktopMode, "all")
+        compare(settings.topBarActivityMode, "all")
+        compare(settings.topBarOpacity, "opaque")
+        compare(settings.topBarFloating, "panel")
+        compare(settings.topBarHeight, 48)
+        compare(settings.topBarIconSize, 22)
+        compare(settings.controlCenterMode, "auto")
+        compare(settings.controlCenterCustom, false)
+        compare(settings.controlCenterScale, 100)
+        compare(settings.topBarMenuButtonIcon, "start-here-kde")
+        compare(settings.topBarMenuButtonShowText, true)
+        compare(settings.topBarMenuButtonText, "")
         settings.topBarEnabled = true
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
         compare(data.topBarEnabled, true)
@@ -377,11 +392,127 @@ TestCase {
         restored.topBarEnabled = true
         verify(restored.restore({version: 16}))
         compare(restored.topBarEnabled, false)
-        verify(restored.restore({version: 17, topBarEnabled: true}))
+        verify(restored.restore({version: 17, topBarEnabled: true,
+            topBarVisibility: "overlay", topBarOverMenu: true,
+            topBarScreenMode: "selected", topBarSelectedScreens: ["eDP-1"],
+            topBarDesktopMode: "selected", topBarSelectedDesktops: ["d1"],
+            topBarActivityMode: "selected", topBarSelectedActivities: ["a1"],
+            topBarOpacity: "adaptive", topBarFloating: "none"}))
         compare(restored.topBarEnabled, true)
+        compare(restored.topBarVisibility, "overlay")
+        compare(restored.topBarOverMenu, true)
+        compare(restored.topBarScreenMode, "selected")
+        compare(restored.topBarSelectedScreens, ["eDP-1"])
+        compare(restored.topBarDesktopMode, "selected")
+        compare(restored.topBarActivityMode, "selected")
+        compare(restored.topBarOpacity, "adaptive")
+        compare(restored.topBarFloating, "none")
+        // A profile without the new fields keeps the previous floating defaults.
+        verify(restored.restore({version: 17, topBarEnabled: true}))
+        compare(restored.topBarVisibility, "reserve")
+        compare(restored.topBarOverMenu, false)
+        compare(restored.topBarScreenMode, "dock")
+        compare(restored.topBarDesktopMode, "all")
+        compare(restored.topBarActivityMode, "all")
+        compare(restored.topBarOpacity, "opaque")
+        compare(restored.topBarFloating, "panel")
+        compare(restored.topBarHeight, 48)
+        compare(restored.topBarIconSize, 22)
+        compare(restored.controlCenterMode, "auto")
+        compare(restored.controlCenterCustom, false)
+        compare(restored.controlCenterScale, 100)
+        compare(restored.topBarMenuButtonIcon, "start-here-kde")
+        compare(restored.topBarMenuButtonShowText, true)
+        compare(restored.topBarMenuButtonText, "")
         // Reset restores the first-run value.
         restored.reset()
         compare(restored.topBarEnabled, false)
+    }
+    function test_controlCenterModesAndLegacyScaleMigration() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        compare(settings.controlCenterMode, "auto")
+        compare(settings.controlCenterCustom, false)
+        compare(settings.controlCenterScale, 100)
+        // A profile that only stored the old numeric percentage migrates to
+        // Custom with that exact value, including 100 %.
+        verify(settings.restore({version: 17, controlCenterScale: 120}))
+        compare(settings.controlCenterMode, "medium")
+        compare(settings.controlCenterCustom, true)
+        compare(settings.controlCenterScale, 120)
+        verify(settings.restore({version: 17, controlCenterScale: 100}))
+        compare(settings.controlCenterMode, "medium")
+        compare(settings.controlCenterCustom, true)
+        compare(settings.controlCenterScale, 100)
+        // An explicit new mode wins and does not turn Custom on.
+        verify(settings.restore({version: 17, controlCenterMode: "large"}))
+        compare(settings.controlCenterMode, "large")
+        compare(settings.controlCenterCustom, false)
+        compare(settings.controlCenterScale, 100)
+        verify(settings.restore({version: 17, controlCenterMode: "small",
+            controlCenterCustom: true, controlCenterScale: 75}))
+        compare(settings.controlCenterMode, "small")
+        compare(settings.controlCenterCustom, true)
+        compare(settings.controlCenterScale, 75)
+        // An invalid explicit mode is not silently turned into a different
+        // mode: it falls back to Auto while keeping the valid percentage.
+        verify(settings.restore({version: 17, controlCenterMode: "bogus",
+            controlCenterScale: 120}))
+        compare(settings.controlCenterMode, "auto")
+        compare(settings.controlCenterCustom, false)
+        compare(settings.controlCenterScale, 120)
+        // The current document round-trips all three fields.
+        settings.controlCenterMode = "full"
+        settings.controlCenterCustom = true
+        settings.controlCenterScale = 150
+        const data = JSON.parse(JSON.stringify(settings.snapshot()))
+        compare(data.controlCenterMode, "full")
+        compare(data.controlCenterCustom, true)
+        compare(data.controlCenterScale, 150)
+        verify(settings.restore(data))
+        compare(settings.controlCenterMode, "full")
+        compare(settings.controlCenterCustom, true)
+        compare(settings.controlCenterScale, 150)
+        settings.reset()
+        compare(settings.controlCenterMode, "auto")
+        compare(settings.controlCenterCustom, false)
+        compare(settings.controlCenterScale, 100)
+    }
+    function test_menuButtonSettingsAndProfileRoundTrip() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        compare(settings.topBarMenuButtonIcon, "start-here-kde")
+        compare(settings.topBarMenuButtonShowText, true)
+        compare(settings.topBarMenuButtonText, "")
+        settings.topBarMenuButtonIcon = "folder"
+        settings.topBarMenuButtonShowText = false
+        settings.topBarMenuButtonText = "Inicio"
+        let data = JSON.parse(JSON.stringify(settings.snapshot()))
+        compare(data.topBarMenuButtonIcon, "folder")
+        compare(data.topBarMenuButtonShowText, false)
+        compare(data.topBarMenuButtonText, "Inicio")
+        verify(settings.restore(data))
+        compare(settings.topBarMenuButtonIcon, "folder")
+        compare(settings.topBarMenuButtonShowText, false)
+        compare(settings.topBarMenuButtonText, "Inicio")
+        // Existing profiles without the keys keep the first-run icon/text.
+        verify(settings.restore({version: 16, sizePercent: 125}))
+        compare(settings.topBarMenuButtonIcon, "start-here-kde")
+        compare(settings.topBarMenuButtonShowText, true)
+        compare(settings.topBarMenuButtonText, "")
+        // Invalid values fall back; an explicit false/empty is respected.
+        verify(settings.restore({version: 17, topBarMenuButtonIcon: 5,
+            topBarMenuButtonShowText: "yes", topBarMenuButtonText: "line\nbreak"}))
+        compare(settings.topBarMenuButtonIcon, "start-here-kde")
+        compare(settings.topBarMenuButtonShowText, true)
+        compare(settings.topBarMenuButtonText, "")
+        verify(settings.restore({version: 17, topBarMenuButtonIcon: "folder",
+            topBarMenuButtonShowText: false, topBarMenuButtonText: ""}))
+        compare(settings.topBarMenuButtonIcon, "folder")
+        compare(settings.topBarMenuButtonShowText, false)
+        compare(settings.topBarMenuButtonText, "")
+        settings.reset()
+        compare(settings.topBarMenuButtonIcon, "start-here-kde")
+        compare(settings.topBarMenuButtonShowText, true)
+        compare(settings.topBarMenuButtonText, "")
     }
     function test_topPanelSwitchEditsTheSettings() {
         const view = createTemporaryObject(fixture, test)

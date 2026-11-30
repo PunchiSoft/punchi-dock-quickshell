@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQml
 import org.kde.kirigami as Kirigami
+import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 
 // Qt Quick presentation of the top panel. The bar and its popups live here and
 // know nothing about Quickshell windows, the menu controller or KDE adapters:
@@ -14,11 +15,51 @@ Item {
     id: root
     property date now: new Date()
     property var controls: null
+    property var recentFiles: null
+    property var sessionActions: null
+    property var updateNotice: null
+    property var discoverActions: []
+    property string visibilityMode: "reserve"
+    property string floatingMode: "panel"
+    property string opacityMode: "opaque"
+    property bool contact: false
     property bool reducedMotion: false
+    property int configuredBarHeight: 48
+    property int configuredIconSize: 22
+    property string menuButtonIcon: "start-here-kde"
+    property bool menuButtonShowText: true
+    property string menuButtonText: ""
+    readonly property string effectiveMenuButtonIcon: root.menuButtonIcon.length > 0
+        ? root.menuButtonIcon : "start-here-kde"
+    // Empty or whitespace-only custom text falls back to Punchi. The raw text
+    // is kept so clearing and re-enabling the field restores what was typed.
+    readonly property string menuButtonLabel: root.menuButtonText.trim().length > 0
+        ? root.menuButtonText : qsTr("Punchi")
+    readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
+    readonly property var menuButton: punchiButton
+    property string controlCenterMode: "auto"
+    property bool controlCenterCustom: false
+    property int controlCenterScale: 100
+    property rect workArea: Qt.rect(0, 0, root.width, root.height)
     property string screenName: ""
     readonly property int edgeMargin: Math.round(Kirigami.Units.smallSpacing * 1.5)
-    readonly property int barHeight: Math.ceil(Kirigami.Units.gridUnit * 2
-        + root.edgeMargin * 2)
+    readonly property int barHeight: Math.max(root.edgeMargin * 2 + 12,
+        root.configuredBarHeight > 0 ? root.configuredBarHeight : 48)
+    readonly property int interactiveInterior: root.floatingMode === "panel"
+        && !(root.visibilityMode === "reserve" && root.contact)
+        ? Math.max(0, root.barHeight - root.edgeMargin * 2) : root.barHeight
+    readonly property int effectiveIconSize: Math.max(12,
+        Math.min(root.configuredIconSize, root.interactiveInterior - 8))
+    // The quick-controls card opts into the usable bounds; the shared menu and
+    // calendar keep their previous popup defaults.
+    readonly property var controlCenterSize: PunchiControlCenterGeometry.resolve(
+        root.controlCenterMode, root.controlCenterCustom, root.controlCenterScale,
+        Math.max(0, quickControlsPopup.availableRight - quickControlsPopup.availableLeft),
+        Math.max(0, quickControlsPopup.availableBottom - quickControlsPopup.anchorBottomY),
+        Kirigami.Units.gridUnit,
+        quickControlsPopup.tailHeight + quickControlsPopup.inset * 2,
+        Kirigami.Units.smallSpacing)
+    readonly property real controlCenterWidth: root.controlCenterSize.popupWidth
     readonly property bool showLabels: root.width >= Kirigami.Units.gridUnit * 32
     readonly property bool showDate: root.width >= Kirigami.Units.gridUnit * 40
     readonly property string timeText: root.now.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
@@ -31,15 +72,26 @@ Item {
         : calendarPopup.visible ? calendarPopup
         : menuPopup.visible ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
-    // One rectangle for the host's input mask. The transparent panel surface
-    // must not intercept the desktop outside the bar and the open popup.
+    // Separate hit regions keep the transparent space around the submenu
+    // available to the desktop.
     readonly property rect popupRegion: {
         const popup = root.visiblePopup
         if (!popup) return Qt.rect(0, 0, 0, 0)
-        const left = Math.max(0, Math.floor(popup.x - root.edgeMargin))
-        const top = Math.max(0, Math.floor(popup.y - root.edgeMargin))
-        const right = Math.min(root.width, Math.ceil(popup.x + popup.width + root.edgeMargin))
-        const bottom = Math.min(root.height, Math.ceil(popup.y + popup.height + root.edgeMargin))
+        const margin = popup === menuPopup && menuContent.lateralRecent ? 0 : root.edgeMargin
+        return root.popupRect(popup.x + popup.primaryOffset - margin, popup.y - margin,
+            popup.primaryWidth + margin * 2, popup.primaryHeight + margin * 2)
+    }
+    readonly property rect submenuRegion: {
+        if (!menuPopup.visible || !menuContent.lateralRecent) return Qt.rect(0, 0, 0, 0)
+        const rect = menuContent.recentPanelRect
+        return root.popupRect(menuPopup.x + menuPopup.inset + rect.x,
+            menuPopup.y + menuPopup.tailHeight + menuPopup.inset + rect.y, rect.width, rect.height)
+    }
+    function popupRect(x: real, y: real, width: real, height: real): rect {
+        const left = Math.max(0, Math.floor(x))
+        const top = Math.max(0, Math.floor(y))
+        const right = Math.min(root.width, Math.ceil(x + width))
+        const bottom = Math.min(root.height, Math.ceil(y + height))
         return Qt.rect(left, top, Math.max(0, right - left), Math.max(0, bottom - top))
     }
     implicitWidth: root.width
@@ -49,6 +101,13 @@ Item {
     signal krunnerRequested()
     signal settingsModuleRequested(string module)
     signal bluetoothPairingRequested()
+    signal aboutRequested()
+    signal systemSettingsRequested()
+    signal discoverRequested()
+    signal discoverUpdatesRequested()
+    signal systemMonitorRequested()
+    signal recentFileRequested(string resource)
+    signal sessionActionRequested(string action)
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     function closePopups(): void {
@@ -56,16 +115,26 @@ Item {
         quickControlsPopup.close()
         calendarPopup.close()
     }
-    function openMenu(): void {
+    function preparePopupSwitch(): void {
+        // Mark only the cards that are actually replaced; the new card keeps
+        // the normal Escape/outside focus restoration.
+        for (const popup of [menuPopup, quickControlsPopup, calendarPopup])
+            if (popup.visible) popup.suppressFocusRestore = true
         root.closePopups()
+    }
+    function openMenu(): void {
+        root.preparePopupSwitch()
+        menuContent.resetRecent()
         menuPopup.open()
     }
     function openQuickControls(): void {
-        root.closePopups()
+        root.preparePopupSwitch()
+        // A result from an earlier popup session must not reappear here.
+        controlsCard.resetTransientResults()
         quickControlsPopup.open()
     }
     function openCalendar(): void {
-        root.closePopups()
+        root.preparePopupSwitch()
         calendar.openCurrentMonth()
         calendarPopup.open()
     }
@@ -87,13 +156,19 @@ Item {
     Rectangle {
         id: barSurface
         objectName: "topBarSurface"
-        x: root.edgeMargin
-        y: root.edgeMargin
-        width: Math.max(0, root.width - root.edgeMargin * 2)
-        height: Math.max(0, root.barHeight - root.edgeMargin * 2)
-        radius: Math.min(height / 2, Kirigami.Units.cornerRadius * 2)
-        color: Kirigami.Theme.backgroundColor
-        border.width: 1
+        readonly property bool attached: root.floatingMode === "none"
+            || root.floatingMode === "applets"
+            || (root.floatingMode === "panel" && root.visibilityMode === "reserve" && root.contact)
+        readonly property real materialOpacity: root.opacityMode === "adaptive"
+            ? (root.contact ? 1.0 : 0.78)
+            : root.opacityMode === "translucent" ? 0.78 : 1.0
+        x: attached ? 0 : root.edgeMargin
+        y: attached ? 0 : root.edgeMargin
+        width: attached ? root.width : Math.max(0, root.width - root.edgeMargin * 2)
+        height: attached ? root.barHeight : Math.max(0, root.barHeight - root.edgeMargin * 2)
+        radius: attached ? 0 : Math.min(height / 2, Kirigami.Units.cornerRadius * 2)
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, materialOpacity)
+        border.width: attached ? 0 : 1
         border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
             Kirigami.Theme.textColor.b, 0.12)
         RowLayout {
@@ -104,9 +179,12 @@ Item {
             PunchiTopBarButton {
                 id: punchiButton
                 objectName: "punchiMenuButton"
-                iconName: "start-here-kde"
-                text: qsTr("Punchi")
-                showLabel: root.showLabels
+                iconName: root.effectiveMenuButtonIcon
+                fallbackIconName: "start-here-kde"
+                text: root.menuButtonLabel
+                showLabel: root.showLabels && root.menuButtonShowText
+                maximumLabelWidth: root.menuButtonMaximumLabelWidth
+                iconSize: root.effectiveIconSize
                 selected: menuPopup.visible
                 accessibleName: qsTr("Punchi menu")
                 motionEnabled: !root.reducedMotion
@@ -118,6 +196,7 @@ Item {
                 iconName: "search"
                 text: qsTr("Search")
                 showLabel: false
+                iconSize: root.effectiveIconSize
                 accessibleName: qsTr("Search with KRunner")
                 motionEnabled: !root.reducedMotion
                 onClicked: {
@@ -131,6 +210,7 @@ Item {
                 iconName: "settings-configure"
                 text: qsTr("Quick controls")
                 showLabel: false
+                iconSize: root.effectiveIconSize
                 selected: quickControlsPopup.visible
                 accessibleName: qsTr("Quick controls")
                 motionEnabled: !root.reducedMotion
@@ -141,6 +221,7 @@ Item {
                 objectName: "topBarClock"
                 text: root.clockText
                 showLabel: true
+                iconSize: root.effectiveIconSize
                 selected: calendarPopup.visible
                 accessibleName: root.clockAccessibleName
                 motionEnabled: !root.reducedMotion
@@ -153,8 +234,29 @@ Item {
         objectName: "topBarMenuPopup"
         parent: root
         anchorItem: punchiButton
-        preferredWidth: Kirigami.Units.gridUnit * 12
+        preferredWidth: Kirigami.Units.gridUnit * 16
+        readonly property real rightRoom: menuPopup.windowWidth - menuPopup.screenMargin
+            - menuPopup.primaryScreenX - menuPopup.primaryWidth
+        readonly property real leftRoom: menuPopup.primaryScreenX - menuPopup.screenMargin
+        readonly property real minimumSideWidth: Kirigami.Units.gridUnit * 11
+        extendLeft: menuContent.lateralRecent && menuContent.sideOnLeft
+        sideExtension: menuContent.lateralRecent ? menuContent.sideWidth + menuContent.sideGap : 0
+        primaryContentHeight: menuContent.primaryContentHeight
         PunchiTopBarMenuContent {
+            id: menuContent
+            maximumHeight: menuPopup.maximumContentHeight
+            primaryContentWidth: Math.max(0, menuPopup.primaryWidth - menuPopup.inset * 2)
+            menuInset: menuPopup.inset
+            sideOnLeft: menuPopup.rightRoom - menuContent.sideGap < menuPopup.minimumSideWidth
+                && menuPopup.leftRoom - menuContent.sideGap >= menuPopup.minimumSideWidth
+            sideWidth: {
+                const room = (menuContent.sideOnLeft ? menuPopup.leftRoom : menuPopup.rightRoom) - menuContent.sideGap
+                return room >= menuPopup.minimumSideWidth ? Math.min(Kirigami.Units.gridUnit * 14, room) : 0
+            }
+            recent: root.recentFiles
+            session: root.sessionActions
+            updateNotice: root.updateNotice
+            discoverActions: root.discoverActions
             onApplicationsRequested: {
                 root.closePopups()
                 root.applicationsRequested()
@@ -163,6 +265,23 @@ Item {
                 root.closePopups()
                 root.dockSettingsRequested()
             }
+            onAboutRequested: { root.closePopups(); root.aboutRequested() }
+            onSystemSettingsRequested: { root.closePopups(); root.systemSettingsRequested() }
+            onDiscoverRequested: { root.closePopups(); root.discoverRequested() }
+            onDiscoverUpdatesRequested: { root.closePopups(); root.discoverUpdatesRequested() }
+            onSystemMonitorRequested: { root.closePopups(); root.systemMonitorRequested() }
+            onRecentFileRequested: function(resource) {
+                root.closePopups()
+                root.recentFileRequested(resource)
+            }
+            onSessionActionRequested: function(action) {
+                root.closePopups()
+                root.sessionActionRequested(action)
+            }
+        }
+        Connections {
+            target: menuPopup
+            function onClosed() { menuContent.resetRecent() }
         }
     }
     PunchiTopBarPopup {
@@ -171,17 +290,29 @@ Item {
         parent: root
         anchorItem: quickControlsButton
         alignment: "right"
-        preferredWidth: Kirigami.Units.gridUnit * 21
+        preferredWidth: root.controlCenterWidth
+        availableLeft: Math.max(Kirigami.Units.smallSpacing,
+            root.workArea.x + Kirigami.Units.smallSpacing)
+        availableRight: Math.min(root.width - Kirigami.Units.smallSpacing,
+            root.workArea.x + root.workArea.width - Kirigami.Units.smallSpacing)
+        availableBottom: Math.min(root.height - Kirigami.Units.smallSpacing,
+            root.workArea.y + root.workArea.height - Kirigami.Units.smallSpacing)
+        contentMaximumHeight: root.controlCenterSize.maximumContentHeight
+        minimumContentHeight: 0
+        keepBelowAnchor: true
         PunchiTopBarControlsCard {
             id: controlsCard
             controls: root.controls
-            maximumHeight: quickControlsPopup.maximumContentHeight
+            maximumHeight: root.controlCenterSize.maximumContentHeight
+            fillHeight: root.controlCenterSize.fillHeight
+            singleColumn: root.controlCenterSize.singleColumn
             onBluetoothPairingRequested: root.bluetoothPairingRequested()
             onSettingsRequested: function(module) {
                 root.closePopups()
                 root.settingsModuleRequested(module)
             }
         }
+        onClosed: controlsCard.resetDetail()
     }
     PunchiTopBarPopup {
         id: calendarPopup

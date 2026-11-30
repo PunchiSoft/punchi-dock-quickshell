@@ -5,6 +5,7 @@
 
 #include <QPainterPath>
 #include <QGuiApplication>
+#include <QTimer>
 #include <QPolygon>
 #include <QRegion>
 #include <QtMath>
@@ -12,10 +13,19 @@
 PopupBlurController::PopupBlurController(QObject *parent)
     : QObject(parent)
 {
+    // KWin can announce the blur protocol well after the first menu frame. A
+    // bounded 2.4 s retry set lets that first open recover without polling per
+    // frame. It is cancelled by close, disable or a window replacement.
+    m_retryTimer.setSingleShot(true);
+    m_retryTimer.setInterval(100);
+    connect(&m_retryTimer, &QTimer::timeout, this, &PopupBlurController::onRetryTimeout);
 }
 
 PopupBlurController::~PopupBlurController()
 {
+    stopRetry();
+    if (m_visibleConnection) QObject::disconnect(m_visibleConnection);
+    if (m_destroyedConnection) QObject::disconnect(m_destroyedConnection);
     if (m_window && m_effectApplied) {
         KWindowEffects::enableBlurBehind(m_window, false);
     }
@@ -31,29 +41,44 @@ void PopupBlurController::setWindow(QQuickWindow *window)
     if (m_window == window) {
         return;
     }
+    stopRetry();
+    if (m_visibleConnection) QObject::disconnect(m_visibleConnection);
+    if (m_destroyedConnection) QObject::disconnect(m_destroyedConnection);
     if (m_window && m_effectApplied) {
         KWindowEffects::enableBlurBehind(m_window, false);
     }
     m_window = window;
-    const QString platform = QGuiApplication::platformName();
-    const bool desktopPlatform = platform == QLatin1String("xcb") || platform.contains(QLatin1String("wayland"));
-    m_available = m_window && desktopPlatform
-        && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
     m_effectApplied = false;
     m_lastAppliedRegion = {};
+    ++m_generation;
     if (m_window) {
-        QQuickWindow *const observedWindow = m_window;
-        connect(m_window, &QObject::destroyed, this, [this, observedWindow] {
-            if (m_window != observedWindow) return;
+        m_visibleConnection = connect(m_window, &QWindow::visibleChanged, this,
+            [this](bool visible) {
+                if (!visible) {
+                    stopRetry();
+                    updateEffect();
+                    return;
+                }
+                if (m_enabled) activate();
+            });
+        m_destroyedConnection = connect(m_window, &QObject::destroyed, this, [this] {
+            stopRetry();
             m_window = nullptr;
+            m_effectApplied = false;
+            m_lastAppliedRegion = {};
             m_available = false;
+            ++m_generation;
             emit availableChanged();
             emit windowChanged();
         });
     }
+    refreshAvailability();
+    if (m_enabled && m_window && m_window->isVisible()) {
+        if (!m_available) scheduleRetry();
+        updateEffect();
+    }
     emit windowChanged();
     emit availableChanged();
-    updateEffect();
 }
 
 QRectF PopupBlurController::geometry() const { return m_geometry; }
@@ -109,7 +134,71 @@ void PopupBlurController::setEnabled(bool enabled)
     if (m_enabled == enabled) return;
     m_enabled = enabled;
     emit enabledChanged();
+    if (enabled) {
+        activate();
+    } else {
+        stopRetry();
+        updateEffect();
+    }
+}
+
+void PopupBlurController::refreshAvailability()
+{
+    const QString platform = QGuiApplication::platformName();
+    const bool desktopPlatform = platform == QLatin1String("xcb")
+        || platform.contains(QLatin1String("wayland"));
+    const bool available = m_window && desktopPlatform
+        && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+    if (m_available == available) return;
+    m_available = available;
+    emit availableChanged();
+}
+
+void PopupBlurController::activate()
+{
+    if (!m_enabled || !m_window) {
+        stopRetry();
+        updateEffect();
+        return;
+    }
+    ++m_generation;
+    m_retryAttempts = 0;
+    refreshAvailability();
+    if (!m_available && m_window->isVisible()) scheduleRetry();
     updateEffect();
+}
+
+void PopupBlurController::scheduleRetry()
+{
+    if (!m_enabled || !m_window || m_available) return;
+    if (m_retryTimer.isActive()) return;
+    if (m_retryAttempts >= 24) return;
+    ++m_retryAttempts;
+    m_retryTimer.start();
+}
+
+void PopupBlurController::stopRetry()
+{
+    m_retryTimer.stop();
+    m_retryAttempts = 0;
+    ++m_generation;
+}
+
+void PopupBlurController::onRetryTimeout()
+{
+    if (!m_enabled || !m_window) {
+        stopRetry();
+        return;
+    }
+    const quint64 generation = m_generation;
+    refreshAvailability();
+    if (generation != m_generation) return;
+    if (m_available) {
+        m_retryAttempts = 0;
+        updateEffect();
+        return;
+    }
+    if (m_retryAttempts < 24) scheduleRetry();
 }
 
 bool PopupBlurController::available() const { return m_available; }

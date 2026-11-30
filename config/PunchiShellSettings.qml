@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
 import "PunchiDefaultProfile.js" as PunchiDefaultProfile
+import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "PunchiDockItemIds.js" as PunchiDockItemIds
 import "PunchiPanelModes.js" as PunchiPanelModes
 import "PunchiRecentPresentation.js" as PunchiRecentPresentation
@@ -46,6 +47,73 @@ QtObject {
     // predates the field restores the off default instead of inheriting
     // whatever this object held when the profile was read.
     property bool topBarEnabled: defaultProfile.topBarEnabled
+    property string topBarVisibility: defaultProfile.topBarVisibility
+    onTopBarVisibilityChanged: {
+        if (["reserve", "autohide", "dodge-windows", "overlay"].indexOf(topBarVisibility) < 0)
+            topBarVisibility = defaultProfile.topBarVisibility
+    }
+    property bool topBarOverMenu: defaultProfile.topBarOverMenu
+    property string topBarScreenMode: defaultProfile.topBarScreenMode
+    onTopBarScreenModeChanged: {
+        if (["dock", "all", "selected"].indexOf(topBarScreenMode) < 0)
+            topBarScreenMode = defaultProfile.topBarScreenMode
+    }
+    property var topBarSelectedScreens: defaultProfile.topBarSelectedScreens
+    property string topBarDesktopMode: defaultProfile.topBarDesktopMode
+    onTopBarDesktopModeChanged: {
+        if (["all", "selected"].indexOf(topBarDesktopMode) < 0)
+            topBarDesktopMode = defaultProfile.topBarDesktopMode
+    }
+    property var topBarSelectedDesktops: defaultProfile.topBarSelectedDesktops
+    property string topBarActivityMode: defaultProfile.topBarActivityMode
+    onTopBarActivityModeChanged: {
+        if (["all", "selected"].indexOf(topBarActivityMode) < 0)
+            topBarActivityMode = defaultProfile.topBarActivityMode
+    }
+    property var topBarSelectedActivities: defaultProfile.topBarSelectedActivities
+    property string topBarOpacity: defaultProfile.topBarOpacity
+    onTopBarOpacityChanged: {
+        if (["adaptive", "opaque", "translucent"].indexOf(topBarOpacity) < 0)
+            topBarOpacity = defaultProfile.topBarOpacity
+    }
+    property string topBarFloating: defaultProfile.topBarFloating
+    onTopBarFloatingChanged: {
+        if (["none", "applets", "panel"].indexOf(topBarFloating) < 0)
+            topBarFloating = defaultProfile.topBarFloating
+    }
+    property int topBarHeight: defaultProfile.topBarHeight
+    onTopBarHeightChanged: if (topBarHeight < 36 || topBarHeight > 96) topBarHeight = defaultProfile.topBarHeight
+    property int topBarIconSize: defaultProfile.topBarIconSize
+    onTopBarIconSizeChanged: if (topBarIconSize < 16 || topBarIconSize > 40) topBarIconSize = defaultProfile.topBarIconSize
+    // The menu trigger's preference is kept even when the active theme cannot
+    // resolve it; the view and preview fall back to start-here-kde.
+    property string topBarMenuButtonIcon: defaultProfile.topBarMenuButtonIcon
+    onTopBarMenuButtonIconChanged: {
+        const maximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
+        if (topBarMenuButtonIcon.length > maximum
+                || /[\u0000-\u001f\u007f]/.test(topBarMenuButtonIcon))
+            topBarMenuButtonIcon = defaultProfile.topBarMenuButtonIcon
+    }
+    property bool topBarMenuButtonShowText: defaultProfile.topBarMenuButtonShowText
+    property string topBarMenuButtonText: defaultProfile.topBarMenuButtonText
+    onTopBarMenuButtonTextChanged: {
+        const maximum = PunchiDefaultProfile.limits.menuButtonText.maximum
+        if (topBarMenuButtonText.length > maximum
+                || /[\u0000-\u001f\u007f]/.test(topBarMenuButtonText))
+            topBarMenuButtonText = defaultProfile.topBarMenuButtonText
+    }
+    // The stored mode is the last explicit profile; Custom is an independent
+    // switch so turning it off returns to that profile and keeps the percentage.
+    property string controlCenterMode: defaultProfile.controlCenterMode
+    onControlCenterModeChanged: if (!PunchiControlCenterGeometry.validMode(controlCenterMode))
+        controlCenterMode = defaultProfile.controlCenterMode
+    property bool controlCenterCustom: defaultProfile.controlCenterCustom
+    property int controlCenterScale: defaultProfile.controlCenterScale
+    onControlCenterScaleChanged: {
+        const range = PunchiDefaultProfile.limits.controlCenterScale
+        if (controlCenterScale < range.minimum || controlCenterScale > range.maximum)
+            controlCenterScale = defaultProfile.controlCenterScale
+    }
     property bool magnificationEnabled: defaultProfile.magnificationEnabled
     property bool reducedMotion: defaultProfile.reducedMotion
     property bool bounceEnabled: defaultProfile.bounceEnabled
@@ -306,7 +374,12 @@ QtObject {
     function snapshot(): var {
         return {version: 17, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
-            avoidInnerEdgeAutoHide, topBarEnabled, sizePercent, magnificationEnabled,
+            avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
+            topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
+            topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
+            topBarHeight, topBarIconSize, topBarMenuButtonIcon, topBarMenuButtonShowText,
+            topBarMenuButtonText, controlCenterMode, controlCenterCustom, controlCenterScale,
+            sizePercent, magnificationEnabled,
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
@@ -362,6 +435,61 @@ QtObject {
             // Round-trip contract: an absent or non-boolean field means off, so
             // an old profile never leaves a previously enabled panel running.
             topBarEnabled = data.topBarEnabled === true
+            topBarVisibility = ["reserve", "autohide", "dodge-windows", "overlay"].indexOf(data.topBarVisibility) >= 0
+                ? data.topBarVisibility : defaultProfile.topBarVisibility
+            topBarOverMenu = data.topBarOverMenu === true
+            topBarScreenMode = ["dock", "all", "selected"].indexOf(data.topBarScreenMode) >= 0
+                ? data.topBarScreenMode : defaultProfile.topBarScreenMode
+            topBarSelectedScreens = PunchiScreenSelection.normalizeSelection(
+                data.topBarSelectedScreens)
+            topBarDesktopMode = ["all", "selected"].indexOf(data.topBarDesktopMode) >= 0
+                ? data.topBarDesktopMode : defaultProfile.topBarDesktopMode
+            topBarSelectedDesktops = PunchiScreenSelection.normalizeSelection(
+                data.topBarSelectedDesktops)
+            topBarActivityMode = ["all", "selected"].indexOf(data.topBarActivityMode) >= 0
+                ? data.topBarActivityMode : defaultProfile.topBarActivityMode
+            topBarSelectedActivities = PunchiScreenSelection.normalizeSelection(
+                data.topBarSelectedActivities)
+            topBarOpacity = ["adaptive", "opaque", "translucent"].indexOf(data.topBarOpacity) >= 0
+                ? data.topBarOpacity : defaultProfile.topBarOpacity
+            topBarFloating = ["none", "applets", "panel"].indexOf(data.topBarFloating) >= 0
+                ? data.topBarFloating : defaultProfile.topBarFloating
+            topBarHeight = Number.isInteger(data.topBarHeight) && data.topBarHeight >= 36 && data.topBarHeight <= 96
+                ? data.topBarHeight : defaultProfile.topBarHeight
+            topBarIconSize = Number.isInteger(data.topBarIconSize) && data.topBarIconSize >= 16 && data.topBarIconSize <= 40
+                ? data.topBarIconSize : defaultProfile.topBarIconSize
+            const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
+            const menuButtonTextMaximum = PunchiDefaultProfile.limits.menuButtonText.maximum
+            topBarMenuButtonIcon = typeof data.topBarMenuButtonIcon === "string"
+                && data.topBarMenuButtonIcon.length <= menuButtonIconMaximum
+                && !/[\u0000-\u001f\u007f]/.test(data.topBarMenuButtonIcon)
+                ? data.topBarMenuButtonIcon : defaultProfile.topBarMenuButtonIcon
+            topBarMenuButtonShowText = typeof data.topBarMenuButtonShowText === "boolean"
+                ? data.topBarMenuButtonShowText : defaultProfile.topBarMenuButtonShowText
+            topBarMenuButtonText = typeof data.topBarMenuButtonText === "string"
+                && data.topBarMenuButtonText.length <= menuButtonTextMaximum
+                && !/[\u0000-\u001f\u007f]/.test(data.topBarMenuButtonText)
+                ? data.topBarMenuButtonText : defaultProfile.topBarMenuButtonText
+            // A profile that stored only the numeric scale (the first control-
+            // centre setting) is the previous contract: migrate it to Custom
+            // with the same percentage, including 100 %. Profiles that name a
+            // mode keep it; Custom is an explicit independent switch.
+            const controlCenterRange = PunchiDefaultProfile.limits.controlCenterScale
+            const hasControlCenterMode = data.controlCenterMode !== undefined
+            const hasControlCenterCustom = typeof data.controlCenterCustom === "boolean"
+            const validControlCenterScale = Number.isInteger(data.controlCenterScale)
+                && data.controlCenterScale >= controlCenterRange.minimum
+                && data.controlCenterScale <= controlCenterRange.maximum
+            const legacyControlCenterScale = validControlCenterScale
+                && !hasControlCenterMode && !hasControlCenterCustom
+            controlCenterMode = hasControlCenterMode
+                && PunchiControlCenterGeometry.validMode(data.controlCenterMode)
+                ? data.controlCenterMode
+                : legacyControlCenterScale ? "medium" : defaultProfile.controlCenterMode
+            controlCenterCustom = hasControlCenterCustom ? data.controlCenterCustom
+                : legacyControlCenterScale
+            controlCenterScale = validControlCenterScale
+                ? data.controlCenterScale : defaultProfile.controlCenterScale
             if (inRange(data.sizePercent, PunchiDefaultProfile.limits.sizePercent, true))
                 sizePercent = data.sizePercent
             if (inRange(data.maximumIconScale, PunchiDefaultProfile.limits.maximumIconScale, false))

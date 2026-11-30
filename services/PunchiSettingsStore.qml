@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Punchi.Kde as Native
 import "../config"
+import "../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "../config/PunchiPanelModes.js" as PunchiPanelModes
 import "../config/PunchiProfileDocument.js" as PunchiProfileDocument
 // Scope (a non-visual ReloadPropagator) instead of QtObject: the persistent
@@ -74,6 +75,24 @@ Scope {
         function onRunningMarkersFollowDesktopChanged() { root.save() }
         function onAvoidInnerEdgeAutoHideChanged() { root.save() }
         function onTopBarEnabledChanged() { root.save() }
+        function onTopBarVisibilityChanged() { root.save() }
+        function onTopBarOverMenuChanged() { root.save() }
+        function onTopBarScreenModeChanged() { root.save() }
+        function onTopBarSelectedScreensChanged() { root.save() }
+        function onTopBarDesktopModeChanged() { root.save() }
+        function onTopBarSelectedDesktopsChanged() { root.save() }
+        function onTopBarActivityModeChanged() { root.save() }
+        function onTopBarSelectedActivitiesChanged() { root.save() }
+        function onTopBarOpacityChanged() { root.save() }
+        function onTopBarFloatingChanged() { root.save() }
+        function onTopBarHeightChanged() { root.save() }
+        function onTopBarIconSizeChanged() { root.save() }
+        function onTopBarMenuButtonIconChanged() { root.save() }
+        function onTopBarMenuButtonShowTextChanged() { root.save() }
+        function onTopBarMenuButtonTextChanged() { root.save() }
+        function onControlCenterModeChanged() { root.save() }
+        function onControlCenterCustomChanged() { root.save() }
+        function onControlCenterScaleChanged() { root.save() }
         function onSizePercentChanged() { root.save() }
         function onMaximumIconScaleChanged() { root.save() }
         function onMagnificationEnabledChanged() { root.save() }
@@ -121,6 +140,7 @@ Scope {
         ready = false
         let text = previous
         let migrateLegacy = false
+        let migrateControlCenter = false
         if (text.length === 0) {
             const current = readStored(root.path)
             if (current.ok) text = current.text
@@ -139,8 +159,19 @@ Scope {
                 && PunchiProfileDocument.utf8ByteLength(text)
                     <= PunchiProfileDocument.maximumBytes) {
             try {
-                const restored = settings.restore(JSON.parse(text))
+                const parsed = JSON.parse(text)
+                const restored = settings.restore(parsed)
                 if (restored && migrateLegacy) file.setText(text)
+                // A profile that stored only the numeric control-centre scale
+                // is rewritten with its migrated Custom profile, so the next
+                // start reads the current shape instead of re-migrating it.
+                const range = PunchiDefaultProfile.limits.controlCenterScale
+                migrateControlCenter = restored && parsed.controlCenterScale !== undefined
+                    && Number.isInteger(parsed.controlCenterScale)
+                    && parsed.controlCenterScale >= range.minimum
+                    && parsed.controlCenterScale <= range.maximum
+                    && parsed.controlCenterMode === undefined
+                    && parsed.controlCenterCustom === undefined
             } catch (error) { console.warn("Punchi Dock Quickshell: invalid settings JSON") }
         }
         // Startup overrides apply once, not on each source reload. The session
@@ -152,5 +183,6 @@ Scope {
         }
         sessionState.snapshot = JSON.stringify(settings.snapshot(), null, 2)
         ready = true
+        if (migrateControlCenter) save()
     }
 }

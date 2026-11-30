@@ -7,6 +7,7 @@
 #include <QQuickWindow>
 #include <QRegion>
 #include <QRectF>
+#include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
 class PopupBlurController : public QObject
@@ -51,6 +52,11 @@ signals:
 
 private:
     void updateEffect();
+    void refreshAvailability();
+    void activate();
+    void scheduleRetry();
+    void stopRetry();
+    void onRetryTimeout();
     QRegion blurRegion() const;
 
     QPointer<QQuickWindow> m_window;
@@ -63,4 +69,9 @@ private:
     bool m_available = false;
     bool m_effectApplied = false;
     QRegion m_lastAppliedRegion;
+    QTimer m_retryTimer;
+    int m_retryAttempts = 0;
+    QMetaObject::Connection m_visibleConnection;
+    QMetaObject::Connection m_destroyedConnection;
+    quint64 m_generation = 0;
 };

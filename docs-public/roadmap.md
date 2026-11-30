@@ -27,8 +27,9 @@ this page tracks scope and status, not behavior details.
 | 5b | Top-panel brightness through PowerDevil, with internal-display preference and read-back confirmation | Implemented; physical sweep passed at 25/40/60/18%, external/DDC displays pending |
 | 5c | Top-panel **Now playing** through Quickshell's MPRIS service: playing-player preference, announced actions only, hidden without players | Implemented; two-player private-bus selection passed, visual capture with a real player pending |
 | 5d | Top-panel **Do Not Disturb** status from Plasma's notification server, with native notification settings | Implemented as a read-only status; a local toggle is not offered because Plasma exposes no public setter |
-| 5e | Remaining top-panel controls: session actions, application menu, notifications and widgets | Planned; later phases of the top-panel plan |
+| 5e | Remaining top-panel controls: application global menu, notifications and widgets | Planned; later phases of the top-panel plan |
 | 5f | Compact grouped control centre with contextual KDE settings and tested conditional media/storage sections | Implemented; dark/high-DPI captures and component close/focus tests passed; real KWin input and media/storage-present captures pending |
+| 5g | Expanded Punchi menu: KDE access rows, Recent Items, System Monitor fallback and five SessionManagement actions | Local implementation validated by QML/component tests and the adapter contract; real destination/confirmation dialogs and Force Quit remain pending |
 
 Keep each stage independently useful and reversible. Shared settings, theme,
 services, and interaction primitives must be reused across modules.

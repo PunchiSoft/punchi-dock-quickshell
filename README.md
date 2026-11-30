@@ -90,9 +90,10 @@ pending work under `Unreleased`.
   item, and a Discover badge counting PackageKit, fwupd and Flatpak updates.
   [Read more](docs-public/features/media-and-updates.md)
 - **Top panel:** an optional bar at the top edge with a Punchi menu, KRunner,
-  volume and mute, Wi-Fi, Bluetooth, removable-storage controls and a clock with a
-  monthly calendar. It reserves its own space and leaves Plasma's panels, tray and
-  session services in place.
+  system quick controls and a clock with a monthly calendar. It can reserve
+  space or hide automatically. Whether it appears over PunchiMenu is a separate
+  preference from the dock's. Plasma continues to own its panels, tray and
+  session services.
   [Read more](docs-public/features/top-panel.md)
 - **Appearance and motion:** continuous magnification, themed tooltips,
   two-hop launch feedback, bottom/left/right placement, per-screen docks and

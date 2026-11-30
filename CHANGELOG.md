@@ -11,6 +11,37 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add independent **Screens and desktops** filters to Settings → Panel. The
+  panel can follow the dock, use all screens, or keep its own selected connector
+  list, and can filter virtual desktops and activities independently of the
+  dock. Old profiles default to following the dock and showing on all desktops
+  and activities. The Panel settings card identifies disconnected saved
+  outputs and the temporary fallback.
+- Open Wi-Fi and Bluetooth details from their quick-control tiles with a
+  reversible transition. Show provider-reported networks and devices and keep
+  separate actions for the KDE settings, the radio switch and Bluetooth pairing.
+- Add the independent **Top bar over Punchi Menu** preference in Settings →
+  Panel. It defaults to off for new and old profiles; the top bar hides while
+  the fullscreen menu and its closing fade are mapped but preserves its
+  exclusive reservation, and uses a deterministic Overlay layer when enabled.
+  The bottom dock's **Dock over the menu** setting no longer controls the top
+  bar.
+- Expand the top-panel **Punchi menu** with About This Computer, System Settings,
+  Discover, the existing Applications and Dock Settings, a lateral Recent Files
+  submenu backed by KDE's file history, System Monitor with the Applications
+  page, and session actions through `org.kde.kworkspace.SessionManagement`.
+  Restart, Shut Down and Log Out use KDE's `ForcePrompt`; unavailable
+  capabilities and the absent Force Quit flow stay explicit.
+- Add **Auto, Small, Medium, Large, Full height and Custom** control-centre size
+  modes. Auto picks the largest fitting profile from the usable space; Full
+  height fills below the anchor; Custom keeps the 21-unit base and applies a
+  persisted 75–150 % width. Old profiles that stored only the scale load as
+  Custom/Medium with the same percentage.
+- Add **Punchi menu button** customization in Settings → Panel: choose a theme
+  icon through the shared picker, restore `start-here-kde`, hide the label, and
+  set a one-line custom text with a Punchi fallback. The choice applies live and
+  is exported with the profile; unavailable icons fall back without losing the
+  stored preference.
 - Add a read-only **Do Not Disturb** row to the top-panel quick controls. It
   shows Plasma's effective `Inhibited` state and opens Plasma's notification
   settings; no public setter exists for Plasma's persistent mode, so the panel
@@ -117,6 +148,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   as the popup entries.
 
 ### Fixed
+
+- Make the top panel's **Hide automatically** mode slide away and reveal from
+  the top edge using the dock's auto-hide behavior.
 
 - Restore focus to the trigger after a top-panel popup closes with Escape or an
   outside press. The restore now runs after the overlay finishes its own close

@@ -7,7 +7,10 @@ rest of the settings window, without restarting Punchi.
 
 ```text
 [Punchi]                                  [Search] [Quick controls] [Clock]
-    └─ Applications, Dock settings                 └─ Volume, Wi-Fi, Bluetooth, USB
+    └─ About, System Settings, Discover,           └─ Wi-Fi, Bluetooth, DND
+       Applications, Dock settings, Recent,           brightness, volume,
+       Monitor, Suspend/Restart/Shutdown,             media, storage
+       Lock/Log out
                                                           └─ Calendar
 ```
 
@@ -18,21 +21,38 @@ container or registers a second session service.
 
 ## Placement and lifecycle
 
-- One bar exists per screen allowed by the dock's screen selection, including its
-  primary-screen fallback. The bar appears on every virtual desktop and activity
-  of those screens, independently of the dock's automatic hiding.
-- The bar is anchored to the top edge and reserves its logical height while it is
-  visible, so maximized windows start below it.
+- One bar exists per screen allowed by the panel's placement settings. Its
+  visibility mode operates independently of the dock's automatic hiding.
+- The bar is anchored to the top edge. **Always visible** reserves its logical
+  height so maximized windows start below it.
+- **Hide automatically** leaves the desktop's full height available. Move the
+  pointer to the top edge to reveal the bar. It stays open while the pointer is
+  on it, a popup is open, or Punchi's settings are open. It slides away after
+  a short delay and respects reduced motion. The shared-edge preference also
+  applies when another screen borders the top edge.
 - The surface stays transparent and input-transparent outside the bar and the open
   popup. Popups are clamped inside their screen.
 - Turning the switch off, removing a selected screen or stopping Punchi destroys
   the corresponding window, its popups, subscriptions and reserved area.
+- **Screens and desktops** in Settings → Panel can follow the dock's screen
+  set (the default for new and old profiles), show on all screens, or use a
+  panel-only selected list. Virtual desktops and KDE activities default to all;
+  selected sets are intersected with the screen filter. A saved connector that
+  is temporarily disconnected keeps its id. Settings marks the disconnected
+  connector and identifies which screen is providing the temporary fallback.
+- **Top bar over Punchi Menu** is independent from the bottom dock's
+  **Dock over the menu** option. It is off by default, including for old profiles
+  that predate the key. When off, the bar hides its visual and interactive
+  surface while Punchi Menu is mapped, including the closing fade, but keeps any
+  exclusive space it owns so maximized windows do not resize. When on, the bar
+  uses the Overlay layer and the menu reserves the effective bar height inside
+  its own layout. The bar returns after the menu has fully left the screen.
 
 ## Contents
 
 | Control | Behavior |
 | --- | --- |
-| **Punchi** | Compact menu with **Applications**, which opens the existing fullscreen PunchiMenu on the screen that owns the button, and **Dock settings**, which opens the existing settings window |
+| **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Applications** (the fullscreen PunchiMenu), **Dock Settings…**, **Recent Files**, **System Monitor…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out…** |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
 | **Quick controls** | A compact card with Wi-Fi, Bluetooth and Do Not Disturb first; brightness and volume as full-width bands; the current MPRIS player and removable storage only when their providers have content. KDE settings links sit beside the control they configure |
 | **Clock** | Time and date from the system locale and time zone, with a monthly calendar that starts on the current month and offers Previous, Next and Today |
@@ -44,6 +64,96 @@ accessible names, the clock always exposes its full date and time to assistive
 technology, and the bar keeps every action when it is too narrow to show labels.
 The only bar animation is a short hover fade, disabled when reduced motion is on;
 popups do not animate.
+
+### Control centre size
+
+**Settings → Panel → Control centre** offers five profiles and a Custom switch.
+The profile applies live, without restarting Punchi:
+
+| Profile | Width | Content height | Connectivity |
+| --- | --- | --- | --- |
+| **Auto** | The largest profile that fits | The largest profile that fits | Chosen profile |
+| **Small** | 17 grid units | Up to 16 grid units | Wi-Fi and Bluetooth in one column |
+| **Medium** | 21 grid units | Up to 24 grid units | Two columns when the inner width fits |
+| **Large** | 26 grid units | Up to 32 grid units | Two columns when the inner width fits |
+| **Full height** | 21 grid units | Fills the space below the bar | Two columns when the inner width fits |
+| **Custom** | 21 grid units × 75–150 % | Content and available space | Two columns when the inner width fits |
+
+**Auto** calculates the profile per monitor. It chooses the largest of Large,
+Medium and Small whose width fits one third of the available width and whose
+whole card, with its tail and insets, fits two thirds of the height under the
+bar. If none fits, Small is used with its width and height clamped to the real
+space. **Full height** keeps the 21-unit width and fills the usable area below
+the bar even when the card has little content; overflow keeps scrolling inside
+the card. The popup is limited to the monitor's usable rectangle, counting the
+bar anchor once and the Punchi dock's reserved edge once; margins are applied
+once. A reserve owned by another Plasma panel is outside what the Wayland
+client surface exposes and remains a manual compatibility check.
+
+Enabling **Custom** disables the profile selector and shows a slider from 75 to
+150 %. The current percentage is visible and the slider, selector and switch are
+keyboard operable with accessible names; focus stays on a valid control when the
+selector is disabled or the slider is hidden. Turning Custom off hides the slider
+and reapplies the last selected profile; the percentage is retained for the next
+time Custom is enabled. A profile that predates the modes and stored only the
+numeric percentage opens as Custom with that same percentage, including 100 %;
+an explicit mode in a newer profile is respected. The profile keeps the last
+selected mode, the Custom state and the percentage. The Quick controls card keeps
+the same popup policy as the calendar and the Punchi menu.
+
+### Menu button
+
+Settings → Top panel → **Menu button** customizes the left trigger:
+
+- **Icon** shows a live preview and **Choose…** opens the reused
+  `PunchiIconChooser`, with the active Plasma theme's categories and search.
+  OK applies the highlighted icon; Cancel keeps the icon that was stored before
+  the dialog opened. **Default** restores `start-here-kde`. If the stored name
+  no longer exists in the active theme, the panel and the preview draw
+  `start-here-kde` while the saved name is kept, so a theme change does not
+  erase the preference.
+- **Show text** is on by default. Turning it off leaves the icon only and keeps
+  the accessible name `Punchi menu` and the action that opens the menu. The
+  custom text stays stored and is still in the field when the switch returns.
+- **Text** is a one-line custom label, visible while Show text is on. Empty or
+  whitespace-only text displays `Punchi`; any other text is the label. The label
+  is plain text in the theme font, capped at 12 grid units and elided with an
+  ellipsis. If the panel is too narrow for labels, the icon and the open action
+  remain.
+
+The changes apply live without restarting the panel and are saved in the profile,
+including export and import. A profile that predates the fields keeps
+`start-here-kde`, shows the text and uses `Punchi`. The selector and the dialog
+are keyboard operable; closing the chooser returns focus to the Choose button.
+
+## Punchi menu
+
+The left button opens a compact menu whose destinations stay in KDE:
+
+- **About This Computer…** opens `kcm_about-distro` through the KDE settings
+  launcher, with KInfoCenter as the executable fallback.
+- **System Settings…** opens System Settings without a module argument;
+  **Discover** opens the installed Discover application.
+- **Applications** keeps the existing fullscreen PunchiMenu, and
+  **Dock Settings…** keeps the project settings window.
+- **Recent Files** shows a side submenu with recent local files from the current
+  KDE activity. It shows up to eight files at once, with scrolling for more.
+  On narrow screens it uses the main menu space with a Back action. Selecting
+  a file opens it in KDE's preferred application for its type. The dock keeps
+  its own recent-application list.
+- **System Monitor…** opens the Applications page of KDE System Monitor with
+  fixed arguments. **Force Quit…** is not offered: no cancellable, verified
+  Wayland selection flow was found in the installed KWin; the label is not used
+  as a substitute.
+- **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out…**
+  use KDE's public `org.kde.kworkspace.SessionManagement` contract. The adapter
+  revalidates readiness and capability at every activation, uses `ForcePrompt`
+  for restart, shutdown and logout, and never runs a terminal power command.
+  A capability reported as unavailable leaves its row disabled.
+
+No session action was executed during automated validation; the confirmation
+dialog and physical suspend are manual checks. In the tested Plasma session the
+adapter reported `canSuspend=false` and the other four capabilities available.
 
 ## Quick controls
 
@@ -71,14 +181,20 @@ results are reported separately and the device stays listed for another attempt.
 
 The KDE settings links open the network, Bluetooth, sound, notification and
 removable-device modules with fixed identifiers. They sit in the section they
-configure rather than in a shared footer. Bluetooth pairing opens the KDE pairing
-wizard. These are complementary accesses, not replacements for the native Plasma
-applets.
+configure. The Wi-Fi and Bluetooth tiles open details within the centre. The
+lists reflect the networks and devices reported by the current providers. The
+detail opens from its tile, respects reduced motion, and returns focus to its
+tile when closed with Back or Escape. The gear opens the corresponding KDE
+settings and Bluetooth pairing still opens the KDE pairing wizard.
 
 ## Limits
 
-- Session actions, the application global menu, notifications and additional
-  widgets are later phases and are not part of this panel.
+- **Force Quit…** is not offered until KWin exposes a verified, cancellable
+  Wayland selection flow; **System Monitor…** is the honest fallback. Session
+  action confirmation, physical suspend, real About/Discover/System Monitor
+  launches and recent-application activation are manual checks.
+- The application global menu, notifications and additional widgets remain
+  later phases and are not part of this panel.
 - The panel does not read or change plasma-pa's amplification preference: it
   mirrors a boost the provider already reports and never introduces a higher
   maximum by itself.
@@ -102,6 +218,10 @@ applets.
 - The bar coexists with the running Plasma panel on the tested session, which is
   not at the top edge; a Plasma panel at the top edge and multi-screen hot-plug
   remain manual session observations, not claimed here.
+- The control-centre popup is clamped to the Punchi top-panel anchor and the
+  Punchi dock's exclusive zone. A reserve owned by another Plasma panel is not
+  exposed by the Wayland client API; a session with such a panel remains a
+  manual visual and click-through check.
 - A plain fullscreen window covered the screen and KWin hid the bar; a maximized
   window started below the reserved band. Video, presentation and multi-screen
   fullscreen paths remain unvalidated.
@@ -120,7 +240,17 @@ doubles and by two owned MPRIS players on a private bus, where the playing playe
 wins and only its announced commands are dispatched. The compact card is covered
 by QML for section order, conditional media/storage, a 760 px window, Escape,
 outside press and focus restore; light, high-DPI and temporary Breeze Dark captures
-were inspected. A real-player and real-drive capture, real KWin input injection,
+were inspected. The control-centre modes are covered by a pure QML geometry test,
+the settings/profile tests and the bar/controls tests (Small one column,
+Medium/Large two columns, Full fill, Custom 75/100/150); the real-compositor probe
+opens each mode and checks its popup width, anchor and usable bottom edge. The
+menu button is covered by QML for chooser cancel/accept/default, the unavailable
+icon fallback, show-text on/off with retained custom text, blank-text fallback,
+long-text elision on a narrow bar, keyboard opening and focus return; the
+real-compositor probe applies icon/text/show-text live and reports the button
+label, width and accessible name. The selector/switch/slider keyboard and
+accessibility path is covered offscreen; a manual visual review of the settings
+card, the icon chooser and the popup remains. A real-player and real-drive capture, real KWin input injection,
 maximized/fullscreen and multi-output remain pending. The
 session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
 6.32.0 and Quickshell 0.2.1; it is an observation, not a new compatibility row.

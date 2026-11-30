@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
+import org.kde.kirigami as Kirigami
 import "../../config"
 import "../../modules/topbar"
 
@@ -53,6 +54,203 @@ TestCase {
         verify(view.barHeight > 0)
         compare(view.implicitHeight, view.barHeight)
     }
+    function test_panelDimensionsDriveSurfaceAndIconClamp(): void {
+        const view = createTemporaryObject(fixture, test)
+        const surface = findChild(view, "topBarSurface")
+        view.floatingMode = "none"
+        view.configuredBarHeight = 64
+        view.configuredIconSize = 40
+        wait(0)
+        compare(view.barHeight, 64)
+        compare(surface.height, 64)
+        verify(view.effectiveIconSize <= view.barHeight - view.edgeMargin * 2 - 4)
+        view.configuredBarHeight = 36
+        wait(0)
+        compare(view.barHeight, 36)
+        verify(view.effectiveIconSize < view.configuredIconSize)
+        // The numeric percentage only applies to the Custom profile; the
+        // default Auto profile must ignore it.
+        wait(0)
+        compare(view.controlCenterMode, "auto")
+        compare(view.controlCenterCustom, false)
+        view.controlCenterCustom = true
+        view.controlCenterScale = 125
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, Kirigami.Units.gridUnit * 21 * 1.25, 0.01)
+    }
+    function test_controlCenterSizeModesResolveTheirWidths(): void {
+        const view = createTemporaryObject(fixture, test)
+        const gu = Kirigami.Units.gridUnit
+        view.controlCenterCustom = false
+        view.controlCenterMode = "small"
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, gu * 17, 0.01)
+        compare(view.controlCenterSize.singleColumn, true)
+        view.controlCenterMode = "medium"
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, gu * 21, 0.01)
+        compare(view.controlCenterSize.singleColumn, false)
+        view.controlCenterMode = "large"
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, gu * 26, 0.01)
+        view.controlCenterMode = "full"
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, gu * 21, 0.01)
+        compare(view.controlCenterSize.fillHeight, true)
+        view.controlCenterCustom = true
+        view.controlCenterScale = 75
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, gu * 21 * 0.75, 0.01)
+        view.controlCenterScale = 150
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, gu * 21 * 1.5, 0.01)
+        view.controlCenterCustom = false
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, gu * 21, 0.01)
+    }
+    function test_fullHeightFillsTheUsableAreaBelowTheBar(): void {
+        const view = createTemporaryObject(fixture, test)
+        view.controlCenterMode = "full"
+        view.openQuickControls()
+        let popup = null
+        tryVerify(function() {
+            popup = findChild(view, "topBarQuickControlsPopup")
+            return popup !== null && popup.visible
+        }, 5000, "the quick-controls popup opens")
+        verify(waitForRendering(view))
+        wait(0)
+        const card = findChild(view, "topBarControlsCard")
+        verify(popup !== null && card !== null)
+        compare(card.fillHeight, true)
+        fuzzyCompare(card.implicitHeight, card.maximumHeight, 0.01)
+        verify(popup.y >= popup.screenMargin)
+        verify(popup.y + popup.height <= view.height - popup.screenMargin + 1)
+        verify(popup.y + popup.height <= view.workArea.y + view.workArea.height - popup.screenMargin + 1)
+    }
+    function test_controlCenterHonorsTheInjectedWorkArea(): void {
+        const view = createTemporaryObject(fixture, test)
+        view.workArea = Qt.rect(0, 0, 1280, 640)
+        view.controlCenterMode = "full"
+        view.openQuickControls()
+        let popup = null
+        tryVerify(function() {
+            popup = findChild(view, "topBarQuickControlsPopup")
+            return popup !== null && popup.visible
+        }, 5000, "the quick-controls popup opens")
+        wait(0)
+        verify(popup.y + popup.height <= popup.availableBottom + 1)
+        verify(popup.availableBottom <= view.workArea.height)
+        // A short control-centre popup still starts right below its anchor
+        // instead of being pushed to the usable bottom.
+        view.controlCenterMode = "small"
+        wait(0)
+        verify(Math.abs(popup.y
+            - (popup.anchorBottomY + Kirigami.Units.smallSpacing)) <= 1)
+        // A narrower usable width clamps the preferred profile.
+        view.workArea = Qt.rect(0, 0, 300, 640)
+        view.controlCenterMode = "large"
+        wait(0)
+        verify(view.controlCenterWidth <= 300)
+        verify(popup.availableRight - popup.availableLeft <= 300)
+        // Very little height: the chrome cannot push the popup above the
+        // trigger; the surface is clipped below the usable bottom instead.
+        view.workArea = Qt.rect(0, 0, 1280, 60)
+        wait(0)
+        verify(popup.y >= popup.anchorBottomY, "popup stays below its anchor")
+        verify(popup.y + popup.height <= popup.availableBottom + 1)
+    }
+    function test_menuButtonLabelIconAndNarrowPanel(): void {
+        const view = createTemporaryObject(fixture, test)
+        const button = view.menuButton
+        const label = findChild(button, "topBarButtonLabel")
+        const icon = findChild(button, "topBarButtonIcon")
+        verify(button !== null && label !== null && icon !== null)
+        compare(view.menuButtonIcon, "start-here-kde")
+        compare(view.menuButtonShowText, true)
+        compare(view.menuButtonText, "")
+        compare(view.menuButtonLabel, "Punchi")
+        compare(button.text, "Punchi")
+        compare(button.showLabel, true)
+        compare(button.Accessible.name, "Punchi menu")
+        view.menuButtonText = "Mi menú"
+        compare(view.menuButtonLabel, "Mi menú")
+        compare(button.text, "Mi menú")
+        // Empty or whitespace-only labels fall back to Punchi.
+        view.menuButtonText = "   "
+        compare(view.menuButtonLabel, "Punchi")
+        view.menuButtonText = "Un texto de menú mucho más largo que el ancho disponible"
+        wait(0)
+        compare(label.elide, Text.ElideRight)
+        compare(label.textFormat, Text.PlainText)
+        compare(button.font, Kirigami.Theme.defaultFont)
+        verify(label.width <= view.menuButtonMaximumLabelWidth + 1, "the label is truncated")
+        verify(button.width <= button.iconSize + view.menuButtonMaximumLabelWidth
+            + button.leftPadding + button.rightPadding + Kirigami.Units.smallSpacing + 2,
+            "the button width is bounded")
+        view.menuButtonShowText = false
+        wait(0)
+        compare(button.showLabel, false)
+        compare(button.Accessible.name, "Punchi menu")
+        verify(button.enabled)
+        verify(button.iconName.length > 0, "the icon source remains")
+        verify(button.implicitWidth <= button.iconSize + button.leftPadding
+            + button.rightPadding + 2, "icon-only does not reserve the label")
+        // Icon-only keeps the action.
+        const menuPopup = findChild(view, "topBarMenuPopup")
+        button.clicked()
+        tryCompare(menuPopup, "visible", true)
+        view.closePopups()
+        tryCompare(menuPopup, "visible", false)
+        // A narrow panel keeps the icon and drops the label; the text stays
+        // stored for a later wider layout.
+        view.menuButtonShowText = true
+        view.menuButtonText = "Texto guardado"
+        view.width = 380
+        wait(0)
+        compare(view.showLabels, false)
+        compare(button.showLabel, false)
+        verify(button.iconName.length > 0, "the icon source remains on a narrow panel")
+        view.width = 1280
+        wait(0)
+        compare(button.showLabel, true)
+        compare(button.text, "Texto guardado")
+        // The saved preference is kept even when the theme no longer has it;
+        // the icon falls back to the default.
+        view.menuButtonIcon = "folder"
+        compare(button.iconName, "folder")
+        view.menuButtonIcon = "punchi-missing-menu-icon"
+        compare(button.iconName, "punchi-missing-menu-icon")
+        compare(button.fallbackIconName, "start-here-kde")
+        compare(button.Accessible.name, "Punchi menu")
+    }
+    function test_panelFloatingAndMaterialModesChangeTheSurface(): void {
+        const view = createTemporaryObject(fixture, test)
+        const surface = findChild(view, "topBarSurface")
+        verify(surface !== null)
+        view.visibilityMode = "reserve"
+        view.floatingMode = "none"
+        wait(0)
+        compare(surface.x, 0)
+        compare(surface.y, 0)
+        compare(surface.width, view.width)
+        compare(surface.height, view.barHeight)
+        compare(surface.radius, 0)
+        view.floatingMode = "panel"
+        view.contact = false
+        wait(0)
+        compare(surface.x, view.edgeMargin)
+        verify(surface.radius > 0)
+        view.contact = true
+        wait(0)
+        compare(surface.x, 0)
+        view.contact = false
+        view.opacityMode = "translucent"
+        wait(0)
+        verify(surface.color.a < 0.95)
+        view.opacityMode = "opaque"
+        wait(0)
+        fuzzyCompare(surface.color.a, 1.0, 0.001)
+    }
     function test_reducedMotionDisablesTheBarHoverFade(): void {
         const view = createTemporaryObject(fixture, test)
         verify(findChild(view, "punchiMenuButton").motionEnabled)
@@ -87,6 +285,52 @@ TestCase {
         applications.clicked()
         compare(spy.count, 1)
         tryCompare(menuPopup, "visible", false)
+    }
+    function test_closingMenuResetsRecentAndReopensAtMainLevel(): void {
+        const view = createTemporaryObject(fixture, test)
+        view.recentFiles = {available: true, count: 0, documents: null}
+        view.openMenu()
+        const menuPopup = findChild(view, "topBarMenuPopup")
+        tryCompare(menuPopup, "visible", true)
+        const content = findChild(view, "topBarMenuContent")
+        const recentRow = findChild(content, "topBarRecentItems")
+        verify(content !== null && recentRow !== null)
+        const initialX = menuPopup.x
+        recentRow.clicked()
+        compare(content.recentOpen, true)
+        verify(content.lateralRecent)
+        verify(findChild(content, "topBarMenuMainRows").visible)
+        tryCompare(findChild(content, "topBarRecentEmpty"), "visible", true)
+        verify(view.submenuRegion.x >= view.popupRegion.x + view.popupRegion.width)
+        verify(view.submenuRegion.x + view.submenuRegion.width <= view.width)
+        compare(menuPopup.x, initialX)
+        view.closePopups()
+        tryCompare(content, "recentOpen", false)
+        view.openMenu()
+        tryCompare(content, "recentOpen", false)
+        verify(findChild(content, "topBarMenuMainRows") !== null)
+        // Direct menu -> control centre also resets the submenu.
+        recentRow.clicked()
+        compare(content.recentOpen, true)
+        view.openQuickControls()
+        tryCompare(content, "recentOpen", false)
+        tryCompare(findChild(view, "topBarQuickControlsPopup"), "visible", true)
+        compare(menuPopup.visible, false)
+        view.closePopups()
+        view.openMenu()
+        tryCompare(menuPopup, "visible", true)
+        recentRow.clicked()
+        compare(content.recentOpen, true)
+        tryCompare(findChild(content, "topBarRecentBack"), "activeFocus", true)
+        keyClick(Qt.Key_Escape)
+        tryCompare(content, "recentOpen", false)
+        verify(menuPopup.visible)
+        tryCompare(recentRow, "activeFocus", true)
+        keyClick(Qt.Key_Escape)
+        tryCompare(menuPopup, "visible", false)
+        compare(content.recentOpen, false)
+        view.openMenu()
+        tryCompare(content, "recentOpen", false)
     }
     function test_onlyOnePopupIsOpenAndEscapePolicyIsSet(): void {
         const view = createTemporaryObject(fixture, test)

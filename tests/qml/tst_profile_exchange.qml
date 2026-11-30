@@ -78,6 +78,27 @@ TestCase {
         verify(!exchange.hasPending)
     }
 
+    function test_import_migrates_a_legacy_control_center_scale() {
+        resetExchange()
+        const legacy = {version: 17, controlCenterScale: 120}
+        fakeFile.documents = ({"file:///legacy.json": PunchiProfileDocument.serialize(legacy)})
+        verify(exchange.importFrom("file:///legacy.json"))
+        compare(settings.controlCenterScale, 100)
+        verify(exchange.confirmImport())
+        compare(settings.controlCenterCustom, true)
+        compare(settings.controlCenterMode, "medium")
+        compare(settings.controlCenterScale, 120)
+
+        resetExchange()
+        const explicit = {version: 17, controlCenterMode: "large",
+            controlCenterCustom: false, controlCenterScale: 75}
+        fakeFile.documents = ({"file:///explicit.json": PunchiProfileDocument.serialize(explicit)})
+        verify(exchange.importFrom("file:///explicit.json"))
+        verify(exchange.confirmImport())
+        compare(settings.controlCenterMode, "large")
+        compare(settings.controlCenterCustom, false)
+        compare(settings.controlCenterScale, 75)
+    }
     function test_invalid_document_and_read_failure_leave_settings_untouched() {
         resetExchange()
         settings.panelMode = "autohide"
@@ -108,6 +129,26 @@ TestCase {
         compare(exchange.notice, "Profile exported.")
     }
 
+    function test_menuButtonFields_export_and_import() {
+        resetExchange()
+        settings.topBarMenuButtonIcon = "folder"
+        settings.topBarMenuButtonShowText = false
+        settings.topBarMenuButtonText = "Inicio"
+        verify(exchange.exportTo("file:///menu-button.json"))
+        const exported = PunchiProfileDocument.parse(fakeFile.lastWritten)
+        verify(exported.ok)
+        compare(exported.profile.topBarMenuButtonIcon, "folder")
+        compare(exported.profile.topBarMenuButtonShowText, false)
+        compare(exported.profile.topBarMenuButtonText, "Inicio")
+        const text = fakeFile.lastWritten
+        resetExchange()
+        fakeFile.documents = ({"file:///menu-button.json": text})
+        verify(exchange.importFrom("file:///menu-button.json"))
+        verify(exchange.confirmImport())
+        compare(settings.topBarMenuButtonIcon, "folder")
+        compare(settings.topBarMenuButtonShowText, false)
+        compare(settings.topBarMenuButtonText, "Inicio")
+    }
     function test_export_refuses_an_invalid_target_snapshot() {
         resetExchange()
         settings.pinnedIds = ["files", "files"]

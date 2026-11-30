@@ -416,6 +416,9 @@ Pane {
                             id: panelPage
                             objectName: "settingsDockPanel"
                             settings: root.settings
+                            screens: root.screens
+                            primaryScreenName: root.primaryScreenName
+                            runningApplications: root.runningApplications
                             width: panelViewport.width
                         }
                     }

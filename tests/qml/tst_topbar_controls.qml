@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import "../../config"
 import "../../services"
 import "../../modules/topbar"
@@ -96,6 +97,7 @@ TestCase {
         property bool wirelessHardwareEnabled: true
         property bool connected: false
         property string connectionName: ""
+        property var networks: []
         property bool lastRequest: false
         function setWirelessEnabled(enabled) { lastRequest = enabled; return true }
         signal changed()
@@ -107,6 +109,7 @@ TestCase {
         property string adapterName: "hci0"
         property bool powered: false
         property bool blocked: false
+        property var devices: []
         property bool lastRequest: false
         function setPowered(powered) { lastRequest = powered; return true }
         signal changed()
@@ -139,6 +142,12 @@ TestCase {
             lastTarget = path
             lastSuccess = true
             return true
+        }
+        function clearResult() {
+            lastOperation = ""
+            lastTarget = ""
+            lastSuccess = false
+            lastError = ""
         }
         function removeDrive(path) {
             calls.push("remove:" + path)
@@ -204,10 +213,12 @@ TestCase {
         networkProvider.wirelessHardwareEnabled = true
         networkProvider.connected = false
         networkProvider.connectionName = ""
+        networkProvider.networks = []
         networkProvider.lastRequest = false
         bluetoothProvider.powered = false
         bluetoothProvider.blocked = false
         bluetoothProvider.available = true
+        bluetoothProvider.devices = []
         bluetoothProvider.lastRequest = false
         storageFake.devices = [{
             id: "/org/freedesktop/UDisks2/drives/Test",
@@ -226,6 +237,47 @@ TestCase {
         storageFake.lastSuccess = false
         storageFake.lastError = ""
         storageFake.calls = []
+    }
+    function test_connectivityDetailsKeepActionsAndFocusSeparate(): void {
+        resetFakes()
+        networkProvider.networks = [{name: "Test Wi-Fi", connected: true}]
+        bluetoothProvider.devices = [{name: "Test Bluetooth", connected: false, paired: true}]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findChild(view, "topBarWifiSection")
+        const wifi = findChild(wifiTile, "topBarControlDetails")
+        const bluetooth = findChild(findChild(view, "topBarBluetoothSection"), "topBarControlDetails")
+        const list = findChild(view, "topBarConnectivityEntries")
+        const back = findChild(view, "topBarConnectivityBack")
+        verify(wifi !== null && bluetooth !== null && list !== null && back !== null)
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        tryCompare(back, "activeFocus", true)
+        compare(list.count, 1)
+        compare(list.model[0].name, "Test Wi-Fi")
+        keyClick(Qt.Key_Escape)
+        tryCompare(wifi, "activeFocus", true)
+        mouseClick(bluetooth)
+        tryCompare(back, "activeFocus", true)
+        compare(list.count, 1)
+        compare(list.model[0].name, "Test Bluetooth")
+        view.closePopups()
+        openControls(view)
+        verify(!list.visible)
+    }
+    function test_earlyEscapeReturnsToTheSummary(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        openControls(view)
+        const card = findChild(view, "topBarControlsCard")
+        const tile = findChild(view, "topBarWifiSection")
+        const detailsButton = findChild(tile, "topBarControlDetails")
+        verify(card !== null && detailsButton !== null)
+        mouseClick(detailsButton)
+        verify(card.detailOpen)
+        keyClick(Qt.Key_Escape)
+        tryCompare(card, "detailProgress", 0)
+        tryCompare(detailsButton, "activeFocus", true)
+        verify(view.popupOpen)
     }
     function test_mediaAndStorageSectionsFollowTheirContent(): void {
         resetFakes()
@@ -257,6 +309,48 @@ TestCase {
         verify(popup.x + popup.width <= view.width - popup.screenMargin + 1)
         verify(card.width <= popup.width)
         verify(findChild(view, "topBarConnectivitySection").width <= card.width)
+    }
+    function test_controlCenterSizeModesChangeColumnsAndFill(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        openControls(view)
+        wait(0)
+        const card = findChild(view, "topBarControlsCard")
+        const wifi = findChild(view, "topBarWifiSection")
+        const bluetooth = findChild(view, "topBarBluetoothSection")
+        verify(card !== null && wifi !== null && bluetooth !== null)
+        view.controlCenterMode = "small"
+        wait(0)
+        compare(card.singleColumn, true)
+        compare(card.connectivityColumns, 1)
+        tryVerify(function() { return wifi.y < bluetooth.y }, 1000,
+            "Small stacks Wi-Fi and Bluetooth")
+        view.controlCenterMode = "medium"
+        wait(0)
+        compare(card.singleColumn, false)
+        tryVerify(function() { return card.connectivityColumns === 2 }, 1000,
+            "Medium uses two columns")
+        tryVerify(function() { return wifi.y === bluetooth.y }, 1000,
+            "Medium keeps two columns")
+        view.controlCenterMode = "large"
+        wait(0)
+        tryVerify(function() { return card.connectivityColumns === 2 }, 1000,
+            "Large uses two columns")
+        view.controlCenterMode = "full"
+        wait(0)
+        compare(card.fillHeight, true)
+        fuzzyCompare(card.implicitHeight, card.maximumHeight, 0.01)
+        view.controlCenterCustom = true
+        view.controlCenterScale = 125
+        wait(0)
+        compare(card.fillHeight, false)
+        fuzzyCompare(view.controlCenterWidth, Kirigami.Units.gridUnit * 21 * 1.25, 0.01)
+        view.controlCenterScale = 75
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, Kirigami.Units.gridUnit * 21 * 0.75, 0.01)
+        view.controlCenterScale = 150
+        wait(0)
+        fuzzyCompare(view.controlCenterWidth, Kirigami.Units.gridUnit * 21 * 1.5, 0.01)
     }
     function test_compactGroupsKeepSettingsNextToTheirControl(): void {
         resetFakes()
@@ -531,6 +625,46 @@ TestCase {
         unmount.clicked()
         compare(storageFake.calls[1], "unmount:/org/freedesktop/UDisks2/block_devices/sdb1")
         compare(findChild(view, "topBarStorageOutcome").text, "Unmounted")
+    }
+    function test_storageDisconnectedSurvivesLastDeviceAndClearsOnReopen(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        openControls(view)
+        const card = findChild(view, "topBarStorageControl")
+        storageFake.devices = []
+        storageFake.lastOperation = "remove"
+        storageFake.lastTarget = "/org/freedesktop/UDisks2/drives/Test"
+        storageFake.lastSuccess = false
+        storageFake.lastError = "disconnected"
+        wait(0)
+        compare(card.visible, true)
+        compare(findChild(view, "topBarStorageOutcome").text, "Disconnected")
+        // Reopening the popup clears the stale result and hides the section.
+        view.closePopups()
+        view.openQuickControls()
+        wait(0)
+        compare(storageFake.lastOperation, "")
+        compare(findChild(view, "topBarStorageControl").visible, false)
+    }
+    function test_connectivityUsesOneColumnWhenNarrow(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        view.width = 300
+        openControls(view)
+        wait(0)
+        const card = findChild(view, "topBarControlsCard")
+        const wifi = findChild(view, "topBarWifiSection")
+        const bluetooth = findChild(view, "topBarBluetoothSection")
+        verify(card !== null && wifi !== null && bluetooth !== null)
+        compare(card.connectivityColumns, 1)
+        verify(wifi.y < bluetooth.y)
+        verify(wifi.width <= card.width)
+        verify(bluetooth.width <= card.width)
+        // The normal layout genuinely uses two columns.
+        view.width = 1280
+        wait(50)
+        compare(card.connectivityColumns, 2)
+        compare(wifi.y, bluetooth.y)
     }
     function test_storageProtectedMountDisablesWholeDriveRemoval(): void {
         resetFakes()

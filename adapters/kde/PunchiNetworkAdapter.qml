@@ -25,13 +25,13 @@ QtObject {
         && Networking.wifiHardwareEnabled === true
     readonly property bool connected: root.active && root.wifiDevice !== null
         && root.wifiDevice.connected === true
+    readonly property var networks: root.wirelessEnabled && root.wifiDevice
+        ? root.wifiDevice.networks.values : []
     // Name of the connected network as NetworkManager reports it. Empty while
     // disconnected, so the view never invents a network name.
     readonly property string connectionName: {
         if (!root.connected) return ""
-        const model = root.wifiDevice ? root.wifiDevice.networks : null
-        const networks = model && model.values ? model.values : []
-        for (const network of networks)
+        for (const network of root.networks)
             if (network && network.connected === true) return String(network.name || "")
         return ""
     }

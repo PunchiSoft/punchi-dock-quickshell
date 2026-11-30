@@ -8,6 +8,7 @@ import os
 import pty
 import select
 import shlex
+import signal
 import shutil
 import subprocess
 import tempfile
@@ -121,6 +122,148 @@ def check_single_instance_guard(root: Path, start: Path) -> None:
         assert detected.returncode != 0
         assert 'already running from' in combined
         assert '/tmp/punchi-other' in combined
+
+
+def check_instance_lock_lifecycle(root: Path, start: Path) -> None:
+    """The lock follows the dock, not a long-lived child launched by it."""
+    flock = shutil.which('flock')
+    if not flock:
+        return
+
+    with tempfile.TemporaryDirectory(prefix='punchi-lock-lifecycle-') as temporary:
+        home = Path(temporary)
+        fake_bin = home / 'bin'
+        fake_bin.mkdir()
+        build = home / 'build'
+        (build / 'qml/Punchi/Kde').mkdir(parents=True)
+        (build / 'qml/Punchi/Kde/libpunchikdeplugin.so').write_text('')
+        (build / 'libpunchikde.so').write_text('')
+        (build / 'qml/Punchi/Kde/libpunchikde.so').write_text('')
+        backend = build / 'punchi-window-state'
+        backend.write_text('#!/usr/bin/env bash\nexit 0\n')
+        backend.chmod(0o755)
+
+        child_file = home / 'child.pid'
+        fake_qs = fake_bin / 'qs'
+        fake_qs.write_text(
+            '#!/usr/bin/env bash\n'
+            'if [[ "${1:-}" == "list" ]]; then printf "[]\\n"; exit 0; fi\n'
+            'if [[ "${1:-}" == "--path" ]]; then\n'
+            '    trap "exit 0" TERM INT\n'
+            '    sleep 30 &\n'
+            '    printf "%s\\n" "$!" > "${PUNCHI_TEST_CHILD_PID:?}"\n'
+            '    wait\n'
+            '    exit 0\n'
+            'fi\n'
+            'exit 0\n')
+        fake_qs.chmod(0o755)
+
+        environment = os.environ.copy()
+        environment.update({
+            'HOME': str(home),
+            'XDG_DATA_HOME': str(home / 'data'),
+            'XDG_CONFIG_HOME': str(home / 'config'),
+            'XDG_STATE_HOME': str(home / 'state'),
+            'PUNCHI_RUNTIME_DIR': str(home / 'runtime'),
+            'PUNCHI_BUILD_DIR': str(build),
+            'PUNCHI_ALLOW_NON_KDE': '1',
+            'PUNCHI_TEST_CHILD_PID': str(child_file),
+            'PATH': f'{fake_bin}:{environment.get("PATH", "")}',
+            'TERM': 'dumb',
+            'NO_COLOR': '1',
+        })
+        (home / 'runtime').mkdir()
+        children = []
+        processes = []
+
+        def wait_for_child(timeout: float = 6) -> int:
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                if child_file.exists():
+                    text = child_file.read_text().strip()
+                    if text:
+                        return int(text)
+                time.sleep(0.02)
+            raise AssertionError('fake Quickshell child was not started')
+
+        def start_process() -> subprocess.Popen:
+            process = subprocess.Popen(
+                ['bash', str(start)], cwd=root, env=environment,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, start_new_session=True)
+            processes.append(process)
+            return process
+
+        def stop(process: subprocess.Popen) -> None:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+        first = start_process()
+        try:
+            first_child = wait_for_child()
+            children.append(first_child)
+            time.sleep(0.3)
+            blocked = subprocess.run(
+                ['bash', str(start)], cwd=root, env=environment,
+                capture_output=True, text=True, check=False, timeout=10)
+            assert blocked.returncode != 0, blocked.stdout + blocked.stderr
+            assert 'already running' in (blocked.stdout + blocked.stderr)
+
+            stop(first)
+            # The child launched by the dock must survive the dock shutdown.
+            os.kill(first_child, 0)
+            lock_file = home / 'runtime' / f'punchi-dock-quickshell-{os.getuid()}' / 'instance.lock'
+            deadline = time.monotonic() + 6
+            while time.monotonic() < deadline and subprocess.run(
+                    [flock, '-n', str(lock_file), '-c', 'true'],
+                    capture_output=True, check=False).returncode != 0:
+                time.sleep(0.05)
+            assert subprocess.run([flock, '-n', str(lock_file), '-c', 'true'],
+                                  capture_output=True, check=False).returncode == 0,                 'the instance lock remained held by the surviving child'
+
+            child_file.unlink(missing_ok=True)
+            third = start_process()
+            third_child = wait_for_child()
+            children.append(third_child)
+            assert third_child != first_child
+            blocked_again = subprocess.run(
+                ['bash', str(start)], cwd=root, env=environment,
+                capture_output=True, text=True, check=False, timeout=10)
+            assert blocked_again.returncode != 0
+            assert 'already running' in (blocked_again.stdout + blocked_again.stderr)
+            stop(third)
+        finally:
+            for process in processes:
+                stop(process)
+            for pid in children:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                except PermissionError:
+                    pass
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                alive = False
+                for pid in children:
+                    try:
+                        os.kill(pid, 0)
+                        alive = True
+                    except ProcessLookupError:
+                        pass
+                if not alive:
+                    break
+                time.sleep(0.02)
+            for pid in children:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
 
 
 def check_dependency_maps(root: Path) -> None:
@@ -2054,6 +2197,7 @@ def main() -> int:
     assert 'requires --check-updates' in invalid_pull.stderr
 
     check_single_instance_guard(root, start)
+    check_instance_lock_lifecycle(root, start)
     check_restore_active_instance(root, root / 'scripts-user/restore-kde.sh')
     check_dependency_maps(root)
     check_build_tree_layout(root)

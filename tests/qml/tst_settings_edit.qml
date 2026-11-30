@@ -400,6 +400,308 @@ TestCase {
         tryCompare(window, "visible", false)
         compare(window.settings.topBarEnabled, true)
     }
+    function test_panelBehaviorSelectorsEditTheDraft(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        compare(view.currentPage, 6)
+        const visibility = control(window, "topBarVisibility")
+        const opacity = control(window, "topBarOpacity")
+        const overMenu = control(window, "topBarOverMenu")
+        const panelScreenMode = control(window, "topBarScreenMode")
+        const panelDesktopMode = control(window, "topBarDesktopMode")
+        const panelActivityMode = control(window, "topBarActivityMode")
+        const height = control(window, "topBarHeight")
+        const iconSize = control(window, "topBarIconSize")
+        const centerMode = control(window, "controlCenterMode")
+        const centerCustom = control(window, "controlCenterCustom")
+        const centerScale = control(window, "controlCenterScale")
+        const floating = control(window, "topBarFloating")
+        verify(visibility !== null && opacity !== null && floating !== null
+            && height !== null && iconSize !== null && centerScale !== null
+            && centerMode !== null && centerCustom !== null
+            && overMenu !== null && panelScreenMode !== null
+            && panelDesktopMode !== null && panelActivityMode !== null)
+        verify(centerMode.Accessible.name.length > 0)
+        verify(centerCustom.Accessible.name.length > 0)
+        verify(centerScale.Accessible.name.length > 0)
+        overMenu.checked = true
+        panelScreenMode.activated(2)
+        panelDesktopMode.activated(1)
+        panelActivityMode.activated(1)
+        height.value = 64
+        height.valueModified()
+        iconSize.value = 28
+        iconSize.valueModified()
+        centerMode.activated(3)
+        compare(view.settings.controlCenterMode, "large")
+        compare(centerMode.enabled, true)
+        centerCustom.checked = true
+        compare(view.settings.controlCenterCustom, true)
+        compare(centerMode.enabled, false)
+        verify(centerScale.parent.visible)
+        centerScale.value = 120
+        centerScale.moved()
+        compare(view.settings.controlCenterScale, 120)
+        const scaleValue = control(window, "controlCenterScaleValue")
+        verify(scaleValue !== null)
+        compare(scaleValue.text, "120 %")
+        verify(scaleValue.visible)
+        compare(view.settings.controlCenterMode, "large")
+        centerCustom.checked = false
+        compare(view.settings.controlCenterCustom, false)
+        compare(centerMode.enabled, true)
+        verify(!centerScale.parent.visible)
+        compare(view.settings.controlCenterMode, "large")
+        compare(view.settings.controlCenterScale, 120)
+        centerCustom.checked = true
+        verify(centerScale.parent.visible)
+        compare(centerScale.value, 120)
+        visibility.activated(3)
+        opacity.activated(0)
+        floating.activated(0)
+        compare(view.settings.topBarVisibility, "overlay")
+        compare(view.settings.topBarOpacity, "adaptive")
+        compare(view.settings.topBarFloating, "none")
+        compare(view.settings.topBarOverMenu, true)
+        compare(view.settings.topBarScreenMode, "selected")
+        compare(view.settings.topBarDesktopMode, "selected")
+        compare(view.settings.topBarActivityMode, "selected")
+        compare(view.settings.topBarHeight, 64)
+        compare(view.settings.topBarIconSize, 28)
+        compare(view.settings.controlCenterMode, "large")
+        compare(view.settings.controlCenterCustom, true)
+        compare(view.settings.controlCenterScale, 120)
+        compare(window.settings.topBarVisibility, "reserve")
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.topBarVisibility, "overlay")
+        compare(window.settings.topBarOpacity, "adaptive")
+        compare(window.settings.topBarFloating, "none")
+        compare(window.settings.topBarOverMenu, true)
+        compare(window.settings.topBarScreenMode, "selected")
+        compare(window.settings.topBarDesktopMode, "selected")
+        compare(window.settings.topBarActivityMode, "selected")
+        compare(window.settings.topBarHeight, 64)
+        compare(window.settings.topBarIconSize, 28)
+        compare(window.settings.controlCenterMode, "large")
+        compare(window.settings.controlCenterCustom, true)
+        compare(window.settings.controlCenterScale, 120)
+        window.close()
+    }
+    function test_controlCenterControlsAreKeyboardOperableAndKeepFocus(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        compare(view.currentPage, 6)
+        const mode = control(window, "controlCenterMode")
+        const custom = control(window, "controlCenterCustom")
+        const scale = control(window, "controlCenterScale")
+        verify(mode !== null && custom !== null && scale !== null)
+        verify(mode.Accessible.name.length > 0 && custom.Accessible.name.length > 0
+            && scale.Accessible.name.length > 0)
+        custom.forceActiveFocus(Qt.TabFocusReason)
+        compare(custom.activeFocus, true)
+        keyClick(Qt.Key_Space)
+        tryCompare(view.settings, "controlCenterCustom", true)
+        compare(custom.activeFocus, true)
+        compare(mode.enabled, false)
+        verify(scale.parent.visible)
+        scale.forceActiveFocus(Qt.TabFocusReason)
+        compare(scale.activeFocus, true)
+        keyClick(Qt.Key_End)
+        tryCompare(view.settings, "controlCenterScale", 150)
+        keyClick(Qt.Key_Home)
+        tryCompare(view.settings, "controlCenterScale", 75)
+        custom.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        tryCompare(view.settings, "controlCenterCustom", false)
+        compare(custom.activeFocus, true)
+        compare(mode.enabled, true)
+        verify(!scale.parent.visible)
+        // The selector stays focusable and is operated by its own keyboard
+        // popup; choose Medium (index 2) from the default Auto (index 0).
+        mode.forceActiveFocus(Qt.TabFocusReason)
+        compare(mode.activeFocus, true)
+        keyClick(Qt.Key_Space)
+        keyClick(Qt.Key_Down)
+        keyClick(Qt.Key_Down)
+        keyClick(Qt.Key_Return)
+        tryCompare(view.settings, "controlCenterMode", "medium")
+        compare(mode.activeFocus, true)
+        window.close()
+    }
+    function test_menuButtonApplyAndReload(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        const showText = control(window, "topBarMenuButtonShowText")
+        const field = control(window, "topBarMenuButtonText")
+        showText.checked = false
+        tryCompare(view.settings, "topBarMenuButtonShowText", false)
+        field.text = "Inicio"
+        field.textEdited()
+        view.settings.topBarMenuButtonIcon = "folder"
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.topBarMenuButtonIcon, "folder")
+        compare(window.settings.topBarMenuButtonShowText, false)
+        compare(window.settings.topBarMenuButtonText, "Inicio")
+        window.close()
+        window.open()
+        tryCompare(window, "visible", true)
+        verify(waitForRendering(window.contentItem))
+        const reloaded = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        const showText2 = control(window, "topBarMenuButtonShowText")
+        const field2 = control(window, "topBarMenuButtonText")
+        const preview2 = control(window, "topBarMenuButtonIconPreview")
+        compare(showText2.checked, false)
+        compare(field2.text, "Inicio")
+        compare(preview2.source, "folder")
+        // Turning the switch back on after the reload exposes the retained
+        // custom text.
+        showText2.checked = true
+        tryCompare(reloaded.settings, "topBarMenuButtonShowText", true)
+        verify(control(window, "topBarMenuButtonTextRow").visible)
+        compare(field2.text, "Inicio")
+        window.close()
+    }
+    function test_menuButtonSettingsAndIconChooser(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        compare(view.currentPage, 6)
+        const choose = control(window, "topBarMenuButtonIconChoose")
+        const reset = control(window, "topBarMenuButtonIconReset")
+        const preview = control(window, "topBarMenuButtonIconPreview")
+        const showText = control(window, "topBarMenuButtonShowText")
+        const field = control(window, "topBarMenuButtonText")
+        const row = control(window, "topBarMenuButtonTextRow")
+        const chooser = control(window, "topBarMenuButtonIconChooser")
+        verify(choose !== null && reset !== null && preview !== null
+            && showText !== null && field !== null && row !== null && chooser !== null)
+        verify(choose.Accessible.name.length > 0 && reset.Accessible.name.length > 0
+            && showText.Accessible.name.length > 0 && field.Accessible.name.length > 0)
+        compare(showText.checked, true)
+        verify(row.visible)
+        compare(preview.source, "start-here-kde")
+        compare(preview.fallback, "start-here-kde")
+        // The field is keyboard-focused; its edit signal is driven directly
+        // because the offscreen QTest key-to-text helper drops letter events.
+        // Empty and whitespace-only text is stored raw; the panel view applies
+        // the Punchi fallback.
+        field.forceActiveFocus(Qt.TabFocusReason)
+        verify(field.activeFocus)
+        field.text = "Hola"
+        field.textEdited()
+        tryCompare(view.settings, "topBarMenuButtonText", "Hola")
+        field.text = ""
+        field.textEdited()
+        tryCompare(view.settings, "topBarMenuButtonText", "")
+        field.text = "   "
+        field.textEdited()
+        tryCompare(view.settings, "topBarMenuButtonText", "   ")
+        // Turning text off hides the field and keeps the custom text; turning
+        // it on restores the field with that text and a valid focus.
+        showText.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        tryCompare(view.settings, "topBarMenuButtonShowText", false)
+        verify(!row.visible)
+        compare(showText.activeFocus, true)
+        showText.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        tryCompare(view.settings, "topBarMenuButtonShowText", true)
+        verify(row.visible)
+        compare(field.text, "   ")
+        // The selector opens the chooser; Cancel keeps the stored icon and
+        // returns focus to the selector.
+        choose.forceActiveFocus(Qt.TabFocusReason)
+        verify(choose.activeFocus)
+        compare(choose.focusPolicy, Qt.StrongFocus)
+        keyClick(Qt.Key_Space)
+        const area = findChild(chooser, "iconPickerArea")
+        tryCompare(area, "active", true)
+        tryVerify(function() { return area.item !== null })
+        const pickerWindow = area.item
+        verify(waitForRendering(pickerWindow.contentItem))
+        tryVerify(function() { return chooser.iconModel.loaded }, 10000)
+        const grid = findChild(pickerWindow.contentItem, "iconGrid")
+        chooser.iconModel.context = "Applications"
+        chooser.iconModel.query = "folder"
+        tryVerify(function() { return grid.count > 0 })
+        grid.positionViewAtIndex(0, GridView.Beginning)
+        tryVerify(function() { return grid.itemAtIndex(0) !== null })
+        grabImage(pickerWindow.contentItem)
+        const tile = grid.itemAtIndex(0)
+        const firstChoice = String(tile.iconName)
+        verify(firstChoice.length > 0)
+        mouseClick(tile, 2, 2)
+        compare(chooser.pickedIconName, firstChoice)
+        compare(view.settings.topBarMenuButtonIcon, "start-here-kde",
+            "nothing is applied before OK")
+        mouseClick(findChild(pickerWindow.contentItem, "cancelIconChoice"))
+        tryCompare(area, "active", false)
+        compare(view.settings.topBarMenuButtonIcon, "start-here-kde",
+            "Cancel keeps the old icon")
+        tryCompare(choose, "activeFocus", true)
+        // Choose and accept a theme icon.
+        choose.forceActiveFocus(Qt.TabFocusReason)
+        choose.clicked()
+        tryCompare(area, "active", true)
+        tryVerify(function() { return area.item !== null })
+        const pickerWindow2 = area.item
+        verify(waitForRendering(pickerWindow2.contentItem))
+        tryVerify(function() { return chooser.iconModel.loaded }, 10000)
+        const grid2 = findChild(pickerWindow2.contentItem, "iconGrid")
+        chooser.iconModel.context = "Applications"
+        chooser.iconModel.query = "folder"
+        tryVerify(function() { return grid2.count > 0 })
+        grid2.positionViewAtIndex(0, GridView.Beginning)
+        tryVerify(function() { return grid2.itemAtIndex(0) !== null })
+        grabImage(pickerWindow2.contentItem)
+        const tile2 = grid2.itemAtIndex(0)
+        mouseClick(tile2, 2, 2)
+        const chosen = chooser.pickedIconName
+        verify(chosen.length > 0)
+        mouseClick(findChild(pickerWindow2.contentItem, "applyIconChoice"))
+        tryCompare(area, "active", false)
+        compare(view.settings.topBarMenuButtonIcon, chosen, "OK applies the icon")
+        compare(preview.source, chosen, "the preview follows the choice")
+        tryCompare(choose, "activeFocus", true)
+        // Restore the default and keep an unavailable stored name intact; the
+        // preview falls back to start-here-kde.
+        reset.clicked()
+        compare(view.settings.topBarMenuButtonIcon, "start-here-kde")
+        compare(preview.source, "start-here-kde")
+        view.settings.topBarMenuButtonIcon = "punchi-missing-menu-icon"
+        compare(view.settings.topBarMenuButtonIcon, "punchi-missing-menu-icon")
+        compare(preview.source, "punchi-missing-menu-icon")
+        compare(preview.fallback, "start-here-kde")
+        window.close()
+    }
+    function test_panelScreenFallbackKeepsUnpluggedSelectionUntilUserMovesIt(): void {
+        const window = createTemporaryObject(placementWindowFixture, test)
+        window.settings.topBarScreenMode = "selected"
+        window.settings.topBarSelectedScreens = ["unplugged"]
+        window.settings.selectedScreens = ["DP-1"]
+        window.open()
+        verify(waitForRendering(window.contentItem))
+        mouseClick(control(window, "panelSettingsPage"))
+        const view = control(window, "dockSettingsView")
+        const missing = control(window, "topBarScreenMissing-unplugged")
+        const fallback = control(window, "topBarScreen-DP-1")
+        verify(missing !== null && fallback !== null)
+        verify(missing.checked && !missing.enabled)
+        verify(fallback.text.includes("Fallback"))
+        verify(!fallback.checked)
+        compare(view.settings.topBarSelectedScreens, ["unplugged"])
+        control(window, "topBarScreen-HDMI-A-1").click()
+        compare(view.settings.topBarSelectedScreens, ["HDMI-A-1"])
+        compare(window.settings.topBarSelectedScreens, ["unplugged"])
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.topBarSelectedScreens, ["HDMI-A-1"])
+        compare(window.settings.selectedScreens, ["DP-1"])
+        window.close()
+    }
     function test_panelCategoryOwnsTheOnlyTopPanelSwitch(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")

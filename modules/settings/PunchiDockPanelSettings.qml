@@ -11,11 +11,20 @@ import "../../config"
 ColumnLayout {
     id: root
     required property PunchiShellSettings settings
+    property var screens: []
+    property string primaryScreenName: ""
+    property var runningApplications: null
     spacing: Kirigami.Units.largeSpacing
     function focusFirst(): void { topBarCard.focusFirst() }
     PunchiTopBarSettingsCard {
         id: topBarCard
         settings: root.settings
+    }
+    PunchiTopBarPlacementSettings {
+        settings: root.settings
+        screens: root.screens
+        primaryScreenName: root.primaryScreenName
+        runningApplications: root.runningApplications
     }
     Item { Layout.fillHeight: true }
 }

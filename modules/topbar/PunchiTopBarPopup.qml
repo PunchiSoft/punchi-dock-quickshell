@@ -16,8 +16,30 @@ Popup {
     // centre opening toward the screen edge; "left" pins it to its trigger.
     property string alignment: "center"
     property real preferredWidth: Kirigami.Units.gridUnit * 13
+    property real sideExtension: 0
+    property bool extendLeft: false
+    property real primaryContentHeight: contentColumn.implicitHeight
     property real inset: Kirigami.Units.largeSpacing
     property real tailHeight: Kirigami.Units.largeSpacing
+    // Optional bounds for a card that must stay inside the usable screen area
+    // (the quick controls). The defaults reproduce the previous window bounds
+    // for the shared menu and calendar popups.
+    property real availableLeft: root.screenMargin
+    property real availableRight: root.windowWidth - root.screenMargin
+    property real availableBottom: root.windowHeight - root.screenMargin
+    // The quick controls replace the shared card-height formula; a negative
+    // value keeps the menu/calendar default, including its historic floor.
+    property real contentMaximumHeight: -1
+    property real minimumContentHeight: Kirigami.Units.gridUnit * 4
+    // The quick controls never slide above the trigger when the usable height
+    // is smaller than the card chrome. The menu and calendar keep the historic
+    // centred/clamped placement.
+    property bool keepBelowAnchor: false
+    readonly property real boundsWidth: Math.max(0,
+        root.availableRight - root.availableLeft)
+    // Set only by a sibling popup that replaces this one; the old card must
+    // not pull focus away from the newly opened card.
+    property bool suppressFocusRestore: false
     // The panel window owns the screen geometry; clamp against it, never the
     // bar, so a tall card can use the space under the bar.
     readonly property real screenMargin: Kirigami.Units.smallSpacing
@@ -39,17 +61,26 @@ Popup {
         ? root.anchorItem.mapToItem(root.parent, 0, root.anchorItem.height).y
             + root.anchorItem.y * 0 + root.anchorItem.height * 0
         : 0
+    readonly property int primaryWidth: Math.round(Math.min(root.preferredWidth,
+        root.boundsWidth))
+    readonly property real primaryOffset: root.extendLeft ? root.sideExtension : 0
+    readonly property real primaryHeight: Math.min(root.height,
+        root.tailHeight + root.primaryContentHeight + root.inset * 2)
     readonly property real desiredX: root.alignment === "right"
-        ? root.windowWidth - root.width - root.screenMargin
+        ? root.availableRight - root.primaryWidth
         : root.alignment === "left" ? root.anchorLeftX
-        : root.anchorCenterX - root.width / 2
+        : root.anchorCenterX - root.primaryWidth / 2
+    readonly property int primaryScreenX: Math.round(Math.max(root.availableLeft,
+        Math.min(root.availableRight - root.primaryWidth, root.desiredX)))
     // Space a content card may use inside this popup. A card that can overflow
     // reads it and scrolls instead of growing past the screen edge.
-    readonly property real maximumContentHeight: Math.max(Kirigami.Units.gridUnit * 4,
-        root.windowHeight - root.anchorBottomY - root.screenMargin * 2
-            - root.tailHeight - root.inset * 2)
+    readonly property real maximumContentHeight: root.contentMaximumHeight >= 0
+        ? root.contentMaximumHeight
+        : Math.max(root.minimumContentHeight,
+            root.windowHeight - root.anchorBottomY - root.screenMargin * 2
+                - root.tailHeight - root.inset * 2)
     readonly property real pointerX: Math.max(Kirigami.Units.gridUnit,
-        Math.min(root.width - Kirigami.Units.gridUnit, root.anchorCenterX - root.x))
+        Math.min(root.primaryWidth - Kirigami.Units.gridUnit, root.anchorCenterX - root.primaryScreenX))
     default property alias popupContent: contentColumn.data
     objectName: "topBarPopup"
     modal: false
@@ -60,23 +91,35 @@ Popup {
     background: null
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     parent: null
-    width: Math.round(Math.min(root.preferredWidth,
-        Math.max(0, root.windowWidth - root.screenMargin * 2)))
+    width: root.primaryWidth + root.sideExtension
     height: Math.round(Math.min(contentItem.implicitHeight,
-        Math.max(0, root.windowHeight - root.screenMargin * 2)))
-    x: Math.round(Math.max(root.screenMargin,
-        Math.min(root.windowWidth - root.width - root.screenMargin, root.desiredX)))
-    y: Math.round(Math.max(root.screenMargin,
-        Math.min(root.windowHeight - root.height - root.screenMargin,
-            root.anchorBottomY + Kirigami.Units.smallSpacing)))
+        Math.max(0, root.availableBottom - (root.keepBelowAnchor
+            ? root.anchorBottomY + Kirigami.Units.smallSpacing : root.screenMargin))))
+    x: root.primaryScreenX - root.primaryOffset
+    y: Math.round(root.keepBelowAnchor
+        ? root.anchorBottomY + Kirigami.Units.smallSpacing
+        : Math.max(root.screenMargin,
+            Math.min(root.availableBottom - root.height,
+                root.anchorBottomY + Kirigami.Units.smallSpacing)))
     onOpened: Qt.callLater(root.focusFirst)
     onClosed: Qt.callLater(function() {
-        // The popup overlay restores its own focus after onClosed; defer the
-        // trigger restore so closing with Escape or an outside press does not
-        // leave focus on the overlay.
+        if (root.suppressFocusRestore) {
+            root.suppressFocusRestore = false
+            return
+        }
         if (root.anchorItem && root.anchorItem.enabled)
             root.anchorItem.forceActiveFocus(Qt.PopupFocusReason)
     })
+    Connections {
+        // The dock closes its context popup when the host window loses
+        // activation. Mirror that native focus signal here; CloseOnPressOutside
+        // alone does not cover a click that activates another application.
+        target: root.parent ? root.parent.Window.window : null
+        function onActiveChanged() {
+            if (root.visible && root.parent && !root.parent.Window.active)
+                root.close()
+        }
+    }
     function focusFirst(): void {
         const items = contentColumn.children
         for (let index = 0; index < items.length; ++index) {
@@ -93,7 +136,9 @@ Popup {
         implicitHeight: root.tailHeight + contentColumn.implicitHeight + root.inset * 2
         PunchiBalloonSurface {
             objectName: "topBarPopupSurface"
-            anchors.fill: parent
+            x: root.primaryOffset
+            width: root.primaryWidth
+            height: root.primaryHeight
             tailEdge: "top"
             tailHeight: root.tailHeight
             pointerX: root.pointerX

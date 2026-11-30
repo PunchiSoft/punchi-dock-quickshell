@@ -19,13 +19,18 @@ public:
     bool showingDesktop() const { return m_showingDesktop; }
     int revision() const { return m_revision; }
     Q_INVOKABLE bool overlaps(const QRectF &region) const;
+    // Only real fullscreen windows, not maximized or edge-adjacent normal
+    // windows, release the top panel's reservation.
+    Q_INVOKABLE bool overlapsFullscreen(const QRectF &region) const;
     void accept(const QJsonObject &snapshot);
     void clear();
 signals:
     void changed();
 private:
-    void update(bool available, bool showingDesktop, const QVector<QRectF> &windows = {});
+    void update(bool available, bool showingDesktop, const QVector<QRectF> &windows = {},
+        const QVector<QRectF> &fullscreenWindows = {});
     bool m_available = false, m_showingDesktop = false;
     int m_revision = 0;
     QVector<QRectF> m_windows;
+    QVector<QRectF> m_fullscreenWindows;
 };

@@ -26,6 +26,7 @@ QtObject {
     readonly property string lastError: root.control.lastError
     signal operationFinished(string operation, string target, bool success, string error)
     function refresh(): void { root.control.refresh() }
+    function clearResult(): void { root.control.clearResult() }
     function unmountVolume(blockPath: string): bool { return root.control.unmountVolume(blockPath) }
     function removeDrive(drivePath: string): bool { return root.control.removeDrive(drivePath) }
 }

@@ -15,6 +15,7 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_device_automounter"),
     QStringLiteral("kcm_solid_actions"),
     QStringLiteral("kcm_notifications"),
+    QStringLiteral("kcm_about-distro"),
 };
 }
 
@@ -63,6 +64,24 @@ bool KdeToolLauncher::launchKRunner()
 bool KdeToolLauncher::launchBluetoothWizard()
 {
     return startDetachedExecutable(QStringLiteral("bluedevil-wizard"), {});
+}
+
+bool KdeToolLauncher::openAbout()
+{
+    if (openSettingsModule(QStringLiteral("kcm_about-distro"))) return true;
+    // KInfoCenter is the installed fallback when the KCM cannot be resolved.
+    return startDetachedExecutable(QStringLiteral("kinfocenter"), {});
+}
+
+bool KdeToolLauncher::openSystemSettings()
+{
+    return startDetachedExecutable(QStringLiteral("systemsettings"), {});
+}
+
+bool KdeToolLauncher::openSystemMonitor()
+{
+    return startDetachedExecutable(QStringLiteral("plasma-systemmonitor"),
+        {QStringLiteral("--page-id"), QStringLiteral("applications.page")});
 }
 
 bool KdeToolLauncher::openSettingsModule(const QString &moduleId) const
