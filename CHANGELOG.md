@@ -238,6 +238,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   the marker text.
 - Check shell removal commands in the validation graph: a quoted variable followed
   by `/*` and a recursive removal without `--` fail the run.
+- Install and check `procps` (`ps`), which the single-instance launcher and the
+  setup progress report use, so a minimal container no longer starts a duplicate
+  dock or hangs when it cannot inspect the lock holder. The headless adapter
+  probe also tolerates the container-only KDE workspace session-backend setup
+  message instead of failing on it.
 
 ## 0.2.0-beta.1 — 2026-11-11
 
