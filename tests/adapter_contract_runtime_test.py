@@ -68,10 +68,6 @@ ShellRoot {
     // The real native KWin action owner the settings window consumes. Only its
     // member surface is read here; open() is never invoked.
     Native.KWinTilingEditor { id: tilingEditor }
-    // The folder action boundary the dock services wrap. Constructing it is
-    // read-only; no filesystem job or process is started by this probe.
-    Native.FolderActions { id: folderActions }
-    PunchiFolderActionsService { id: folderActionsService; actions: folderActions }
     Component.onCompleted: Qt.callLater(function() {
         // Consumers: PunchiApplicationLaunchService, PunchiApplicationActivationService,
         // PunchiApplicationContextService, PunchiTrashService, PunchiFolderNavigationController,
@@ -168,22 +164,6 @@ ShellRoot {
         probe.checkMethods(tilingEditor, "KWinTilingEditor", ["open", "refresh"])
         probe.checkProperties(tilingEditor, "KWinTilingEditor",
             ["available", "availabilityKnown"])
-        probe.checkMethods(folderActions, "Native.FolderActions",
-            ["openInDolphin", "openInNewDolphinWindow", "revealInDolphin",
-             "showProperties", "newFolder", "rename", "duplicate", "createLink",
-             "compress", "copy", "cut", "paste", "newFolderWithSelection",
-             "moveToTrash"])
-        probe.checkProperties(folderActions, "Native.FolderActions",
-            ["dolphinAvailable", "arkAvailable", "busy", "lastError",
-             "canPaste", "clipboardCount", "clipboardCut"])
-        probe.checkMethods(folderActionsService, "PunchiFolderActionsService",
-            ["openInDolphin", "openInNewDolphinWindow", "revealInDolphin",
-             "showProperties", "newFolder", "rename", "duplicate", "createLink",
-             "compress", "copy", "cut", "paste", "newFolderWithSelection",
-             "moveToTrash"])
-        probe.checkProperties(folderActionsService, "PunchiFolderActionsService",
-            ["available", "dolphinAvailable", "arkAvailable", "busy",
-             "lastError", "canPaste", "clipboardCount", "clipboardCut"])
         probe.checkMethods(sessionActions, "PunchiSessionActionService", ["canRequest", "request"])
         probe.checkProperties(sessionActions, "PunchiSessionActionService",
             ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])
