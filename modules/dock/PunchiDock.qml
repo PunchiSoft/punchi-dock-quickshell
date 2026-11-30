@@ -549,7 +549,6 @@ PanelWindow {
                 settings: root.preferences
                 opener: contextApplicationAdapter
                 clipboardService: root.services.clipboard
-                folderActions: root.services.folderActions
             }
         }
     }

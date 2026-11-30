@@ -28,10 +28,6 @@ ItemDelegate {
     // keyboard moves, so a row never shows the pointer band and the selection
     // band at the same time.
     property bool pointerEmphasis: true
-    // Durable multi-selection: the selected fill is the only primary emphasis
-    // while it is active, so hover no longer paints a second band.
-    property bool selectedEntry: false
-    property bool selectionActive: false
     readonly property bool actionRow: root.locationAction
     signal contextRequested(var anchor)
     // The reference calls the row "Open" in every presentation; the file
@@ -61,12 +57,8 @@ ItemDelegate {
         selectedColor: root.metrics.rowSelectedColor
         // The pointer band belongs to the pointer; the solid band marks the row
         // the keyboard is on.
-        hovered: root.hovered && root.pointerEmphasis && !root.selectionActive
-        selected: root.selectedEntry || (root.highlighted && !root.pointerEmphasis
-            && !root.selectionActive)
-        // While a durable selection exists, the current row keeps a focus band
-        // instead of a second solid fill.
-        focused: root.highlighted && root.selectionActive && !root.pointerEmphasis
+        hovered: root.hovered && root.pointerEmphasis
+        selected: root.highlighted && !root.pointerEmphasis
         pressed: root.down
         motionEnabled: root.motionEnabled
     }

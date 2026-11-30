@@ -59,7 +59,6 @@ qt_add_qml_module(punchikde
         adapters/kde/native/applications/recentapplicationsadapter.h adapters/kde/native/applications/recentapplicationsadapter.cpp
         adapters/kde/native/applications/recentapplicationsmodel.h adapters/kde/native/applications/recentapplicationsmodel.cpp
         adapters/kde/native/files/fileplaces.h adapters/kde/native/files/fileplaces.cpp
-        adapters/kde/native/files/folderactions.h adapters/kde/native/files/folderactions.cpp
         adapters/kde/native/applications/applicationcatalog.h adapters/kde/native/applications/applicationcatalog.cpp
         adapters/kde/native/applications/dockitemcatalog.h adapters/kde/native/applications/dockitemcatalog.cpp
         adapters/kde/native/files/trashstate.h adapters/kde/native/files/trashstate.cpp
@@ -167,16 +166,6 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    add_executable(folder_actions_test tests/folder_actions_test.cpp
-        adapters/kde/native/files/folderactions.cpp)
-    target_include_directories(folder_actions_test PRIVATE ${CMAKE_SOURCE_DIR})
-    target_link_libraries(folder_actions_test PRIVATE
-        Qt6::Test Qt6::Core Qt6::DBus KF6::KIOCore)
-    add_test(NAME folder_actions COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
-        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
-        $<TARGET_FILE:folder_actions_test>)
-    set_tests_properties(folder_actions PROPERTIES TIMEOUT 45)
     add_executable(folder_contents_test tests/folder_contents_test.cpp adapters/kde/native/files/foldercontents.cpp)
     target_include_directories(folder_contents_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(folder_contents_test PRIVATE Qt6::Test Qt6::Widgets Qt6::Qml KF6::KIOFileWidgets)
@@ -513,7 +502,6 @@ if(BUILD_TESTING)
         window_activation
         kwin_minimize_effect
         kwin_tiling_editor
-        folder_actions
         menu_shortcut_controller
         window_models
         running_state
