@@ -52,6 +52,10 @@ ColumnLayout {
         from: 0
         to: root.control ? Math.max(1, root.control.maximumPercent) : 100
         stepSize: 1
+        // Breeze draws one tick per input step. Keep the reference's single
+        // clean track and hide the repeated marks without changing stepSize,
+        // snapping, keyboard control or the accessible value.
+        Kirigami.StyleHints.tickMarkStepSize: -1
         Accessible.name: qsTr("Volume")
         onMoved: if (root.control) root.control.setPercent(value)
         onPressedChanged: {

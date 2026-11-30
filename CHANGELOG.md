@@ -162,6 +162,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Hide the per-step tick marks on the top-panel brightness and volume sliders.
+  The KDE style drew a short vertical mark for every input step, so the
+  control-centre tracks looked striped; they now keep a single clean track
+  without changing `stepSize`, snapping, keyboard control or the accessible
+  value.
 - Make the top panel's **Hide automatically** mode slide away and reveal from
   the top edge using the dock's auto-hide behavior.
 

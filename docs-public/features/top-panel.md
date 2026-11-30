@@ -172,6 +172,10 @@ an explicit short result instead of claiming success.
 | **Bluetooth** | Quickshell's BlueZ provider (`Quickshell.Bluetooth`) | Reflects adapter presence, power and the provider's Blocked state, handles several adapters through the provider default or first adapter; **Pair** opens KDE's pairing wizard, so discovery and the BlueZ agent stay in KDE |
 | **Removable storage** | UDisks2 D-Bus | Lists provider-identified removable drives with a visible filesystem; **Unmount** removes one mounted visible filesystem, while **Safe to remove** unmounts every visible mounted filesystem of a drive and is unavailable while a hidden or system volume remains mounted |
 
+The brightness and volume sliders keep one clean track: the per-step tick
+marks the KDE style would draw are hidden, while the input step, snapping,
+keyboard operation and accessible value stay unchanged.
+
 **Safe to remove** never forces an unmount, ejects media or powers a drive off.
 Hidden and system volumes are not rows, but their mounts still block whole-drive
 removal; a per-volume action remains limited to its visible volume. Success is
