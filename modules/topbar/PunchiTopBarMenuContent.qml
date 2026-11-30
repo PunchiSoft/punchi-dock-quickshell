@@ -140,10 +140,18 @@ ColumnLayout {
                 ? qsTr("Discover, %1").arg(root.updateStatus) : text
             onClicked: root.discoverRequested()
             Item {
+                id: discoverBadgeHost
+                objectName: "topBarDiscoverBadgeHost"
                 parent: discoverRow
                 anchors.right: parent.right
                 anchors.rightMargin: Kirigami.Units.largeSpacing
-                anchors.verticalCenter: parent.verticalCenter
+                // The KDE style gives ItemDelegate asymmetric padding and
+                // insets (10 px above, 4 px below at this size) and paints the
+                // highlight with the content, so the control centre sits about
+                // 3 px above the icon and label. Centre this overlay on the
+                // delegate's content instead of on the full control.
+                anchors.verticalCenter: discoverRow.contentItem
+                    ? discoverRow.contentItem.verticalCenter : discoverRow.verticalCenter
                 width: 24
                 height: 24
                 PunchiDockBadge {

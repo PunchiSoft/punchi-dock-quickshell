@@ -219,7 +219,19 @@ TestCase {
     }
     function test_menuTextShadowPersistence() {
         const settings = createTemporaryObject(settingsFixture, test)
+        // A fresh profile keeps the dock menu sharp; an existing profile that
+        // saved the shadow explicitly keeps its choice below.
+        compare(settings.menuTextShadow, false)
+        // A profile written before the key existed keeps the fresh default.
+        const legacy = createTemporaryObject(settingsFixture, test)
+        verify(legacy.restore({version: 16}))
+        compare(legacy.menuTextShadow, false)
+        verify(settings.restore({version: 17, menuTextShadow: true}))
         compare(settings.menuTextShadow, true)
+        const shadowed = JSON.parse(JSON.stringify(settings.snapshot()))
+        const kept = createTemporaryObject(settingsFixture, test)
+        verify(kept.restore(shadowed))
+        compare(kept.menuTextShadow, true)
         verify(settings.restore({version: 16, menuTextShadow: false}))
         compare(settings.menuTextShadow, false)
         const data = JSON.parse(JSON.stringify(settings.snapshot()))

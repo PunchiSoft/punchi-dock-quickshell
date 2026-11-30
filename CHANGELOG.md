@@ -117,6 +117,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Changed
 
+- Default the **Menu → Right-click menu text shadow** to off for fresh profiles.
+  The text-colored doubled edge made the 10 pt dock-menu labels read as blurred;
+  the sharper default covers both the dock-background and application context
+  menus. Existing profiles keep their explicit saved choice, and the fullscreen
+  menu, containers and Fan rows keep their own shadow.
 - Add a **Panel** settings category below Menu and move **Show top panel** from
   General into it, keeping the same draft and persistence behavior.
 - Reorganize the top-panel quick controls into compact groups: Wi-Fi, Bluetooth
@@ -167,6 +172,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   control-centre tracks looked striped; they now keep a single clean track
   without changing `stepSize`, snapping, keyboard control or the accessible
   value.
+- Center the top-panel **Discover** update badge on the row's icon and label
+  instead of the full `ItemDelegate`. The KDE style's asymmetric padding put the
+  disc about 3 px above the content and highlight; the badge now follows the
+  delegate's content geometry for **65**, **99+**, the hidden rest state and the
+  applying glyph. Dock-icon badges keep their existing placement.
 - Make the top panel's **Hide automatically** mode slide away and reveal from
   the top edge using the dock's auto-hide behavior.
 

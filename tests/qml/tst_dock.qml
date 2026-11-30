@@ -530,6 +530,119 @@ TestCase {
         tryVerify(function() { return view.implicitWidth > previousWidth })
     }
 
+    function test_contextMenuRowsUseCompactThemeMetrics() {
+        const view = createView()
+        const content = view.testContent
+        content.visible = true
+        const windowState = {
+            available: true, desktopChangeable: true, virtualDesktops: ["desktop-1"],
+            onAllDesktops: false, movable: true, resizable: true, maximizable: true,
+            maximized: false, minimizable: true, minimized: false, keepAbove: false,
+            keepBelow: false, fullscreenable: true, fullscreen: false, canSetNoBorder: true,
+            noBorder: false, canHideFromCapture: true, excludedFromCapture: false, closable: true
+        }
+        content.windowActions = windowState
+        content.virtualDesktops = [
+            {id: "desktop-1", name: "Desktop 1", current: true},
+            {id: "desktop-2", name: "Desktop 2", current: false}
+        ]
+        // Both dock context menus share the row type, the system font, the small
+        // icon box, the themed padding and the one-line trailing elide.
+        for (const name of ["dockAutoHideAction", "dockMagnificationAction",
+                "dockPositionSubmenu", "configureDockAction"]) {
+            const row = findChild(content, name)
+            verify(row !== null)
+            compare(row.font.family, Kirigami.Theme.defaultFont.family)
+            compare(row.icon.width, Kirigami.Units.iconSizes.small)
+            compare(row.icon.height, Kirigami.Units.iconSizes.small)
+            compare(row.spacing, Kirigami.Units.smallSpacing * 2)
+            compare(row.leftPadding, Kirigami.Units.smallSpacing * 2)
+            compare(row.topPadding, Kirigami.Units.smallSpacing)
+            const label = findChild(row, "popupRowLabel")
+            verify(label !== null)
+            compare(label.elide, Text.ElideRight)
+            compare(label.wrapMode, Text.NoWrap)
+            compare(label.shadowEnabled, false)
+        }
+        content.dockBackground = false
+        const appRow = findChild(content, "closeWindowAction")
+        verify(appRow !== null)
+        compare(appRow.font.family, Kirigami.Theme.defaultFont.family)
+        compare(appRow.icon.width, Kirigami.Units.iconSizes.small)
+        compare(appRow.spacing, Kirigami.Units.smallSpacing * 2)
+        const appLabel = findChild(appRow, "popupRowLabel")
+        verify(appLabel !== null)
+        compare(appLabel.shadowEnabled, false)
+        // One setting drives every row of both menus.
+        content.settings.menuTextShadow = true
+        tryCompare(appLabel, "shadowEnabled", true)
+        const backgroundLabel = findChild(findChild(content, "dockAutoHideAction"), "popupRowLabel")
+        verify(backgroundLabel !== null)
+        tryCompare(backgroundLabel, "shadowEnabled", true)
+        content.settings.menuTextShadow = false
+        tryCompare(appLabel, "shadowEnabled", false)
+    }
+
+    function test_contextMenuLongActionElidesAndKeepsFullName() {
+        const view = createView()
+        const content = view.testContent
+        content.visible = true
+        content.dockBackground = false
+        const name = "Open a New Private Browsing Window with an Isolated Profile"
+        content.actions = [{actionId: "long", name: name, icon: "window-new"}]
+        wait(50)
+        const row = findChild(content, "desktopAction-long")
+        verify(row !== null)
+        row.width = 190
+        const label = findChild(row, "popupRowLabel")
+        verify(label !== null)
+        compare(label.elide, Text.ElideRight)
+        compare(label.wrapMode, Text.NoWrap)
+        compare(label.truncated, true)
+        compare(row.Accessible.name, name)
+    }
+
+    function test_contextMenuWindowActionsRespondToKeyboard() {
+        const view = createView()
+        const content = view.testContent
+        content.visible = true
+        content.dockBackground = false
+        content.windowActions = {
+            available: true, desktopChangeable: true, virtualDesktops: ["desktop-1"],
+            onAllDesktops: false, movable: true, resizable: true, maximizable: true,
+            maximized: false, minimizable: true, minimized: false, keepAbove: false,
+            keepBelow: false, fullscreenable: true, fullscreen: false, canSetNoBorder: true,
+            noBorder: false, canHideFromCapture: true, excludedFromCapture: false, closable: true
+        }
+        content.virtualDesktops = [
+            {id: "desktop-1", name: "Desktop 1", current: true},
+            {id: "desktop-2", name: "Desktop 2", current: false}
+        ]
+        const spy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "windowActionRequested" }', test)
+        spy.target = content
+        const closeRow = findChild(content, "closeWindowAction")
+        verify(closeRow !== null && closeRow.enabled)
+        closeRow.forceActiveFocus()
+        keyClick(Qt.Key_Return)
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0], "close")
+        const moveRow = findChild(content, "moveToDesktopSubmenu")
+        verify(moveRow !== null)
+        moveRow.forceActiveFocus()
+        keyClick(Qt.Key_Return)
+        const windowRows = findChild(content, "dockWindowActions")
+        compare(windowRows.openSubmenu, "desktops")
+        const otherDesktop = findChild(content, "virtualDesktop-desktop-2")
+        compare(otherDesktop.visible, true)
+        compare(otherDesktop.marked, false)
+        otherDesktop.forceActiveFocus()
+        keyClick(Qt.Key_Return)
+        compare(spy.count, 2)
+        compare(spy.signalArguments[1][0], "desktop")
+        compare(spy.signalArguments[1][1], "desktop-2")
+    }
+
     function test_modelRemovalAndRecreation() {
         const view = createView()
         verify(view.focusItem(7))

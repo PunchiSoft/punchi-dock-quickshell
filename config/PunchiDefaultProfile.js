@@ -136,10 +136,12 @@ const profile = {
     menuApplicationOrder: "alphabetical",
     menuShowScrollBar: false,
     menuShowLabels: true,
-    // The right-click menu keeps the 0.25 shadow by default. The Menu switch
-    // turns it off only there; the fullscreen menu, containers and Fan rows keep
-    // their own shadow.
-    menuTextShadow: true,
+    // The right-click menu renders sharp text by default: the text-colored
+    // 0.56-opacity shadow doubles the glyph edge and reads as a blur at the
+    // menu's 10 pt system font. The Menu switch turns the 0.25 shadow on only
+    // there; the fullscreen menu, containers and Fan rows keep their own shadow.
+    // A profile that already saved an explicit choice keeps it.
+    menuTextShadow: false,
     menuShowDock: true,
     // The leading PunchiMenu button is part of the dock by default. The dock
     // context menu can remove it; this setting restores it.
