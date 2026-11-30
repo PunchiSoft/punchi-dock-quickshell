@@ -123,6 +123,9 @@ TestCase {
                 property bool arkAvailable: true
                 property bool busy: false
                 property string lastError: ""
+                property bool canPaste: false
+                property int clipboardCount: 0
+                property bool clipboardCut: false
                 property var calls: []
                 signal operationFinished(string operation, bool success, string error)
                 function record(operation: string, value: string): bool {
@@ -139,9 +142,29 @@ TestCase {
                 function rename(itemUrl: url, name: string): bool {
                     return record("rename", itemUrl.toString() + "|" + name)
                 }
-                function duplicate(itemUrl: url): bool { return record("duplicate", itemUrl.toString()) }
-                function createLink(itemUrl: url): bool { return record("link", itemUrl.toString()) }
-                function compress(itemUrl: url): bool { return record("compress", itemUrl.toString()) }
+                function duplicate(itemUrls): bool { return record("duplicate", String(itemUrls.length)) }
+                function createLink(itemUrls): bool { return record("link", String(itemUrls.length)) }
+                function compress(itemUrls): bool { return record("compress", String(itemUrls.length)) }
+                function copy(itemUrls): bool {
+                    canPaste = true
+                    clipboardCount = itemUrls.length
+                    return record("copy", String(itemUrls.length))
+                }
+                function cut(itemUrls): bool {
+                    canPaste = true
+                    clipboardCut = true
+                    clipboardCount = itemUrls.length
+                    return record("cut", String(itemUrls.length))
+                }
+                function paste(destinationUrl: url): bool { return record("paste", destinationUrl.toString()) }
+                function newFolderWithSelection(parentUrl: url, name: string, itemUrls): bool {
+                    return record("new-folder-selection",
+                        parentUrl.toString() + "|" + name + "|" + itemUrls.length)
+                }
+                function moveToTrash(itemUrls): bool {
+                    calls = calls.concat(["trash:" + itemUrls.length])
+                    return true
+                }
             }
             Item {
                 id: host
@@ -1344,6 +1367,123 @@ TestCase {
         const error = findChild(content, "folderActionError")
         tryVerify(function() { return error.visible })
         compare(error.text, "Access denied")
+        window.close()
+    }
+
+    function test_batchSelectionAndTrashConfirmation(): void {
+        const window = openWindow("bottom")
+        const content = window.popup.contentItem
+        const controller = window.popup.controller
+        chooseView(window, 1)
+        const list = findChild(content, "folderList")
+        const nested = row(window.popup.contents, "nested")
+        const newest = row(window.popup.contents, "newest.txt")
+        verify(nested >= 0 && newest >= 0)
+        const nestedEntry = findChild(list, "folderListEntry-" + nested)
+        const newestEntry = findChild(list, "folderListEntry-" + newest)
+        tryVerify(function() { return nestedEntry.visible && newestEntry.visible })
+        // Ctrl-click adds the entry to the durable selection without opening it.
+        // The pointer delivery of ItemDelegate is covered by the existing
+        // activation tests; emit the click after setting the modifier that the
+        // key handler tracks, so this case asserts the selection branch.
+        content.controlHeld = true
+        nestedEntry.clicked()
+        compare(controller.selectionCount, 1)
+        verify(nestedEntry.selectedEntry)
+        newestEntry.clicked()
+        compare(controller.selectionCount, 2)
+        content.controlHeld = false
+        // The entry menu exposes the batch menu for the selection. The pointer
+        // path for this menu is covered by the entry-menu test; open it through
+        // the container so the selection state is deterministic.
+        const menu = findChild(content, "folderEntryMenu")
+        content.openEntryMenu(newestEntry, window.popup.contents.get(newest))
+        tryCompare(menu, "visible", true)
+        // Direct open bypasses the pointer press that normally lets the layout
+        // settle before the next click.
+        wait(100)
+        const selectionRow = findChild(menu, "folderEntrySelectionActions")
+        verify(selectionRow.visible)
+        mouseClick(selectionRow)
+        tryCompare(menu, "visible", false)
+        const batch = findChild(content, "folderSelectionMenu")
+        tryCompare(batch, "visible", true)
+        wait(100)
+        for (const name of ["folderSelectionCopy", "folderSelectionCut",
+                 "folderSelectionDuplicate", "folderSelectionLink",
+                 "folderSelectionCompress", "folderSelectionNewFolder",
+                 "folderSelectionTrash", "folderSelectionClear"]) {
+            verify(findChild(batch, name).visible, name)
+        }
+        verify(!findChild(batch, "folderSelectionPaste").visible)
+        mouseClick(findChild(batch, "folderSelectionCopy"))
+        tryCompare(batch, "visible", false)
+        compare(window.fileActions.calls.length, 1)
+        verify(String(window.fileActions.calls[0]).startsWith("copy:2"))
+        // Copy makes Paste available on the next open.
+        content.openEntryMenu(newestEntry, window.popup.contents.get(newest))
+        tryCompare(menu, "visible", true)
+        wait(100)
+        mouseClick(findChild(menu, "folderEntrySelectionActions"))
+        tryCompare(batch, "visible", true)
+        wait(100)
+        verify(findChild(batch, "folderSelectionPaste").visible)
+        mouseClick(findChild(batch, "folderSelectionPaste"))
+        compare(window.fileActions.calls.length, 2)
+        verify(String(window.fileActions.calls[1]).startsWith("paste:file://"))
+        // Trash asks for confirmation with the approved wording; Cancel keeps
+        // the selection and changes nothing.
+        content.openEntryMenu(newestEntry, window.popup.contents.get(newest))
+        tryCompare(menu, "visible", true)
+        wait(100)
+        mouseClick(findChild(menu, "folderEntrySelectionActions"))
+        tryCompare(batch, "visible", true)
+        wait(100)
+        mouseClick(findChild(batch, "folderSelectionTrash"))
+        const prompt = findChild(content, "folderTrashPrompt")
+        tryCompare(prompt, "visible", true)
+        verify(findChild(prompt, "folderTrashTitle").text === "Move to Trash?")
+        verify(String(findChild(prompt, "folderTrashBody").text).indexOf(
+            "You can restore them from the Trash.") >= 0)
+        mouseClick(findChild(prompt, "folderTrashCancel"))
+        tryCompare(prompt, "visible", false)
+        compare(window.fileActions.calls.length, 2)
+        compare(controller.selectionCount, 2)
+        // Accepting moves the selection and clears it after the backend success.
+        content.openEntryMenu(newestEntry, window.popup.contents.get(newest))
+        tryCompare(menu, "visible", true)
+        wait(100)
+        mouseClick(findChild(menu, "folderEntrySelectionActions"))
+        tryCompare(batch, "visible", true)
+        wait(100)
+        mouseClick(findChild(batch, "folderSelectionTrash"))
+        tryCompare(prompt, "visible", true)
+        mouseClick(findChild(prompt, "folderTrashAccept"))
+        compare(String(window.fileActions.calls[2]), "trash:2")
+        window.fileActions.operationFinished("trash", true, "")
+        tryCompare(controller, "selectionCount", 0)
+        // New Folder with Selection reuses the name prompt with the batch.
+        content.controlHeld = true
+        mouseClick(nestedEntry)
+        mouseClick(newestEntry)
+        content.controlHeld = false
+        compare(controller.selectionCount, 2)
+        content.openEntryMenu(newestEntry, window.popup.contents.get(newest))
+        tryCompare(menu, "visible", true)
+        wait(100)
+        mouseClick(findChild(menu, "folderEntrySelectionActions"))
+        tryCompare(batch, "visible", true)
+        wait(100)
+        mouseClick(findChild(batch, "folderSelectionNewFolder"))
+        const dialog = findChild(content, "folderNameDialog")
+        tryCompare(dialog, "visible", true)
+        tryVerify(function() { return dialog.controlsArmed })
+        findChild(dialog, "folderNameField").text = "Grouped"
+        mouseClick(findChild(dialog, "folderNameAccept"))
+        tryCompare(dialog, "visible", false)
+        const selectionCall = String(window.fileActions.calls[window.fileActions.calls.length - 1])
+        verify(selectionCall.startsWith("new-folder-selection:"), selectionCall)
+        verify(selectionCall.endsWith("|Grouped|2"), selectionCall)
         window.close()
     }
 }

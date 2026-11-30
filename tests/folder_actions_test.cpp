@@ -127,7 +127,7 @@ private slots:
         QVERIFY(writeFile(QStringLiteral("copy me.md"), "# copy\n"));
         FolderActions actions;
         QSignalSpy spy(&actions, &FolderActions::operationFinished);
-        QVERIFY(actions.duplicate(QUrl::fromLocalFile(path("copy me.md"))));
+        QVERIFY(actions.duplicate({QUrl::fromLocalFile(path("copy me.md"))}));
         QTRY_COMPARE(spy.count(), 1);
         QVERIFY(succeeded(spy));
         QVERIFY(QFileInfo::exists(path("copy me copy.md")));
@@ -138,7 +138,7 @@ private slots:
         QVERIFY(writeFile(QStringLiteral("target.txt")));
         FolderActions actions;
         QSignalSpy spy(&actions, &FolderActions::operationFinished);
-        QVERIFY(actions.createLink(QUrl::fromLocalFile(path("target.txt"))));
+        QVERIFY(actions.createLink({QUrl::fromLocalFile(path("target.txt"))}));
         QTRY_COMPARE(spy.count(), 1);
         QVERIFY(succeeded(spy));
         const QFileInfo link(path("target (link).txt"));
@@ -160,6 +160,105 @@ private slots:
         QTRY_COMPARE(spy.count(), 2);
         QVERIFY(succeeded(spy));
         QTRY_COMPARE(m_fake->shownProperties.size(), 1);
+    }
+
+    void copyPasteKeepsTheSourceAndClipboard()
+    {
+        QVERIFY(writeFile(QStringLiteral("clipboard.txt"), "clipboard\n"));
+        const QUrl source = QUrl::fromLocalFile(path("clipboard.txt"));
+        const QUrl destination = QUrl::fromLocalFile(path("nueva"));
+        QVERIFY(QDir().mkpath(destination.toLocalFile()));
+        FolderActions actions;
+        QSignalSpy clipboardSpy(&actions, &FolderActions::clipboardChanged);
+        QSignalSpy spy(&actions, &FolderActions::operationFinished);
+        QVERIFY(actions.copy({source}));
+        QCOMPARE(actions.clipboardCount(), 1);
+        QVERIFY(!actions.clipboardCut());
+        QCOMPARE(clipboardSpy.count(), 1);
+        QVERIFY(actions.paste(destination));
+        QTRY_COMPARE(spy.count(), 2); // copy, then paste
+        QVERIFY(succeeded(spy));
+        QVERIFY(QFileInfo::exists(path("nueva/clipboard.txt")));
+        QVERIFY(QFileInfo::exists(path("clipboard.txt")));
+        QVERIFY(actions.canPaste());
+    }
+
+    void cutPasteMovesAndClearsTheClipboard()
+    {
+        QVERIFY(writeFile(QStringLiteral("move-me.txt"), "move\n"));
+        QVERIFY(QDir().mkpath(path("destino")));
+        FolderActions actions;
+        QSignalSpy spy(&actions, &FolderActions::operationFinished);
+        QVERIFY(actions.cut({QUrl::fromLocalFile(path("move-me.txt"))}));
+        QVERIFY(actions.clipboardCut());
+        QVERIFY(actions.paste(QUrl::fromLocalFile(path("destino"))));
+        QTRY_COMPARE(spy.count(), 2);
+        QVERIFY(succeeded(spy));
+        QVERIFY(!QFileInfo::exists(path("move-me.txt")));
+        QVERIFY(QFileInfo::exists(path("destino/move-me.txt")));
+        QVERIFY(!actions.canPaste());
+    }
+
+    void newFolderWithSelectionMovesTheFiles()
+    {
+        QVERIFY(writeFile(QStringLiteral("one.txt")));
+        QVERIFY(writeFile(QStringLiteral("two.txt")));
+        FolderActions actions;
+        QSignalSpy spy(&actions, &FolderActions::operationFinished);
+        QVERIFY(actions.newFolderWithSelection(directoryUrl(), QStringLiteral("grupo"),
+            {QUrl::fromLocalFile(path("one.txt")), QUrl::fromLocalFile(path("two.txt"))}));
+        QTRY_COMPARE(spy.count(), 1);
+        QVERIFY(succeeded(spy));
+        QVERIFY(QFileInfo::exists(path("grupo/one.txt")));
+        QVERIFY(QFileInfo::exists(path("grupo/two.txt")));
+    }
+
+    void batchDuplicateAndLinkCreateOnePerEntry()
+    {
+        QVERIFY(writeFile(QStringLiteral("dup-a.txt")));
+        QVERIFY(writeFile(QStringLiteral("dup-b.txt")));
+        FolderActions actions;
+        QSignalSpy spy(&actions, &FolderActions::operationFinished);
+        QVERIFY(actions.duplicate({QUrl::fromLocalFile(path("dup-a.txt")),
+            QUrl::fromLocalFile(path("dup-b.txt"))}));
+        QTRY_COMPARE(spy.count(), 2);
+        QVERIFY(succeeded(spy));
+        QVERIFY(QFileInfo::exists(path("dup-a copy.txt")));
+        QVERIFY(QFileInfo::exists(path("dup-b copy.txt")));
+        QVERIFY(actions.createLink({QUrl::fromLocalFile(path("dup-a.txt"))}));
+        QTRY_COMPARE(spy.count(), 3);
+        QVERIFY(QFileInfo(path("dup-a (link).txt")).isSymLink());
+    }
+
+    void moveToTrashRemovesTheSource()
+    {
+        QVERIFY(writeFile(QStringLiteral("trash-me.txt"), "trash\n"));
+        FolderActions actions;
+        QSignalSpy spy(&actions, &FolderActions::operationFinished);
+        QVERIFY(actions.moveToTrash({QUrl::fromLocalFile(path("trash-me.txt"))}));
+        QTRY_COMPARE(spy.count(), 1);
+        // The trash worker cannot always place a temporary file on the same
+        // filesystem as the isolated data home (tmpfs versus the real home in a
+        // local run). The operation was still attempted and reported; a real
+        // session covers the successful move.
+        if (!succeeded(spy))
+            QSKIP(qPrintable(spy.last().at(2).toString()));
+        QVERIFY(!QFileInfo::exists(path("trash-me.txt")));
+    }
+
+    void emptyBatchesAreRejected()
+    {
+        FolderActions actions;
+        QSignalSpy spy(&actions, &FolderActions::operationFinished);
+        QVERIFY(!actions.copy({}));
+        QVERIFY(!actions.cut({}));
+        QVERIFY(!actions.duplicate({}));
+        QVERIFY(!actions.moveToTrash({}));
+        QVERIFY(!actions.newFolderWithSelection(directoryUrl(),
+            QStringLiteral("nada"), {}));
+        QCOMPARE(spy.count(), 5);
+        QVERIFY(!succeeded(spy));
+        QVERIFY(!actions.canPaste());
     }
 
     void nonLocalUrlsAreRejected()

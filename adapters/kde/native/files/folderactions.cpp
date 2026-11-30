@@ -71,17 +71,19 @@ void FolderActions::endPending()
     if (m_pending == 0) emit busyChanged();
 }
 
-void FolderActions::trackJob(const QString &operation, KJob *job)
+void FolderActions::trackJob(const QString &operation, KJob *job,
+    std::function<void()> onSuccess)
 {
     if (!job) { reportFailure(operation); return; }
     beginPending();
-    connect(job, &KJob::result, this, [this, operation](KJob *finished) {
+    connect(job, &KJob::result, this, [this, operation, onSuccess = std::move(onSuccess)](KJob *finished) {
         const QString error = finished->error() == 0 ? QString()
             : finished->errorText();
         if (error != m_lastError) {
             m_lastError = error;
             emit lastErrorChanged();
         }
+        if (finished->error() == 0 && onSuccess) onSuccess();
         endPending();
         emit operationFinished(operation, finished->error() == 0, error);
     });
@@ -194,56 +196,168 @@ bool FolderActions::rename(const QUrl &itemUrl, const QString &name)
     return true;
 }
 
-bool FolderActions::duplicate(const QUrl &itemUrl)
+QString FolderActions::duplicateName(const QFileInfo &info) const
 {
-    if (!localUrl(itemUrl)) { reportFailure(QStringLiteral("duplicate")); return false; }
-    const QFileInfo info(itemUrl.toLocalFile());
     const QString base = info.completeBaseName();
     const QString suffix = info.suffix();
     const QDir directory = info.absoluteDir();
-    QString candidate;
     for (int attempt = 1; attempt <= 1000; ++attempt) {
         const QString name = attempt == 1
             ? base + QStringLiteral(" copy")
             : base + QStringLiteral(" copy (%1)").arg(attempt);
-        candidate = directory.filePath(suffix.isEmpty() ? name : name + QLatin1Char('.') + suffix);
-        if (!QFileInfo::exists(candidate)) break;
+        const QString candidate = directory.filePath(suffix.isEmpty()
+            ? name : name + QLatin1Char('.') + suffix);
+        if (!QFileInfo::exists(candidate)) return candidate;
     }
-    if (candidate.isEmpty()) { reportFailure(QStringLiteral("duplicate")); return false; }
-    const QUrl destination = QUrl::fromLocalFile(candidate);
-    trackJob(QStringLiteral("duplicate"), KIO::copy(itemUrl, destination));
-    return true;
+    return QString();
 }
 
-bool FolderActions::createLink(const QUrl &itemUrl)
+QString FolderActions::linkName(const QFileInfo &info) const
 {
-    if (!localUrl(itemUrl)) { reportFailure(QStringLiteral("link")); return false; }
-    // A link in the same folder needs a distinct name; KIO::link() would reuse
-    // the source name and collide with the entry itself.
-    const QFileInfo info(itemUrl.toLocalFile());
     const QString base = info.completeBaseName();
     const QString suffix = info.suffix();
     const QDir directory = info.absoluteDir();
-    QString candidate;
     for (int attempt = 1; attempt <= 1000; ++attempt) {
         const QString name = attempt == 1
             ? base + QStringLiteral(" (link)")
             : base + QStringLiteral(" (link %1)").arg(attempt);
-        candidate = directory.filePath(suffix.isEmpty() ? name : name + QLatin1Char('.') + suffix);
-        if (!QFileInfo::exists(candidate) && !QFileInfo(candidate).isSymLink()) break;
+        const QString candidate = directory.filePath(suffix.isEmpty()
+            ? name : name + QLatin1Char('.') + suffix);
+        if (!QFileInfo::exists(candidate) && !QFileInfo(candidate).isSymLink())
+            return candidate;
     }
-    if (candidate.isEmpty()) { reportFailure(QStringLiteral("link")); return false; }
-    trackJob(QStringLiteral("link"), KIO::linkAs(itemUrl, QUrl::fromLocalFile(candidate)));
+    return QString();
+}
+
+bool FolderActions::allLocal(const QList<QUrl> &itemUrls) const
+{
+    if (itemUrls.isEmpty()) return false;
+    for (const QUrl &url : itemUrls) {
+        if (!localUrl(url)) return false;
+    }
     return true;
 }
 
-bool FolderActions::compress(const QUrl &itemUrl)
+void FolderActions::setClipboard(const QList<QUrl> &itemUrls, bool cut)
 {
-    if (!localUrl(itemUrl)) { reportFailure(QStringLiteral("compress")); return false; }
+    m_clipboard = itemUrls;
+    m_clipboardCut = cut;
+    emit clipboardChanged();
+}
+
+void FolderActions::clearClipboard()
+{
+    if (m_clipboard.isEmpty()) return;
+    m_clipboard.clear();
+    m_clipboardCut = false;
+    emit clipboardChanged();
+}
+
+bool FolderActions::duplicate(const QList<QUrl> &itemUrls)
+{
+    if (!allLocal(itemUrls)) { reportFailure(QStringLiteral("duplicate")); return false; }
+    bool started = false;
+    for (const QUrl &itemUrl : itemUrls) {
+        const QString name = duplicateName(QFileInfo(itemUrl.toLocalFile()));
+        if (name.isEmpty()) continue;
+        trackJob(QStringLiteral("duplicate"),
+            KIO::copy(itemUrl, QUrl::fromLocalFile(name)));
+        started = true;
+    }
+    if (!started) reportFailure(QStringLiteral("duplicate"));
+    return started;
+}
+
+bool FolderActions::createLink(const QList<QUrl> &itemUrls)
+{
+    if (!allLocal(itemUrls)) { reportFailure(QStringLiteral("link")); return false; }
+    bool started = false;
+    for (const QUrl &itemUrl : itemUrls) {
+        const QString name = linkName(QFileInfo(itemUrl.toLocalFile()));
+        if (name.isEmpty()) continue;
+        trackJob(QStringLiteral("link"),
+            KIO::linkAs(itemUrl, QUrl::fromLocalFile(name)));
+        started = true;
+    }
+    if (!started) reportFailure(QStringLiteral("link"));
+    return started;
+}
+
+bool FolderActions::compress(const QList<QUrl> &itemUrls)
+{
+    if (!allLocal(itemUrls)) { reportFailure(QStringLiteral("compress")); return false; }
     const QString ark = QStandardPaths::findExecutable(QStringLiteral("ark"));
     if (ark.isEmpty()) { reportFailure(QStringLiteral("compress")); return false; }
-    const bool started = QProcess::startDetached(ark,
-        {QStringLiteral("--add"), itemUrl.toLocalFile()});
+    QStringList arguments{QStringLiteral("--add")};
+    for (const QUrl &url : itemUrls) arguments.append(url.toLocalFile());
+    const bool started = QProcess::startDetached(ark, arguments);
     reportProcessResult(QStringLiteral("compress"), started);
     return started;
+}
+
+bool FolderActions::copy(const QList<QUrl> &itemUrls)
+{
+    if (!allLocal(itemUrls)) { reportFailure(QStringLiteral("copy")); return false; }
+    setClipboard(itemUrls, false);
+    emit operationFinished(QStringLiteral("copy"), true, QString());
+    return true;
+}
+
+bool FolderActions::cut(const QList<QUrl> &itemUrls)
+{
+    if (!allLocal(itemUrls)) { reportFailure(QStringLiteral("cut")); return false; }
+    setClipboard(itemUrls, true);
+    emit operationFinished(QStringLiteral("cut"), true, QString());
+    return true;
+}
+
+bool FolderActions::paste(const QUrl &destinationUrl)
+{
+    if (!canPaste() || !localUrl(destinationUrl)
+            || !QFileInfo(destinationUrl.toLocalFile()).isDir()) {
+        reportFailure(QStringLiteral("paste"));
+        return false;
+    }
+    const bool cut = m_clipboardCut;
+    if (cut) {
+        trackJob(QStringLiteral("paste"), KIO::move(m_clipboard, destinationUrl),
+            [this]() { clearClipboard(); });
+    } else {
+        trackJob(QStringLiteral("paste"), KIO::copy(m_clipboard, destinationUrl));
+    }
+    return true;
+}
+
+bool FolderActions::newFolderWithSelection(const QUrl &parentUrl,
+    const QString &name, const QList<QUrl> &itemUrls)
+{
+    if (!localUrl(parentUrl) || !validName(name) || !allLocal(itemUrls)) {
+        reportFailure(QStringLiteral("new-folder-selection"));
+        return false;
+    }
+    const QUrl target = childUrl(parentUrl, name);
+    if (QFileInfo::exists(target.toLocalFile())) {
+        reportFailure(QStringLiteral("new-folder-selection"));
+        return false;
+    }
+    beginPending();
+    KJob *mkdir = KIO::mkdir(target);
+    connect(mkdir, &KJob::result, this, [this, target, itemUrls](KJob *job) {
+        if (job->error() != 0) {
+            const QString error = job->errorText();
+            if (error != m_lastError) { m_lastError = error; emit lastErrorChanged(); }
+            endPending();
+            emit operationFinished(QStringLiteral("new-folder-selection"), false, error);
+            return;
+        }
+        trackJob(QStringLiteral("new-folder-selection"), KIO::move(itemUrls, target));
+    });
+    return true;
+}
+
+bool FolderActions::moveToTrash(const QList<QUrl> &itemUrls)
+{
+    if (!allLocal(itemUrls)) { reportFailure(QStringLiteral("trash")); return false; }
+    trackJob(QStringLiteral("trash"), KIO::trash(itemUrls), [this]() { clearClipboard(); });
+    return true;
 }
