@@ -467,6 +467,9 @@ TestCase {
         compare(control.statusText, "Built-in display")
         compare(slider.value, 40)
         compare(value.text, "40%")
+        // The Breeze tick strip is hidden; the input step stays intact.
+        compare(slider.Kirigami.StyleHints.tickMarkStepSize, -1)
+        compare(slider.stepSize, 1)
         slider.forceActiveFocus()
         keyClick(Qt.Key_Right)
         wait(0)
@@ -501,6 +504,9 @@ TestCase {
         verify(slider !== null && value !== null)
         compare(slider.value, 40)
         compare(value.text, "40%")
+        // The Breeze tick strip is hidden; the input step stays intact.
+        compare(slider.Kirigami.StyleHints.tickMarkStepSize, -1)
+        compare(slider.stepSize, 1)
         slider.forceActiveFocus()
         keyClick(Qt.Key_Right)
         wait(0)
