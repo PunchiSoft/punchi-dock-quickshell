@@ -16,6 +16,9 @@ Window {
     property var screens: []
     property string primaryScreenName: ""
     property var runningApplications: null
+    // Native KWin action owner injected by the shell; null keeps the Windows
+    // editor button disabled in tests that do not provide one.
+    property var tilingEditor: null
     readonly property bool hasPendingChanges: editor.dirty
         || (autostart !== null && autostart.dirty)
     // The settings view builds every page at once. Load it on the first open so
@@ -119,6 +122,7 @@ Window {
                 screens: root.screens
                 primaryScreenName: root.primaryScreenName
                 runningApplications: root.runningApplications
+                tilingEditor: root.tilingEditor
                 hasPendingChanges: root.hasPendingChanges
                 applicationCatalog: root.applicationCatalog
                 onApplyRequested: {

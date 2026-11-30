@@ -30,6 +30,18 @@ TestCase {
     }
     Component { id: modelFixture; PunchiPinnedApplications { catalog: PunchiDockFixtureModel {}
         pinnedIds: [] } }
+    // Double for the injected native KWin action owner. The view must only read
+    // available and call open(); it never owns the action itself.
+    Component {
+        id: tilingEditorFixture
+        QtObject {
+            property bool available: true
+            property int revisions: 0
+            property int opens: 0
+            function refresh(): void { revisions += 1 }
+            function open(): bool { opens += 1; return true }
+        }
+    }
     function test_reactive_controls_and_reset() {
         const view = createTemporaryObject(fixture, test)
         const settings = view.settings
@@ -50,6 +62,46 @@ TestCase {
         compare(settings.magnificationEnabled, true)
         compare(settings.panelMode, "overlay")
     }
+    function test_windowsTilingEditorButton() {
+        const view = createTemporaryObject(fixture, test)
+        const editor = createTemporaryObject(tilingEditorFixture, test)
+        view.tilingEditor = editor
+        view.currentPage = 7
+        const category = findChild(view, "windowsSettingsPage")
+        const page = findChild(view, "settingsDockWindows")
+        const button = findChild(view, "openTilingEditor")
+        verify(category !== null && page !== null && button !== null)
+        compare(category.text, "Windows")
+        // Assigning the injected owner refreshes the native availability probe.
+        verify(editor.revisions >= 1)
+        compare(button.text, "Edit tiling layout")
+        compare(button.Accessible.name, "Edit tiling layout")
+        verify(button.enabled)
+        // The page explains what the native editor can do, not only how to open it.
+        const note = findChild(page, "tilingEditorNote")
+        verify(note !== null)
+        compare(note.text, "Opens KWin's native tiling editor (the same action as Meta+T), where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout.")
+        // The view fixture is not a shown window, so activation is exercised
+        // through the control's signal; the window test below covers real
+        // pointer and keyboard delivery.
+        button.clicked()
+        compare(editor.opens, 1)
+        // An unavailable action, or none injected at all, disables the button.
+        editor.available = false
+        verify(!button.enabled)
+        view.tilingEditor = null
+        verify(!button.enabled)
+    }
+    function test_windowsCategoryNavigation() {
+        const view = createTemporaryObject(fixture, test)
+        const category = findChild(view, "windowsSettingsPage")
+        verify(category !== null)
+        compare(category.text, "Windows")
+        category.clicked()
+        compare(view.currentPage, 7)
+        verify(findChild(view, "settingsDockWindows") !== null)
+    }
+
     function test_windowPreviewGeometryIsLiveAndStored() {
         const view = createTemporaryObject(fixture, test)
         const settings = view.settings

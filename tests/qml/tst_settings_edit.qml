@@ -112,6 +112,17 @@ TestCase {
             updates: UpdateStub { availableSources: []; backendName: "" }
         }
     }
+    Component {
+        id: tilingEditorWindowFixture
+        PunchiSettingsWindow {
+            settings: PunchiShellSettings {}
+            tilingEditor: QtObject {
+                property bool available: true
+                property int opens: 0
+                function open(): bool { opens += 1; return true }
+            }
+        }
+    }
     Component { id: serviceFixture; PunchiSettingsEditService { settings: PunchiShellSettings {} } }
     Component { id: pinsFixture; PunchiPinnedApplications { catalog: PunchiDockFixtureModel {} pinnedIds: [] } }
     Component { id: applicationRowFixture; PunchiApplicationListRow {} }
@@ -193,6 +204,31 @@ TestCase {
             Math.max(0, viewport.contentHeight - viewport.height),
             point.y - viewport.height / 2))
         wait(50)
+    }
+    function test_windowsPageReceivesTheInjectedTilingEditor(): void {
+        const window = createTemporaryObject(tilingEditorWindowFixture, test)
+        window.open()
+        tryCompare(window, "visible", true)
+        verify(waitForRendering(window.contentItem))
+        const view = control(window, "dockSettingsView")
+        view.currentPage = 7
+        const button = control(window, "openTilingEditor")
+        tryVerify(function() { return button.visible }, 5000)
+        verify(button.enabled)
+        compare(button.text, "Edit tiling layout")
+        compare(button.Accessible.name, "Edit tiling layout")
+        const note = control(window, "tilingEditorNote")
+        // The shown window renders the page, so its explanatory note is visible.
+        tryVerify(function() { return note.visible }, 5000)
+        compare(note.text, "Opens KWin's native tiling editor (the same action as Meta+T), where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout.")
+        // Keyboard activation reaches the native intent without a pointer.
+        button.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(button, "activeFocus", true)
+        keyClick(Qt.Key_Space)
+        tryCompare(window.tilingEditor, "opens", 1)
+        // Pointer activation reaches the same handler.
+        mouseClick(button)
+        tryCompare(window.tilingEditor, "opens", 2)
     }
     function test_reopeningRestoresEstablishedDefaultSize(): void {
         const window = openWindow()

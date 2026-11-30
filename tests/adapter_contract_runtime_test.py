@@ -29,6 +29,7 @@ import QtQuick
 import Quickshell
 import "adapters/kde"
 import "services"
+import Punchi.Kde as Native
 ShellRoot {
     id: probe
     property int failures: 0
@@ -64,6 +65,9 @@ ShellRoot {
     PunchiKdeToolAdapter { id: tools }
     PunchiSessionManagementAdapter { id: sessionAdapter }
     PunchiSessionActionService { id: sessionActions; provider: sessionAdapter }
+    // The real native KWin action owner the settings window consumes. Only its
+    // member surface is read here; open() is never invoked.
+    Native.KWinTilingEditor { id: tilingEditor }
     Component.onCompleted: Qt.callLater(function() {
         // Consumers: PunchiApplicationLaunchService, PunchiApplicationActivationService,
         // PunchiApplicationContextService, PunchiTrashService, PunchiFolderNavigationController,
@@ -157,6 +161,9 @@ ShellRoot {
             ["suspend", "lock", "requestReboot", "requestShutdown", "requestLogout"])
         probe.checkProperties(sessionAdapter, "PunchiSessionManagementAdapter",
             ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])
+        probe.checkMethods(tilingEditor, "KWinTilingEditor", ["open", "refresh"])
+        probe.checkProperties(tilingEditor, "KWinTilingEditor",
+            ["available", "availabilityKnown"])
         probe.checkMethods(sessionActions, "PunchiSessionActionService", ["canRequest", "request"])
         probe.checkProperties(sessionActions, "PunchiSessionActionService",
             ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])
