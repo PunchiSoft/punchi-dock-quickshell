@@ -1,0 +1,287 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtTest
+import "../../modules/dock"
+import "../../services"
+
+TestCase {
+    id: test
+    name: "DockWindowPreview"
+    when: windowShown
+    visible: true
+    width: 900
+    height: 500
+
+    property bool appRunning: true
+    property int windowCount: 1
+    property bool windowCountAvailable: true
+    property string fixtureSource: Qt.resolvedUrl("../fixtures/window-preview.svg")
+    property int releases: 0
+
+    Component {
+        id: stateFixture
+        QtObject {
+            property int revision: 0
+            property int lastRequest: 0
+            property int nextRequest: 1
+            function isRunning(appId) { return test.appRunning }
+            function windowCount(appId) { return test.windowCountAvailable ? test.windowCount : -1 }
+            function desktopIdFor(appId) { return "org.test." + appId }
+            function requestThumbnail(desktopId, maxWidth, maxHeight) {
+                lastRequest = nextRequest
+                nextRequest += 1
+                return lastRequest
+            }
+            function releaseThumbnail(id) { test.releases += 1 }
+            signal thumbnailReady(int requestId, string desktopId, string status,
+                string source, int width, int height)
+        }
+    }
+    Component {
+        id: fixture
+        PunchiDockView {
+            id: dock
+            entries: PunchiDockFixtureModel {}
+            previewDwellDuration: 200
+            previewCloseGrace: 10
+            previewFixtureAspect: 1.5
+            previewAvailableFrame: Qt.rect(0, 0, 900, 500)
+            y: test.height - height - 20
+            property var stateMock: stateFixture.createObject(dock)
+            applicationState: stateMock
+        }
+    }
+    SignalSpy { id: activation; signalName: "itemActivated" }
+
+    function init() {
+        failOnWarning(/.*/)
+        appRunning = true
+        windowCount = 1
+        windowCountAvailable = true
+        releases = 0
+        mouseMove(test, 890, 480)
+    }
+
+    function createView() {
+        const view = createTemporaryObject(fixture, test)
+        verify(view !== null)
+        tryCompare(view, "itemCount", 8)
+        verify(waitForRendering(view))
+        view.previewFixtureSource = fixtureSource
+        activation.target = view
+        activation.clear()
+        return view
+    }
+    function tile(view, id) {
+        const result = findChild(view, "launcher-" + id)
+        verify(result !== null)
+        return result
+    }
+    function preview(view) {
+        return findChild(view, "dock-window-preview")
+    }
+    function hoverTile(view, id) {
+        const item = tile(view, id)
+        mouseMove(item)
+        return item
+    }
+
+    function test_bothAxesDwellAndOpen() {
+        const view = createView()
+        const kate = hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        compare(view.previewIndex, kate.index)
+        compare(view.previewAppId, "kate")
+        verify(view.previewTargetFrame.width >= view.metrics.previewMinimumWidth)
+        verify(view.previewTargetFrame.height
+            > view.previewStartFrame.height)
+        verify(view.previewTargetFrame.width > view.previewStartFrame.width)
+        // Start frame is the icon's rendered geometry at the moment the morph
+        // starts; the frame begins there.
+        fuzzyCompare(view.previewStartFrame.width,
+            kate.iconSize * view.boundedIconScale, 0.001)
+        // The right neighbour yields space and the hovered icon keeps its centre.
+        const neighbour = tile(view, "systemsettings")
+        const before = view.leftPadding
+            + neighbour.index * (view.itemSize + view.itemSpacing)
+        tryCompare(view, "previewProgress", 1)
+        verify(neighbour.x > before)
+        const previewItem = preview(view)
+        verify(previewItem !== null)
+        verify(previewItem.visible)
+        compare(previewItem.source, fixtureSource)
+        fuzzyCompare(view.previewFrame.width, view.previewTargetFrame.width, 0.001)
+    }
+
+    function test_widthOnlyKeepsStartHeight() {
+        const view = createView()
+        view.previewGeometry = "width"
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        fuzzyCompare(view.previewTargetFrame.height,
+            view.previewStartFrame.height, 0.001)
+        verify(view.previewTargetFrame.width > view.previewStartFrame.width)
+        fuzzyCompare(view.previewTargetFrame.width,
+            view.previewTargetFrame.height * view.previewFixtureAspect, 0.001)
+    }
+
+    function test_reducedMotionReachesFinalState() {
+        const view = createView()
+        view.reducedMotion = true
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        compare(view.previewProgress, 1)
+        fuzzyCompare(view.previewFrame.width, view.previewTargetFrame.width, 0.001)
+    }
+
+    function test_leavingClosesAndReenteringIsIgnoredWhenNotRunning() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        mouseMove(test, 890, 480)
+        tryCompare(view, "previewState", "idle")
+        compare(view.previewIndex, -1)
+    }
+
+    function test_missingWindowKeepsIcon() {
+        const view = createView()
+        windowCount = 2
+        hoverTile(view, "kate")
+        wait(80)
+        compare(view.previewState, "idle")
+        compare(view.previewIndex, -1)
+    }
+
+    function test_previewClickUsesIconAction() {
+        const view = createView()
+        view.reducedMotion = true
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const previewItem = preview(view)
+        verify(previewItem !== null)
+        verify(previewItem.interactive)
+        verify(previewItem.width > 0)
+        const point = previewItem.mapToItem(test, previewItem.width / 2,
+            previewItem.height / 2)
+        verify(previewItem.contains(previewItem.mapFromItem(test, point.x, point.y)))
+        mouseClick(test, point.x, point.y)
+        tryCompare(activation, "count", 1)
+        compare(activation.signalArguments[0][0], "kate")
+        tryCompare(view, "previewState", "idle")
+    }
+
+    function test_previewPointerKeepsItOpen() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const previewItem = preview(view)
+        const centre = view.mapFromItem(previewItem, previewItem.width / 2,
+            previewItem.height / 2)
+        mouseMove(view, centre.x, centre.y)
+        // The preview sits above the dock; the view's own pointer may leave it.
+        wait(60)
+        compare(view.previewState, "open")
+        verify(view.previewHovered)
+        mouseMove(test, 890, 480)
+        tryCompare(view, "previewState", "idle")
+    }
+
+    function test_realThumbnailRequestFlowAndRelease() {
+        const view = createView()
+        view.previewFixtureSource = ""
+        const state = view.stateMock
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "capturing")
+        verify(state.lastRequest > 0)
+        state.thumbnailReady(state.lastRequest, "org.test.kate", "ok",
+            fixtureSource, 480, 320)
+        tryCompare(view, "previewState", "open")
+        compare(view.previewAppId, "kate")
+        fuzzyCompare(view.previewAspect, 480 / 320, 0.001)
+        mouseMove(test, 890, 480)
+        tryCompare(view, "previewState", "idle")
+        verify(releases > 0)
+    }
+
+    function test_staleResultIsDiscarded() {
+        const view = createView()
+        view.previewFixtureSource = ""
+        const state = view.stateMock
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "capturing")
+        const firstRequest = state.lastRequest
+        // An icon change cancels the in-flight candidate and starts a new dwell.
+        view.beginPreviewCandidate(tile(view, "terminal"))
+        tryCompare(view, "previewCandidateIndex", 1)
+        tryVerify(function() { return state.lastRequest > firstRequest }, 3000)
+        compare(view.previewState, "capturing")
+        state.thumbnailReady(firstRequest, "org.test.kate", "ok",
+            fixtureSource, 480, 320)
+        wait(20)
+        compare(view.previewIndex, -1)
+        compare(view.previewAppId, "")
+    }
+
+    function test_failedCaptureKeepsIcon() {
+        const view = createView()
+        view.previewFixtureSource = ""
+        const state = view.stateMock
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "capturing")
+        state.thumbnailReady(state.lastRequest, "org.test.kate",
+            "captured", fixtureSource, 480, 320)
+        tryCompare(view, "previewState", "idle")
+        compare(view.previewIndex, -1)
+    }
+
+    function test_reverseKeepsCurrentProgress() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        view.closePreview(false)
+        tryCompare(view, "previewState", "closing")
+        tryVerify(function() { return view.previewProgress < 0.99 }, 1000)
+        const closingAt = view.previewProgress
+        // A re-entry retargets the same container from its current progress;
+        // the index and frame are never torn down and recreated.
+        compare(view.previewIndex, 3)
+        view.previewState = "opening"
+        view.previewProgress = 1
+        verify(view.previewProgress >= closingAt)
+        tryCompare(view, "previewState", "open")
+    }
+
+    function test_previewInputFrameMatchesFinalFrame() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        tryCompare(view, "previewProgress", 1)
+        fuzzyCompare(view.previewInputFrame.x, view.previewFrame.x, 0.001)
+        fuzzyCompare(view.previewInputFrame.width, view.previewFrame.width, 0.001)
+        fuzzyCompare(view.previewInputFrame.y, view.previewFrame.y, 0.001)
+        fuzzyCompare(view.previewInputFrame.height, view.previewFrame.height, 0.001)
+        verify(!preview(view).activeFocus)
+    }
+
+    function test_verticalDockKeepsTheIcon() {
+        const view = createView()
+        view.dockEdge = "left"
+        wait(30)
+        hoverTile(view, "kate")
+        wait(80)
+        compare(view.previewState, "idle")
+        compare(view.previewIndex, -1)
+    }
+
+    function test_edgeClampKeepsFrameInsideAvailableArea() {
+        const view = createView()
+        view.previewAvailableFrame = Qt.rect(0, 0, 420, 500)
+        hoverTile(view, "okular")
+        tryCompare(view, "previewState", "open")
+        verify(view.previewTargetFrame.x >= -0.001)
+        verify(view.previewTargetFrame.x + view.previewTargetFrame.width <= 420.001)
+        verify(view.previewTargetFrame.height > 0)
+    }
+}

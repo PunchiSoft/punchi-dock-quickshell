@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "runningapplications.h"
 #include "desktopentry.h"
+#include "../windows/thumbnailimageprovider.h"
 #include <QFileInfo>
+#include <QJsonObject>
+#include <QTimer>
+#include <QImage>
+#include <QImageReader>
+#include <QQmlEngine>
+#include <climits>
+#include <cmath>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QJsonObject>
 #include <QRegularExpression>
 #include <QMap>
 
@@ -31,6 +38,20 @@ RunningApplications::RunningApplications(QObject *parent)
     connect(&m_process, &QProcess::errorOccurred, this, [this]() { update(false); });
 }
 RunningApplications::~RunningApplications() { stop(); }
+
+void RunningApplications::componentComplete()
+{
+    m_complete = true;
+    if (auto *engine = qmlEngine(this)) {
+        if (auto *existing = engine->imageProvider(QStringLiteral("punchi-thumbnail")))
+            m_thumbnailProvider = qobject_cast<ThumbnailImageProvider *>(existing);
+        if (!m_thumbnailProvider) {
+            m_thumbnailProvider = new ThumbnailImageProvider;
+            engine->addImageProvider(QStringLiteral("punchi-thumbnail"), m_thumbnailProvider);
+        }
+    }
+    restart();
+}
 void RunningApplications::setExecutable(const QString &value)
 {
     if (value == m_executable) return;
@@ -49,9 +70,119 @@ bool RunningApplications::isRunning(const QString &desktopId) const
 {
     return m_available && m_ids.contains(normalized(desktopId));
 }
+int RunningApplications::windowCount(const QString &desktopId) const
+{
+    if (!m_available) return -1;
+    const QString id = normalized(desktopId);
+    if (id.isEmpty()) return 0;
+    for (const auto &value : m_applicationEntries) {
+        const auto entry = value.toMap();
+        if (entry.value(QStringLiteral("desktopId")).toString() != id) continue;
+        const int count = entry.value(QStringLiteral("windowCount"), -1).toInt();
+        return count >= 0 && count <= 4096 ? count : -1;
+    }
+    return 0;
+}
+
 QVariantMap RunningApplications::windowActions(const QString &desktopId) const
 {
     return m_available ? m_windowActions.value(normalized(desktopId)).toMap() : QVariantMap();
+}
+
+int RunningApplications::requestThumbnail(const QString &desktopId, int maxWidth, int maxHeight)
+{
+    const QString id = normalized(desktopId);
+    if (!m_available || id.isEmpty() || maxWidth < 64 || maxWidth > 1024
+        || maxHeight < 64 || maxHeight > 1024 || m_process.state() != QProcess::Running
+        || m_pendingThumbnails.size() >= 4 || m_process.bytesToWrite() > 16384) return 0;
+    do { m_nextThumbnailId = m_nextThumbnailId == INT_MAX ? 1 : m_nextThumbnailId + 1; }
+    while (m_pendingThumbnails.contains(m_nextThumbnailId));
+    const QJsonObject request{{QStringLiteral("version"), 1},
+        {QStringLiteral("type"), QStringLiteral("thumbnail")},
+        {QStringLiteral("requestId"), m_nextThumbnailId},
+        {QStringLiteral("desktopId"), id},
+        {QStringLiteral("maxWidth"), maxWidth},
+        {QStringLiteral("maxHeight"), maxHeight}};
+    const QByteArray bytes = QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n';
+    if (m_process.write(bytes) != bytes.size()) return 0;
+    auto *timer = new QTimer(this);
+    timer->setSingleShot(true);
+    timer->setInterval(5000);
+    const int requestId = m_nextThumbnailId;
+    connect(timer, &QTimer::timeout, this, [this, requestId]() {
+        completeThumbnail(requestId, QStringLiteral("unavailable"));
+    });
+    m_pendingThumbnails.insert(requestId, {id, timer});
+    timer->start();
+    return requestId;
+}
+
+void RunningApplications::releaseThumbnail(int requestId)
+{
+    if (requestId <= 0) return;
+    if (m_pendingThumbnails.contains(requestId))
+        completeThumbnail(requestId, QStringLiteral("unavailable"));
+    if (m_thumbnailProvider)
+        m_thumbnailProvider->remove(QStringLiteral("thumbnail-") + QString::number(requestId));
+}
+
+void RunningApplications::completeThumbnail(int requestId, const QString &status,
+    const QString &source, int width, int height)
+{
+    if (!m_pendingThumbnails.contains(requestId)) return;
+    const auto pending = m_pendingThumbnails.take(requestId);
+    pending.timer->stop();
+    pending.timer->deleteLater();
+    QTimer::singleShot(0, this, [this, requestId, desktopId = pending.desktopId,
+            status, source, width, height]() {
+        emit thumbnailReady(requestId, desktopId, status, source, width, height);
+    });
+}
+
+bool RunningApplications::acceptThumbnailResult(const QJsonObject &object)
+{
+    const auto numberValue = object.value(QStringLiteral("requestId"));
+    const double number = numberValue.toDouble();
+    const QString desktopId = normalized(object.value(QStringLiteral("desktopId")).toString());
+    const QString status = object.value(QStringLiteral("status")).toString();
+    if (object.value(QStringLiteral("version")).toInt() != 1
+        || object.value(QStringLiteral("type")).toString() != QLatin1String("thumbnail-result")
+        || !numberValue.isDouble() || !std::isfinite(number) || number < 1 || number > INT_MAX
+        || std::floor(number) != number || desktopId.isEmpty()
+        || (status != QLatin1String("ok") && status != QLatin1String("unavailable")
+            && status != QLatin1String("not-found") && status != QLatin1String("minimized")
+            && status != QLatin1String("protected") && status != QLatin1String("capture-failed")
+            && status != QLatin1String("timeout") && status != QLatin1String("too-large")))
+        return false;
+    const int requestId = int(number);
+    if (!m_pendingThumbnails.contains(requestId)) return true;
+    if (m_pendingThumbnails.value(requestId).desktopId != desktopId) return false;
+    if (status != QLatin1String("ok")) {
+        completeThumbnail(requestId, status);
+        return true;
+    }
+    const int width = object.value(QStringLiteral("width")).toInt();
+    const int height = object.value(QStringLiteral("height")).toInt();
+    const QString data = object.value(QStringLiteral("data")).toString();
+    if (width <= 0 || height <= 0 || width > 1024 || height > 1024
+        || data.isEmpty() || data.size() > 1000000) return false;
+    const QByteArray body = QByteArray::fromBase64(data.toLatin1(),
+        QByteArray::AbortOnBase64DecodingErrors);
+    if (body.isEmpty()) return false;
+    // A bounded transport still needs a decoder limit: a small PNG can declare
+    // very large dimensions before the explicit width/height check below.
+    const int previousAllocationLimit = QImageReader::allocationLimit();
+    QImageReader::setAllocationLimit(32);
+    QImage image = QImage::fromData(body);
+    QImageReader::setAllocationLimit(previousAllocationLimit);
+    if (image.isNull() || image.width() > 1024 || image.height() > 1024) return false;
+    const QString token = QStringLiteral("thumbnail-") + QString::number(requestId);
+    if (!m_thumbnailProvider) return false;
+    m_thumbnailProvider->insert(token, image);
+    completeThumbnail(requestId, QStringLiteral("ok"),
+        QStringLiteral("image://punchi-thumbnail/") + token,
+        image.width(), image.height());
+    return true;
 }
 
 void RunningApplications::setMinimizeGeometry(const QString &screen, const QVariantList &entries)
@@ -104,6 +235,10 @@ void RunningApplications::stop()
 {
     if (m_stopping) return;
     m_stopping = true;
+    const auto thumbnailRequests = m_pendingThumbnails.keys();
+    for (int requestId : thumbnailRequests)
+        completeThumbnail(requestId, QStringLiteral("unavailable"));
+    if (m_thumbnailProvider) m_thumbnailProvider->clear();
     if (m_process.state() != QProcess::NotRunning) {
         m_process.closeWriteChannel();
         if (!m_process.waitForFinished(500)) {
@@ -128,7 +263,7 @@ void RunningApplications::consume()
 {
     if (m_stopping) { m_process.readAllStandardOutput(); return; }
     m_buffer += m_process.readAllStandardOutput();
-    if (m_buffer.size() > 524288) { stop(); return; }
+    if (m_buffer.size() > 2097152) { stop(); return; }
     while (m_buffer.contains('\n')) {
         const int newline = m_buffer.indexOf('\n');
         const QByteArray line = m_buffer.left(newline);
@@ -136,6 +271,11 @@ void RunningApplications::consume()
         QJsonParseError error;
         const auto document = QJsonDocument::fromJson(line, &error);
         const auto object = document.object();
+        if (error.error == QJsonParseError::NoError && document.isObject()
+            && object.value(QStringLiteral("type")).toString() == QLatin1String("thumbnail-result")) {
+            if (!acceptThumbnailResult(object)) { stop(); return; }
+            continue;
+        }
         if (error.error == QJsonParseError::NoError && document.isObject()
             && (object.value(QStringLiteral("type")).toString() == QLatin1String("activation-result")
                 || object.value(QStringLiteral("type")).toString() == QLatin1String("window-action-result"))) {
@@ -174,15 +314,19 @@ void RunningApplications::consume()
             QString iconName = entry.value(QStringLiteral("iconName")).toString();
             const auto minimizedValue = entry.value(QStringLiteral("minimizedCount"));
             const int minimizedCount = minimizedValue.isUndefined() ? 0 : minimizedValue.toInt(-1);
+            const auto windowCountValue = entry.value(QStringLiteral("windowCount"));
+            const int windowCount = windowCountValue.isUndefined() ? 0 : windowCountValue.toInt(-1);
             if (id.isEmpty() || name.isEmpty() || name.size() > 128
                 || iconName.size() > 128
                 || (!iconName.isEmpty() && !iconNamePattern.match(iconName).hasMatch())
-                || minimizedCount < 0 || minimizedCount > 4096) { stop(); return; }
+                || minimizedCount < 0 || minimizedCount > 4096
+                || windowCount < 0 || windowCount > 4096) { stop(); return; }
             if (!ids.contains(id)) { stop(); return; }
             iconName = iconName.isEmpty() ? QStringLiteral("application-x-executable") : iconName;
             uniqueApplications.insert(id, {{QStringLiteral("desktopId"), id},
                 {QStringLiteral("name"), name}, {QStringLiteral("iconName"), iconName},
-                {QStringLiteral("minimizedCount"), minimizedCount}});
+                {QStringLiteral("minimizedCount"), minimizedCount},
+                {QStringLiteral("windowCount"), windowCount}});
         }
         for (auto it = uniqueApplications.cbegin(); it != uniqueApplications.cend(); ++it)
             applications.append(it.value());

@@ -96,6 +96,7 @@ Scope {
         function onSizePercentChanged() { root.save() }
         function onMaximumIconScaleChanged() { root.save() }
         function onMagnificationEnabledChanged() { root.save() }
+        function onWindowPreviewGeometryChanged() { root.save() }
         function onReducedMotionChanged() { root.save() }
         function onBounceEnabledChanged() { root.save() }
         function onRecentApplicationsEnabledChanged() { root.save() }

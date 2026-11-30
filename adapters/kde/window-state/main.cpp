@@ -5,6 +5,7 @@
 #include "windowtaskactions.h"
 #include "commandreader.h"
 #include "minimizegeometry.h"
+#include "thumbnailcapture.h"
 #include "../native/windows/kwinminimizeeffect.h"
 #include <QGuiApplication>
 #include <QtGui/qguiapplication_platform.h>
@@ -111,6 +112,15 @@ public:
         if (request.value(QStringLiteral("type")).toString() == QLatin1String("minimize-geometry")) {
             m_minimizeGeometry->replaceScreen(request.value(QStringLiteral("screen")).toString(),
                 request.value(QStringLiteral("entries")).toArray().toVariantList());
+            return;
+        }
+        if (request.value(QStringLiteral("type")).toString() == QLatin1String("thumbnail")) {
+            const QJsonObject reply = thumbnailRequest(m_model, m_available, request);
+            if (reply.isEmpty()) {
+                qWarning() << "punchi-window-state: ignored an invalid thumbnail command";
+                return;
+            }
+            send(QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n');
             return;
         }
         const auto desktops = m_virtualDesktopInfo

@@ -64,6 +64,7 @@ PanelWindow {
             if (root.contextMenu) root.contextMenu.dismiss()
             if (root.folderPopup) root.folderPopup.dismiss()
             if (root.recentPopup) root.recentPopup.dismiss()
+            view.resetPreview()
             visibilityController.reveal()
         }
     }
@@ -96,6 +97,16 @@ PanelWindow {
             y: root.windowAllowed ? Math.floor(inputArea.y) : 0
             width: root.windowAllowed && !root.menuCovered ? Math.ceil(inputArea.width) : 0
             height: root.windowAllowed && !root.menuCovered ? Math.ceil(inputArea.height) : 0
+        }
+        Region {
+            x: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
+                ? Math.floor(view.x + view.previewInputFrame.x) : 0
+            y: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
+                ? Math.floor(view.y + view.previewInputFrame.y) : 0
+            width: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
+                ? Math.ceil(view.previewInputFrame.width) : 0
+            height: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
+                ? Math.ceil(view.previewInputFrame.height) : 0
         }
         Region {
             x: root.windowAllowed && !root.menuCovered && root.contextMenu ? Math.floor(root.contextMenu.x) : 0
@@ -161,11 +172,12 @@ PanelWindow {
         overlapping: overlap.overlapping
         showingDesktop: overlap.showingDesktop
         configuring: root.configuring
-        pointerInside: inputArea.hovered || nativeEdge.pointerInside
+        pointerInside: inputArea.hovered || nativeEdge.pointerInside || view.previewHovered
         menuOpen: root.menuOpen || view.contextMenuOpen
             || (root.folderPopup ? root.folderPopup.visible || root.folderPopup.preparingToShow : false)
             || (root.recentPopup ? root.recentPopup.visible || root.recentPopup.preparingToShow : false)
             || trashConfirmation.visible || trash.confirming || root.services.trashState.busy
+        previewOpen: view.previewOpen
         keyboardFocused: visibilityController.surfaceVisible && view.keyboardFocused && view.Window.active
         reducedMotion: root.settings.effectiveReducedMotion
         transitionDuration: root.settings.slideDuration
@@ -258,7 +270,11 @@ PanelWindow {
             overlapping: overlap.overlapping,
             showingDesktop: overlap.showingDesktop,
             restingRegion: restingGeometry.region,
-            reducedMotion: root.settings.effectiveReducedMotion
+            reducedMotion: root.settings.effectiveReducedMotion,
+            previewState: view.previewState,
+            previewIndex: view.previewIndex,
+            previewProgress: view.previewProgress,
+            previewGeometry: root.settings.windowPreviewGeometry
         })
     }
     function reveal(): bool {
@@ -586,6 +602,10 @@ PanelWindow {
         }
         root.recentPopup.toggleForItem(tile, fromKeyboard)
     }
+    readonly property real previewRestingScreenX: root.screen
+        ? root.screen.x + (root.width - view.restingWidth) / 2 : 0
+    readonly property real previewRestingScreenY: root.screen
+        ? root.screen.y + root.screen.height - view.height - root.edgeClearance : 0
     PunchiDockView {
         id: view
         objectName: "dock-view"
@@ -604,7 +624,8 @@ PanelWindow {
         width: implicitWidth
         height: implicitHeight
         x: root.settings.dockEdge === "right" ? root.width - width - root.edgeClearance
-            : root.vertical ? root.edgeClearance : (root.width - width) / 2
+            : root.vertical ? root.edgeClearance
+            : (root.width - width) / 2 + view.previewHorizontalOffset
         y: root.vertical ? (root.height - height) / 2 + view.contentCenterOffset
             : root.height - height - root.edgeClearance
         visible: root.windowAllowed && visibilityController.surfaceVisible && !root.menuCovered
@@ -625,6 +646,12 @@ PanelWindow {
         surfaceRadius: root.settings.surfaceRadius
         bottomContentPadding: root.settings.bottomContentPadding
         magnificationEnabled: root.settings.magnificationEnabled
+        previewGeometry: root.settings.windowPreviewGeometry
+        previewAvailableFrame: root.screen ? Qt.rect(
+            root.screen.x + root.settings.edgeMargin - root.previewRestingScreenX,
+            root.screen.y + root.settings.edgeMargin - root.previewRestingScreenY,
+            root.screen.width - root.settings.edgeMargin * 2,
+            root.screen.height - root.settings.edgeMargin * 2) : Qt.rect(0, 0, 0, 0)
         reducedMotion: root.settings.effectiveReducedMotion
         windowMinimizeReaction: root.settings.windowMinimizeReaction
         screenName: root.screen ? root.screen.name : ""

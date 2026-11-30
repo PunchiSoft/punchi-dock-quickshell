@@ -24,6 +24,14 @@ QtObject {
     }
     readonly property var windowActivation: backend.windowActivation
     readonly property var visibilityState: backend.visibilityState
+    signal thumbnailReady(int requestId, string desktopId, string status,
+        string source, int width, int height)
+    readonly property Connections thumbnailChanges: Connections {
+        target: root.backend
+        function onThumbnailReady(requestId, desktopId, status, source, width, height) {
+            root.thumbnailReady(requestId, desktopId, status, source, width, height)
+        }
+    }
     readonly property int revision: backend.revision + (catalog ? catalog.revision : 0)
     // Per-desktop minimized window counts, and the transition that the dock
     // reacts to. The first snapshot arms the tracker without playing anything;
@@ -70,6 +78,26 @@ QtObject {
         return appId.startsWith(prefix) ? backend.isRunning(appId.slice(prefix.length)) : false
     }
     function isRunningDesktop(desktopId: string): bool { return backend.isRunning(desktopId) }
+    function desktopIdFor(appId: string): string {
+        if (!catalog) return ""
+        const application = catalog.application(appId)
+        if (application.desktopId) return String(application.desktopId)
+        const prefix = "desktop:"
+        return appId.startsWith(prefix) ? appId.slice(prefix.length) : ""
+    }
+    // -1 means the backend cannot report the count; 0 means no matching window.
+    function windowCount(appId: string): int {
+        if (!backend.available) return -1
+        const id = desktopIdFor(appId)
+        return id.length > 0 ? backend.windowCount(id) : 0
+    }
+    function requestThumbnail(desktopId: string, maxWidth: int, maxHeight: int): int {
+        if (!root.configured || !backend.available) return 0
+        return backend.requestThumbnail(desktopId, maxWidth, maxHeight)
+    }
+    function releaseThumbnail(requestId: int): void {
+        if (root.configured && backend.available) backend.releaseThumbnail(requestId)
+    }
     // The dock publishes its resting icon rectangles so KWin can animate a
     // minimized window to the matching icon. The helper owns the protocol.
     function publishMinimizeGeometry(screen: string, entries): void {

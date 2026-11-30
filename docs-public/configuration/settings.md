@@ -9,7 +9,7 @@ category. **Apply** saves pending changes, **Accept** saves and closes, and
 | Category | Holds |
 | --- | --- |
 | **Items** | The pinned item list, Add Item, ordering, item configuration and removal |
-| **General** | Icon size, magnification, bounce, minimize reaction, reduced motion, position, visibility, screens and desktops, updates and autostart |
+| **General** | Icon size, magnification, window-preview geometry, bounce, minimize reaction, reduced motion, position, visibility, screens and desktops, updates and autostart |
 | **Popups** | Popup size, height and icon size for the folder presentations |
 | **Menu** | Fullscreen-menu blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
 | **Panel** | The optional top-panel switch, visibility, height, icon size, opacity, floating, screen/desktop placement, the control-centre size modes and the Punchi menu button icon/text |
@@ -22,6 +22,11 @@ launch an application; only accepting the modal adds it to the pending draft.
 Removing a user folder removes its descriptor, never the directory or its
 contents. Up/down keyboard navigation selects list entries, and action activation
 changes the pending draft.
+
+**General -> Window previews** chooses *Expand width and height* (default) or
+*Expand width only* for the in-dock window preview. The choice applies live and
+is saved with the profile; see
+[Applications and windows](../features/applications-and-windows.md#window-previews).
 
 **Popups** applies size, height and icon size to the folder containers. The grid,
 the list/detail rows and the fan keep independent glyph sizes.
@@ -60,6 +65,7 @@ catalogue and the values restored by **Reset defaults**:
 | Surface | Bottom dock by default; Bottom, Left or Right; the optional top panel is off |
 | Pinned items, in order | Dolphin, Konsole, Home, Browser, Kate, System Settings, Discover, Gwenview, Okular, Downloads, Trash |
 | Size | 100% of the theme-derived base size |
+| Window previews | Enabled for a single-window launcher; both axes grow by default, width-only is the alternative |
 | Pointer magnification | Enabled, with a maximum scale of 200% |
 | Click bounce | Enabled |
 | Minimize reaction | None; **Slow bounce** and **Lateral ripple** are opt-in |
@@ -83,8 +89,9 @@ Accept persists the user's values, and later starts load them. An explicit start
 mode can override the saved visibility mode.
 
 The current file format is version 17 and accepts versions 1 to 16 through
-migration. The optional `topBarEnabled` field was added within version 17, so the
-format did not change: a profile without it restores the top panel off. The version history, migration rules, defaults for missing fields and
+migration. The optional `topBarEnabled` and `windowPreviewGeometry` fields were added
+within version 17, so the format did not change: a profile without them restores
+the top panel off and the both-axis preview. The version history, migration rules, defaults for missing fields and
 the portable-profile format are documented in
 [Data and settings](../architecture/data-and-settings.md#persistence).
 

@@ -76,7 +76,8 @@ mantiene el trabajo nuevo pendiente bajo `Unreleased`.
 
 - **Aplicaciones y ventanas:** fija y reordena lanzadores descubiertos a través
   de KDE, lanza mediante KService y KIO con activación Wayland, trae al frente una
-  ventana existente o minimiza la ventana activa elegible, y accede a acciones de escritorio,
+  ventana existente o minimiza la ventana activa elegible, convierte con el puntero
+  un lanzador de una sola ventana en una vista previa dentro del dock, y accede a acciones de escritorio,
   documentos recientes y Lugares de KDE desde el menú de contexto de un lanzador.
   [Leer más](docs-public/features/applications-and-windows.md)
 - **Contenedores:** muestra cualquier carpeta local como Grid, List, Detail o Fan,

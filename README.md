@@ -74,8 +74,9 @@ pending work under `Unreleased`.
 
 - **Applications and windows:** pin and reorder launchers discovered through
   KDE, launch through KService and KIO with Wayland activation, bring an existing
-  window forward or minimize an eligible active one, and reach KDE desktop actions,
-  recent documents and Places from a launcher's context menu.
+  window forward or minimize an eligible active one, hover a single-window
+  launcher into an in-dock preview, and reach KDE desktop actions, recent
+  documents and Places from a launcher's context menu.
   [Read more](docs-public/features/applications-and-windows.md)
 - **Containers:** show any local folder as Grid, List, Detail or Fan, with the
   built-in Home and Downloads containers, per-container sorting, subfolder

@@ -96,6 +96,10 @@ const profile = {
     controlCenterScale: 100,
     sizePercent: 100,
     magnificationEnabled: true,
+    // In-dock window preview shape. "both" grows width and height like the
+    // prototype; "width" keeps the magnified icon height. Old profiles use the
+    // default because the field is absent.
+    windowPreviewGeometry: "both",
     reducedMotion: false,
     bounceEnabled: true,
     // The dock-side reaction to a window minimizing. Off by default; the

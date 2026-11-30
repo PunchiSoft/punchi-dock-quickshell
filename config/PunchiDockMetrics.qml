@@ -24,4 +24,16 @@ QtObject {
     readonly property real surfaceRadius: Kirigami.Units.cornerRadius * 2
         + Kirigami.Units.smallSpacing
     readonly property real borderWidth: Kirigami.Units.smallSpacing / 4
+    // In-dock window preview. The default frame is about sixteen grid units
+    // wide; the width-only geometry freezes this icon height and follows the
+    // captured aspect instead. Dwell and close grace are interaction state,
+    // not layout animation, so bounded timers own them.
+    readonly property real previewPreferredWidth: Math.round(Kirigami.Units.gridUnit * 16)
+    readonly property real previewMaximumWidth: Math.round(Kirigami.Units.gridUnit * 20)
+    readonly property real previewMinimumWidth: Math.round(Kirigami.Units.gridUnit * 8)
+    readonly property real previewMinimumHeight: Math.round(Kirigami.Units.gridUnit * 5)
+    readonly property real previewRadius: Kirigami.Units.cornerRadius
+        + Kirigami.Units.smallSpacing
+    readonly property int previewDwellDuration: 500
+    readonly property int previewCloseGrace: 260
 }

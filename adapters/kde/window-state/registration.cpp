@@ -36,7 +36,8 @@ int registerWindowBackend(bool remove)
         executable.replace('$', QStringLiteral("\\$"));
         executable.replace('%', QStringLiteral("%%"));
         return QStringLiteral("[Desktop Entry]\nType=Application\nName=%1\nNoDisplay=true\nTerminal=false\n"
-            "Exec=\"%2\"\nX-KDE-Wayland-Interfaces=org_kde_plasma_window_management,zwlr_layer_shell_v1\n")
+            "Exec=\"%2\"\nX-KDE-Wayland-Interfaces=org_kde_plasma_window_management,zwlr_layer_shell_v1\n"
+            "X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\n")
             .arg(name, executable).toUtf8();
     };
     const QString executable = QFileInfo(QCoreApplication::applicationFilePath()).canonicalFilePath();

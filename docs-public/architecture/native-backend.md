@@ -106,6 +106,31 @@ Unavailable access is separate from a ready empty model; registration and lifeti
 belong to the running-application markers. Visual window selection, task filters
 and shortcuts remain future service/adapter responsibilities.
 
+## Window thumbnails
+
+`punchi-window-state` also owns the bounded static capture used by the in-dock
+window preview. A `thumbnail` command carries an application desktop ID and a
+request serial; the backend selects the same window the activation path would
+use, reads the native window handle internally, and calls KWin's
+`org.kde.KWin.ScreenShot2.CaptureWindow` without a cursor or native-resolution
+frame. The UUID, title and PID never leave the backend. The registration declares
+`org.kde.KWin.ScreenShot2` as a restricted interface for defense in depth even
+where the running KWin version does not enforce the declaration for this method.
+
+The reply carries a bounded PNG/JPEG body, its dimensions and a status
+(`ok`, `unavailable`, `not-found`, `minimized`, `protected`, `capture-failed`,
+`timeout` or `too-large`). `RunningApplications` allows one in-flight request per
+serial, times it out, decodes the image into a short-lived
+`image://punchi-thumbnail/<token>` provider, and emits only the token and status
+to QML. The dock discards a result whose serial or desktop ID no longer matches,
+releases the token when the preview closes, and clears the provider when the
+backend stops. Snapshots now also include a bounded per-application
+`windowCount`; the one-window preview opens only when that count is exactly one.
+
+This is a static frame, not a live stream. It does not add a PipeWire pipeline,
+Plasma `ScreencastingRequest`, X11 thumbnail path, or generic Quickshell
+permission change.
+
 ## Running markers
 
 `PunchiRunningApplications` is a native process owner that receives desktop-ID

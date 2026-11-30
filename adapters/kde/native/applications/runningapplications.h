@@ -4,6 +4,11 @@
 #include <QProcess>
 #include <QSet>
 #include <QVariantMap>
+#include <QHash>
+#include <QPointer>
+class ThumbnailImageProvider;
+class QTimer;
+class QJsonObject;
 #include <QtQml/qqmlregistration.h>
 #include <QQmlParserStatus>
 #include "windowvisibilitystate.h"
@@ -42,18 +47,28 @@ public:
     void setExecutable(const QString &value);
     void setEnabled(bool value);
     Q_INVOKABLE bool isRunning(const QString &desktopId) const;
+    Q_INVOKABLE int windowCount(const QString &desktopId) const;
     Q_INVOKABLE QVariantMap windowActions(const QString &desktopId) const;
     Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries);
+    // One bounded static capture request. The reply is asynchronous and carries
+    // an opaque image token, never a window handle, title or PID.
+    Q_INVOKABLE int requestThumbnail(const QString &desktopId, int maxWidth, int maxHeight);
+    Q_INVOKABLE void releaseThumbnail(int requestId);
     void classBegin() override {}
-    void componentComplete() override { m_complete = true; restart(); }
+    void componentComplete() override;
 signals:
     void changed();
+    void thumbnailReady(int requestId, const QString &desktopId, const QString &status,
+        const QString &source, int width, int height);
     void executableChanged();
     void enabledChanged();
 private:
     void restart();
     void stop();
     void consume();
+    bool acceptThumbnailResult(const QJsonObject &object);
+    void completeThumbnail(int requestId, const QString &status,
+        const QString &source = {}, int width = 0, int height = 0);
     void update(bool available, const QSet<QString> &ids = {}, const QVariantList &applicationEntries = {},
         const QVariantMap &windowActions = {}, const QVariantList &virtualDesktops = {},
         const QStringList &currentDesktopIds = {}, const QVariantList &activities = {});
@@ -68,6 +83,10 @@ private:
     QVariantList m_activities;
     WindowVisibilityState m_visibility;
     WindowActivation m_activation;
+    struct PendingThumbnail { QString desktopId; QTimer *timer = nullptr; };
+    QHash<int, PendingThumbnail> m_pendingThumbnails;
+    QPointer<ThumbnailImageProvider> m_thumbnailProvider;
+    int m_nextThumbnailId = 0;
     bool m_enabled = false;
     bool m_available = false;
     bool m_complete = false;

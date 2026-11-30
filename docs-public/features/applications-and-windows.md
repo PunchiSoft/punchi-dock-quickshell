@@ -67,9 +67,47 @@ physical KDE checks are pending. The snapshot also carries activities and curren
 the optional filter can follow the current desktop and activity while pinned items
 stay visible.
 
+## Window previews
+
+Hovering a launcher whose application has exactly one open window starts a
+500 ms dwell. If KWin returns a frame, the magnified icon itself grows into an
+in-dock preview of that window and the neighbouring icons move aside to make
+room. The frame is a bounded static capture through KWin's
+`org.kde.KWin.ScreenShot2` interface; it is not a live stream.
+
+- The preview starts from the icon's current magnified geometry. Moving the
+  pointer into the frame keeps it open; leaving the icon and the frame starts a
+  260 ms close grace. Re-entering cancels the close, and the opening/closing
+  animation reverses from its current progress.
+- **Settings -> General -> Window previews** selects *Expand width and height* (the
+  default, like the recent prototype) or *Expand width only*. The width-only
+  alternative freezes the icon's magnified height and follows the captured
+  aspect, so it grows only in width. The choice applies without a restart and is
+  saved with the profile; older profiles use the default.
+- The frame is clamped to the usable screen area, including the bottom dock's
+  edge margin. If the usable frame is below the theme minimum, the normal icon
+  stays and no preview opens.
+- Clicking the frame performs the same action as clicking the icon: activate,
+  minimize, or launch. Middle-click keeps **New Window**, and right-click closes
+  the preview and opens the existing context menu. Hover never takes keyboard
+  focus; keyboard users keep the normal launcher path.
+- A minimized window, an excluded/protected window, a missing frame, a capture
+  timeout or a closed application leaves the normal icon. A late result is
+  discarded when the icon changes or the preview closes.
+- Multi-window applications do **not** show a preview in this stage. The
+  two-window and three-window interaction is still a comparison between a main
+  frame with a selector strip and two frames side by side; no window is silently
+  hidden.
+
+Only the horizontal bottom dock is validated. The current profile contract
+accepts Bottom, Left and Right; top-edge placement is not a selectable dock
+position yet.
+
 ## Not included
 
 Task/window management beyond the documented actions is not ported. Close, Move
 and More require the dedicated window-detection backend and are not implied by the
 current menu. Drag-to-pin, drop targets and a separate task manager remain future
-work; see [Features](README.md#not-implemented-yet).
+work; see [Features](README.md#not-implemented-yet). Live window streaming,
+multi-window previews and preview actions beyond the launcher's existing click,
+middle-click and context-menu paths are not implemented.

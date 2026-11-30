@@ -50,6 +50,29 @@ TestCase {
         compare(settings.magnificationEnabled, true)
         compare(settings.panelMode, "overlay")
     }
+    function test_windowPreviewGeometryIsLiveAndStored() {
+        const view = createTemporaryObject(fixture, test)
+        const settings = view.settings
+        compare(settings.windowPreviewGeometry, "both")
+        const combo = findChild(view, "windowPreviewGeometry")
+        verify(combo !== null)
+        compare(combo.currentIndex, 0)
+        combo.currentIndex = 1
+        combo.activated(1)
+        compare(settings.windowPreviewGeometry, "width")
+        compare(JSON.parse(JSON.stringify(settings.snapshot())).windowPreviewGeometry, "width")
+        // A fresh object models the load path: an older profile has no field and
+        // keeps the first-run default instead of inheriting a previous value.
+        const older = createTemporaryObject(settingsFixture, test)
+        older.restore({version: 16})
+        compare(older.windowPreviewGeometry, "both")
+        const explicit = createTemporaryObject(settingsFixture, test)
+        explicit.restore({version: 17, windowPreviewGeometry: "width"})
+        compare(explicit.windowPreviewGeometry, "width")
+        explicit.restore({version: 17, windowPreviewGeometry: "invalid"})
+        compare(explicit.windowPreviewGeometry, "both")
+    }
+
     function test_persistent_pins_reorder_and_filter() {
         const view = createTemporaryObject(fixture, test)
         const model = createTemporaryObject(modelFixture, test)

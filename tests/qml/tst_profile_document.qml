@@ -34,6 +34,7 @@ TestCase {
         compare(parsed.profile.topBarMenuButtonIcon, "start-here-kde")
         compare(parsed.profile.topBarMenuButtonShowText, true)
         compare(parsed.profile.topBarMenuButtonText, "")
+        compare(parsed.profile.windowPreviewGeometry, "both")
     }
 
     function test_fresh_profile_is_independent() {
@@ -217,6 +218,17 @@ TestCase {
         compare(parsed.profile.topBarEnabled, true)
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarEnabled: "on"})).reason, "invalid-field")
+        // The field is optional so a profile written before it stays valid.
+        verify(PunchiProfileDocument.parse(JSON.stringify({version: 16})).ok)
+    }
+
+    function test_accepts_windowPreviewGeometry() {
+        const parsed = PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            windowPreviewGeometry: "width"}))
+        verify(parsed.ok)
+        compare(parsed.profile.windowPreviewGeometry, "width")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            windowPreviewGeometry: "diagonal"})).reason, "invalid-field")
         // The field is optional so a profile written before it stays valid.
         verify(PunchiProfileDocument.parse(JSON.stringify({version: 16})).ok)
     }

@@ -36,6 +36,8 @@ ToolButton {
         return Math.min(512, targetSize)
     }
     property real targetIconScale: 1
+    // 0 keeps the icon fully visible; 1 fully yields it to the window preview.
+    property real previewFade: 0
     property bool reducedMotion: false
     property int clickDuration: Kirigami.Units.longDuration
     // The row index and the minimize transition shared by the whole dock.
@@ -130,6 +132,8 @@ ToolButton {
 
     // Keep a fixed high-resolution source and animate only scene transforms.
     contentItem: Item {
+        opacity: 1 - root.previewFade
+        scale: 1 - root.previewFade * 0.12
         Kirigami.Icon {
             Native.IconThemeRefresh.enabled: true
             objectName: "launcher-theme-icon"
