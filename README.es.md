@@ -34,9 +34,9 @@ mantenedor, no el predeterminado del primer arranque.</em></p>
 
 Punchi Dock Quickshell combina ampliación animada, lanzadores de aplicaciones
 configurables, un menú de aplicaciones a pantalla completa, acciones de contexto
-y transporte multimedia de KDE, una ventana de ajustes y preferencias
-persistentes. Convive con Plasma mediante scripts de inicio y restauración
-reversibles.
+y transporte multimedia de KDE, un panel superior opcional, una ventana de
+ajustes y preferencias persistentes. Convive con Plasma mediante scripts de
+inicio y restauración reversibles.
 
 Nació de los límites de
 [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
@@ -95,9 +95,10 @@ mantiene el trabajo nuevo pendiente bajo `Unreleased`.
   actualizaciones de PackageKit, fwupd y Flatpak.
   [Leer más](docs-public/features/media-and-updates.md)
 - **Panel superior:** una barra opcional en el borde superior con menú Punchi,
-  KRunner, volumen y silencio, Wi-Fi, Bluetooth, controles de almacenamiento
-  extraíble y un reloj con calendario mensual. Reserva su propio espacio y deja
-  intactos los paneles, la bandeja y los servicios de sesión de Plasma.
+  KRunner, controles rápidos del sistema y un reloj con calendario mensual.
+  Puede reservar espacio u ocultarse automáticamente. Su posición sobre
+  PunchiMenu se configura por separado del dock. Plasma conserva sus paneles,
+  su bandeja y sus servicios de sesión.
   [Leer más](docs-public/features/top-panel.md)
 - **Apariencia y movimiento:** ampliación continua, tooltips con el tema,
   respuesta de dos saltos al lanzar, colocación abajo/izquierda/derecha, un dock

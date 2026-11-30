@@ -263,6 +263,20 @@ private slots:
         QTRY_VERIFY(!sensor.available());
         QTRY_VERIFY(!server.surface);
     }
+    void topEdgeReveal() {
+        EdgeCompositor server;
+        AutoHideEdge sensor;
+        QSignalSpy reveal(&sensor, &AutoHideEdge::revealRequested);
+        sensor.setEdge(QStringLiteral("top"));
+        sensor.setScreenName("TEST-1"); sensor.setWidth(480); sensor.setHeight(4);
+        sensor.setEnabled(true); sensor.setArmed(true); sensor.componentComplete();
+        QTRY_COMPARE(server.activated, 1);
+        QCOMPARE(server.width, 480); QCOMPARE(server.height, 4);
+        QCOMPARE(server.anchor, int(ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP));
+        QCOMPARE(server.border, int(KDE_SCREEN_EDGE_MANAGER_V1_BORDER_TOP));
+        server.trigger();
+        QTRY_COMPARE(reveal.count(), 1);
+    }
     void nativeLifecycleAndRearming() {
         EdgeCompositor server;
         AutoHideEdge sensor;

@@ -13,6 +13,9 @@ QtObject {
     readonly property Native.KdeToolLauncher launcher: Native.KdeToolLauncher {}
     function launchKRunner(): bool { return root.launcher.launchKRunner() }
     function launchBluetoothWizard(): bool { return root.launcher.launchBluetoothWizard() }
+    function openAbout(): bool { return root.launcher.openAbout() }
+    function openSystemSettings(): bool { return root.launcher.openSystemSettings() }
+    function openSystemMonitor(): bool { return root.launcher.openSystemMonitor() }
     function settingsModuleId(module: string): string {
         switch (module) {
         case "network": return "kcm_networkmanagement"
@@ -20,6 +23,7 @@ QtObject {
         case "audio": return "kcm_pulseaudio"
         case "storage": return "kcm_device_automounter"
         case "notifications": return "kcm_notifications"
+        case "about": return "kcm_about-distro"
         }
         return ""
     }

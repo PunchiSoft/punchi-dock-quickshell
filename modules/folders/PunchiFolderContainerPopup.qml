@@ -59,6 +59,13 @@ Popup {
     padding: 0; margins: 0
     background: null
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    // The KDE style fades every popup in from transparent. This surface opens
+    // with its KWindowEffects blur region already active over the same
+    // rectangle, so a transparent first frame shows a frosted rectangle and
+    // no legible entry list or loading state until the fade ends. Present the
+    // surface opaquely from the first frame; closing keeps the inherited fade
+    // so the surface finishes before it hides.
+    enter: Transition {}
     implicitWidth: content.implicitWidth
     implicitHeight: content.implicitHeight
     x: Math.max(0, Math.min((parent ? parent.width : 0) - width,

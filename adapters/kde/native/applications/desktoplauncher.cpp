@@ -69,8 +69,13 @@ bool DesktopLauncher::openRecent(RecentDocuments *documents, const QString &reso
 {
     if (!documents) return false;
     const auto index = documents->indexForResource(resource);
+    if (!index.isValid()) return false;
+    if (documents->acrossApplications()) {
+        const auto service = KApplicationTrader::preferredService(documents->mimeType(index));
+        return service && enqueue(service, service->storageId(), {}, {RecentDocuments::documentUrl(resource)});
+    }
     auto service = resolve(documents->desktopId());
-    if (!index.isValid() || !service) return false;
+    if (!service) return false;
     const auto mime = documents->mimeType(index);
     if (!mime.isEmpty() && mime != QLatin1String("application/octet-stream") && !service->hasMimeType(mime))
         service = KApplicationTrader::preferredService(mime);

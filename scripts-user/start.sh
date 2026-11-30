@@ -109,8 +109,50 @@ acquire_instance_lock() {
 
     lock_file="$lock_dir/instance.lock"
     instance_file="$lock_dir/instance.path"
-    exec 9>"$lock_file"
-    if ! flock -n 9; then
+    # Keep the lock in a dedicated flock process. With -o the command child
+    # does not inherit the lock descriptor, so neither Quickshell nor the
+    # applications it launches (KRunner, Discover, ...) can keep the instance
+    # locked after Punchi exits. The holder watches this shell's PID; after
+    # `exec qs` that PID is the running dock, and the holder releases the lock
+    # as soon as the dock process exits.
+    local parent_pid=$$
+    local ready_file="$lock_dir/.instance-lock-ready.$$"
+    local holder_command=""
+    local holder_pid=""
+    local acquired=0
+    local attempt=0
+    holder_command=": > $(printf '%q' "$ready_file"); while kill -0 $parent_pid 2>/dev/null; do state=\$(ps -o stat= -p $parent_pid 2>/dev/null || true); [[ -z \"\$state\" || \"\$state\" == Z* ]] && break; sleep 0.2; done"
+    flock -n -o "$lock_file" -c "$holder_command" >/dev/null 2>&1 &
+    holder_pid=$!
+    for ((attempt = 0; attempt < 100; attempt++)); do
+        if [[ -e "$ready_file" ]]; then
+            acquired=1
+            break
+        fi
+        if ! kill -0 "$holder_pid" 2>/dev/null; then
+            break
+        fi
+        sleep 0.02
+    done
+    rm -f -- "$ready_file" 2>/dev/null || true
+    if ((acquired == 0)); then
+        # A failed or late confirmation must not leave the launcher waiting on
+        # the holder while the holder waits for the launcher. Stop only our
+        # holder, reap it with a bound, then report the duplicate/startup error.
+        if kill -0 "$holder_pid" 2>/dev/null; then
+            kill "$holder_pid" 2>/dev/null || true
+        fi
+        for ((attempt = 0; attempt < 100; attempt++)); do
+            if ! kill -0 "$holder_pid" 2>/dev/null; then
+                break
+            fi
+            sleep 0.02
+        done
+        if kill -0 "$holder_pid" 2>/dev/null; then
+            kill -9 "$holder_pid" 2>/dev/null || true
+        fi
+        wait "$holder_pid" 2>/dev/null || true
+        rm -f -- "$ready_file" 2>/dev/null || true
         running_path=""
         if [[ -r "$instance_file" ]]; then
             IFS= read -r running_path < "$instance_file" || true

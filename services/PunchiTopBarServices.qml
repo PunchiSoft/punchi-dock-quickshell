@@ -12,6 +12,13 @@ import "../adapters/kde"
 QtObject {
     id: root
     required property PunchiShellSettings settings
+    readonly property var recentFiles: recentLoader.item
+    readonly property LazyLoader recentLoader: LazyLoader {
+        active: root.active
+        component: Component { PunchiRecentItemsService {} }
+    }
+    property var windowVisibility: null
+    property var updateNotice: null
     readonly property bool active: root.settings.topBarEnabled
     // Minute precision: the clock only repaints when the shown text changes.
     readonly property SystemClock clock: SystemClock {
@@ -27,6 +34,9 @@ QtObject {
     readonly property var storageProvider: storageLoader.item
     readonly property PunchiKdeToolAdapter tools: PunchiKdeToolAdapter {
         active: root.active
+    }
+    readonly property PunchiSessionActionService sessionActions: PunchiSessionActionService {
+        provider: PunchiSessionManagementAdapter {}
     }
     readonly property PunchiDoNotDisturbService dnd: PunchiDoNotDisturbService {
         provider: root.notificationProvider
@@ -51,6 +61,12 @@ QtObject {
     function launchBluetoothWizard(): bool { return root.tools.launchBluetoothWizard() }
     function openSettingsModule(module: string): bool {
         return root.tools.openSettingsModule(module)
+    }
+    function openAbout(): bool { return root.tools.openAbout() }
+    function openSystemSettings(): bool { return root.tools.openSystemSettings() }
+    function openSystemMonitor(): bool { return root.tools.openSystemMonitor() }
+    function requestSessionAction(action: string): bool {
+        return root.sessionActions.request(action)
     }
     readonly property LazyLoader notificationLoader: LazyLoader {
         active: root.active

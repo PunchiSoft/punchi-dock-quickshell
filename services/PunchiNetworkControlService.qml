@@ -8,6 +8,7 @@ import QtQml
 QtObject {
     id: root
     property var provider: null
+    readonly property var networks: root.provider ? root.provider.networks || [] : []
     property bool pending: false
     property bool requestedValue: false
     property string errorCode: ""

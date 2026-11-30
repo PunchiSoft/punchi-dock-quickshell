@@ -7,6 +7,7 @@ import QtQml
 QtObject {
     id: root
     property var provider: null
+    readonly property var devices: root.provider ? root.provider.devices || [] : []
     property bool pending: false
     property bool requestedValue: false
     property string errorCode: ""

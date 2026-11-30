@@ -86,6 +86,18 @@ ShellRoot {
         assert legacy.exists(), 'Legacy migration removed the backup'
         assert json.loads(current.read_text())['sizePercent'] == 125
 
+        # A profile that stored only the old numeric control-centre scale
+        # migrates to Custom while loading, with its percentage intact.
+        current.write_text(json.dumps({'version': 17, 'controlCenterScale': 120}))
+        state = run_shell(lambda value: value['settings']['controlCenterCustom'] is True
+                          and value['settings']['controlCenterScale'] == 120)
+        assert state['settings']['controlCenterMode'] == 'medium', state
+        assert state['settings']['controlCenterCustom'] is True, state
+        migrated = json.loads(current.read_text())
+        assert migrated['controlCenterMode'] == 'medium', migrated
+        assert migrated['controlCenterCustom'] is True, migrated
+        assert migrated['controlCenterScale'] == 120, migrated
+
         legacy.write_text(json.dumps({'version': 11, 'sizePercent': 80, 'dockEdge': 'right'}))
         current.write_text(' ' * (256 * 1024 + 1))
         state = run_shell(lambda value: value['settings']['sizePercent'] == 100)

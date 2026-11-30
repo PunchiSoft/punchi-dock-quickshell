@@ -25,6 +25,8 @@ QtObject {
     readonly property bool powered: root.adapter ? root.adapter.enabled === true : false
     readonly property bool blocked: root.adapter
         ? root.adapter.state === BluetoothAdapterState.Blocked : false
+    readonly property var devices: root.ready && root.powered && !root.blocked
+        ? root.adapter.devices.values : []
     signal changed()
 
     function setPowered(powered: bool): bool {

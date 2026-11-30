@@ -62,6 +62,8 @@ ShellRoot {
     PunchiNotificationStateAdapter { id: notificationState }
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
+    PunchiSessionManagementAdapter { id: sessionAdapter }
+    PunchiSessionActionService { id: sessionActions; provider: sessionAdapter }
     Component.onCompleted: Qt.callLater(function() {
         // Consumers: PunchiApplicationLaunchService, PunchiApplicationActivationService,
         // PunchiApplicationContextService, PunchiTrashService, PunchiFolderNavigationController,
@@ -72,6 +74,12 @@ ShellRoot {
              "openPlace", "openRecent"])
         probe.checkProperties(application, "PunchiDesktopApplicationAdapter",
             ["applicationCount", "activationItem", "launchFinished"])
+        let discoverUpdates = false
+        const discoverActions = application.actions("org.kde.discover.desktop")
+        for (const action of discoverActions)
+            if (action && action.actionId === "Updates" && action.name === "Updates fixture") discoverUpdates = true
+        if (!discoverUpdates)
+            probe.fail("org.kde.discover.desktop does not expose the Updates action")
         probe.checkMethods(catalog, "PunchiApplicationCatalogAdapter", ["get", "application"])
         probe.checkProperties(catalog, "PunchiApplicationCatalogAdapter", ["count", "revision", "presets"])
         // The fullscreen menu groups rows by the desktop entry's categories, so
@@ -109,10 +117,10 @@ ShellRoot {
              "maximumPercent", "gestureStale"])
         probe.checkMethods(network, "PunchiNetworkAdapter", ["setWirelessEnabled"])
         probe.checkProperties(network, "PunchiNetworkAdapter",
-            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName"])
+            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName", "networks"])
         probe.checkMethods(bluetooth, "PunchiBluetoothAdapter", ["setPowered"])
         probe.checkProperties(bluetooth, "PunchiBluetoothAdapter",
-            ["available", "adapterCount", "adapterName", "powered", "blocked"])
+            ["available", "adapterCount", "adapterName", "powered", "blocked", "devices"])
         probe.checkProperties(mpris, "PunchiMprisAdapter", ["players", "count"])
         probe.checkMethods(notificationState, "PunchiNotificationStateAdapter", ["refresh"])
         probe.checkProperties(notificationState, "PunchiNotificationStateAdapter",
@@ -122,12 +130,36 @@ ShellRoot {
             ["available", "displays", "pending", "lastTarget", "lastPercent",
              "lastSuccess", "lastError"])
         probe.checkMethods(storage, "PunchiStorageAdapter",
-            ["refresh", "unmountVolume", "removeDrive"])
+            ["refresh", "clearResult", "unmountVolume", "removeDrive"])
+        if (typeof storage.clearResult === "function")
+            storage.clearResult()
         probe.checkProperties(storage, "PunchiStorageAdapter",
             ["available", "devices", "pending", "lastOperation", "lastTarget", "lastSuccess", "lastError"])
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
-            ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId"])
+            ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId",
+             "openAbout", "openSystemSettings", "openSystemMonitor"])
         probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active"])
+        if (tools.settingsModuleId("network") !== "kcm_networkmanagement")
+            probe.fail("Wi-Fi does not map to kcm_networkmanagement")
+        if (tools.settingsModuleId("bluetooth") !== "kcm_bluetooth")
+            probe.fail("Bluetooth does not map to kcm_bluetooth")
+        if (!tools.launcher.settingsModuleSupported("kcm_networkmanagement"))
+            probe.fail("KdeToolLauncher does not allow kcm_networkmanagement")
+        if (!tools.launcher.settingsModuleSupported("kcm_bluetooth"))
+            probe.fail("KdeToolLauncher does not allow kcm_bluetooth")
+        if (tools.settingsModuleId("about") !== "kcm_about-distro")
+            probe.fail("PunchiKdeToolAdapter.settingsModuleId(about) is not the About KCM")
+        if (!tools.launcher.settingsModuleSupported("kcm_about-distro"))
+            probe.fail("KdeToolLauncher does not allow kcm_about-distro")
+        if (tools.launcher.settingsModuleSupported("not-a-real-module"))
+            probe.fail("KdeToolLauncher accepted an unknown module")
+        probe.checkMethods(sessionAdapter, "PunchiSessionManagementAdapter",
+            ["suspend", "lock", "requestReboot", "requestShutdown", "requestLogout"])
+        probe.checkProperties(sessionAdapter, "PunchiSessionManagementAdapter",
+            ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])
+        probe.checkMethods(sessionActions, "PunchiSessionActionService", ["canRequest", "request"])
+        probe.checkProperties(sessionActions, "PunchiSessionActionService",
+            ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])
         if (probe.failures === 0) {
             console.warn("PUNCHI_ADAPTER_CONTRACT_OK")
             Qt.quit()
@@ -141,6 +173,18 @@ ShellRoot {
         env.pop('QT_QUICK_CONTROLS_STYLE', None)
         env.pop('WAYLAND_DISPLAY', None)
         env['QT_NO_XDG_DESKTOP_PORTAL'] = '1'
+        # Discover is optional. Check native action resolution against a
+        # desktop entry owned by the probe on every test machine.
+        data_home = config / 'data'
+        applications = data_home / 'applications'
+        applications.mkdir(parents=True)
+        (applications / 'org.kde.discover.desktop').write_text(
+            '[Desktop Entry]\nType=Application\nName=Discover fixture\n'
+            'Exec=true\nActions=Updates;\n'
+            '[Desktop Action Updates]\nName=Updates fixture\nExec=true\n')
+        env['XDG_DATA_HOME'] = str(data_home)
+        subprocess.run(['kbuildsycoca6', '--noincremental'], env=env,
+                       capture_output=True, check=True, timeout=10)
         # The private session bus has no NetworkManager or BlueZ. Quickshell's
         # providers log that absence while the probe only checks adapter members;
         # keep those categories quiet so a real contract error still fails.

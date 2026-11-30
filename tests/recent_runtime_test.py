@@ -79,6 +79,8 @@ def main():
         desktop.write_text('[Desktop Entry]\nType=Application\nName=Recent sentinel\n'
                            f'Exec=/usr/bin/python3 "{script}" "{captured}" %U\n'
                            'Terminal=false\nStartupNotify=false\nMimeType=image/png;\n')
+        (Path(os.environ['XDG_CONFIG_HOME']) / 'mimeapps.list').write_text(
+            f'[Default Applications]\nimage/png={AGENT}.desktop;\n')
         single = applications / 'punchi-single-sentinel.desktop'
         single.write_text('[Desktop Entry]\nType=Application\nName=Single sentinel\n'
                           'Exec=/punchi-nonexistent-test\nSingleMainWindow=true\n')
@@ -98,6 +100,14 @@ def main():
                 connection.execute('INSERT INTO ResourceScoreCache VALUES (?,?,?,?,?,?,?)',
                                    (activity, agent, resource, 0, 1.0, 1, number + 1))
                 connection.execute('INSERT INTO ResourceInfo VALUES (?,?,?,?,?)', (resource, 'Fixture', 'image/png', 1, 1))
+            (config / 'other.desktop').touch()
+            (config / 'folder').mkdir()
+            for resource, mime in [('applications:other.desktop', 'application/x-desktop'),
+                                   (str(config / 'other.desktop'), 'application/x-desktop'),
+                                   (str(config / 'folder'), 'inode/directory')]:
+                connection.execute('INSERT INTO ResourceScoreCache VALUES (?,?,?,?,?,?,?)',
+                                   (ACTIVITY, 'other-application', resource, 0, 1.0, 1, 30))
+                connection.execute('INSERT INTO ResourceInfo VALUES (?,?,?,?,?)', (resource, 'Fixture', mime, 1, 1))
         (config / 'shell.qml').write_text('''import QtQuick
 import QtQml.Models
 import Quickshell
@@ -129,6 +139,12 @@ ShellRoot {
         ListElement { appId: "desktop:punchi-recent-sentinel.desktop"; desktopId: "punchi-recent-sentinel" }
     }
     PunchiApplicationContextService { id: context; entries: entries; settings: settings; adapter: adapter }
+    PunchiRecentItemsService { id: fileHistory }
+    Instantiator {
+        id: files
+        model: fileHistory.documents
+        delegate: QtObject { required property string resource; required property string name }
+    }
     Instantiator {
         id: rows
         model: context.recentDocuments
@@ -145,7 +161,13 @@ ShellRoot {
                 context.select("desktop:punchi-recent-sentinel.desktop")
                 probe.stage++
             } else if (probe.stage === 1) {
-                if (rows.count !== 5) return
+                if (rows.count !== 5 || !fileHistory.available || files.count !== 8) return
+                if (files.objectAt(0).name !== "picture 7.png"
+                    || files.objectAt(7).name !== "picture 0.png"
+                    || fileHistory.documents.forget()
+                    || !adapter.openRecent(fileHistory.documents, files.objectAt(0).resource)) {
+                    probe.reject("cross-application file selection or activation failed"); return
+                }
                 if (rows.objectAt(0).name !== "picture 6.png"
                     || rows.objectAt(4).name !== "picture 2.png"
                     || !context.canLaunchNewWindow || !context.pinned || context.canPin
@@ -159,7 +181,7 @@ ShellRoot {
                 }
                 probe.stage++
             } else if (probe.stage === 2) {
-                if (probe.completed !== 2) return
+                if (probe.completed !== 3) return
                 if (!context.forgetRecent()) { probe.reject("forget rejected"); return }
                 probe.stage++
             } else if (probe.stage === 3) {
@@ -207,14 +229,15 @@ ShellRoot {
             deadline = time.monotonic() + 3
             while time.monotonic() < deadline:
                 lines = captured.read_text().splitlines() if captured.exists() else []
-                if len(lines) == 2:
+                if len(lines) == 3:
                     break
                 time.sleep(0.05)
             # KIO expands local %U resources to local paths, preserving spaces as one argument.
-            assert sorted(map(json.loads, lines)) == [[], [str(config / 'picture 6.png')]], lines
-            assert json.loads(forgotten.read_text()) == [':current', AGENT, '*']
+            assert sorted(map(json.loads, lines)) == [[], [str(config / 'picture 6.png')],
+                                                       [str(config / 'picture 7.png')]], lines
+            assert json.loads(forgotten.read_text()) == [':current', AGENT, '*'], forgotten.read_text()
             with sqlite3.connect(database) as connection:
-                assert connection.execute('SELECT count(*) FROM ResourceScoreCache').fetchone()[0] == 2
+                assert connection.execute('SELECT count(*) FROM ResourceScoreCache').fetchone()[0] == 5
             print('Native recent model: app/activity scope, five latest entries, URL launch, scoped clearing and unpin passed.')
         finally:
             fixture.terminate()

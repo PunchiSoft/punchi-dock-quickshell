@@ -16,7 +16,9 @@ ColumnLayout {
     readonly property var devices: root.control ? root.control.devices : []
     readonly property bool pending: root.control ? root.control.pending === true : false
     readonly property bool available: root.control ? root.control.available === true : false
-    visible: root.devices.length > 0
+    // Keep a disconnected result visible even after the provider removed the
+    // last device; the card clears it when the popup is opened again.
+    visible: root.devices.length > 0 || root.outcomeText.length > 0
     signal settingsRequested()
     readonly property string outcomeText: {
         if (!root.control || !root.control.lastOperation) return ""
@@ -34,6 +36,9 @@ ColumnLayout {
         }
     }
     spacing: Kirigami.Units.smallSpacing
+    function clearTransientResult(): void {
+        if (root.control && !root.pending) root.control.clearResult()
+    }
     function errorLabel(code): string {
         switch (code) {
         case "busy": return qsTr("Busy")
@@ -72,7 +77,7 @@ ColumnLayout {
     Label {
         objectName: "topBarStorageEmpty"
         Layout.fillWidth: true
-        visible: root.devices.length === 0
+        visible: root.devices.length === 0 && root.outcomeText.length === 0
         text: root.control && !root.available ? qsTr("Unavailable") : qsTr("No removable storage")
         textFormat: Text.PlainText
         font: Kirigami.Theme.smallFont

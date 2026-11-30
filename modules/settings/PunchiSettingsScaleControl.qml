@@ -14,14 +14,30 @@ ColumnLayout {
     property real nearMinimumPosition: 0.15
     property string maximumText: ""
     property string controlName: ""
+    property bool showValue: false
     property alias from: slider.from
     property alias to: slider.to
     property alias stepSize: slider.stepSize
     property alias value: slider.value
+    readonly property bool controlHasFocus: slider.activeFocus
     signal moved(real value)
     spacing: Kirigami.Units.smallSpacing
     function focusControl(): void { slider.forceActiveFocus() }
-    Label { text: root.title; textFormat: Text.PlainText }
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            Layout.fillWidth: true
+            text: root.title
+            textFormat: Text.PlainText
+        }
+        Label {
+            objectName: root.controlName + "Value"
+            visible: root.showValue
+            text: qsTr("%1 %").arg(Math.round(root.value))
+            textFormat: Text.PlainText
+            font: Kirigami.Theme.smallFont
+        }
+    }
     Slider {
         id: slider
         objectName: root.controlName

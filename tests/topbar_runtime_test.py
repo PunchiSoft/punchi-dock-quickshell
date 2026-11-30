@@ -17,9 +17,10 @@ import tempfile
 import time
 
 
-def ipc(config, method):
-    return subprocess.run(['qs', 'ipc', '--path', str(config), 'call', 'topbar', method],
-                          capture_output=True, text=True, timeout=3)
+def ipc(config, method, *arguments):
+    command = ['qs', 'ipc', '--path', str(config), 'call', 'topbar', method]
+    command.extend(str(argument) for argument in arguments)
+    return subprocess.run(command, capture_output=True, text=True, timeout=3)
 
 
 def main():
@@ -35,37 +36,159 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import org.kde.kirigami as Kirigami
 import "config"
 import "services"
 import "modules/topbar"
 ShellRoot {
+    id: shell
     PunchiShellSettings { id: settings }
+    PunchiMenuController { id: menuController }
     PunchiTopBarServices { id: topBarServices; settings: settings }
-    PunchiScreenPolicy {
-        id: screenPolicy
+    QtObject {
+        id: desktopFixture
+        property bool available: true
+        property string activeDesktop: "work"
+        readonly property var virtualDesktops: [
+            {id: "work", current: activeDesktop === "work"},
+            {id: "other", current: activeDesktop === "other"}
+        ]
+        readonly property var activities: []
+    }
+    PunchiTopBarHost {
+        id: topBarHost
         settings: settings
-        connectedScreens: Quickshell.screens
+        services: topBarServices
+        menuController: menuController
+        screens: Quickshell.screens
+        runningApplications: desktopFixture
         primaryScreenName: ""
     }
-    Variants {
-        id: bars
-        model: settings.topBarEnabled ? screenPolicy.activeScreens : []
-        delegate: PunchiTopBar {
-            property var modelData
-            screen: modelData
-            settings: settings
-            services: topBarServices
-        }
-    }
     Component.onCompleted: settings.topBarEnabled = true
+    function viewFor(bar): var {
+        if (!bar) return null
+        for (const child of bar.contentItem.children)
+            if (child.objectName === "topBarView") return child
+        return null
+    }
     IpcHandler {
         target: "topbar"
         function enable(): bool { settings.topBarEnabled = true; return true }
         function disable(): bool { settings.topBarEnabled = false; return true }
+        function mode(value: string): bool {
+            settings.topBarVisibility = value
+            return true
+        }
+        function overMenu(value: string): bool {
+            settings.topBarOverMenu = value === "true"
+            return true
+        }
+        function mapMenu(value: string): bool {
+            if (topBarHost.instances.length === 0) return false
+            menuController.setMapped(topBarHost.instances[0].screenKey, value === "true")
+            return true
+        }
+        function panelScreenMode(value: string): bool {
+            settings.topBarScreenMode = value
+            return true
+        }
+        function selectFirstScreen(): bool {
+            if (Quickshell.screens.length === 0) return false
+            settings.topBarSelectedScreens = [Quickshell.screens[0].name]
+            settings.topBarScreenMode = "selected"
+            return true
+        }
+        function selectDesktop(value: string): bool {
+            settings.topBarSelectedDesktops = ["work"]
+            settings.topBarDesktopMode = "selected"
+            desktopFixture.activeDesktop = value
+            return true
+        }
+        function openCalendar(): bool {
+            if (topBarHost.instances.length === 0) return false
+            for (const child of topBarHost.instances[0].contentItem.children) {
+                const view = child as PunchiTopBarView
+                if (view !== null) {
+                    view.openCalendar()
+                    return true
+                }
+            }
+            return false
+        }
+        function setControlCenter(mode: string, custom: string, scale: string): bool {
+            if (topBarHost.instances.length === 0) return false
+            settings.controlCenterMode = mode
+            settings.controlCenterCustom = custom === "true"
+            settings.controlCenterScale = Number(scale)
+            return true
+        }
+        function openControls(): bool {
+            if (topBarHost.instances.length === 0) return false
+            const view = shell.viewFor(topBarHost.instances[0])
+            if (!view) return false
+            view.openQuickControls()
+            return true
+        }
+        function closeControls(): bool {
+            if (topBarHost.instances.length === 0) return false
+            const view = shell.viewFor(topBarHost.instances[0])
+            if (!view) return false
+            view.closePopups()
+            return true
+        }
+        function setMenuButton(icon: string, showText: string, text: string): bool {
+            if (topBarHost.instances.length === 0) return false
+            settings.topBarMenuButtonIcon = icon
+            settings.topBarMenuButtonShowText = showText === "true"
+            settings.topBarMenuButtonText = text
+            return true
+        }
+        function menuButtonState(): string {
+            const bar = topBarHost.instances.length > 0 ? topBarHost.instances[0] : null
+            const view = shell.viewFor(bar)
+            if (!bar || !view) return JSON.stringify({available: false})
+            const button = view.menuButton
+            return JSON.stringify({available: true,
+                icon: view.menuButtonIcon,
+                effectiveIcon: view.effectiveMenuButtonIcon,
+                label: view.menuButtonLabel,
+                showText: view.menuButtonShowText,
+                maximumLabelWidth: view.menuButtonMaximumLabelWidth,
+                button: button ? {text: button.text, showLabel: button.showLabel,
+                    iconName: button.iconName, fallbackIconName: button.fallbackIconName,
+                    accessibleName: button.Accessible.name, width: button.width,
+                    height: button.height, enabled: button.enabled} : null})
+        }
+        function controlState(): string {
+            const bar = topBarHost.instances.length > 0 ? topBarHost.instances[0] : null
+            const view = shell.viewFor(bar)
+            if (!bar || !view) return JSON.stringify({available: false})
+            const popup = view.visiblePopup
+            const size = view.controlCenterSize
+            return JSON.stringify({available: true,
+                mode: view.controlCenterMode, custom: view.controlCenterCustom,
+                scale: view.controlCenterScale, gridUnit: Kirigami.Units.gridUnit,
+                width: view.controlCenterWidth,
+                workArea: {x: view.workArea.x, y: view.workArea.y,
+                    width: view.workArea.width, height: view.workArea.height},
+                size: {mode: size.mode, resolvedMode: size.resolvedMode,
+                    popupWidth: size.popupWidth, maximumContentHeight: size.maximumContentHeight,
+                    fillHeight: size.fillHeight, singleColumn: size.singleColumn},
+                popup: popup ? {x: popup.x, y: popup.y, width: popup.width, height: popup.height,
+                    primaryWidth: popup.primaryWidth, maximumContentHeight: popup.maximumContentHeight,
+                    availableLeft: popup.availableLeft, availableRight: popup.availableRight,
+                    availableBottom: popup.availableBottom, anchorBottomY: popup.anchorBottomY,
+                    tailHeight: popup.tailHeight, inset: popup.inset,
+                    screenMargin: popup.screenMargin} : null,
+                bar: {height: bar.height, reserved: bar.reservedHeight,
+                    exclusiveZone: bar.exclusiveZone,
+                    screenWidth: bar.screen ? bar.screen.width : 0,
+                    screenHeight: bar.screen ? bar.screen.height : 0}})
+        }
         function state(): string {
             const result = []
-            for (let index = 0; index < bars.instances.length; ++index) {
-                const bar = bars.instances[index]
+            for (let index = 0; index < topBarHost.instances.length; ++index) {
+                const bar = topBarHost.instances[index]
                 result.push({
                     screen: bar.screenKey,
                     visible: bar.visible,
@@ -73,12 +196,17 @@ ShellRoot {
                     height: bar.height,
                     reserved: bar.reservedHeight,
                     exclusiveZone: bar.exclusiveZone,
+                    barShown: bar.barShown,
+                    popupOpen: bar.popupOpen,
+                    topBarVisible: menuController.topBarVisible(bar.screenKey),
+                    topBarHeight: menuController.topBarEffectiveHeight(bar.screenKey),
                     screenWidth: bar.screen ? bar.screen.width : 0,
                     screenHeight: bar.screen ? bar.screen.height : 0
                 })
             }
             return JSON.stringify({enabled: settings.topBarEnabled,
-                screenCount: Quickshell.screens.length, count: result.length, bars: result})
+                screenCount: Quickshell.screens.length, count: result.length, bars: result,
+                publishedScreens: Object.keys(menuController.topBarStates)})
         }
     }
 }
@@ -107,6 +235,43 @@ ShellRoot {
                         time.sleep(0.03)
                     raise RuntimeError(log_path.read_text() + '\nTop panel probe timed out.')
 
+                def control_state_when(predicate):
+                    deadline = time.monotonic() + 8
+                    state = None
+                    while time.monotonic() < deadline:
+                        result = ipc(config, 'controlState')
+                        if result.returncode == 0:
+                            try:
+                                state = json.loads(result.stdout)
+                            except json.JSONDecodeError:
+                                state = None
+                            if state is not None and predicate(state):
+                                return state
+                        if process.poll() is not None:
+                            raise RuntimeError(log_path.read_text())
+                        time.sleep(0.03)
+                    raise RuntimeError(log_path.read_text() + '\nControl centre probe timed out: '
+                                       + json.dumps(state))
+
+                def menu_button_state_when(predicate):
+                    deadline = time.monotonic() + 8
+                    state = None
+                    while time.monotonic() < deadline:
+                        result = ipc(config, 'menuButtonState')
+                        if result.returncode == 0:
+                            try:
+                                state = json.loads(result.stdout)
+                            except json.JSONDecodeError:
+                                state = None
+                            if state is not None and state.get('button') is not None \
+                                    and predicate(state):
+                                return state
+                        if process.poll() is not None:
+                            raise RuntimeError(log_path.read_text())
+                        time.sleep(0.03)
+                    raise RuntimeError(log_path.read_text() + '\nMenu button probe timed out: '
+                                       + json.dumps(state))
+
                 mounted = state_when(lambda state: state['enabled'] and state['count'] >= 1)
                 assert mounted['screenCount'] >= 1, mounted
                 # One bar per allowed screen, anchored to the top edge.
@@ -118,6 +283,146 @@ ShellRoot {
                     assert bar['width'] == bar['screenWidth'], bar
                     assert bar['height'] == bar['screenHeight'], bar
                     assert bar['screen'], bar
+
+                # The live per-screen state is published to the menu controller.
+                for bar in mounted['bars']:
+                    assert bar['barShown'] is True, bar
+                    assert bar['topBarVisible'] is True, bar
+                    assert bar['topBarHeight'] == bar['reserved'], bar
+
+                # Panel-owned screen selection follows the same screen rules
+                # as the dock but must not change them. With two connected
+                # outputs, selecting one leaves exactly one panel.
+                if mounted['screenCount'] > 1:
+                    assert ipc(config, 'selectFirstScreen').returncode == 0
+                    selected = state_when(lambda state: state['count'] == 1)
+                    assert selected['count'] == 1, selected
+                    assert ipc(config, 'panelScreenMode', 'all').returncode == 0
+                    state_when(lambda state: state['count'] == mounted['screenCount'])
+
+                # Hiding the bar while the menu is mapped preserves its
+                # exclusive reservation and publishes visible=false; opting the
+                # bar above the menu publishes visible=true again.
+                assert ipc(config, 'overMenu', 'false').returncode == 0
+                assert ipc(config, 'mapMenu', 'true').returncode == 0
+                hidden = state_when(lambda state: not state['bars'][0]['barShown'])
+                first = hidden['bars'][0]
+                assert first['visible'] is True, first
+                assert first['exclusiveZone'] == first['reserved'], first
+                assert first['topBarVisible'] is False, first
+                assert ipc(config, 'overMenu', 'true').returncode == 0
+                over = state_when(lambda state: state['bars'][0]['barShown'])
+                first = over['bars'][0]
+                assert first['topBarVisible'] is True, first
+                assert first['topBarHeight'] == first['reserved'], first
+                assert ipc(config, 'mapMenu', 'false').returncode == 0
+                state_when(lambda state: state['bars'][0]['barShown'])
+
+                assert ipc(config, 'mode', 'autohide').returncode == 0
+                hidden = state_when(lambda state: all(not bar['barShown'] for bar in state['bars']))
+                for bar in hidden['bars']:
+                    assert bar['visible'] is True, bar
+                    assert bar['exclusiveZone'] == 0, bar
+                    assert bar['topBarVisible'] is False, bar
+                assert ipc(config, 'mode', 'reserve').returncode == 0
+                state_when(lambda state: all(bar['barShown'] and bar['exclusiveZone'] == bar['reserved']
+                                             for bar in state['bars']))
+
+                # Feed a deterministic desktop change into the real host while
+                # preserving the user's active workspace on the compositor.
+                assert ipc(config, 'openCalendar').stdout.strip() == 'true'
+                state_when(lambda state: state['bars'][0]['popupOpen'])
+                assert ipc(config, 'selectDesktop', 'other').returncode == 0
+                state_when(lambda state: state['count'] == 0 and not state['publishedScreens'])
+                assert ipc(config, 'selectDesktop', 'work').returncode == 0
+                state_when(lambda state: state['count'] == mounted['screenCount'] and all(
+                    not bar['popupOpen'] and bar['topBarVisible'] and bar['exclusiveZone'] == bar['reserved']
+                    for bar in state['bars']))
+
+                # Control-centre size modes on the real layer surface. Auto is
+                # the first-run profile; each explicit mode reports the popup
+                # width and the whole popup must stay below the bar anchor and
+                # inside the usable bottom edge. Custom applies its percentage
+                # only to the 21-unit base width.
+                assert ipc(config, 'openControls').returncode == 0
+                opened = control_state_when(lambda c: c.get('available') and c.get('popup'))
+                assert opened['popup']['width'] > 0, opened
+                grid = opened['gridUnit']
+                units = {'small': 17, 'medium': 21, 'large': 26, 'full': 21}
+
+                def expected_width(unit, scale=100):
+                    available = opened['popup']['availableRight'] - opened['popup']['availableLeft']
+                    return min(unit * grid * scale / 100, available)
+
+                assert opened['mode'] == 'auto' and not opened['custom'], opened
+                assert opened['size']['resolvedMode'] in units, opened
+                assert abs(opened['popup']['width']
+                           - expected_width(units[opened['size']['resolvedMode']])) <= 1, opened
+                print(f"Control centre auto: {opened['size']['resolvedMode']} "
+                      f"{opened['popup']['width']}x{opened['popup']['height']} on "
+                      f"{opened['bar']['screenWidth']}x{opened['bar']['screenHeight']}")
+                for mode in ('small', 'medium', 'large', 'full'):
+                    assert ipc(config, 'setControlCenter', mode, 'false', '100').returncode == 0
+                    state = control_state_when(lambda c, mode=mode:
+                        c.get('mode') == mode and c.get('popup'))
+                    assert abs(state['popup']['width'] - expected_width(units[mode])) <= 1, state
+                    assert state['size']['fillHeight'] == (mode == 'full'), state
+                    assert state['size']['singleColumn'] == (mode == 'small'), state
+                    if mode == 'full':
+                        assert state['popup']['y'] >= state['popup']['anchorBottomY'] - 1, state
+                        assert (state['popup']['y'] + state['popup']['height']
+                                <= state['popup']['availableBottom'] + 1), state
+                        assert abs(state['popup']['height']
+                                   - (state['popup']['maximumContentHeight']
+                                      + state['popup']['tailHeight']
+                                      + state['popup']['inset'] * 2)) <= 2, state
+                    print(f"Control centre {mode}: {state['popup']['width']}x"
+                          f"{state['popup']['height']} at y={state['popup']['y']} "
+                          f"(anchor {state['popup']['anchorBottomY']}, "
+                          f"bottom {state['popup']['availableBottom']})")
+                assert ipc(config, 'setControlCenter', 'medium', 'false', '100').returncode == 0
+                for scale in (75, 100, 150):
+                    assert ipc(config, 'setControlCenter', 'medium', 'true', str(scale)).returncode == 0
+                    state = control_state_when(lambda c, scale=scale:
+                        c.get('custom') and c.get('scale') == scale and c.get('popup'))
+                    assert abs(state['popup']['width'] - expected_width(21, scale)) <= 1, state
+                    assert state['size']['fillHeight'] is False, state
+                    print(f"Control centre custom {scale}%: {state['popup']['width']}x"
+                          f"{state['popup']['height']}")
+                assert ipc(config, 'setControlCenter', 'medium', 'false', '100').returncode == 0
+                state = control_state_when(lambda c: c.get('mode') == 'medium' and not c.get('custom'))
+                assert abs(state['popup']['width'] - expected_width(21)) <= 1, state
+                assert ipc(config, 'closeControls').returncode == 0
+                control_state_when(lambda c: not c.get('popup'))
+
+                # Menu button customization applies live on the real bar: the
+                # icon, the text switch, the Punchi fallback for blank text, and
+                # the stored-but-unavailable icon preference.
+                long_text = 'Punchi menu personalizado con un texto largo'
+                assert ipc(config, 'setMenuButton', 'folder', 'true', long_text).returncode == 0
+                menu = menu_button_state_when(lambda s: s['button']['text'] == long_text)
+                assert menu['icon'] == 'folder' and menu['effectiveIcon'] == 'folder', menu
+                assert menu['showText'] is True and menu['button']['showLabel'] is True, menu
+                assert menu['button']['accessibleName'] == 'Punchi menu', menu
+                assert menu['button']['width'] <= menu['maximumLabelWidth'] + 80, menu
+                print(f"Menu button: icon={menu['icon']} text={menu['button']['text']!r} "
+                      f"showLabel={menu['button']['showLabel']} width={menu['button']['width']}")
+                assert ipc(config, 'setMenuButton', 'folder', 'false', long_text).returncode == 0
+                menu = menu_button_state_when(lambda s: s['showText'] is False)
+                assert menu['button']['showLabel'] is False, menu
+                assert menu['button']['accessibleName'] == 'Punchi menu', menu
+                assert menu['button']['iconName'] == 'folder', menu
+                assert menu['button']['width'] <= 80, menu
+                assert ipc(config, 'setMenuButton', 'start-here-kde', 'true', '   ').returncode == 0
+                menu = menu_button_state_when(lambda s: s['label'] == 'Punchi')
+                assert menu['button']['text'] == 'Punchi', menu
+                assert ipc(config, 'setMenuButton', 'punchi-missing-menu-icon',
+                           'true', '').returncode == 0
+                menu = menu_button_state_when(
+                    lambda s: s['icon'] == 'punchi-missing-menu-icon')
+                assert menu['button']['iconName'] == 'punchi-missing-menu-icon', menu
+                assert menu['button']['fallbackIconName'] == 'start-here-kde', menu
+                assert ipc(config, 'setMenuButton', 'start-here-kde', 'true', '').returncode == 0
 
                 # Disabling the switch releases the surface and its reservation.
                 assert ipc(config, 'disable').returncode == 0

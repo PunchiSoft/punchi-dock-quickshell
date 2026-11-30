@@ -13,20 +13,25 @@ ColumnLayout {
     property bool compact: false
     objectName: "topBarBluetoothControl"
     signal settingsRequested()
+    signal detailsRequested()
     spacing: Kirigami.Units.smallSpacing
     signal pairRequested()
     function focusFirst(): void { toggle.forceActiveFocus(Qt.PopupFocusReason) }
+    function focusDetails(): void { row.focusDetails() }
     function syncChecked(): void {
         if (root.control) toggle.checked = root.control.powered
     }
     Component.onCompleted: syncChecked()
     onControlChanged: syncChecked()
     PunchiTopBarControlRow {
+        id: row
         iconName: root.control ? root.control.iconName : "network-bluetooth-inactive"
         title: qsTr("Bluetooth")
         statusText: root.control ? root.control.statusText : qsTr("Unavailable")
         statusActive: root.control !== null && root.control.powered
         compact: root.compact
+        detailsName: qsTr("Bluetooth details")
+        onDetailsRequested: root.detailsRequested()
         ToolButton {
             objectName: "topBarBluetoothPair"
             text: root.compact ? "" : qsTr("Pair")

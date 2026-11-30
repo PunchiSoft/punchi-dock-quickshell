@@ -48,6 +48,9 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool unmountVolume(const QString &blockPath);
     Q_INVOKABLE bool removeDrive(const QString &drivePath);
+    // Drop a displayed result when the popup is reopened. A pending request is
+    // never cleared.
+    Q_INVOKABLE void clearResult();
 
 signals:
     void monitoringChanged();

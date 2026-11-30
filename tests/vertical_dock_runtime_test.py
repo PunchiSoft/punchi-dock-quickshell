@@ -94,13 +94,16 @@ ShellRoot {
         function toggleDownloads(): bool {
             const tile = find(dock.contentItem,"launcher-item:downloads")
             if (!tile) return false
-            tile.activated("item:downloads")
+            // The tile signal carries no argument; the dock reads appId from it.
+            tile.activated()
             return true
         }
         function folderView(value: string): bool { return dock.preferences.setContainerLayout("item:downloads", value) }
         function state(): string {
             const tile = find(dock.contentItem,"launcher-files")
-            const folder = find(dock.contentItem,"downloadsPopup")
+            // The folder popup is a Qt Quick Popup owned by the dock, not a
+            // visual child of its contentItem. Read the owner's public surface.
+            const folder = dock.folderPopup
             const view = find(dock.contentItem,"dock-view")
             const fan = folder && folder.contentItem ? find(folder.contentItem,"folderFanView") : null
             return JSON.stringify({edge:dock.preferences.dockEdge,

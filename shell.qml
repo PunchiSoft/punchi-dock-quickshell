@@ -2,7 +2,6 @@
 //@ pragma UseQApplication
 //@ pragma RespectSystemStyle
 pragma ComponentBehavior: Bound
-
 import QtQml
 import Quickshell
 import "config"
@@ -54,9 +53,7 @@ ShellRoot {
         settings: shellSettings
         runningApplications: dockServices.runningApplications
     }
-    // One menu surface per screen; the controller decides which one is open.
-    // The window is created on the first open, kept through the closing fade
-    // and destroyed once the controller releases the mapped state.
+    // One menu surface per screen, kept through the closing fade.
     Variants {
         id: menuWindows
         model: Quickshell.screens
@@ -76,21 +73,26 @@ ShellRoot {
             }
         }
     }
-    // The optional top panel: one bar per allowed screen. The model is empty
-    // while the switch is off or while the screen policy excludes every screen,
-    // so disabling it destroys the surfaces, popups and reserved space.
-    PunchiTopBarServices { id: topBarServices; settings: shellSettings }
-    Variants {
-        id: topBarWindows
-        model: shellSettings.topBarEnabled ? screenPolicy.activeScreens : []
-        delegate: PunchiTopBar {
-            property var modelData
-            screen: modelData
-            settings: shellSettings
-            services: topBarServices
-            menuController: menuController
-            onSettingsRequested: settingsWindow.open()
-        }
+    // Mount one optional top panel per allowed screen.
+    PunchiTopBarServices {
+        id: topBarServices
+        settings: shellSettings
+        windowVisibility: dockServices.runningApplications.visibilityState
+        updateNotice: dockServices.updateNotice
+    }
+    PunchiTopBarHost {
+        settings: shellSettings
+        services: topBarServices
+        // The dock instances reserve their edges; the top bar passes that
+        // usable rect to the control-centre popup. The bar's own reserve is its
+        // anchor and is not counted twice.
+        dockWindows: dockWindows.instances
+        menuController: menuController
+        screens: Quickshell.screens
+        runningApplications: dockServices.runningApplications
+        primaryScreenName: screenInfo.primaryName
+        configuring: settingsWindow.visible
+        onSettingsRequested: settingsWindow.open()
     }
     Variants {
         id: dockWindows
@@ -102,10 +104,9 @@ ShellRoot {
             desktopPolicy: desktopPolicy
             screen: modelData
             configuring: settingsWindow.visible
-            menuOpen: shellSettings.menuShowDock
-                && menuController.isOpen(modelData.name)
-            menuMapped: shellSettings.menuShowDock
-                && menuController.isMapped(modelData.name)
+            menuOpen: shellSettings.menuShowDock && menuController.isOpen(modelData.name)
+            menuMapped: shellSettings.menuShowDock && menuController.isMapped(modelData.name)
+            menuCovered: !shellSettings.menuShowDock && menuController.isMapped(modelData.name)
             onSettingsRequested: settingsWindow.open()
             onMenuDismissRequested: menuController.close()
             onMenuRequested: function(screenKey) { menuController.toggle(screenKey) }

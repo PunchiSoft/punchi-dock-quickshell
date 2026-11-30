@@ -79,6 +79,7 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model)
 inline QJsonObject windowVisibilitySnapshot(const QAbstractItemModel *model, bool available, bool showingDesktop)
 {
     QJsonArray rectangles;
+    QJsonArray fullscreenRectangles;
     bool ready = available && model && model->rowCount() <= 512;
     if (ready) {
         const auto roles = model->roleNames();
@@ -93,12 +94,18 @@ inline QJsonObject windowVisibilitySnapshot(const QAbstractItemModel *model, boo
                 || model->data(index, roles.key("IsHidden", -1)).toBool()) continue;
             const QRect rect = model->data(index, geometry).toRect();
             if (rect.isEmpty()) { ready = false; break; }
-            rectangles.append(QJsonArray{rect.x(), rect.y(), rect.width(), rect.height()});
+            const auto rectangle = QJsonArray{rect.x(), rect.y(), rect.width(), rect.height()};
+            rectangles.append(rectangle);
+            const int fullscreen = roles.key("IsFullScreen", -1);
+            if (fullscreen >= 0 && model->data(index, fullscreen).toBool())
+                fullscreenRectangles.append(rectangle);
         }
     }
     return {{QStringLiteral("available"), ready},
         {QStringLiteral("showingDesktop"), ready && showingDesktop},
-        {QStringLiteral("rectangles"), ready ? rectangles : QJsonArray()}};
+        {QStringLiteral("rectangles"), ready ? rectangles : QJsonArray()},
+        {QStringLiteral("fullscreenRectangles"),
+            ready ? fullscreenRectangles : QJsonArray()}};
 }
 
 inline QByteArray windowStateSnapshot(bool available, const QStringList &ids = {},

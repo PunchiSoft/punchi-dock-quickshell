@@ -28,6 +28,12 @@ TestCase {
         compare(parsed.profile.pinnedIds.length, defaults.pinnedIds.length)
         compare(parsed.profile.containers.length, defaults.containers.length)
         compare(parsed.profile.topBarEnabled, false)
+        compare(parsed.profile.controlCenterMode, "auto")
+        compare(parsed.profile.controlCenterCustom, false)
+        compare(parsed.profile.controlCenterScale, 100)
+        compare(parsed.profile.topBarMenuButtonIcon, "start-here-kde")
+        compare(parsed.profile.topBarMenuButtonShowText, true)
+        compare(parsed.profile.topBarMenuButtonText, "")
     }
 
     function test_fresh_profile_is_independent() {
@@ -109,8 +115,59 @@ TestCase {
             menuShortcut: 5})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 16,
             menuShortcut: "Ctrl+\nM"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            controlCenterMode: "custom"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            controlCenterMode: "huge"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            controlCenterCustom: 1})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            controlCenterScale: 74})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            controlCenterScale: 151})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: 5})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "x".repeat(257)})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "bad\nicon"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonShowText: 1})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonText: "x".repeat(129)})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonText: "bad\ntext"})).reason, "invalid-field")
     }
 
+    function test_accepts_menu_button_fields() {
+        const explicit = PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "folder", topBarMenuButtonShowText: false,
+            topBarMenuButtonText: "Inicio"}))
+        verify(explicit.ok)
+        compare(explicit.profile.topBarMenuButtonIcon, "folder")
+        compare(explicit.profile.topBarMenuButtonShowText, false)
+        compare(explicit.profile.topBarMenuButtonText, "Inicio")
+        const empty = PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonText: "   "}))
+        verify(empty.ok)
+        compare(empty.profile.topBarMenuButtonText, "   ")
+    }
+    function test_accepts_control_center_fields_and_legacy_scale() {
+        const explicit = PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            controlCenterMode: "large", controlCenterCustom: true,
+            controlCenterScale: 150}))
+        verify(explicit.ok)
+        compare(explicit.profile.controlCenterMode, "large")
+        compare(explicit.profile.controlCenterCustom, true)
+        compare(explicit.profile.controlCenterScale, 150)
+        // The first control-centre field was only the numeric percentage; it
+        // remains a valid document and is migrated by the settings restore.
+        const legacy = PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            controlCenterScale: 100}))
+        verify(legacy.ok)
+        compare(legacy.profile.controlCenterScale, 100)
+        compare(legacy.profile.controlCenterMode, undefined)
+    }
     function test_accepts_menuShortcut() {
         const parsed = PunchiProfileDocument.parse(JSON.stringify({version: 16,
             menuShortcut: "Ctrl+Alt+M"}))

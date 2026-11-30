@@ -23,6 +23,10 @@ public:
     // The KDE pairing wizard owns discovery and the BlueZ agent, so Punchi only
     // opens it and never registers an agent of its own.
     Q_INVOKABLE bool launchBluetoothWizard();
+    // Fixed KDE destinations that are not settings modules.
+    Q_INVOKABLE bool openAbout();
+    Q_INVOKABLE bool openSystemSettings();
+    Q_INVOKABLE bool openSystemMonitor();
     // Fixed module identifiers verified with kcmshell6 --list on the tested
     // Plasma release. An unknown identifier is rejected before any process.
     Q_INVOKABLE bool openSettingsModule(const QString &moduleId) const;

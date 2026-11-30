@@ -71,7 +71,15 @@ ShellRoot {
                 allFilter: nativeModels.allTasks.filterMinimized,
                 visibleFilter: nativeModels.visibleTasks.filterMinimized,
                 hiddenFilter: nativeModels.visibleTasks.filterHidden,
-                desktopFilter: nativeModels.visibleTasks.filterByCurrentVirtualDesktop,
+                // The project follows the active desktop through the explicit
+                // filterByVirtualDesktop + virtualDesktop pair, which older
+                // Plasma releases also provide. filterByCurrentVirtualDesktop
+                // is newer than that supported range and is not the contract.
+                desktopFilter: nativeModels.visibleTasks.filterByVirtualDesktop,
+                desktopValue: String(nativeModels.visibleTasks.virtualDesktop),
+                currentDesktop: String(nativeModels.virtualDesktopInfo.currentDesktop),
+                currentDesktopFilter: nativeModels.currentDesktopTasks.filterByVirtualDesktop,
+                currentDesktopValue: String(nativeModels.currentDesktopTasks.virtualDesktop),
                 activityFilter: nativeModels.visibleTasks.filterByActivity})
         }
         function setMode(mode: string): bool { settings.panelMode = mode; return true }
@@ -106,6 +114,12 @@ ShellRoot {
                 state = state_when(lambda s: s['visible'] and not s['available'])
                 assert not state['allFilter'] and all(state[k] for k in
                     ('visibleFilter', 'hiddenFilter', 'desktopFilter', 'activityFilter')), state
+                # Both projections follow the active desktop through the same
+                # explicit pair, and that pair targets the provider's current
+                # desktop. Offscreen has no compositor, so the provider reports
+                # none; a real desktop switch remains a session check.
+                assert state['desktopFilter'] and state['currentDesktopFilter'], state
+                assert state['desktopValue'] == state['currentDesktop'] == state['currentDesktopValue'], state
                 write_state(True, rectangles=[[0, 0, 100, 100]])
                 state_when(lambda s: s['available'] and not s['overlapping'] and s['visible'])
                 crossing = [[300, 500, 100, 80]]

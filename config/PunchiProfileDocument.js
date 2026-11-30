@@ -2,6 +2,7 @@
 .pragma library
 
 .import "PunchiDefaultProfile.js" as PunchiDefaultProfile
+.import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 .import "PunchiDockItemIds.js" as PunchiDockItemIds
 .import "PunchiPanelModes.js" as PunchiPanelModes
 .import "PunchiRecentPresentation.js" as PunchiRecentPresentation
@@ -39,7 +40,9 @@ function utf8ByteLength(text) {
 
 const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "recentApplicationsEnabled", "updateBadgeEnabled", "runningMarkersFollowDesktop",
-    "avoidInnerEdgeAutoHide", "topBarEnabled", "menuBackgroundBlurEnabled",
+    "avoidInnerEdgeAutoHide", "topBarEnabled", "controlCenterCustom",
+    "topBarMenuButtonShowText",
+    "menuBackgroundBlurEnabled",
     "menuShowDistributionName",
     "menuShowScrollBar", "menuShowLabels", "menuShowDock", "menuShowDockButton",
     "menuTextShadow",
@@ -131,6 +134,58 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "menuIconScale")
             && !inRange(profile.menuIconScale, PunchiDefaultProfile.limits.menuIconScale, false))
+        return "invalid-field"
+    if (own(profile, "topBarScreenMode")
+            && ["dock", "all", "selected"].indexOf(profile.topBarScreenMode) < 0)
+        return "invalid-field"
+    if (own(profile, "topBarSelectedScreens")
+            && !PunchiScreenSelection.validSelection(profile.topBarSelectedScreens))
+        return "invalid-field"
+    if (own(profile, "topBarDesktopMode")
+            && !PunchiScreenSelection.acceptsTargetMode(profile.topBarDesktopMode))
+        return "invalid-field"
+    if (own(profile, "topBarSelectedDesktops")
+            && !PunchiScreenSelection.validSelection(profile.topBarSelectedDesktops))
+        return "invalid-field"
+    if (own(profile, "topBarActivityMode")
+            && !PunchiScreenSelection.acceptsTargetMode(profile.topBarActivityMode))
+        return "invalid-field"
+    if (own(profile, "topBarSelectedActivities")
+            && !PunchiScreenSelection.validSelection(profile.topBarSelectedActivities))
+        return "invalid-field"
+    if (own(profile, "topBarOverMenu") && typeof profile.topBarOverMenu !== "boolean")
+        return "invalid-field"
+    if (own(profile, "topBarHeight") && !inRange(profile.topBarHeight,
+            {minimum: 36, maximum: 96}, true)) return "invalid-field"
+    if (own(profile, "topBarIconSize") && !inRange(profile.topBarIconSize,
+            {minimum: 16, maximum: 40}, true)) return "invalid-field"
+    if (own(profile, "topBarMenuButtonIcon")
+            && (typeof profile.topBarMenuButtonIcon !== "string"
+                || profile.topBarMenuButtonIcon.length
+                    > PunchiDefaultProfile.limits.menuButtonIconName.maximum
+                || /[\u0000-\u001f\u007f]/.test(profile.topBarMenuButtonIcon)))
+        return "invalid-field"
+    if (own(profile, "topBarMenuButtonText")
+            && (typeof profile.topBarMenuButtonText !== "string"
+                || profile.topBarMenuButtonText.length
+                    > PunchiDefaultProfile.limits.menuButtonText.maximum
+                || /[\u0000-\u001f\u007f]/.test(profile.topBarMenuButtonText)))
+        return "invalid-field"
+    if (own(profile, "controlCenterMode")
+            && !PunchiControlCenterGeometry.validMode(profile.controlCenterMode))
+        return "invalid-field"
+    if (own(profile, "controlCenterScale")
+            && !inRange(profile.controlCenterScale,
+                PunchiDefaultProfile.limits.controlCenterScale, true))
+        return "invalid-field"
+    if (own(profile, "topBarVisibility")
+            && ["reserve", "autohide", "dodge-windows", "overlay"].indexOf(profile.topBarVisibility) < 0)
+        return "invalid-field"
+    if (own(profile, "topBarOpacity")
+            && ["adaptive", "opaque", "translucent"].indexOf(profile.topBarOpacity) < 0)
+        return "invalid-field"
+    if (own(profile, "topBarFloating")
+            && ["none", "applets", "panel"].indexOf(profile.topBarFloating) < 0)
         return "invalid-field"
     if (own(profile, "menuCloseButtonPosition")
             && ["left", "right", "hidden"].indexOf(profile.menuCloseButtonPosition) < 0)

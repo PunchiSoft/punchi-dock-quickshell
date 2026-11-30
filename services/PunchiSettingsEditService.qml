@@ -62,6 +62,12 @@ QtObject {
         function onReducedMotionChanged() { root.synchronize() }
         function onBounceEnabledChanged() { root.synchronize() }
         function onTopBarEnabledChanged() { root.synchronize() }
+        function onTopBarMenuButtonIconChanged() { root.synchronize() }
+        function onTopBarMenuButtonShowTextChanged() { root.synchronize() }
+        function onTopBarMenuButtonTextChanged() { root.synchronize() }
+        function onControlCenterModeChanged() { root.synchronize() }
+        function onControlCenterCustomChanged() { root.synchronize() }
+        function onControlCenterScaleChanged() { root.synchronize() }
         function onRecentApplicationsEnabledChanged() { root.synchronize() }
         function onRecentApplicationsCountChanged() { root.synchronize() }
         function onRecentApplicationsPresentationChanged() { root.synchronize() }

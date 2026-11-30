@@ -12,7 +12,7 @@ category. **Apply** saves pending changes, **Accept** saves and closes, and
 | **General** | Icon size, magnification, bounce, minimize reaction, reduced motion, position, visibility, screens and desktops, updates and autostart |
 | **Popups** | Popup size, height and icon size for the folder presentations |
 | **Menu** | Fullscreen-menu blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
-| **Panel** | The optional top-panel switch (`topBarEnabled`); future panel controls belong here |
+| **Panel** | The optional top-panel switch, visibility, height, icon size, opacity, floating, screen/desktop placement, the control-centre size modes and the Punchi menu button icon/text |
 | **Profile** | Portable profile export and import with preview |
 | **About** | Application version, website and issue links, license, authors and the **Made with love** dedication |
 
@@ -28,6 +28,18 @@ the list/detail rows and the fan keep independent glyph sizes.
 
 **Menu** changes apply to the open fullscreen menu without a restart. See
 [PunchiMenu](../features/punchimenu.md#settings).
+
+**Panel** edits the top panel and its Quick controls card. The control centre
+offers Auto, Small, Medium, Large and Full height, plus a Custom switch and a
+75–150 % width slider. The selected profile and the Custom percentage apply live
+and are saved with the profile; an older profile that stored only the numeric
+percentage opens as Custom with that value. See
+[Top panel](../features/top-panel.md#control-centre-size). The **Menu button**
+section previews and chooses a theme icon through the shared icon picker, restores
+the default, toggles the label and edits a one-line custom text; the field is
+hidden while Show text is off and its value is retained. The icon, switch and text
+apply live and are saved/exported with the profile. See
+[Menu button](../features/top-panel.md#menu-button).
 
 **Profile** exports the pending values and previews an import before it replaces
 the draft. See [Profiles](profiles.md).

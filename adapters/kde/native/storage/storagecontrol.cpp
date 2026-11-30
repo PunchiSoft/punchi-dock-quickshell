@@ -394,6 +394,18 @@ void StorageControl::finishOperation(bool success, const QString &error)
     scheduleRefresh();
 }
 
+void StorageControl::clearResult()
+{
+    if (m_pending || (m_lastOperation.isEmpty() && m_lastTarget.isEmpty()
+            && !m_lastSuccess && m_lastError.isEmpty()))
+        return;
+    m_lastOperation.clear();
+    m_lastTarget.clear();
+    m_lastSuccess = false;
+    m_lastError.clear();
+    emit lastResultChanged();
+}
+
 void StorageControl::resetOperation()
 {
     const bool wasPending = m_pending;

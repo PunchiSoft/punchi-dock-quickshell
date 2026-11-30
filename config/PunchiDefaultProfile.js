@@ -18,7 +18,10 @@ const limits = {
     // The menu keeps the original floor of 0.50, so the desktop never shows
     // through enough to make the grid unreadable.
     menuBackgroundOpacity: {minimum: 0.50, maximum: 1.0},
-    menuIconScale: {minimum: 0.75, maximum: 1.5}
+    menuIconScale: {minimum: 0.75, maximum: 1.5},
+    controlCenterScale: {minimum: 75, maximum: 150},
+    menuButtonText: {minimum: 0, maximum: 128},
+    menuButtonIconName: {minimum: 0, maximum: 256}
 }
 
 // `desktopId` names the desktop entry an item launches. An empty one plus
@@ -60,6 +63,37 @@ const profile = {
     // The optional top panel. Off on a new install, in every profile written
     // before the field existed, and after Reset defaults.
     topBarEnabled: false,
+    // The panel keeps the established behaviour for profiles that predate
+    // these fields: always visible, opaque and floating with its popups.
+    topBarVisibility: "reserve",
+    // Whether the top bar itself is painted above Punchi Menu. This is
+    // deliberately independent from the bottom dock's menuShowDock policy.
+    topBarOverMenu: false,
+    // The panel follows the dock's screen set by default. Desktop and activity
+    // filters are independent panel fields and default to all.
+    topBarScreenMode: "dock",
+    topBarSelectedScreens: [],
+    topBarDesktopMode: "all",
+    topBarSelectedDesktops: [],
+    topBarActivityMode: "all",
+    topBarSelectedActivities: [],
+    topBarOpacity: "opaque",
+    topBarFloating: "panel",
+    // Logical panel measurements. The defaults reproduce the pre-setting
+    // 48 px bar and 22 px small-medium icons; 100 % is the former controls card.
+    topBarHeight: 48,
+    topBarIconSize: 22,
+    // The Punchi menu trigger keeps its own icon and label. An empty text falls
+    // back to Punchi; an unavailable icon preference falls back to the theme's
+    // start-here-kde without rewriting the stored name.
+    topBarMenuButtonIcon: "start-here-kde",
+    topBarMenuButtonShowText: true,
+    topBarMenuButtonText: "",
+    // The control centre opens in Auto; Custom preserves the old numeric
+    // percentage and only applies to the 21-unit base width.
+    controlCenterMode: "auto",
+    controlCenterCustom: false,
+    controlCenterScale: 100,
     sizePercent: 100,
     magnificationEnabled: true,
     reducedMotion: false,

@@ -3,7 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Punchi.Kde as Native
+import "../../components"
 import "../../config"
+import "../../config/PunchiPanelLayers.js" as PunchiPanelLayers
+import "../../adapters/kde"
 
 // Quickshell host of the top panel for one screen. The surface is anchored to
 // the top edge, reserves the bar height while the panel is enabled, and keeps
@@ -14,27 +18,65 @@ PanelWindow {
     required property PunchiShellSettings settings
     required property var services
     property var menuController: null
+    property var screenPolicy: null
+    property bool configuring: false
+    // Usable rect for popup geometry, supplied by the composition from the
+    // Punchi dock's exclusive zones. A bar mounted without a dock keeps the
+    // whole screen, so the existing probes and direct tests still work.
+    property rect workArea: root.screen
+        ? Qt.rect(0, 0, root.screen.width, root.screen.height)
+        : Qt.rect(0, 0, 0, 0)
     signal settingsRequested()
     readonly property string screenKey: root.screen ? root.screen.name : ""
     readonly property bool windowAllowed: root.settings.topBarEnabled
+    readonly property bool menuMapped: root.menuController !== null
+        && root.screenKey.length > 0 && root.menuController.isMapped(root.screenKey)
+    readonly property bool topBarOverMenu: root.settings.topBarOverMenu
+    // Punchi Menu owns the whole screen while it is mapped, including its
+    // closing fade. Unless this bar explicitly opted in, hide its visual and
+    // input surface but keep any exclusive reservation so windows do not resize.
+    readonly property bool menuObscuresBar: root.menuMapped && !root.topBarOverMenu
+    readonly property string visibilityMode: root.settings ? root.settings.topBarVisibility : "reserve"
+    readonly property bool contact: !!(root.services && root.services.windowVisibility
+        && root.services.windowVisibility.available
+        && root.services.windowVisibility.overlaps(Qt.rect(
+            root.screenGeometry.x, root.screenGeometry.y, root.screenGeometry.width, view.barHeight)))
+    readonly property bool dodgeHidden: root.visibilityMode === "dodge-windows" && root.contact
+    readonly property bool barAllowed: root.windowAllowed && !root.fullscreenCovered
+        && !root.dodgeHidden && !root.menuObscuresBar
+    readonly property bool barShown: root.barAllowed && visibilityController.surfaceVisible
+    readonly property int edgeHeight: Math.max(2, root.settings.metrics.padding)
+    readonly property real barInputHeight: root.barShown
+        ? Math.ceil(view.barHeight * visibilityController.boundedSlideProgress) : 0
+    readonly property var screenGeometry: root.screen
+        ? Qt.rect(root.screen.x, root.screen.y, root.screen.width, root.screen.height) : Qt.rect(0, 0, 1, 1)
+    readonly property bool fullscreenCovered: !!(root.windowAllowed
+        && root.services && root.services.windowVisibility
+        && root.services.windowVisibility.available
+        && root.services.windowVisibility.overlapsFullscreen(Qt.rect(
+            root.screenGeometry.x, root.screenGeometry.y, root.screenGeometry.width, view.barHeight)))
     // Observable host state for the session probe and the shell composition.
     readonly property int reservedHeight: view.barHeight
     readonly property bool popupOpen: view.popupOpen
-    visible: root.windowAllowed
+    visible: root.windowAllowed && !root.fullscreenCovered && !root.dodgeHidden
     anchors.top: root.windowAllowed
     anchors.left: root.windowAllowed
     anchors.right: root.windowAllowed
-    exclusiveZone: root.windowAllowed ? view.barHeight : 0
-    exclusionMode: root.windowAllowed ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: root.windowAllowed && !root.fullscreenCovered
+        && root.visibilityMode === "reserve" ? view.barHeight : 0
+    exclusionMode: root.windowAllowed && !root.fullscreenCovered
+        && root.visibilityMode === "reserve"
+        ? ExclusionMode.Normal : ExclusionMode.Ignore
     implicitWidth: root.screen ? root.screen.width : 1
     implicitHeight: root.windowAllowed && root.screen ? root.screen.height : 1
     color: "transparent"
-    // A top panel stays above normal windows like the Plasma panel. Fullscreen
-    // and maximized coexistence is a session observation recorded in the change
-    // evidence, not an assumption of this window.
-    WlrLayershell.layer: WlrLayer.Top
+    // An opted-in bar rises above the menu only while the menu is mapped.
+    // qmllint disable unqualified
+    WlrLayershell.layer: PunchiPanelLayers.topBarUsesOverlay(
+        root.menuMapped, root.topBarOverMenu) ? WlrLayer.Overlay : WlrLayer.Top
+    // qmllint enable unqualified
     WlrLayershell.namespace: "punchi-topbar"
-    WlrLayershell.keyboardFocus: root.windowAllowed && view.popupOpen
+    WlrLayershell.keyboardFocus: root.barShown && view.popupOpen
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     // The full-screen allocation is transparent; only the bar and the open
     // popup accept input, and the popup is clamped inside the same screen.
@@ -42,24 +84,101 @@ PanelWindow {
         Region {
             x: 0
             y: 0
-            width: root.windowAllowed ? root.width : 0
-            height: root.windowAllowed ? view.barHeight : 0
+            width: root.width
+            height: Math.max(root.barInputHeight,
+                visibilityController.autoHide && root.barAllowed && !nativeEdge.available ? root.edgeHeight : 0)
         }
         Region {
-            x: root.windowAllowed ? view.popupRegion.x : 0
-            y: root.windowAllowed ? view.popupRegion.y : 0
-            width: root.windowAllowed ? view.popupRegion.width : 0
-            height: root.windowAllowed ? view.popupRegion.height : 0
+            x: root.barShown ? view.popupRegion.x : 0
+            y: root.barShown ? Math.round(view.popupRegion.y + barSlide.y) : 0
+            width: root.barShown ? view.popupRegion.width : 0
+            height: root.barShown ? view.popupRegion.height : 0
+        }
+        Region {
+            x: root.barShown ? view.submenuRegion.x : 0
+            y: root.barShown ? Math.round(view.submenuRegion.y + barSlide.y) : 0
+            width: root.barShown ? view.submenuRegion.width : 0
+            height: root.barShown ? view.submenuRegion.height : 0
         }
     }
     onWindowAllowedChanged: if (!root.windowAllowed) view.closePopups()
+    onFullscreenCoveredChanged: if (root.fullscreenCovered) view.closePopups()
+    onBarShownChanged: if (!root.barShown) view.closePopups()
+    PunchiPanelVisibilityController {
+        id: visibilityController
+        autoHide: root.visibilityMode === "autohide" && !(root.settings.avoidInnerEdgeAutoHide
+            && root.screenPolicy && root.screenPolicy.isSharedEdge(root.screen, "top"))
+        configuring: root.configuring
+        pointerInside: barHover.hovered || nativeEdge.pointerInside
+        menuOpen: view.popupOpen || (root.menuMapped && root.topBarOverMenu)
+        keyboardFocused: root.barShown && view.Window.active
+        reducedMotion: root.settings.effectiveReducedMotion
+        transitionDuration: root.settings.slideDuration
+    }
+    Native.AutoHideEdge {
+        id: nativeEdge
+        edge: "top"
+        enabled: root.barAllowed && visibilityController.autoHide && root.width > 0
+        armed: enabled && !visibilityController.surfaceVisible
+        retainPointer: true
+        width: root.width
+        height: root.edgeHeight
+        screenName: root.screenKey
+        onRevealRequested: visibilityController.reveal()
+    }
+    Item {
+        z: 1
+        width: root.width
+        height: Math.max(root.barInputHeight, !nativeEdge.available ? root.edgeHeight : 0)
+        enabled: root.barAllowed && visibilityController.autoHide
+        HoverHandler {
+            id: barHover
+            blocking: false
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        }
+    }
+    PunchiTopBarStatePublisher {
+        id: statePublisher
+        menuController: root.menuController
+        screenKey: root.screenKey
+        visible: root.barShown
+        effectiveHeight: view.barHeight
+    }
+    PunchiDesktopApplicationAdapter {
+        id: applicationLauncher
+        activationItem: view
+    }
+    readonly property var discoverActions: applicationLauncher.actions("org.kde.discover.desktop")
     PunchiTopBarView {
         id: view
         objectName: "topBarView"
+        visible: root.barShown
+        enabled: root.barShown
         width: root.width
         height: root.height
+        transform: Translate {
+            id: barSlide
+            y: -view.barHeight * (1 - visibilityController.boundedSlideProgress)
+        }
         now: root.services ? root.services.clock.date : new Date()
         controls: root.services
+        recentFiles: root.services ? root.services.recentFiles : null
+        sessionActions: root.services ? root.services.sessionActions : null
+        updateNotice: root.services ? root.services.updateNotice : null
+        discoverActions: root.discoverActions
+        visibilityMode: root.visibilityMode
+        floatingMode: root.settings ? root.settings.topBarFloating : "panel"
+        opacityMode: root.settings ? root.settings.topBarOpacity : "opaque"
+        contact: root.contact
+        configuredBarHeight: root.settings ? root.settings.topBarHeight : 48
+        configuredIconSize: root.settings ? root.settings.topBarIconSize : 22
+        menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
+        menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
+        menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""
+        controlCenterMode: root.settings ? root.settings.controlCenterMode : "auto"
+        controlCenterCustom: root.settings ? root.settings.controlCenterCustom : false
+        controlCenterScale: root.settings ? root.settings.controlCenterScale : 100
+        workArea: root.workArea
         reducedMotion: root.settings.effectiveReducedMotion
         screenName: root.screenKey
         onApplicationsRequested: {
@@ -71,6 +190,25 @@ PanelWindow {
         onBluetoothPairingRequested: if (root.services) root.services.launchBluetoothWizard()
         onSettingsModuleRequested: function(module) {
             if (root.services) root.services.openSettingsModule(module)
+        }
+        onAboutRequested: if (root.services) root.services.openAbout()
+        onSystemSettingsRequested: if (root.services) root.services.openSystemSettings()
+        onDiscoverRequested: {
+            if (!applicationLauncher.launch("org.kde.discover.desktop"))
+                console.warn("Punchi Dock Quickshell: Discover launch rejected")
+        }
+        onDiscoverUpdatesRequested: {
+            if (!applicationLauncher.launchAction("org.kde.discover.desktop", "Updates"))
+                console.warn("Punchi Dock Quickshell: Discover Updates action rejected")
+        }
+        onSystemMonitorRequested: if (root.services) root.services.openSystemMonitor()
+        onRecentFileRequested: function(resource) {
+            const history = root.services ? root.services.recentFiles : null
+            if (history && !applicationLauncher.openRecent(history.documents, resource))
+                console.warn("Punchi Dock Quickshell: recent file launch rejected")
+        }
+        onSessionActionRequested: function(action) {
+            if (root.services) root.services.requestSessionAction(action)
         }
     }
 }

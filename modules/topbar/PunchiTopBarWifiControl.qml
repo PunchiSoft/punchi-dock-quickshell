@@ -14,19 +14,24 @@ ColumnLayout {
     property bool compact: false
     objectName: "topBarWifiControl"
     signal settingsRequested()
+    signal detailsRequested()
     spacing: Kirigami.Units.smallSpacing
     function focusFirst(): void { toggle.forceActiveFocus(Qt.PopupFocusReason) }
+    function focusDetails(): void { row.focusDetails() }
     function syncChecked(): void {
         if (root.control) toggle.checked = root.control.enabled
     }
     Component.onCompleted: syncChecked()
     onControlChanged: syncChecked()
     PunchiTopBarControlRow {
+        id: row
         iconName: root.control ? root.control.iconName : "network-wireless-disconnected"
         title: qsTr("Wi-Fi")
         statusText: root.control ? root.control.statusText : qsTr("Unavailable")
         statusActive: root.control !== null && root.control.connected
         compact: root.compact
+        detailsName: qsTr("Wi-Fi details")
+        onDetailsRequested: root.detailsRequested()
         ToolButton {
             objectName: "topBarWifiSettings"
             icon.name: "settings-configure"

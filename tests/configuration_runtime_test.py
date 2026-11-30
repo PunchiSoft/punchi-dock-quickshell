@@ -75,9 +75,14 @@ ShellRoot {
     IpcHandler {
         target: "configurationProbe"
         function state(): string {
+            // The view loads lazily on the first open, so the closed state has
+            // no draft to read. Report availability instead of dereferencing a
+            // null view, and let callers require it when the window is open.
+            const view = probe.find(settingsWindow.contentItem, "dockSettingsView")
             return JSON.stringify({settingsVisible: settingsWindow.visible,
                 configuring: settingsWindow.visible, pending: settingsWindow.hasPendingChanges,
-                draftMode: probe.find(settingsWindow.contentItem, "dockSettingsView").settings.panelMode})
+                viewReady: view !== null,
+                draftMode: view ? view.settings.panelMode : null})
         }
         function prepare(): bool { preferences.reducedMotion = true; return true }
         function close(): bool {
@@ -124,42 +129,46 @@ ShellRoot {
                         time.sleep(0.03)
                     raise RuntimeError(log_path.read_text() + '\nConfiguration probe timed out.')
 
-                state_when(lambda s: s['mode'] == 'dodge-windows')
+                state_when(lambda s: s['mode'] == 'dodge-windows' and not s['viewReady'])
                 call('configurationProbe', 'prepare')
                 for _ in range(2):
                     call('dock', 'openSettings')
-                    state_when(lambda s: s['settingsVisible'] and s['configuring'] and s['visible'] and s['surfaceVisible'])
+                    state_when(lambda s: s['settingsVisible'] and s['configuring'] and s['visible']
+                                       and s['surfaceVisible'] and s['viewReady'])
                     assert call('dock', 'snapshot')['mode'] == 'dodge-windows'
                     call('configurationProbe', 'close')
                     state_when(lambda s: not s['configuring'] and s['mode'] == 'dodge-windows')
                 call('dock', 'setMode', 'autohide')
                 state_when(lambda s: not s['surfaceVisible'])
                 call('dock', 'openSettings')
-                state_when(lambda s: s['configuring'] and s['surfaceVisible'] and s['slideProgress'] == 1)
+                state_when(lambda s: s['configuring'] and s['surfaceVisible']
+                                       and s['slideProgress'] == 1 and s['viewReady'])
                 time.sleep(0.7)
                 shown = call('dock', 'snapshot')
                 assert shown['surfaceVisible'] and shown['slideProgress'] == 1, shown
                 call('configurationProbe', 'close')
                 state_when(lambda s: not s['surfaceVisible'] and s['mode'] == 'autohide')
                 call('dock', 'openSettings')
-                state_when(lambda s: s['configuring'] and s['surfaceVisible'])
+                state_when(lambda s: s['configuring'] and s['surfaceVisible'] and s['viewReady'])
                 call('configurationProbe', 'applyMode', 'desktop')
-                state_when(lambda s: s['settingsVisible'] and s['mode'] == 'dodge-windows' and not s['pending'])
-                assert call('configurationProbe', 'state')['draftMode'] == 'dodge-windows'
+                state_when(lambda s: s['settingsVisible'] and s['mode'] == 'dodge-windows'
+                                       and not s['pending'] and s['viewReady'])
+                draft = call('configurationProbe', 'state')
+                assert draft['viewReady'] and draft['draftMode'] == 'dodge-windows', draft
                 call('configurationProbe', 'close')
                 state_when(lambda s: s['mode'] == 'dodge-windows')
                 call('dock', 'setMode', 'reserve')
                 reserved = state_when(lambda s: s['exclusiveZone'] > 0)['exclusiveZone']
                 call('dock', 'openSettings')
-                state = state_when(lambda s: s['configuring'])
+                state = state_when(lambda s: s['configuring'] and s['viewReady'])
                 assert state['exclusiveZone'] == reserved, state
                 call('configurationProbe', 'close')
                 state_when(lambda s: not s['settingsVisible'])
                 for mode in ('reserve', 'autohide', 'dodge-windows', 'overlay'):
                     call('dock', 'openSettings')
-                    state_when(lambda s: s['settingsVisible'] and s['surfaceVisible'])
+                    state_when(lambda s: s['settingsVisible'] and s['surfaceVisible'] and s['viewReady'])
                     call('configurationProbe', 'applyMode', mode)
-                    state = state_when(lambda s: s['settingsVisible'] and s['surfaceVisible']
+                    state = state_when(lambda s: s['settingsVisible'] and s['surfaceVisible'] and s['viewReady']
                                        and s['mode'] == mode and not s['pending'])
                     assert (state['exclusiveZone'] > 0) == (mode == 'reserve'), state
                     assert state['draftMode'] == mode, state
@@ -170,9 +179,12 @@ ShellRoot {
                 call('configurationProbe', 'hideDock')
                 state_when(lambda s: not s['visible'])
                 call('dock', 'openSettings')
-                state_when(lambda s: s['configuring'] and s['visible'])
+                state_when(lambda s: s['configuring'] and s['visible'] and s['viewReady'])
                 call('configurationProbe', 'close')
                 state_when(lambda s: not s['configuring'] and not s['visible'])
+                # Closing releases the lazy view after its grace period; the
+                # probe must stay readable without a draft in that state.
+                state_when(lambda s: not s['viewReady'])
             finally:
                 process.terminate()
                 try:

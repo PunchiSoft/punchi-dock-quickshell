@@ -13,6 +13,12 @@
 #include <cstring>
 #include <vector>
 
+namespace {
+bool isVerticalEdge(const QString &edge) {
+    return edge == QStringLiteral("left") || edge == QStringLiteral("right");
+}
+}
+
 struct AutoHideEdge::Connection {
     AutoHideEdge *owner;
     wl_display *display = nullptr;
@@ -200,6 +206,7 @@ struct AutoHideEdge::Connection {
         if (!self->edge) self->edge = kde_screen_edge_manager_v1_get_auto_hide_screen_edge(self->manager,
             self->owner->edge() == QStringLiteral("left") ? KDE_SCREEN_EDGE_MANAGER_V1_BORDER_LEFT
                 : self->owner->edge() == QStringLiteral("right") ? KDE_SCREEN_EDGE_MANAGER_V1_BORDER_RIGHT
+                : self->owner->edge() == QStringLiteral("top") ? KDE_SCREEN_EDGE_MANAGER_V1_BORDER_TOP
                 : KDE_SCREEN_EDGE_MANAGER_V1_BORDER_BOTTOM, self->surface);
         self->configured = true;
         self->owner->setAvailable(true);
@@ -208,7 +215,7 @@ struct AutoHideEdge::Connection {
     static void closed(void *data, zwlr_layer_surface_v1 *) { static_cast<Connection *>(data)->fail(); }
     bool makeBuffer(uint32_t width, uint32_t height) {
         // Bound compositor-controlled allocation; transparent pixels need no HiDPI raster.
-        const bool vertical = owner->edge() != QStringLiteral("bottom");
+        const bool vertical = isVerticalEdge(owner->edge());
         if (width == 0 || height == 0 || width > (vertical ? 128u : 16384u)
                 || height > (vertical ? 16384u : 128u)) return false;
         const size_t size = size_t(width) * height * 4;
@@ -246,6 +253,7 @@ struct AutoHideEdge::Connection {
             zwlr_layer_surface_v1_set_anchor(layer,
                 owner->edge() == QStringLiteral("left") ? ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT
                 : owner->edge() == QStringLiteral("right") ? ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT
+                : owner->edge() == QStringLiteral("top") ? ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP
                 : ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM);
             zwlr_layer_surface_v1_set_size(layer, owner->width(), owner->height());
             zwlr_layer_surface_v1_set_exclusive_zone(layer, -1);
@@ -285,7 +293,7 @@ void AutoHideEdge::setRetainPointer(bool value) {
 void AutoHideEdge::refresh(bool rebuild) {
     if (!m_complete) return;
     if (!m_enabled) { m_connection->close(); return; }
-    const bool vertical = m_edge != QStringLiteral("bottom");
+    const bool vertical = isVerticalEdge(m_edge);
     if (m_width <= 0 || m_width > (vertical ? 128 : 16384)
             || m_height <= 0 || m_height > (vertical ? 16384 : 128)) { m_connection->close(); return; }
     if (!m_connection->display) m_connection->open();
@@ -310,7 +318,7 @@ void AutoHideEdge::setScreenName(const QString &value) { if (m_screenName != val
 
 void AutoHideEdge::setEdge(const QString &value) {
     if (value == m_edge || (value != QStringLiteral("bottom")
-            && value != QStringLiteral("left") && value != QStringLiteral("right"))) return;
+            && value != QStringLiteral("top") && !isVerticalEdge(value))) return;
     m_edge = value;
     refresh(true);
     emit edgeChanged();
