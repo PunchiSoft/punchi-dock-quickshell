@@ -54,9 +54,19 @@ Item {
         }
     }
     property bool copyAvailable: true
+    // Injected by the container content. The file actions stay hidden when no
+    // backend is available; the entry rows only call signals, so the content
+    // owns every adapter call.
+    property bool actionsAvailable: false
+    property bool dolphinAvailable: false
+    readonly property bool localEntry: String(root.entryUrl.toString()).startsWith("file://")
     readonly property PunchiPopupMetrics metrics: PunchiPopupMetrics {}
     signal openLocationRequested()
     signal copyPathRequested()
+    signal newWindowRequested()
+    signal revealRequested()
+    signal newFolderRequested()
+    signal propertiesRequested()
     anchors.fill: parent
     visible: false
     z: 10
@@ -64,16 +74,21 @@ Item {
     function open(anchor: Item): void {
         if (!anchor) return
         root.anchorItem = anchor
-        card.x = Kirigami.Units.smallSpacing
         root.visible = true
+        // Place the card before the caller can click it. The focus transfer
+        // waits one turn so the popup's own opening focus pass does not take it
+        // back, but a pointer press must already hit the row it sees.
+        const point = anchor.mapToItem(root, 0, anchor.height)
+        const cardWidth = Math.min(root.width - Kirigami.Units.smallSpacing * 2,
+            column.implicitWidth + Kirigami.Units.smallSpacing * 2)
+        const cardHeight = column.implicitHeight + Kirigami.Units.smallSpacing * 2
+        card.x = Math.max(Kirigami.Units.smallSpacing,
+            Math.min(root.width - cardWidth - Kirigami.Units.smallSpacing, point.x))
+        card.y = Math.max(Kirigami.Units.smallSpacing,
+            Math.min(root.height - cardHeight - Kirigami.Units.smallSpacing,
+                point.y + Kirigami.Units.smallSpacing))
         Qt.callLater(function() {
             if (!root.visible || !anchor) return
-            const point = anchor.mapToItem(root, 0, anchor.height)
-            card.x = Math.max(Kirigami.Units.smallSpacing,
-                Math.min(root.width - card.width - Kirigami.Units.smallSpacing, point.x))
-            card.y = Math.max(Kirigami.Units.smallSpacing,
-                Math.min(root.height - card.height - Kirigami.Units.smallSpacing,
-                    point.y + Kirigami.Units.smallSpacing))
             openLocationRow.forceActiveFocus(Qt.MouseFocusReason)
         })
     }
@@ -115,6 +130,62 @@ Item {
                 icon.name: "folder-open"
                 onClicked: {
                     root.openLocationRequested()
+                    root.close()
+                }
+            }
+            PunchiPopupActionRow {
+                objectName: "folderEntryNewWindow"
+                pointerEmphasis: root.pointerEmphasis
+                Layout.fillWidth: true
+                motionEnabled: root.motionEnabled
+                visible: root.dolphinAvailable
+                text: qsTr("New Window in Dolphin")
+                icon.name: "window-new"
+                onClicked: {
+                    root.newWindowRequested()
+                    root.close()
+                }
+            }
+            PunchiPopupActionRow {
+                objectName: "folderEntryReveal"
+                pointerEmphasis: root.pointerEmphasis
+                Layout.fillWidth: true
+                motionEnabled: root.motionEnabled
+                visible: root.dolphinAvailable && root.localEntry
+                text: qsTr("Reveal in Dolphin")
+                icon.name: "folder-open"
+                onClicked: {
+                    root.revealRequested()
+                    root.close()
+                }
+            }
+            PunchiPopupActionRow {
+                objectName: "folderEntryNewFolder"
+                pointerEmphasis: root.pointerEmphasis
+                Layout.fillWidth: true
+                motionEnabled: root.motionEnabled
+                visible: root.actionsAvailable
+                text: qsTr("New Folder…")
+                icon.name: "folder-new"
+                onClicked: {
+                    root.newFolderRequested()
+                    root.close()
+                }
+            }
+
+
+
+
+            PunchiPopupActionRow {
+                objectName: "folderEntryProperties"
+                pointerEmphasis: root.pointerEmphasis
+                Layout.fillWidth: true
+                motionEnabled: root.motionEnabled
+                visible: root.actionsAvailable && root.localEntry
+                text: qsTr("Properties")
+                icon.name: "document-properties"
+                onClicked: {
+                    root.propertiesRequested()
                     root.close()
                 }
             }

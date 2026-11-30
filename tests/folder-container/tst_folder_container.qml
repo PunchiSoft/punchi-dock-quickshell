@@ -97,6 +97,7 @@ TestCase {
             property alias opener: opener
             property alias settings: settings
             property alias copier: copier
+            property alias fileActions: fileActionsMock
             PunchiShellSettings { id: settings }
             QtObject {
                 id: copier
@@ -114,6 +115,33 @@ TestCase {
                     calls = calls.concat([location.toString()])
                     return accepted
                 }
+            }
+            QtObject {
+                id: fileActionsMock
+                property bool available: true
+                property bool dolphinAvailable: true
+                property bool arkAvailable: true
+                property bool busy: false
+                property string lastError: ""
+                property var calls: []
+                signal operationFinished(string operation, bool success, string error)
+                function record(operation: string, value: string): bool {
+                    calls = calls.concat([operation + ":" + value])
+                    return true
+                }
+                function openInDolphin(location: url): bool { return record("open", location.toString()) }
+                function openInNewDolphinWindow(location: url): bool { return record("new-window", location.toString()) }
+                function revealInDolphin(itemUrl: url): bool { return record("reveal", itemUrl.toString()) }
+                function showProperties(itemUrl: url): bool { return record("properties", itemUrl.toString()) }
+                function newFolder(parentUrl: url, name: string): bool {
+                    return record("new-folder", parentUrl.toString() + "|" + name)
+                }
+                function rename(itemUrl: url, name: string): bool {
+                    return record("rename", itemUrl.toString() + "|" + name)
+                }
+                function duplicate(itemUrl: url): bool { return record("duplicate", itemUrl.toString()) }
+                function createLink(itemUrl: url): bool { return record("link", itemUrl.toString()) }
+                function compress(itemUrl: url): bool { return record("compress", itemUrl.toString()) }
             }
             Item {
                 id: host
@@ -135,6 +163,7 @@ TestCase {
                 PunchiFolderContainerPopup {
                     id: popup; hostWindow: window; settings: settings; opener: opener
                     clipboardService: copier
+                    folderActions: fileActionsMock
                 }
             }
         }
@@ -1130,6 +1159,9 @@ TestCase {
         compare(window.opener.calls.length, 0)
         mouseClick(entry, entry.width / 2, entry.height / 2, Qt.RightButton)
         tryCompare(menu, "visible", true)
+        // The reopened in-popup menu needs its layout pass before the synthetic
+        // pointer lands on a row; a user cannot click that frame either.
+        wait(100)
         mouseClick(findChild(menu, "folderEntryOpenLocation"))
         tryCompare(window.popup, "opened", false)
         compare(window.opener.calls.length, 1)
@@ -1272,6 +1304,46 @@ TestCase {
         tryVerify(function() { return fanView.pointerEmphasis })
         wait(700)
         verify(targetBand.color.a < 0.01)
+        window.close()
+    }
+
+    function test_entryMenuFileActionsAndNameDialog(): void {
+        const window = openWindow("bottom")
+        const content = window.popup.contentItem
+        chooseView(window, 1)
+        const list = findChild(content, "folderList")
+        const nested = row(window.popup.contents, "nested")
+        verify(nested >= 0)
+        const entry = findChild(list, "folderListEntry-" + nested)
+        tryVerify(function() { return entry.visible })
+        mouseClick(entry, entry.width / 2, entry.height / 2, Qt.RightButton)
+        const menu = findChild(content, "folderEntryMenu")
+        tryCompare(menu, "visible", true)
+        for (const name of ["folderEntryNewWindow", "folderEntryReveal",
+                 "folderEntryNewFolder", "folderEntryProperties"]) {
+            const action = findChild(menu, name)
+            verify(action !== null, name)
+            verify(action.visible, name)
+        }
+        // New Folder opens the name dialog and calls the injected service.
+        mouseClick(findChild(menu, "folderEntryNewFolder"))
+        tryCompare(menu, "visible", false)
+        const dialog = findChild(content, "folderNameDialog")
+        tryCompare(dialog, "visible", true)
+        tryVerify(function() { return dialog.controlsArmed })
+        const field = findChild(dialog, "folderNameField")
+        field.text = "Created from Punchi"
+        mouseClick(findChild(dialog, "folderNameAccept"))
+        tryCompare(dialog, "visible", false)
+        compare(window.fileActions.calls.length, 1)
+        verify(String(window.fileActions.calls[0]).startsWith("new-folder:"))
+        verify(String(window.fileActions.calls[0]).endsWith("|Created from Punchi"))
+        // A backend failure updates the raw error row without closing anything.
+        window.fileActions.operationFinished("duplicate", false, "Access denied")
+        tryCompare(content, "actionError", "Access denied")
+        const error = findChild(content, "folderActionError")
+        tryVerify(function() { return error.visible })
+        compare(error.text, "Access denied")
         window.close()
     }
 }

@@ -18,6 +18,8 @@ Popup {
     property var container: null
     // Clipboard the entry menu writes to. The owner may inject one in tests.
     property var clipboardService: null
+    // File actions service from the dock services owner; null hides them.
+    property var folderActions: null
     readonly property bool homeContainer: !!container && String(container.id) === "home"
         && String(container.path || "").length === 0
     readonly property url containerLocation: locationFor(container)
@@ -160,6 +162,7 @@ Popup {
         popupListIconSize: root.settings.popupListIconSize
         popupFanIconSize: root.settings.popupFanIconSize
         clipboardService: root.clipboardService
+        folderActions: root.folderActions
         dockEdge: root.dockEdge
         surfaceVisible: root.visible
         browseSubfolders: root.container ? root.settings.containerBrowseSubfolders(root.appId) : true

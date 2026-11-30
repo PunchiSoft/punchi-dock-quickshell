@@ -11,6 +11,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add KDE file actions to the folder-container entry menu: a new Dolphin
+  window, reveal, new folder and properties through the file manager. The KIO
+  folder job stays asynchronous and bounded, the in-popup name prompt validates
+  the name before calling the adapter, and unavailable actions stay hidden.
 - Add an **Edit tiling layout** button to a new Settings → Windows category. It
   invokes KWin's native `Edit Tiles` action through KGlobalAccel — the same
   editor `Meta+T` opens — and is disabled while KWin, the KGlobalAccel service or

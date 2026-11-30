@@ -25,6 +25,7 @@ Scope {
     readonly property alias minimizeEffects: minimizeEffects
     readonly property alias clipboard: clipboard
     readonly property alias distribution: distributionInfo
+    readonly property alias folderActions: folderActions
 
     PunchiApplicationCatalog { id: availableApps }
     Native.DockItemCatalog {
@@ -77,4 +78,9 @@ Scope {
     Native.KWinMinimizeEffectController { id: minimizeEffects }
     PunchiClipboardService { id: clipboard }
     PunchiDistributionInfo { id: distributionInfo }
+    Native.FolderActions { id: folderActionsBackend }
+    PunchiFolderActionsService {
+        id: folderActions
+        actions: folderActionsBackend
+    }
 }
