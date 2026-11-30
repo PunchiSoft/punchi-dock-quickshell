@@ -342,6 +342,11 @@ bool FolderActions::newFolderWithSelection(const QUrl &parentUrl,
     }
     beginPending();
     KJob *mkdir = KIO::mkdir(target);
+    if (!mkdir) {
+        endPending();
+        reportFailure(QStringLiteral("new-folder-selection"));
+        return false;
+    }
     connect(mkdir, &KJob::result, this, [this, target, itemUrls](KJob *job) {
         if (job->error() != 0) {
             const QString error = job->errorText();
@@ -350,6 +355,9 @@ bool FolderActions::newFolderWithSelection(const QUrl &parentUrl,
             emit operationFinished(QStringLiteral("new-folder-selection"), false, error);
             return;
         }
+        // The mkdir phase ends before the move phase starts, so the busy count
+        // never keeps a completed operation alive.
+        endPending();
         trackJob(QStringLiteral("new-folder-selection"), KIO::move(itemUrls, target));
     });
     return true;

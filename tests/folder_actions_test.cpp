@@ -181,6 +181,7 @@ private slots:
         QVERIFY(QFileInfo::exists(path("nueva/clipboard.txt")));
         QVERIFY(QFileInfo::exists(path("clipboard.txt")));
         QVERIFY(actions.canPaste());
+        QCOMPARE(actions.busy(), false);
     }
 
     void cutPasteMovesAndClearsTheClipboard()
@@ -197,6 +198,7 @@ private slots:
         QVERIFY(!QFileInfo::exists(path("move-me.txt")));
         QVERIFY(QFileInfo::exists(path("destino/move-me.txt")));
         QVERIFY(!actions.canPaste());
+        QCOMPARE(actions.busy(), false);
     }
 
     void newFolderWithSelectionMovesTheFiles()
@@ -211,6 +213,7 @@ private slots:
         QVERIFY(succeeded(spy));
         QVERIFY(QFileInfo::exists(path("grupo/one.txt")));
         QVERIFY(QFileInfo::exists(path("grupo/two.txt")));
+        QCOMPARE(actions.busy(), false);
     }
 
     void batchDuplicateAndLinkCreateOnePerEntry()
