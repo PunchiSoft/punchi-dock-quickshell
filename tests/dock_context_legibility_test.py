@@ -16,9 +16,6 @@ import subprocess
 import sys
 import tempfile
 
-from PIL import Image, ImageChops, ImageStat
-
-
 SHADOW_OPACITY = 0.5625
 
 
@@ -113,6 +110,13 @@ def check_images(samples, images, shadow_available):
     if not shadow_available:
         # The offscreen software renderer cannot composite the MultiEffect
         # shadow; the real-session capture compares those frames.
+        return
+    try:
+        from PIL import Image, ImageChops, ImageStat
+    except ImportError:
+        # Pillow is only needed for the optional pixel comparison on a real
+        # session; the headless CI runs this contract without it.
+        print('Pillow is unavailable; the rendered shadow diff was skipped.')
         return
     for on, off in (('dock-background-shadow-on', 'dock-background-shadow-off'),
                     ('app-menu-shadow-on', 'app-menu-shadow-off')):
