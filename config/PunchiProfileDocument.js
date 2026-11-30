@@ -7,6 +7,7 @@
 .import "PunchiPanelModes.js" as PunchiPanelModes
 .import "PunchiRecentPresentation.js" as PunchiRecentPresentation
 .import "PunchiScreenSelection.js" as PunchiScreenSelection
+.import "PunchiWindowPreviewGeometry.js" as PunchiWindowPreviewGeometry
 
 // Portable profile document exchanged with the user. It is data only: a
 // profile never carries a command, a script or a path chosen by the file.
@@ -109,6 +110,9 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "sizePercent")
             && !inRange(profile.sizePercent, PunchiDefaultProfile.limits.sizePercent, true))
+        return "invalid-field"
+    if (own(profile, "windowPreviewGeometry")
+            && !PunchiWindowPreviewGeometry.validGeometry(profile.windowPreviewGeometry))
         return "invalid-field"
     if (own(profile, "maximumIconScale")
             && !inRange(profile.maximumIconScale, PunchiDefaultProfile.limits.maximumIconScale, false))

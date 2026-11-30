@@ -67,6 +67,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/applications/runningapplications.h adapters/kde/native/applications/runningapplications.cpp
         adapters/kde/native/windows/windowvisibilitystate.h adapters/kde/native/windows/windowvisibilitystate.cpp
         adapters/kde/native/windows/windowactivation.h adapters/kde/native/windows/windowactivation.cpp
+        adapters/kde/native/windows/thumbnailimageprovider.h adapters/kde/native/windows/thumbnailimageprovider.cpp
         adapters/kde/native/windows/autohideedge.h adapters/kde/native/windows/autohideedge.cpp
         adapters/kde/native/windows/screeninfo.h adapters/kde/native/windows/screeninfo.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.h adapters/kde/native/shortcuts/menushortcutcontroller.cpp
@@ -106,6 +107,7 @@ add_executable(punchi-window-state adapters/kde/window-state/main.cpp
     adapters/kde/window-state/registration.cpp adapters/kde/window-state/activationdecision.cpp
     adapters/kde/window-state/windowtaskactions.cpp
     adapters/kde/window-state/minimizegeometry.h adapters/kde/window-state/minimizegeometry.cpp
+    adapters/kde/window-state/thumbnailcapture.h adapters/kde/window-state/thumbnailcapture.cpp
     adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp)
 target_link_libraries(punchi-window-state PRIVATE Qt6::Gui Qt6::Qml Qt6::DBus KF6::ConfigCore KF6::Service KF6::WindowSystem PkgConfig::WaylandClient punchi_edge_protocols)
 add_library(punchi_task_identity STATIC adapters/kde/window-state/taskidentity.cpp)
@@ -247,9 +249,10 @@ if(BUILD_TESTING)
     add_executable(window_activation_test tests/window_activation_test.cpp
         adapters/kde/window-state/activationdecision.cpp
         adapters/kde/native/applications/runningapplications.cpp adapters/kde/native/windows/windowactivation.cpp
-        adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/window-state/windowtaskactions.cpp)
+        adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/window-state/windowtaskactions.cpp
+        adapters/kde/native/windows/thumbnailimageprovider.cpp)
     target_include_directories(window_activation_test PRIVATE ${CMAKE_SOURCE_DIR})
-    target_link_libraries(window_activation_test PRIVATE Qt6::Test Qt6::Gui Qt6::Qml KF6::Service)
+    target_link_libraries(window_activation_test PRIVATE Qt6::Test Qt6::Gui Qt6::Qml Qt6::Quick KF6::Service)
     target_link_libraries(window_activation_test PRIVATE punchi_task_identity)
     target_compile_definitions(window_activation_test PRIVATE PUNCHI_TEST_BACKEND="$<TARGET_FILE:punchi-window-state>")
     add_executable(window_models_test tests/window_models_test.cpp)
@@ -275,9 +278,10 @@ if(BUILD_TESTING)
         $<TARGET_FILE:storage_control_test>)
     set_tests_properties(storage_control PROPERTIES TIMEOUT 45)
     add_executable(running_state_test tests/running_state_test.cpp adapters/kde/native/applications/runningapplications.cpp
-        adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp)
+        adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp
+        adapters/kde/native/windows/thumbnailimageprovider.cpp)
     target_include_directories(running_state_test PRIVATE ${CMAKE_SOURCE_DIR})
-    target_link_libraries(running_state_test PRIVATE Qt6::Test Qt6::Gui Qt6::Qml KF6::Service)
+    target_link_libraries(running_state_test PRIVATE Qt6::Test Qt6::Gui Qt6::Qml Qt6::Quick KF6::Service)
     target_link_libraries(running_state_test PRIVATE punchi_task_identity)
     target_compile_definitions(running_state_test PRIVATE PUNCHI_TEST_BACKEND="$<TARGET_FILE:punchi-window-state>")
     find_program(QMLLINT_EXECUTABLE NAMES qmllint qmllint6

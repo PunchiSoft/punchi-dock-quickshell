@@ -37,6 +37,7 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model)
 {
     QMap<QString, QJsonObject> applications;
     QMap<QString, int> minimizedCounts;
+    QMap<QString, int> windowCounts;
     const auto roles = model.roleNames();
     const int isWindow = roles.key("IsWindow", -1);
     const int skipTaskbar = roles.key("SkipTaskbar", -1);
@@ -60,11 +61,14 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model)
             if (entry.value(QStringLiteral("iconName")).toString().isEmpty() && !iconName.isEmpty())
                 entry.insert(QStringLiteral("iconName"), iconName);
             applications.insert(id, entry);
+            if (windowCounts.value(id) < 4096) ++windowCounts[id];
             if (minimized && minimizedCounts.value(id) < 4096) ++minimizedCounts[id];
         }
     }
-    for (auto it = applications.begin(); it != applications.end(); ++it)
+    for (auto it = applications.begin(); it != applications.end(); ++it) {
         it.value().insert(QStringLiteral("minimizedCount"), minimizedCounts.value(it.key()));
+        it.value().insert(QStringLiteral("windowCount"), windowCounts.value(it.key()));
+    }
     QJsonArray result;
     for (auto entry : applications) {
         if (entry.value(QStringLiteral("name")).toString().isEmpty())

@@ -11,6 +11,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Grow a single-window launcher into an in-dock **window preview** after a
+  500 ms dwell, with the neighbouring icons yielding space and the same
+  reversible progress closing from its current geometry. The captured frame is a
+  bounded static KWin `ScreenShot2` image, not a live stream; minimized,
+  protected, unavailable or closed windows keep the normal icon. **Settings ->
+  Dock -> Window previews** selects both-axis growth (default) or width-only
+  growth, applies live and is saved with the profile. Multi-window applications
+  keep their normal icon until the two compared interaction variants are chosen.
 - Add independent **Screens and desktops** filters to Settings → Panel. The
   panel can follow the dock, use all screens, or keep its own selected connector
   list, and can filter virtual desktops and activities independently of the

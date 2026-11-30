@@ -15,6 +15,9 @@ QtObject {
         || (dodgeWindows && overlapAvailable && overlapping && !showingDesktop)
     property bool pointerInside: false
     property bool menuOpen: false
+    // A window preview keeps the dock revealed while the pointer moves from the
+    // icon into the expanded frame.
+    property bool previewOpen: false
     property bool keyboardFocused: false
     property bool configuring: false
     property bool reducedMotion: false
@@ -22,7 +25,8 @@ QtObject {
     property int hideDelay: 500
     signal hiding()
     signal revealing()
-    readonly property bool interacting: pointerInside || menuOpen || keyboardFocused || configuring
+    readonly property bool interacting: pointerInside || menuOpen || previewOpen
+        || keyboardFocused || configuring
     property bool revealed: true
     property bool surfaceVisible: true
     property real slideProgress: revealed || !edgeMode ? 1 : 0

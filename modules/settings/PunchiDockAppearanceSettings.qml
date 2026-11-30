@@ -55,6 +55,19 @@ PunchiSettingsCard {
             }
         }
     }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Window previews")
+        showSeparator: true
+        ComboBox {
+            objectName: "windowPreviewGeometry"
+            Layout.preferredWidth: Math.max(implicitWidth, Kirigami.Units.gridUnit * 13)
+            model: [qsTr("Expand width and height"), qsTr("Expand width only")]
+            currentIndex: ["both", "width"].indexOf(root.settings.windowPreviewGeometry)
+            Accessible.name: qsTr("Window previews")
+            onActivated: root.settings.windowPreviewGeometry = ["both", "width"][currentIndex]
+        }
+    }
     PunchiSettingsSeparator { Layout.fillWidth: true }
     PunchiSettingsRow {
         Layout.fillWidth: true

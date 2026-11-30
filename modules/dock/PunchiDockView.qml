@@ -7,6 +7,8 @@ import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config"
+import "../../config/PunchiMotion.js" as PunchiMotion
+import "../../config/PunchiWindowPreviewGeometry.js" as PreviewGeometry
 
 Control {
     id: root
@@ -84,7 +86,10 @@ Control {
         keyboardNavigationRequested = false
     }
     onVisibleChanged: {
-        if (!visible) keyboardNavigationRequested = false
+        if (!visible) {
+            keyboardNavigationRequested = false
+            root.resetPreview()
+        }
         geometryTimer.restart()
         if (!visible) Qt.callLater(root.publishMinimizeGeometry)
     }
@@ -96,7 +101,84 @@ Control {
     property int bottomContentPadding: metrics.bottomContentPadding
     property bool magnificationEnabled: true
     property bool reducedMotion: false
+    // In-dock window preview. One preview at a time. The morph starts only
+    // after the dwell and a real frame; the fixture properties are the test
+    // injection point so geometry can be checked without a capture.
+    property string previewGeometry: "both"
+    property rect previewAvailableFrame: Qt.rect(0, 0, 1920, 1080)
+    property string previewFixtureSource: ""
+    property real previewFixtureAspect: 16 / 9
+    property int previewDwellDuration: metrics.previewDwellDuration
+    property int previewCloseGrace: metrics.previewCloseGrace
+    property int previewCaptureWidth: 640
+    property int previewCaptureHeight: 400
+    property string previewState: "idle"
+    property int previewIndex: -1
+    property string previewAppId: ""
+    property string previewImageSource: ""
+    property real previewAspect: 0
+    property rect previewStartFrame: Qt.rect(0, 0, 0, 0)
+    property rect previewTargetFrame: Qt.rect(0, 0, 0, 0)
+    property real previewProgress: 0
+    property bool previewHovered: false
+    property int previewPendingRequest: 0
+    property int previewRequest: 0
+    property int previewCandidateIndex: -1
+    property string previewCandidateAppId: ""
+    property string previewCandidateDesktopId: ""
+    property rect previewCandidateStartFrame: Qt.rect(0, 0, 0, 0)
+    readonly property bool previewActive: previewIndex >= 0 && previewState !== "idle"
+    readonly property bool previewOpen: previewIndex >= 0 && previewProgress > 0
+    readonly property var previewSides: PreviewGeometry.sideExtra(
+        previewStartFrame, previewTargetFrame, previewProgress)
+    readonly property real previewLeftExtra: previewIndex >= 0 ? previewSides.left : 0
+    readonly property real previewRightExtra: previewIndex >= 0 ? previewSides.right : 0
+    readonly property real previewHorizontalOffset: (previewRightExtra - previewLeftExtra) / 2
+    readonly property real previewLayoutExtra: vertical ? 0 : previewLeftExtra + previewRightExtra
+    readonly property real previewIconOpacity: previewIndex >= 0
+        ? Math.max(0, 1 - previewProgress / 0.35) : 1
+    readonly property rect previewFrame: preview ? preview.frame : Qt.rect(0, 0, 0, 0)
+    // The window input region covers the final frame for the whole preview
+    // lifetime, so the compositor mask is not rewritten on every animation
+    // frame. Hit testing still uses the rendered frame above.
+    readonly property rect previewInputFrame: {
+        if (previewIndex < 0 || previewTargetFrame.width <= 0)
+            return Qt.rect(0, 0, 0, 0)
+        const start = previewStartFrame
+        const target = previewTargetFrame
+        const sides = PreviewGeometry.sideExtra(start, target, 1)
+        const left = Math.min(start.x, target.x + sides.left)
+        const right = Math.max(start.x + start.width,
+            target.x + sides.left + target.width)
+        const top = Math.min(start.y, target.y)
+        const bottom = Math.max(start.y + start.height, target.y + target.height)
+        return Qt.rect(left, top, right - left, bottom - top)
+    }
+    readonly property real restingWidth: (vertical ? (itemCount > 0 ? itemSize : 0) : itemLength)
+        + leftPadding + rightPadding
     property string windowMinimizeReaction: "none"
+    Behavior on previewProgress {
+        enabled: !root.reducedMotion && root.previewActive
+        NumberAnimation {
+            duration: root.previewState === "closing"
+                ? Kirigami.Units.longDuration : Kirigami.Units.veryLongDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root.previewState === "closing"
+                ? PunchiMotion.exit : PunchiMotion.enter
+        }
+    }
+    onPreviewProgressChanged: {
+        if (root.previewState === "closing" && root.previewProgress <= 0)
+            root.resetPreview()
+        else if (root.previewState === "opening" && root.previewProgress >= 1)
+            root.previewState = "open"
+    }
+    onPreviewStateChanged: {
+        if (root.previewState === "idle" && root.previewProgress !== 0)
+            root.previewProgress = 0
+    }
+    onPreviewGeometryChanged: root.recomputePreviewTarget()
+    onPreviewAvailableFrameChanged: root.recomputePreviewTarget()
     property int minimizeTargetIndex: -1
     property int minimizeRevision: 0
     property string screenName: ""
@@ -154,7 +236,7 @@ Control {
     }
 
     readonly property real itemLength: itemCount * itemSize + Math.max(0, itemCount - 1) * itemSpacing
-    implicitWidth: (vertical ? (itemCount > 0 ? itemSize : 0) : itemLength) + leftPadding + rightPadding
+    implicitWidth: root.restingWidth + root.previewLayoutExtra
     readonly property real naturalHeight: (vertical ? itemLength : (itemCount > 0 ? itemSize : 0)) + topPadding + bottomPadding
     implicitHeight: vertical && availableLength > 0 ? Math.min(naturalHeight, availableLength) : naturalHeight
     focusPolicy: Qt.NoFocus
@@ -174,6 +256,7 @@ Control {
             && position.y <= bounds.y + bounds.height
         if (inside) lastPointerX = vertical ? position.y + scrollOffset : position.x
         pointerEngaged = inside
+        root.updatePreviewFromPointer()
     }
 
     HoverHandler {
@@ -187,7 +270,8 @@ Control {
 
     PunchiDockMagnification {
         id: wave
-        active: (root.pointerHovered || root.contextMenuOpen) && root.visible && root.enabled
+        active: (root.pointerHovered || root.contextMenuOpen || root.previewActive)
+            && root.visible && root.enabled
         enabled: root.magnificationEnabled
         reducedMotion: root.reducedMotion
         pointerX: root.lastPointerX
@@ -202,6 +286,230 @@ Control {
         leaveDuration: root.waveLeaveDuration
     }
 
+    function previewDesktopId(appId): string {
+        if (root.applicationState && typeof root.applicationState.desktopIdFor === "function")
+            return String(root.applicationState.desktopIdFor(appId) || "")
+        return ""
+    }
+    function previewWindowCount(appId): int {
+        if (!root.applicationState || typeof root.applicationState.windowCount !== "function")
+            return -1
+        const count = Number(root.applicationState.windowCount(appId))
+        return Number.isFinite(count) ? Math.max(0, Math.min(4096, count)) : -1
+    }
+    function canPreview(tile): bool {
+        if (!tile || root.vertical || !root.enabled || !root.visible) return false
+        if (String(tile.appId).startsWith("item:")) return false
+        if (!root.applicationState || !root.applicationState.isRunning(tile.appId)) return false
+        const count = root.previewWindowCount(tile.appId)
+        if (count >= 0 && count !== 1) return false
+        return root.previewFixtureSource.length > 0
+            || (root.applicationState
+                && typeof root.applicationState.requestThumbnail === "function")
+    }
+    function renderedPreviewFrame(tile): rect {
+        if (!tile) return Qt.rect(0, 0, 0, 0)
+        const top = tile.iconTopCenter
+        const size = tile.iconSize * tile.visualIconScale
+        return Qt.rect(top.x - size / 2, top.y, size, size)
+    }
+    function previewTargetFor(start, aspect): rect {
+        const target = PreviewGeometry.targetRect(start, aspect,
+            root.previewAvailableFrame, root.dockEdge, root.previewGeometry,
+            {preferredWidth: root.metrics.previewPreferredWidth,
+                maximumWidth: root.metrics.previewMaximumWidth,
+                minimumWidth: root.metrics.previewMinimumWidth,
+                minimumHeight: root.metrics.previewMinimumHeight})
+        return target || Qt.rect(0, 0, 0, 0)
+    }
+    function recomputePreviewTarget(): void {
+        if (root.previewIndex < 0 || root.previewAspect <= 0) return
+        const target = root.previewTargetFor(root.previewStartFrame, root.previewAspect)
+        if (target.width > 0) root.previewTargetFrame = target
+        else root.closePreview(true)
+    }
+    function updatePreviewFromPointer(): void {
+        if (!root.enabled || !root.visible) return
+        if (!root.pointerHovered) {
+            if (root.previewState === "dwell" || root.previewState === "capturing")
+                root.cancelPreviewCandidate()
+            if (root.previewIndex >= 0 && !root.previewHovered)
+                root.schedulePreviewClose()
+            return
+        }
+        const tile = root.launcherAt(pointer.point.position)
+        if (!tile) {
+            if (root.previewState === "dwell" || root.previewState === "capturing")
+                root.cancelPreviewCandidate()
+            return
+        }
+        if (root.previewIndex >= 0) {
+            if (tile.itemIndex !== root.previewIndex) {
+                root.closePreview(true)
+                root.beginPreviewCandidate(tile)
+            }
+            return
+        }
+        if (root.previewState === "dwell" || root.previewState === "capturing") {
+            if (tile.itemIndex !== root.previewCandidateIndex)
+                root.beginPreviewCandidate(tile)
+            return
+        }
+        root.beginPreviewCandidate(tile)
+    }
+    function beginPreviewCandidate(tile): void {
+        if (!tile) return
+        if (root.previewState === "dwell" && tile.index === root.previewCandidateIndex) return
+        if (root.previewIndex >= 0) root.closePreview(true)
+        if (!root.canPreview(tile)) {
+            root.cancelPreviewCandidate()
+            return
+        }
+        root.cancelPreviewCandidate()
+        root.previewCandidateIndex = tile.index
+        root.previewCandidateAppId = tile.appId
+        root.previewCandidateDesktopId = root.previewDesktopId(tile.appId)
+        root.previewCandidateStartFrame = Qt.rect(0, 0, 0, 0)
+        root.previewState = "dwell"
+        dwellTimer.restart()
+    }
+    function cancelPreviewCandidate(): void {
+        dwellTimer.stop()
+        if (root.previewPendingRequest > 0) {
+            if (root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
+                root.applicationState.releaseThumbnail(root.previewPendingRequest)
+            root.previewPendingRequest = 0
+        }
+        root.previewCandidateIndex = -1
+        root.previewCandidateAppId = ""
+        root.previewCandidateDesktopId = ""
+        root.previewCandidateStartFrame = Qt.rect(0, 0, 0, 0)
+        if (root.previewIndex < 0) root.previewState = "idle"
+    }
+    function startPreviewCapture(): void {
+        if (root.previewCandidateIndex < 0
+                || !root.applicationState
+                || !root.applicationState.isRunning(root.previewCandidateAppId)) {
+            root.cancelPreviewCandidate()
+            return
+        }
+        // Freeze the icon geometry when the morph is ready to start, not when
+        // the dwell began: the magnification wave may still be settling.
+        const candidateTile = tiles.itemAt(root.previewCandidateIndex)
+        if (!candidateTile) { root.cancelPreviewCandidate(); return }
+        root.previewCandidateStartFrame = root.renderedPreviewFrame(candidateTile)
+        if (root.previewFixtureSource.length > 0) {
+            root.openPreviewWithSource(root.previewFixtureSource, root.previewFixtureAspect)
+            return
+        }
+        if (typeof root.applicationState.requestThumbnail !== "function") {
+            root.cancelPreviewCandidate()
+            return
+        }
+        root.previewState = "capturing"
+        root.previewRequest = Number(root.applicationState.requestThumbnail(
+            root.previewCandidateDesktopId,
+            root.previewCaptureWidth, root.previewCaptureHeight))
+        root.previewPendingRequest = root.previewRequest
+        if (!(root.previewPendingRequest > 0)) root.resetPreview()
+    }
+    function acceptThumbnail(requestId, desktopId, status, source, width, height): void {
+        if (root.previewState !== "capturing"
+                || Number(requestId) !== root.previewPendingRequest) {
+            if (root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
+                root.applicationState.releaseThumbnail(Number(requestId))
+            return
+        }
+        root.previewPendingRequest = 0
+        if (String(desktopId) !== root.previewCandidateDesktopId
+                || !root.applicationState.isRunning(root.previewCandidateAppId)
+                || String(status) !== "ok" || String(source).length === 0
+                || !(Number(width) > 0) || !(Number(height) > 0)) {
+            root.resetPreview()
+            return
+        }
+        root.previewRequest = Number(requestId)
+        root.openPreviewWithSource(String(source), Number(width) / Number(height))
+    }
+    function openPreviewWithSource(source, aspect): void {
+        if (root.previewCandidateIndex < 0 || !(aspect > 0)) {
+            root.resetPreview()
+            return
+        }
+        const target = root.previewTargetFor(root.previewCandidateStartFrame, aspect)
+        if (!(target.width > 0)) {
+            root.resetPreview()
+            return
+        }
+        root.previewIndex = root.previewCandidateIndex
+        root.previewAppId = root.previewCandidateAppId
+        root.previewAspect = aspect
+        root.previewStartFrame = root.previewCandidateStartFrame
+        root.previewTargetFrame = target
+        root.previewImageSource = source
+        root.previewCandidateIndex = -1
+        root.previewCandidateAppId = ""
+        root.previewCandidateDesktopId = ""
+        root.previewState = "opening"
+        if (root.previewProgress >= 1) root.previewState = "open"
+        else root.previewProgress = 1
+    }
+    function schedulePreviewClose(): void {
+        if (root.previewIndex < 0) return
+        if (root.previewHovered || root.pointerHovered) { closeTimer.stop(); return }
+        closeTimer.restart()
+    }
+    function closePreview(immediate): void {
+        dwellTimer.stop()
+        closeTimer.stop()
+        if (root.previewIndex < 0) {
+            root.cancelPreviewCandidate()
+            return
+        }
+        if (immediate) root.resetPreview()
+        else if (root.previewProgress <= 0) root.resetPreview()
+        else {
+            root.previewState = "closing"
+            root.previewProgress = 0
+        }
+    }
+    function resetPreview(): void {
+        dwellTimer.stop()
+        closeTimer.stop()
+        const token = root.previewRequest
+        root.previewRequest = 0
+        root.previewPendingRequest = 0
+        if (token > 0 && root.applicationState
+                && typeof root.applicationState.releaseThumbnail === "function")
+            root.applicationState.releaseThumbnail(token)
+        root.previewState = "idle"
+        root.previewIndex = -1
+        root.previewAppId = ""
+        root.previewAspect = 0
+        root.previewProgress = 0
+        root.previewImageSource = ""
+        root.previewHovered = false
+        root.previewStartFrame = Qt.rect(0, 0, 0, 0)
+        root.previewTargetFrame = Qt.rect(0, 0, 0, 0)
+        root.previewCandidateIndex = -1
+        root.previewCandidateAppId = ""
+        root.previewCandidateDesktopId = ""
+        root.previewCandidateStartFrame = Qt.rect(0, 0, 0, 0)
+    }
+    function checkPreviewValidity(): void {
+        if (!root.applicationState) { root.resetPreview(); return }
+        if (root.previewCandidateIndex >= 0) {
+            const candidateCount = root.previewWindowCount(root.previewCandidateAppId)
+            if (!root.applicationState.isRunning(root.previewCandidateAppId)
+                    || (candidateCount >= 0 && candidateCount !== 1))
+                root.cancelPreviewCandidate()
+        }
+        if (root.previewIndex >= 0) {
+            const count = root.previewWindowCount(root.previewAppId)
+            if (!root.applicationState.isRunning(root.previewAppId)
+                    || (count >= 0 && count !== 1)) root.closePreview(true)
+        }
+    }
     function keyboardActivation(item): bool {
         return !!item && item.activeFocus && item.visualFocus
     }
@@ -222,6 +530,33 @@ Control {
             return
         }
     }
+    Timer {
+        id: dwellTimer
+        interval: root.previewDwellDuration
+        repeat: false
+        onTriggered: root.startPreviewCapture()
+    }
+    Timer {
+        id: closeTimer
+        interval: root.previewCloseGrace
+        repeat: false
+        onTriggered: {
+            if (!root.previewHovered && !root.pointerHovered)
+                root.closePreview(false)
+        }
+    }
+    Connections {
+        target: root.applicationState
+        ignoreUnknownSignals: true
+        function onRevisionChanged() { root.checkPreviewValidity() }
+        function onThumbnailReady(requestId, desktopId, status, source, width, height) {
+            root.acceptThumbnail(requestId, desktopId, status, source, width, height)
+        }
+    }
+    onEnabledChanged: if (!root.enabled) root.resetPreview()
+    onPreviewHoveredChanged: if (root.previewHovered) closeTimer.stop()
+        else root.schedulePreviewClose()
+
     // Publish the resting icon rectangles of this dock. KWin animates a
     // minimized window to that rectangle; the helper turns each one into a
     // transparent Wayland marker.
@@ -387,7 +722,7 @@ Control {
         model: root.entries
         delegate: PunchiDockTile {
             id: tile
-            tooltipsEnabled: !root.contextMenuOpen
+            tooltipsEnabled: !root.contextMenuOpen && !root.previewActive
             required property int index
             onIndexChanged: if (activeFocus) root.currentIndex = index
             onActiveFocusChanged: {
@@ -415,6 +750,10 @@ Control {
             minimizeRevision: root.minimizeRevision
             parent: root
             x: root.leftPadding + (root.vertical ? 0 : index * (root.itemSize + root.itemSpacing))
+                + (root.vertical || root.previewIndex < 0 ? 0
+                    : index < root.previewIndex ? 0
+                    : index === root.previewIndex ? root.previewLeftExtra
+                    : root.previewLeftExtra + root.previewRightExtra)
             y: root.topPadding + (root.vertical ? index * (root.itemSize + root.itemSpacing) - root.scrollOffset : 0)
             readonly property real axisCenter: root.vertical
                 ? root.topPadding + index * (root.itemSize + root.itemSpacing) + height / 2
@@ -448,6 +787,7 @@ Control {
             magnificationEnabled: root.magnificationEnabled
             reducedMotion: root.reducedMotion || !root.visible || !root.enabled
             clickDuration: tile.appId.startsWith("item:") ? 0 : root.clickDuration
+            previewFade: root.previewIndex === index ? 1 - root.previewIconOpacity : 0
             dockEdge: root.dockEdge
             targetIconScale: wave.scaleAt(tile.axisCenter, tile.index)
             axisOffset: wave.shiftAt(tile.axisCenter)
@@ -457,6 +797,7 @@ Control {
                 root.itemActivated(tile.appId)
             }
             onPointerPressed: root.releaseKeyboardNavigation()
+            onHoveredChanged: root.updatePreviewFromPointer()
 
             Keys.onLeftPressed: if (!root.vertical) root.focusItem((tile.index + tiles.count - 1) % tiles.count)
             Keys.onRightPressed: if (!root.vertical) root.focusItem((tile.index + 1) % tiles.count)
@@ -465,4 +806,38 @@ Control {
             Keys.onEscapePressed: root.closeRequested()
         }
     }
+    PunchiDockWindowPreview {
+        id: preview
+        parent: root
+        paletteValue: root.palette
+        startFrame: root.previewStartFrame
+        targetFrame: root.previewTargetFrame
+        progress: root.previewProgress
+        sideLeft: root.previewLeftExtra
+        sideRight: root.previewRightExtra
+        source: root.previewImageSource
+        appTitle: root.previewAppId
+        reducedMotion: root.reducedMotion
+        onHoveredChanged: root.previewHovered = preview.hovered
+        onActivated: {
+            const appId = root.previewAppId
+            root.resetPreview()
+            root.itemActivated(appId)
+        }
+        onNewWindowRequested: {
+            const appId = root.previewAppId
+            root.resetPreview()
+            root.itemNewWindowRequested(appId)
+        }
+        onContextMenuRequested: {
+            const appId = root.previewAppId
+            const tile = root.previewIndex >= 0 ? tiles.itemAt(root.previewIndex) : null
+            const title = root.previewIndex >= 0 && root.previewIndex < root.entries.count
+                ? String(root.entries.get(root.previewIndex).title || "") : ""
+            root.resetPreview()
+            root.contextMenuRequested(tile || root, appId, title, Qt.point(0, 0))
+        }
+        onImageFailed: root.closePreview(true)
+    }
+
 }

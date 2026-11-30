@@ -6,6 +6,7 @@ import "PunchiDockItemIds.js" as PunchiDockItemIds
 import "PunchiPanelModes.js" as PunchiPanelModes
 import "PunchiRecentPresentation.js" as PunchiRecentPresentation
 import "PunchiScreenSelection.js" as PunchiScreenSelection
+import "PunchiWindowPreviewGeometry.js" as PunchiWindowPreviewGeometry
 import "../adapters/kde"
 
 QtObject {
@@ -115,6 +116,9 @@ QtObject {
             controlCenterScale = defaultProfile.controlCenterScale
     }
     property bool magnificationEnabled: defaultProfile.magnificationEnabled
+    property string windowPreviewGeometry: defaultProfile.windowPreviewGeometry
+    onWindowPreviewGeometryChanged: if (!PunchiWindowPreviewGeometry.validGeometry(windowPreviewGeometry))
+        windowPreviewGeometry = defaultProfile.windowPreviewGeometry
     property bool reducedMotion: defaultProfile.reducedMotion
     property bool bounceEnabled: defaultProfile.bounceEnabled
     property string windowMinimizeReaction: defaultProfile.windowMinimizeReaction
@@ -379,7 +383,7 @@ QtObject {
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarHeight, topBarIconSize, topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterMode, controlCenterCustom, controlCenterScale,
-            sizePercent, magnificationEnabled,
+            sizePercent, magnificationEnabled, windowPreviewGeometry,
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
@@ -492,6 +496,9 @@ QtObject {
                 ? data.controlCenterScale : defaultProfile.controlCenterScale
             if (inRange(data.sizePercent, PunchiDefaultProfile.limits.sizePercent, true))
                 sizePercent = data.sizePercent
+            windowPreviewGeometry = PunchiWindowPreviewGeometry.validGeometry(
+                data.windowPreviewGeometry)
+                ? data.windowPreviewGeometry : defaultProfile.windowPreviewGeometry
             if (inRange(data.maximumIconScale, PunchiDefaultProfile.limits.maximumIconScale, false))
                 maximumIconScale = data.maximumIconScale
             if (inRange(data.popupScale, PunchiDefaultProfile.limits.popupScale, false))

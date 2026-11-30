@@ -59,6 +59,7 @@ QtObject {
         function onSizePercentChanged() { root.synchronize() }
         function onMaximumIconScaleChanged() { root.synchronize() }
         function onMagnificationEnabledChanged() { root.synchronize() }
+        function onWindowPreviewGeometryChanged() { root.synchronize() }
         function onReducedMotionChanged() { root.synchronize() }
         function onBounceEnabledChanged() { root.synchronize() }
         function onTopBarEnabledChanged() { root.synchronize() }
