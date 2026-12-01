@@ -138,6 +138,19 @@ TestCase {
             topBarMenuButtonText: "x".repeat(129)})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonText: "bad\ntext"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            windowMinimizeReaction: "swing"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            windowMinimizeReaction: 5})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
+            {id: "folder-1", path: "/tmp/a\nb", title: "A", icon: "folder"}]})).reason,
+            "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
+            {id: "folder-1", path: "/tmp/a", title: "x".repeat(129), icon: "folder"}]})).reason,
+            "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
+            {id: "folder-1", path: "/tmp/a", title: "A", icon: "x".repeat(257)}]})).reason,
+            "invalid-field")
     }
 
     function test_accepts_menu_button_fields() {

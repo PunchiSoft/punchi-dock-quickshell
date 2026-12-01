@@ -25,9 +25,12 @@ ColumnLayout {
         backAction.visible ? backAction.implicitWidth : 0)
 
     function focusNavigation(): void {
+        // A keyboard entry keeps the keyboard band; a pointer entry does not
+        // paint one.
+        const reason = root.pointerEmphasis ? Qt.MouseFocusReason : Qt.TabFocusReason
         Qt.callLater(function() {
-            if (backAction.visible) backAction.forceActiveFocus(Qt.MouseFocusReason)
-            else if (items.count > 0) items.itemAt(0).forceActiveFocus(Qt.MouseFocusReason)
+            if (backAction.visible) backAction.forceActiveFocus(reason)
+            else if (items.count > 0) items.itemAt(0).forceActiveFocus(reason)
         })
     }
     PunchiDockContextSectionHeader {

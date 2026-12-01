@@ -114,15 +114,26 @@ ShellRoot {
         assert 'settings read failed: too-large' in log_path.read_text()
         assert current.stat().st_size == 256 * 1024 + 1, 'An unreadable current profile was overwritten'
         assert json.loads(legacy.read_text())['sizePercent'] == 80, 'Legacy fallback ran after a read error'
-        # A profile from a newer build is kept untouched: this build uses
-        # defaults and blocks its own saves so it cannot overwrite the file.
-        newer = json.dumps({'version': 18, 'sizePercent': 125, 'dockEdge': 'left'})
-        current.write_text(newer)
         def set_size():
             subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
                             'store', 'setSize', '120'],
                            env=env, capture_output=True, text=True,
                            check=True, timeout=3)
+
+        # A profile this build cannot apply is kept as well: an older version
+        # outside the supported range must not be replaced by defaults.
+        invalid = json.dumps({'version': 0, 'sizePercent': 125})
+        current.write_text(invalid)
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
+                          action=set_size)
+        assert state['settings']['sizePercent'] == 120, state
+        assert current.read_text() == invalid, 'An unreadable profile was overwritten'
+        assert 'could not be read' in log_path.read_text()
+
+        # A profile from a newer build is kept untouched: this build uses
+        # defaults and blocks its own saves so it cannot overwrite the file.
+        newer = json.dumps({'version': 18, 'sizePercent': 125, 'dockEdge': 'left'})
+        current.write_text(newer)
         state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
                           action=set_size)
         assert state['settings']['dockEdge'] == 'bottom', state

@@ -649,6 +649,13 @@ Control {
         }
         return null
     }
+    // The pointer opens the menu at its click point; the keyboard opens the
+    // focused tile's own menu at the tile centre.
+    function openTileContextMenu(tile): void {
+        if (!tile) return
+        const center = tile.mapToItem(root, tile.width / 2, tile.height / 2)
+        root.contextMenuRequested(tile, tile.appId, tile.title, center)
+    }
 
     onItemCountChanged: {
         if (vertical) {
@@ -804,6 +811,13 @@ Control {
             Keys.onUpPressed: if (root.vertical) root.focusItem((tile.index + tiles.count - 1) % tiles.count)
             Keys.onDownPressed: if (root.vertical) root.focusItem((tile.index + 1) % tiles.count)
             Keys.onEscapePressed: root.closeRequested()
+            Keys.onPressed: function(event) {
+                if (event.key === Qt.Key_Menu
+                        || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                    root.openTileContextMenu(tile)
+                    event.accepted = true
+                }
+            }
         }
     }
     PunchiDockWindowPreview {

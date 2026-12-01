@@ -179,13 +179,22 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   concatenating `"file://"`. A folder named with `#`, `?` or `%` kept the
   previous listing in the settings preview, so toggling a hidden entry could
   save names from the wrong folder.
-- Keep a profile written by a newer build instead of replacing it with this
-  build's defaults. The store logs the version, uses defaults for the session
-  and blocks its own writes, leaving the file untouched for the newer build.
+- Keep a profile this build cannot apply instead of replacing it with defaults.
+  A newer version and a version outside the supported range are logged, the
+  session uses defaults and the store blocks its own writes, leaving the file
+  untouched for the build that can read it.
 - Keep the first character typed on the fullscreen menu grid in the search
   field, with the caret after it, instead of losing it while focus moved.
 - Honor the KDE animation-speed preference in the fullscreen menu and in the
   top-bar quick-controls detail transition, matching every other surface.
+- Open a focused dock tile's context menu with the Menu key or Shift+F10, and
+  activate the current application in the menu-leader list with Return or Enter,
+  including a visible current-row band.
+- Reject an unknown **Minimise reaction** value in an imported profile and cap a
+  container path at 4096 characters and its name and icon at 128 and 256
+  characters without control characters; the add form enforces the same limits.
+- Follow a live **Show menu button** change in an open settings draft instead of
+  showing the previous switch state until the window is reopened.
 - Run the 14 compositor-free Quickshell probes in the headless graph. They were
   labelled `session` and skipped by CI even though they load the shell offscreen;
   the `qml` label now covers them, while the four probes that pass

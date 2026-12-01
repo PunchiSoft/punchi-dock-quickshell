@@ -262,6 +262,8 @@ QtObject {
         if (layout === undefined) layout = "grid"
         if (containers.length >= PunchiDockItemIds.maximumPins) return ""
         if (!PunchiDockItemIds.validContainerPath(path)) return ""
+        if (!PunchiDockItemIds.validContainerTitle(title)) return ""
+        if (!PunchiDockItemIds.validContainerIcon(icon)) return ""
         if (!PunchiDockItemIds.validLayout(layout)) return ""
         // Built-in containers do not consume the first user slug, so the first
         // added folder in a fresh profile stays folder-1.

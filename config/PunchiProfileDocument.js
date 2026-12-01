@@ -199,6 +199,9 @@ function validate(profile) {
     if (own(profile, "menuHoverAnimation")
             && ["none", "individual", "pulse", "bounce"].indexOf(profile.menuHoverAnimation) < 0)
         return "invalid-field"
+    if (own(profile, "windowMinimizeReaction")
+            && ["none", "slowBounce", "lateralRipple"].indexOf(profile.windowMinimizeReaction) < 0)
+        return "invalid-field"
     if (own(profile, "menuApplicationOrder")
             && ["categories", "alphabetical", "manual"].indexOf(profile.menuApplicationOrder) < 0)
         return "invalid-field"

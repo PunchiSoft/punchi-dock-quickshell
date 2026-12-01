@@ -5,6 +5,7 @@ import QtTest
 import Punchi.Kde as Native
 import org.kde.kirigami as Kirigami
 import "../../../config"
+import "../../../config/PunchiDockItemIds.js" as PunchiDockItemIds
 import "../../../services"
 import "../../../modules/settings"
 
@@ -396,6 +397,10 @@ TestCase {
         verify(waitForRendering(page))
         page.itemType = "container"
         grabImage(page)
+        compare(findChild(page, "newContainerName").maximumLength,
+            PunchiDockItemIds.maximumContainerTitle)
+        compare(findChild(page, "newContainerIcon").maximumLength,
+            PunchiDockItemIds.maximumContainerIcon)
 
         const selection = findChild(page, "containerEntrySelection")
         verify(selection !== null, "the container editor owns the entry list")

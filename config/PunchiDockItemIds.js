@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 .pragma library
 const maximumPins = 32
+// Bounds for one folder container. A path is a local absolute path; the title
+// and icon are short labels, never a second path or a control-character channel.
+const maximumContainerPath = 4096
+const maximumContainerTitle = 128
+const maximumContainerIcon = 256
 const presets = ["files", "terminal", "browser", "kate", "systemsettings", "discover", "gwenview", "okular"]
 // Folder containers carry a stable slug so changing the folder they point at
 // never changes the item's identity, order or open popup. `item:downloads` is
@@ -62,15 +67,33 @@ function normalizeHiddenEntries(names) {
     }
     return next
 }
+function hasControlCharacters(value) {
+    for (let index = 0; index < value.length; ++index) {
+        const code = value.charCodeAt(index)
+        if (code < 0x20 || code === 0x7f) return true
+    }
+    return false
+}
+function validContainerText(value, maximum) {
+    return typeof value === "string" && value.length <= maximum && !hasControlCharacters(value)
+}
 function validContainerPath(path) {
-    return typeof path === "string" && (path.length === 0 || path.charAt(0) === "/")
+    return validContainerText(path, maximumContainerPath)
+        && (path.length === 0 || path.charAt(0) === "/")
+}
+function validContainerTitle(title) {
+    return validContainerText(title, maximumContainerTitle)
+}
+function validContainerIcon(icon) {
+    return validContainerText(icon, maximumContainerIcon)
 }
 function validContainers(containers) {
     if (!Array.isArray(containers) || containers.length === 0 || containers.length > maximumPins) return false
     if (!containers.every(entry => entry && typeof entry === "object"
             && containerIdPattern.test(entry.id || "")
             && validContainerPath(entry.path)
-            && typeof entry.title === "string" && typeof entry.icon === "string"
+            && validContainerTitle(entry.title)
+            && validContainerIcon(entry.icon)
             && (entry.layout === undefined || validLayout(entry.layout))
             && (entry.sortMode === undefined || ["name", "size", "modified", "created", "kind"].indexOf(entry.sortMode) >= 0)
             && (entry.browseSubfolders === undefined || typeof entry.browseSubfolders === "boolean")

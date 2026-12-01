@@ -94,6 +94,24 @@ TestCase {
         compare(configured, 1)
     }
 
+    function test_leaderListActivatesWithKeyboard() {
+        const content = createTemporaryObject(fixture, test)
+        verify(content !== null)
+        wait(50)
+        let launched = ""
+        content.applicationRequested.connect(function(appId) { launched = appId })
+        content.focusFirst(Qt.TabFocusReason)
+        verify(waitForRendering(content))
+        const list = findChild(content, "menuLeaderApplications")
+        verify(list !== null)
+        compare(list.activeFocus, true)
+        const first = findChild(content, "menuApplication-alpha")
+        verify(first !== null)
+        compare(first.highlighted, true, "the current row paints a selection band")
+        keyClick(Qt.Key_Return)
+        compare(launched, "alpha")
+    }
+
     function test_menuLeaderWidthCapAndMarquee() {
         const content = createTemporaryObject(fixture, test)
         verify(content !== null)
