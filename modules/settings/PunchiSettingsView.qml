@@ -428,7 +428,7 @@ Pane {
                         boundsBehavior: Flickable.StopAtBounds
                         contentWidth: width
                         contentHeight: panelPage.implicitHeight
-                        PunchiDockPanelSettings {
+                        PunchiPanelSettings {
                             id: panelPage
                             objectName: "settingsDockPanel"
                             settings: root.settings
