@@ -38,6 +38,11 @@ The geometry and cosine formulas are described in
   duration, so they leave as a unit.
 - Durations remain the Kirigami theme durations. Reduced motion still applies the
   final state without animation.
+- The dock's auto-hide and dodge-windows entry slides in with a small `OutBack`
+  settle (`1.35` overshoot), an edge-anchored scale (`0.93` to `1.0`) and a
+  smooth opacity fade; the close stays brisk on the drawer curve, the input
+  mask stays at the resting bounds, and reduced motion removes the settle,
+  scale and fade.
 - The dock wave, the two-hop launch bounce and the minimize reaction keep their
   own reference profiles.
 

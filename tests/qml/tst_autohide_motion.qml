@@ -15,7 +15,7 @@ TestCase {
     visible: true
     width: 840
     height: 320
-    Component { id: controller; PunchiDockVisibilityController { hideDelay: 1; transitionDuration: 120 } }
+    Component { id: controller; PunchiDockVisibilityController { hideDelay: 1; transitionDuration: 75 } }
     Component { id: dock; PunchiDockView { entries: PunchiDockFixtureModel {} } }
     Component { id: nativeSensor; Native.AutoHideEdge {} }
     Component {
@@ -61,6 +61,14 @@ TestCase {
     }
     function test_repeatedReversalAndInstantFinalState() {
         const state = createTemporaryObject(controller, test)
+        verify(state.entrySettle)
+        verify(state.entrySettleOvershoot > 1.0)
+        verify(state.entryDurationScale > 1.0)
+        verify(state.exitDurationScale > 0 && state.exitDurationScale <= 1.0)
+        let entryPeak = 0
+        state.slideProgressChanged.connect(function() {
+            entryPeak = Math.max(entryPeak, state.slideProgress)
+        })
         state.pointerInside = true
         state.autoHide = true
         for (let i = 0; i < 4; ++i) {
@@ -72,6 +80,8 @@ TestCase {
             verify(state.surfaceVisible)
             tryCompare(state, "slideProgress", 1)
         }
+        verify(entryPeak > 1.0)
+        verify(state.boundedSlideProgress <= 1.0)
         state.pointerInside = false
         tryVerify(() => state.slideProgress < 1)
         state.transitionDuration = 0

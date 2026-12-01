@@ -180,6 +180,13 @@ balloon remain tied to the control transform. Reserved window geometry includes
 the maximum bounce amplitude. Disabled motion, hidden surfaces or disabled
 controls reset feedback immediately.
 
+The dock's auto-hide and dodge-windows entry adds a small `OutBack` settle
+(`1.35` overshoot on a `1.6×` entry duration scale) paired with an
+edge-anchored `Scale` (`0.93` to `1.0`) and a smooth opacity ramp derived from
+the one bounded `slideProgress`. The input mask stays at the resting bounds,
+the close uses a brisk `0.9×` drawer curve, and reduced motion reaches the final
+state without the settle, scale, or fade.
+
 ## Popups and context menus
 
 The dock context menu uses a nonmodal Qt Quick Controls `Popup.Item` in the same

@@ -23,12 +23,23 @@ QtObject {
     property bool reducedMotion: false
     property int transitionDuration: 100
     property int hideDelay: 500
+    // Entry-only settle for surfaces that want a small arrival bounce. The base
+    // controller keeps it off so consumers such as the top bar keep the plain
+    // drawer. The amplitude is Qt's OutBack overshoot: 1.2 peaks near 5% of the
+    // travel.
+    property bool entrySettle: false
+    property real entrySettleOvershoot: 1.0
+    property real entryDurationScale: 1.0
+    property real exitDurationScale: 1.0
     signal hiding()
     signal revealing()
     readonly property bool interacting: pointerInside || menuOpen || previewOpen
         || keyboardFocused || configuring
     property bool revealed: true
     property bool surfaceVisible: true
+    // Set before revealed changes so the slide behavior picks the entry curve
+    // from a settled flag instead of racing the target update.
+    property bool closing: false
     property real slideProgress: revealed || !edgeMode ? 1 : 0
     readonly property real boundedSlideProgress: Math.max(0, Math.min(1, slideProgress))
     readonly property real opacity: !edgeMode || boundedSlideProgress > 0 ? 1 : 0
@@ -38,11 +49,14 @@ QtObject {
         enabled: root.edgeMode && root.effectiveDuration > 0
         NumberAnimation {
             id: slide
-            duration: root.effectiveDuration
+            duration: Math.round(root.effectiveDuration * Math.max(0, root.closing ? root.exitDurationScale : root.entryDurationScale))
             // The drawer curve leaves at once and lands softly. The former
             // InCubic close spent the first part of the slide nearly stationary
-            // and then snapped.
-            easing.type: Easing.BezierSpline
+            // and then snapped. Only an opted-in entry may pass the resting
+            // position and settle back.
+            easing.type: root.entrySettle && !root.closing ? Easing.OutBack
+                : Easing.BezierSpline
+            easing.overshoot: root.entrySettleOvershoot
             easing.bezierCurve: PunchiMotion.drawer
             onRunningChanged: if (!running) Qt.callLater(root.settle)
         }
@@ -60,6 +74,7 @@ QtObject {
     onSlideProgressChanged: if (boundedSlideProgress === 0) Qt.callLater(root.settle)
     function reveal(): void {
         hideTimer.stop()
+        closing = false
         if (!revealed) revealing()
         surfaceVisible = true
         revealed = true
@@ -68,6 +83,7 @@ QtObject {
     function hide(): void {
         if (!shouldHide || interacting) return
         if (!revealed) return
+        closing = true
         hiding()
         revealed = false
         Qt.callLater(root.settle)
