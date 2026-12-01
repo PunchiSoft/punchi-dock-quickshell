@@ -180,9 +180,11 @@ PanelWindow {
         keyboardFocused: visibilityController.surfaceVisible && view.keyboardFocused && view.Window.active
         reducedMotion: root.settings.effectiveReducedMotion
         transitionDuration: root.settings.slideDuration
-        onHiding: slideGeometry.capture(visibilityController.boundedSlideProgress,
+        // Capture on the unbounded progress so an entry settle is not mistaken
+        // for a settled endpoint and the travel stays frozen during reversal.
+        onHiding: slideGeometry.capture(visibilityController.slideProgress,
             view.measureSlideTravelHeight() + root.settings.edgeMargin)
-        onRevealing: slideGeometry.capture(visibilityController.boundedSlideProgress,
+        onRevealing: slideGeometry.capture(visibilityController.slideProgress,
             view.measureSlideTravelHeight() + root.settings.edgeMargin)
     }
     Native.AutoHideEdge {
@@ -629,15 +631,35 @@ PanelWindow {
         y: root.vertical ? (root.height - height) / 2 + view.contentCenterOffset
             : root.height - height - root.edgeClearance
         visible: root.windowAllowed && visibilityController.surfaceVisible && !root.menuCovered
-        opacity: root.windowAllowed && !root.menuCovered ? visibilityController.opacity : 0
-        transform: Translate {
-            id: slideTransform
-            x: visibilityController.edgeMode && root.vertical
-                ? (root.settings.dockEdge === "left" ? -1 : 1)
-                    * (1 - visibilityController.boundedSlideProgress) * root.slideDistance : 0
-            y: visibilityController.edgeMode && !root.vertical
-                ? (1 - visibilityController.boundedSlideProgress) * root.slideDistance : 0
-        }
+        opacity: !root.windowAllowed || root.menuCovered ? 0
+            : !visibilityController.edgeMode ? 1
+            : root.settings.effectiveReducedMotion ? visibilityController.opacity
+            : Math.min(1, visibilityController.boundedSlideProgress / 0.45)
+        transform: [
+            Scale {
+                id: slideScale
+                readonly property real factor: visibilityController.edgeMode && !root.settings.effectiveReducedMotion
+                    ? 0.93 + 0.07 * visibilityController.slideProgress : 1
+                origin.x: root.settings.dockEdge === "left" ? view.surfaceBounds.x
+                    : root.settings.dockEdge === "right" ? view.surfaceBounds.x + view.surfaceBounds.width
+                    : view.surfaceBounds.x + view.surfaceBounds.width / 2
+                origin.y: root.vertical ? view.surfaceBounds.y + view.surfaceBounds.height / 2
+                    : view.surfaceBounds.y + view.surfaceBounds.height
+                xScale: factor
+                yScale: factor
+            },
+            Translate {
+                id: slideTransform
+                // The visual slide uses the raw progress so the entry settle can
+                // pass the resting position. Mask and controller visibility keep
+                // the bounded value, and the input region does not follow the bounce.
+                x: visibilityController.edgeMode && root.vertical
+                    ? (root.settings.dockEdge === "left" ? -1 : 1)
+                        * (1 - visibilityController.slideProgress) * root.slideDistance : 0
+                y: visibilityController.edgeMode && !root.vertical
+                    ? (1 - visibilityController.slideProgress) * root.slideDistance : 0
+            }
+        ]
         entries: root.services.dockItems
         itemSize: root.settings.itemSize
         iconSize: root.settings.iconSize

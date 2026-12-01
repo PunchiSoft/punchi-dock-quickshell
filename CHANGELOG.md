@@ -136,6 +136,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Changed
 
+- Give the dock's auto-hide and dodge-windows entry a small elastic settle:
+  the dock slides in slightly slower than the close (`OutBack`, `1.35`
+  overshoot) with an edge-anchored scale and smooth opacity fade, while the
+  close keeps the brisk drawer curve and the input mask stays bounded. Reduced
+  motion keeps the instant final state.
 - Default the **Menu → Right-click menu text shadow** to off for fresh profiles.
   The text-colored doubled edge made the 10 pt dock-menu labels read as blurred;
   the sharper default covers both the dock-background and application context
