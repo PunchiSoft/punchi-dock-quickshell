@@ -27,6 +27,10 @@ ColumnLayout {
         {text: qsTr("Pulse"), value: "pulse"},
         {text: qsTr("Bounce"), value: "bounce"}
     ]
+    readonly property var presentationOptions: [
+        {text: qsTr("Normal"), value: "normal"},
+        {text: qsTr("Compact"), value: "compact"}
+    ]
     readonly property var closeButtonOptions: [
         {text: qsTr("Right"), value: "right"},
         {text: qsTr("Left"), value: "left"},
@@ -43,6 +47,12 @@ ColumnLayout {
             if (root.hoverAnimationOptions[index].value === root.settings.menuHoverAnimation)
                 return index
         return 2
+    }
+    function presentationIndex(): int {
+        for (let index = 0; index < root.presentationOptions.length; ++index)
+            if (root.presentationOptions[index].value === root.settings.menuPresentation)
+                return index
+        return 0
     }
     function closeButtonIndex(): int {
         for (let index = 0; index < root.closeButtonOptions.length; ++index)
@@ -84,6 +94,21 @@ ColumnLayout {
             Layout.margins: Kirigami.Units.largeSpacing
             spacing: Kirigami.Units.largeSpacing
 
+            PunchiSettingsRow {
+                Layout.fillWidth: true
+                text: qsTr("Search button and session controls")
+                showSeparator: true
+                ComboBox {
+                    objectName: "menuPresentation"
+                    Accessible.name: qsTr("Search button and session controls")
+                    model: root.presentationOptions.map(option => option.text)
+                    currentIndex: root.presentationIndex()
+                    onActivated: function(index) {
+                        root.settings.menuPresentation
+                            = root.presentationOptions[index].value
+                    }
+                }
+            }
             PunchiSettingsRow {
                 Layout.fillWidth: true
                 text: qsTr("Background blur")

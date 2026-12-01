@@ -43,7 +43,7 @@ const launchers = [
 ]
 
 const profile = {
-    version: 17,
+    version: 18,
     downloadsView: "grid",
     dockEdge: "bottom",
     panelMode: "overlay",
@@ -133,6 +133,10 @@ const profile = {
     menuBackgroundOpacity: 0.6,
     menuBackgroundBlurEnabled: true,
     menuShowDistributionName: true,
+    // The header keeps the reference presentation. `compact` turns it into the
+    // two-island stage (search circle plus the session capsule); a profile that
+    // predates the field stays on `normal`.
+    menuPresentation: "normal",
     menuApplicationOrder: "alphabetical",
     menuShowScrollBar: false,
     menuShowLabels: true,

@@ -70,6 +70,7 @@ ShellRoot {
                     menuController: menuController
                     applications: dockServices.catalog
                     distribution: dockServices.distribution
+                    sessionActions: topBarServices.sessionActions
                 }
             }
         }

@@ -194,6 +194,9 @@ function validate(profile) {
     if (own(profile, "menuCloseButtonPosition")
             && ["left", "right", "hidden"].indexOf(profile.menuCloseButtonPosition) < 0)
         return "invalid-field"
+    if (own(profile, "menuPresentation")
+            && ["normal", "compact"].indexOf(profile.menuPresentation) < 0)
+        return "invalid-field"
     if (own(profile, "menuShortcut") && !validShortcut(profile.menuShortcut))
         return "invalid-field"
     if (own(profile, "menuHoverAnimation")

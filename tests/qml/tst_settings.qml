@@ -188,7 +188,7 @@ TestCase {
         verify(settings.restore({version: 15, menuShowPageArrows: true}))
         compare(settings.menuShowScrollBar, true)
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 17)
+        compare(data.version, 18)
         compare(data.menuApplicationOrder, "alphabetical")
         compare(data.menuShowScrollBar, true)
         verify(settings.restore({version: 16, menuApplicationOrder: "categories",
@@ -217,6 +217,29 @@ TestCase {
         restored.menuShortcut = "x".repeat(257)
         compare(restored.menuShortcut, "")
     }
+    function test_menuPresentationSetting() {
+        const view = createTemporaryObject(fixture, test)
+        verify(view !== null)
+        const combo = findChild(view, "menuPresentation")
+        verify(combo !== null)
+        compare(combo.currentIndex, 0)
+        combo.currentIndex = 1
+        combo.activated(1)
+        compare(view.settings.menuPresentation, "compact")
+        compare(JSON.parse(JSON.stringify(view.settings.snapshot())).menuPresentation, "compact")
+        // An older profile keeps the reference presentation; a known value is
+        // restored and an unknown one falls back instead of reaching the menu.
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore({version: 17}))
+        compare(restored.menuPresentation, "normal")
+        verify(restored.restore({version: 18, menuPresentation: "compact"}))
+        compare(restored.menuPresentation, "compact")
+        verify(restored.restore({version: 18, menuPresentation: "unknown"}))
+        compare(restored.menuPresentation, "compact")
+        restored.menuPresentation = "bogus"
+        compare(restored.menuPresentation, "normal")
+    }
+
     function test_menuTextShadowPersistence() {
         const settings = createTemporaryObject(settingsFixture, test)
         // A fresh profile keeps the dock menu sharp; an existing profile that
@@ -301,7 +324,7 @@ TestCase {
         settings.popupFanIconSize = 34
         settings.popupHeightPercent = 50
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 17)
+        compare(data.version, 18)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.popupScale, 1.15)
@@ -335,7 +358,7 @@ TestCase {
         settings.recentApplicationsContainerLayout = "fan"
         compare(settings.effectiveRecentApplicationsLayout, "fan")
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 17)
+        compare(data.version, 18)
         compare(data.recentApplicationsPresentation, "icons")
         compare(data.recentApplicationsContainerLayout, "fan")
         const restored = createTemporaryObject(settingsFixture, test)
@@ -398,7 +421,7 @@ TestCase {
         compare(settings.setContainerPath("files", "/tmp/other"), false)
         // The persisted profile carries the containers and still round-trips.
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 17)
+        compare(data.version, 18)
         compare(data.containers.length, 3)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
@@ -443,7 +466,7 @@ TestCase {
         // The profile round-trips the field and a schema-8 profile keeps none.
         verify(settings.setContainerHiddenEntries(id, ["skip.txt"]))
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 17)
+        compare(data.version, 18)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.containerHiddenEntries(id), ["skip.txt"])
@@ -627,7 +650,7 @@ TestCase {
         settings.runningMarkersFollowDesktop = true
         settings.avoidInnerEdgeAutoHide = false
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 17)
+        compare(data.version, 18)
         compare(data.selectedScreens.length, 2)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))

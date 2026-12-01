@@ -145,6 +145,14 @@ QtObject {
     property real menuBackgroundOpacity: defaultProfile.menuBackgroundOpacity
     property bool menuBackgroundBlurEnabled: defaultProfile.menuBackgroundBlurEnabled
     property bool menuShowDistributionName: defaultProfile.menuShowDistributionName
+    // Two header presentations: the reference one and the compact two-island
+    // stage. An imported value outside the pair falls back to the default, so the
+    // menu always renders a known presentation.
+    property string menuPresentation: defaultProfile.menuPresentation
+    onMenuPresentationChanged: {
+        if (["normal", "compact"].indexOf(menuPresentation) < 0)
+            menuPresentation = defaultProfile.menuPresentation
+    }
     property string menuApplicationOrder: defaultProfile.menuApplicationOrder
     property bool menuShowScrollBar: defaultProfile.menuShowScrollBar
     property bool menuShowLabels: defaultProfile.menuShowLabels
@@ -397,7 +405,7 @@ QtObject {
     }
 
     function snapshot(): var {
-        return {version: 17, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
+        return {version: 18, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
             avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
@@ -409,9 +417,9 @@ QtObject {
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
             popupHeightPercent, menuBackgroundOpacity, menuBackgroundBlurEnabled,
-            menuShowDistributionName, menuApplicationOrder, menuShowScrollBar, menuShowLabels,
-            menuShowDock, menuShowDockButton, menuIconScale, menuCloseButtonPosition,
-            menuShortcut, menuHoverAnimation, menuTextShadow}
+            menuShowDistributionName, menuPresentation, menuApplicationOrder, menuShowScrollBar,
+            menuShowLabels, menuShowDock, menuShowDockButton, menuIconScale,
+            menuCloseButtonPosition, menuShortcut, menuHoverAnimation, menuTextShadow}
     }
     function validPopupIconSize(value, maximum): bool {
         return value === 0 || (Number.isInteger(value) && value >= popupIconSizeMinimum
@@ -424,7 +432,7 @@ QtObject {
         bulkChange = true
         let applied = false
         try {
-            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].indexOf(data.version) < 0) return false
+            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].indexOf(data.version) < 0) return false
             const hasLegacyDownloadsView = PunchiDockItemIds.validLayout(data.downloadsView)
             const legacyDownloadsView = hasLegacyDownloadsView ? data.downloadsView : downloadsView
             if (PunchiDockItemIds.validContainers(data.containers)) {
@@ -539,6 +547,8 @@ QtObject {
                 menuIconScale = data.menuIconScale
             if (["left", "right", "hidden"].indexOf(data.menuCloseButtonPosition) >= 0)
                 menuCloseButtonPosition = data.menuCloseButtonPosition
+            if (["normal", "compact"].indexOf(data.menuPresentation) >= 0)
+                menuPresentation = data.menuPresentation
             if (typeof data.menuShortcut === "string" && data.menuShortcut.length <= 256
                     && !/[\u0000-\u001f\u007f]/.test(data.menuShortcut))
                 menuShortcut = data.menuShortcut
