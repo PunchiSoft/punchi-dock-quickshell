@@ -22,7 +22,6 @@ Item {
     property real sideLeft: 0
     property real sideRight: 0
     property string source: ""
-    property string appTitle: ""
     property bool reducedMotion: false
     property var paletteValue: null
     property bool interactive: root.progress >= 0.999 && root.source.length > 0
@@ -46,8 +45,6 @@ Item {
         const t = (p - 0.25) / 0.55
         return t * t * (3 - 2 * t)
     }
-    // The icon fades under the same progress; the tile owns its own content.
-    readonly property real iconOpacity: 1 - Math.min(1, root.boundedProgress / 0.35)
     property bool hovered: false
     signal activated()
     signal newWindowRequested()

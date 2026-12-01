@@ -39,15 +39,6 @@ ColumnLayout {
     function clearTransientResult(): void {
         if (root.control && !root.pending) root.control.clearResult()
     }
-    function errorLabel(code): string {
-        switch (code) {
-        case "busy": return qsTr("Busy")
-        case "rejected": return qsTr("Rejected")
-        case "disconnected": return qsTr("Disconnected")
-        case "protected": return qsTr("Protected volume mounted")
-        default: return qsTr("Failed")
-        }
-    }
     RowLayout {
         Layout.fillWidth: true
         Label {

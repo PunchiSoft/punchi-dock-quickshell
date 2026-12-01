@@ -33,10 +33,6 @@ const families = {
 const groupOrder = ["Network", "Graphics", "AudioVideo", "Office",
     "Development", "System", "Utility", "Game", "Education"]
 
-function orderedGroups() {
-    return groupOrder.slice()
-}
-
 // A catalogue row may leave `categories` absent; a QML string list arrives as
 // a JavaScript array, and a fixture may hand over an array directly.
 function categoriesOf(application) {

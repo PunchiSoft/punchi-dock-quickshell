@@ -15,8 +15,6 @@ QtObject {
     readonly property bool canStop: available && player.canStop
     readonly property string title: available ? player.track : ""
     readonly property string artist: available ? player.artist : ""
-    readonly property string album: available ? player.album : ""
-    readonly property string artUrl: available ? player.artUrl : ""
 
     function dispatch(command: string): bool {
         // Resolve capabilities and the current player at dispatch, including

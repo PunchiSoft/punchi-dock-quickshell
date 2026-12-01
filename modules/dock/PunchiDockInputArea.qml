@@ -9,8 +9,7 @@ Item {
     property real edgeLength: 0
     property real hostWidth: 0
     property real hostHeight: 0
-    property real surfaceTop: 0
-    property rect contentBounds: Qt.rect(0, surfaceTop, hostWidth, hostHeight - surfaceTop)
+    property rect contentBounds: Qt.rect(0, 0, hostWidth, hostHeight)
     property bool surfaceVisible: true
     property bool nativeEdgeAvailable: false
     // Thickness of the fallback activation strip when the compositor edge

@@ -25,7 +25,6 @@ Item {
         const requested = Number(root.backgroundOpacity)
         return Number.isFinite(requested) ? Math.max(0.50, Math.min(1.0, requested)) : 0.6
     }
-    readonly property bool blurred: blur.enabled && blur.available
 
     signal clicked()
 

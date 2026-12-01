@@ -830,7 +830,6 @@ Control {
         sideLeft: root.previewLeftExtra
         sideRight: root.previewRightExtra
         source: root.previewImageSource
-        appTitle: root.previewAppId
         reducedMotion: root.reducedMotion
         onHoveredChanged: root.previewHovered = preview.hovered
         onActivated: {

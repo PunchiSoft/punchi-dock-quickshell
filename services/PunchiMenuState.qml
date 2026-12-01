@@ -146,10 +146,6 @@ QtObject {
         return result
     }
     readonly property int sectionCount: root.sections.length
-    readonly property int currentSectionIndex: {
-        const position = root.sectionPosition(root.currentIndex)
-        return position.section
-    }
     readonly property var currentApplication: root.currentIndex >= 0
         && root.currentIndex < root.filtered.length
         ? root.filtered[root.currentIndex] : null

@@ -15,7 +15,6 @@ ColumnLayout {
     property var applicationController: null
     property int orderRevision: 0
     property bool addingItem: false
-    readonly property bool canRemoveSelected: editor.canRemove
     // The details pane sits beside the list when the page is wide enough and
     // stacks below it in a narrow window.
     readonly property bool wide: width >= Kirigami.Units.gridUnit * 34
