@@ -167,6 +167,25 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Keep the dock's protocol-less edge fallback a thin edge target instead of a
+  screen-wide input band. With a hidden left or right dock and no
+  `kde-screen-edge-v1`, the mask covered the dock run across the whole screen,
+  intercepted desktop input and revealed the dock from anywhere inside it.
+- Refuse to remove a build tree this checkout did not write. `--remove-build`
+  deleted any existing `PUNCHI_BUILD_DIR` without a cache or with a cache from
+  another source; only this checkout's `build/` tree or a cache naming this
+  checkout authorizes the removal now.
+- Encode a container folder path through the native folder model instead of
+  concatenating `"file://"`. A folder named with `#`, `?` or `%` kept the
+  previous listing in the settings preview, so toggling a hidden entry could
+  save names from the wrong folder.
+- Keep a profile written by a newer build instead of replacing it with this
+  build's defaults. The store logs the version, uses defaults for the session
+  and blocks its own writes, leaving the file untouched for the newer build.
+- Keep the first character typed on the fullscreen menu grid in the search
+  field, with the caret after it, instead of losing it while focus moved.
+- Honor the KDE animation-speed preference in the fullscreen menu and in the
+  top-bar quick-controls detail transition, matching every other surface.
 - Run the 14 compositor-free Quickshell probes in the headless graph. They were
   labelled `session` and skipped by CI even though they load the shell offscreen;
   the `qml` label now covers them, while the four probes that pass
