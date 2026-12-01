@@ -44,6 +44,17 @@ TestCase {
         compare(title.shadowAmount, 0.25)
     }
 
+    function test_focusSearchKeepsSeededTextAndCaretAtTheEnd() {
+        const header = createTemporaryObject(fixture, test)
+        verify(header !== null)
+        header.searchText = "fi"
+        header.focusSearch()
+        const search = findChild(header, "menuSearchField")
+        verify(search !== null)
+        compare(search.text, "fi")
+        compare(search.cursorPosition, 2)
+    }
+
     function test_hiddenCloseButtonKeepsEscapeWorking() {
         const header = createTemporaryObject(fixture, test)
         verify(header !== null)
