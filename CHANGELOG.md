@@ -195,6 +195,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   characters without control characters; the add form enforces the same limits.
 - Follow a live **Show menu button** change in an open settings draft instead of
   showing the previous switch state until the window is reopened.
+- Pin an application from the dock's context menu in the same position the Add
+  Item page uses: before a pinned Trash item, under one 32-item limit and one
+  remove path shared by the dock, the item editor and the settings details pane.
 - Run the 14 compositor-free Quickshell probes in the headless graph. They were
   labelled `session` and skipped by CI even though they load the shell offscreen;
   the `qml` label now covers them, while the four probes that pass
