@@ -75,6 +75,8 @@ QtObject {
         function onRecentApplicationsContainerLayoutChanged() { root.synchronize() }
         function onPinnedIdsChanged() { root.synchronize() }
         function onContainersChanged() { root.synchronize() }
+        // The dock writes this switch live from its context menu.
+        function onMenuShowDockButtonChanged() { root.synchronize() }
         // A bulk restore emits one notification after every property settled.
         function onProfileApplied() { root.synchronize() }
     }
