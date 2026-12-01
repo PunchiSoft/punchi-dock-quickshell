@@ -25,7 +25,8 @@ ColumnLayout {
         {text: qsTr("None"), value: "none"},
         {text: qsTr("Individual"), value: "individual"},
         {text: qsTr("Pulse"), value: "pulse"},
-        {text: qsTr("Bounce"), value: "bounce"}
+        {text: qsTr("Bounce"), value: "bounce"},
+        {text: qsTr("Hop"), value: "hop"}
     ]
     readonly property var presentationOptions: [
         {text: qsTr("Normal"), value: "normal"},

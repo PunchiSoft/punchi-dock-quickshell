@@ -166,6 +166,13 @@ TestCase {
             menuPresentation: 1})).reason, "invalid-field")
     }
 
+    function test_accepts_menu_hover_hop() {
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 18,
+            menuHoverAnimation: "hop"})).ok, true)
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 18,
+            menuHoverAnimation: "jump"})).reason, "invalid-field")
+    }
+
     function test_accepts_menu_button_fields() {
         const explicit = PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonIcon: "folder", topBarMenuButtonShowText: false,

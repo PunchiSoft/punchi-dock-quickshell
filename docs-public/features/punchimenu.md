@@ -47,6 +47,18 @@ setting switches the three.
 - Opening always starts at the top. A pointer that enters a cell makes it current,
   and the next key press hands the single emphasis band back to the keyboard.
 
+## Hover animation
+
+**Settings → Menu → Hover animation** chooses what the pointer does on an
+application cell: **None**, **Individual** (the cell rises and holds), **Pulse**
+(the default brief pulse), **Bounce** (a short bounce) or **Hop**. Hop follows a
+jump profile: the glyph scales to 1.07 with an eased rise, launches upward while
+stretching, falls with gravity acceleration, lands with squash and settles back
+while the label and the selection card stay still. The jump runs on the glyph's
+base pivot and keeps a GPU layer only while it animates, so it does not shimmer
+between pixels. Pointer hover still shows the hand cursor and never steals keyboard
+focus.
+
 ## Global shortcut
 
 **Settings → Menu → Menu shortcut** assigns one global shortcut. It starts empty,

@@ -24,6 +24,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   KDE's own dialog, follow the provider's capabilities and share the top panel's
   session service. The choice applies live, respects reduced motion and is saved as
   profile format version 18.
+- Add a **Hop** choice to Settings → Menu → Hover animation for the application
+  cells. The pointer makes the glyph jump: it scales up with a bounded ease,
+  launches and stretches, falls with gravity acceleration, lands with squash and
+  settles with a clean curve, with the label and card still. The jump pivots at
+  the icon base and keeps its GPU layer only while it runs; reduced motion leaves
+  the cell at rest. The default stays **Pulse**.
 - Add an **Edit tiling layout** button to a new Settings → Windows category. It
   invokes KWin's native `Edit Tiles` action through KGlobalAccel — the same
   editor `Meta+T` opens — and is disabled while KWin, the KGlobalAccel service or

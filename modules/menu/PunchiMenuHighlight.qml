@@ -19,6 +19,140 @@ Rectangle {
 
     readonly property real visualScale: root.motionEnabled ? root.motionScale : 1.0
 
+    // Hop profile from the owner's technical reference: underdamped hover scale,
+    // a three-phase vertical impulse with gravity acceleration, squash and stretch
+    // pivoted at the icon base, and a clean OutCubic settle. It stays separate from
+    // motionScale so the four legacy modes keep their exact behavior.
+    readonly property bool hopMode: root.animationMode === "hop"
+    // Reference calibration (a 40 px cell lifts 5.5 px); expressed in theme units.
+    readonly property real hopLift: Kirigami.Units.gridUnit * 0.3
+    property real hopOffset: 0
+    property real hopStretchX: 1
+    property real hopStretchY: 1
+    property real hopHoverScale: root.hovered && root.motionEnabled ? 1.07 : 1.0
+    property real hopPressScale: root.pressed && root.motionEnabled ? 0.91 : 1.0
+    // Set from the animations, so the tile only keeps a GPU layer while the jump
+    // actually runs instead of one permanent layer per visible tile.
+    property bool hopTransitionActive: false
+
+    readonly property real iconScaleX: root.hopMode
+        ? root.hopHoverScale * root.hopPressScale * root.hopStretchX : 1.0
+    readonly property real iconScaleY: root.hopMode
+        ? root.hopHoverScale * root.hopPressScale * root.hopStretchY : 1.0
+    readonly property real iconHopY: root.hopMode ? root.hopOffset : 0.0
+    readonly property bool iconLayerActive: root.hopMode && root.motionEnabled
+        && (root.hovered || root.pressed || root.hopTransitionActive)
+
+    Behavior on hopHoverScale {
+        enabled: root.motionEnabled
+        NumberAnimation {
+            duration: 175
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on hopPressScale {
+        enabled: root.motionEnabled
+        NumberAnimation {
+            duration: 95
+            easing.type: Easing.OutQuad
+        }
+    }
+
+    // The phase durations come from the reference: the jump's rhythm depends on
+    // their proportions, and the gravity fall must reach the floor without easing
+    // out first.
+    SequentialAnimation {
+        id: hopImpulse
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "hopOffset"
+                to: -root.hopLift
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchX"
+                to: 0.940
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchY"
+                to: 1.090
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "hopOffset"
+                to: 0.0
+                duration: 115
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchX"
+                to: 1.045
+                duration: 115
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchY"
+                to: 0.960
+                duration: 115
+                easing.type: Easing.InQuad
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "hopStretchX"
+                to: 1.0
+                duration: 170
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchY"
+                to: 1.0
+                duration: 170
+                easing.type: Easing.OutCubic
+            }
+        }
+        onRunningChanged: root.syncHopTransition()
+    }
+    ParallelAnimation {
+        id: hopSettle
+        NumberAnimation {
+            target: root
+            property: "hopOffset"
+            to: 0.0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "hopStretchX"
+            to: 1.0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "hopStretchY"
+            to: 1.0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+        onRunningChanged: root.syncHopTransition()
+    }
+
     readonly property NumberAnimation individualMotion: NumberAnimation {
         target: root
         property: "motionScale"
@@ -88,6 +222,17 @@ Rectangle {
         }
     }
 
+    function syncHopTransition(): void {
+        root.hopTransitionActive = hopImpulse.running || hopSettle.running
+    }
+    function resetHop(): void {
+        hopImpulse.stop()
+        hopSettle.stop()
+        root.hopOffset = 0
+        root.hopStretchX = 1
+        root.hopStretchY = 1
+        root.hopTransitionActive = false
+    }
     function stopAnimations(): void {
         root.individualMotion.stop()
         root.settleMotion.stop()
@@ -96,8 +241,15 @@ Rectangle {
     }
     function updateHoverAnimation(): void {
         root.stopAnimations()
+        root.resetHop()
         if (!root.motionEnabled || root.animationMode === "none") {
             root.motionScale = 1.0
+            return
+        }
+        if (root.hopMode) {
+            root.motionScale = 1.0
+            if (root.hovered) hopImpulse.restart()
+            else hopSettle.restart()
             return
         }
         if (!root.hovered) {
@@ -116,7 +268,7 @@ Rectangle {
     border.width: root.selected ? 2 : 0
     radius: Kirigami.Units.cornerRadius * 2
     scale: root.motionEnabled && root.pressed
-        && root.animationMode !== "none" ? 0.97 : root.visualScale
+        && root.animationMode !== "none" && !root.hopMode ? 0.97 : root.visualScale
     antialiasing: true
     Accessible.ignored: true
 

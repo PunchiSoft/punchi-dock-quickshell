@@ -86,13 +86,35 @@ Item {
             width: root.contentWidth
             spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.Icon {
+            Item {
+                id: iconHolder
+                objectName: "menuTileIcon"
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: root.iconPixels
                 height: root.iconPixels
-                source: root.iconName.length > 0
-                    ? root.iconName : "application-x-executable"
-                Accessible.ignored: true
+                // The Hop profile transforms only the glyph: its squash pivots at
+                // the icon base, so the feet stay planted while the body jumps. The
+                // GPU layer is kept only while a hop runs, avoiding subpixel jitter
+                // without paying an offscreen texture per visible tile.
+                layer.enabled: highlight.iconLayerActive
+                layer.smooth: true
+                transform: [
+                    Scale {
+                        origin.x: iconHolder.width / 2
+                        origin.y: iconHolder.height
+                        xScale: highlight.iconScaleX
+                        yScale: highlight.iconScaleY
+                    },
+                    Translate { y: highlight.iconHopY }
+                ]
+
+                Kirigami.Icon {
+                    objectName: "menuTileGlyph"
+                    anchors.fill: parent
+                    source: root.iconName.length > 0
+                        ? root.iconName : "application-x-executable"
+                    Accessible.ignored: true
+                }
             }
             PunchiEntryMarqueeLabel {
                 visible: root.showLabel

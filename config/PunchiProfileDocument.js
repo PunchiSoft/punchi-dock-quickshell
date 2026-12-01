@@ -200,7 +200,7 @@ function validate(profile) {
     if (own(profile, "menuShortcut") && !validShortcut(profile.menuShortcut))
         return "invalid-field"
     if (own(profile, "menuHoverAnimation")
-            && ["none", "individual", "pulse", "bounce"].indexOf(profile.menuHoverAnimation) < 0)
+            && ["none", "individual", "pulse", "bounce", "hop"].indexOf(profile.menuHoverAnimation) < 0)
         return "invalid-field"
     if (own(profile, "windowMinimizeReaction")
             && ["none", "slowBounce", "lateralRipple"].indexOf(profile.windowMinimizeReaction) < 0)

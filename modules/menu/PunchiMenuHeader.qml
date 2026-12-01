@@ -289,6 +289,15 @@ Item {
                     border.width: root.searchMerged || searchIsland.keyboardFocused ? 1 : 0
                     border.color: Kirigami.Theme.focusColor
                     scale: searchHoverMotion.scale
+                    transform: [
+                        Scale {
+                            origin.x: searchIsland.width / 2
+                            origin.y: searchIsland.height
+                            xScale: searchHoverMotion.hopStretchX
+                            yScale: searchHoverMotion.hopStretchY
+                        },
+                        Translate { y: searchHoverMotion.hopOffset }
+                    ]
 
                     Behavior on width {
                         enabled: root.motionEnabled
@@ -458,6 +467,15 @@ Item {
                     // pill grows, as in the reference.
                     clip: true
                     scale: root.searchMerged ? 0.78 : sessionHoverMotion.scale
+                    transform: [
+                        Scale {
+                            origin.x: sessionIsland.width / 2
+                            origin.y: sessionIsland.height
+                            xScale: sessionHoverMotion.hopStretchX
+                            yScale: sessionHoverMotion.hopStretchY
+                        },
+                        Translate { y: sessionHoverMotion.hopOffset }
+                    ]
                     opacity: root.searchMerged ? 0 : 1
                     visible: opacity > 0.001
                     controlSize: root.controlSize
