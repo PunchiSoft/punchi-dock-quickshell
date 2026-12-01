@@ -194,20 +194,26 @@ Item {
         root.openItemSubmenu = name
         const target = name === "sort" ? root.folderSortNameAction
             : root.recentLayoutFirstAction
+        const reason = root.pointerEmphasis ? Qt.MouseFocusReason : Qt.TabFocusReason
         Qt.callLater(function() {
-            if (target) target.forceActiveFocus(Qt.MouseFocusReason)
+            if (target) target.forceActiveFocus(reason)
         })
     }
     function hideItemSubmenu(): void {
         const target = root.openItemSubmenu === "sort"
             ? sortSubmenuAction : viewSubmenuAction
         root.openItemSubmenu = ""
+        const reason = root.pointerEmphasis ? Qt.MouseFocusReason : Qt.TabFocusReason
         Qt.callLater(function() {
-            if (target) target.forceActiveFocus(Qt.MouseFocusReason)
+            if (target) target.forceActiveFocus(reason)
         })
     }
     function resetSubmenus(): void {
         root.openItemSubmenu = ""
+    }
+    function activateCurrentApplication(): void {
+        const entry = root.installedApplications[menuApplications.currentIndex]
+        if (entry) root.applicationRequested(String(entry.appId || ""))
     }
     function focusFirst(reason) {
         if (reason === undefined) reason = Qt.MouseFocusReason
@@ -257,6 +263,9 @@ Item {
             model: root.installedApplications
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            highlightFollowsCurrentItem: true
+            Keys.onReturnPressed: root.activateCurrentApplication()
+            Keys.onEnterPressed: root.activateCurrentApplication()
             rightMargin: appScroll.gutterWidth
             ScrollBar.vertical: PunchiPopupScrollBar {
                 id: appScroll
@@ -269,6 +278,7 @@ Item {
                 text: String(modelData.name || modelData.title || "")
                 icon.name: String(modelData.iconName || "application-x-executable")
                 marquee: true
+                highlighted: ListView.isCurrentItem
                 motionEnabled: root.motionEnabled
                 textShadow: root.textShadow
                 onClicked: root.applicationRequested(String(modelData.appId || ""))

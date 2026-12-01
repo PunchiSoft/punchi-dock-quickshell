@@ -184,8 +184,14 @@ TestCase {
         compare(content.visible, false)
         compare(activation.count, 0)
         verify(view.focusItem(0))
+        const focused = findChild(view, "launcher-files")
         keyClick(Qt.Key_F10, Qt.ShiftModifier)
-        compare(content.visible, false)
+        compare(content.visible, true, "Shift+F10 opens the focused tile menu")
+        compare(view.testGeometry.sourceItem, focused)
+        content.visible = false
+        keyClick(Qt.Key_Menu)
+        compare(content.visible, true, "the Menu key opens the focused tile menu")
+        compare(view.testGeometry.sourceItem, focused)
         compare(settingsSpy.count, 1)
     }
 

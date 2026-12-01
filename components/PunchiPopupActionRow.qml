@@ -118,6 +118,7 @@ ItemDelegate {
         // the same band, as the native menu does.
         hovered: root.enabled && root.hovered && root.pointerEmphasis
         focused: root.enabled && root.visualFocus && !root.pointerEmphasis
+        selected: root.highlighted && !root.pointerEmphasis
         pressed: root.enabled && root.down
         motionEnabled: root.motionEnabled
     }
