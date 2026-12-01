@@ -811,6 +811,56 @@ def check_restore_active_instance(root: Path, restore: Path) -> None:
         assert f'kill --path {root}' not in qs_content
 
 
+def check_build_removal_ownership(root: Path) -> None:
+    """Only a cache written by this checkout authorizes build removal."""
+    with tempfile.TemporaryDirectory(prefix='punchi-build-removal-') as temporary:
+        home = Path(temporary)
+        environment = os.environ.copy()
+        environment.update({
+            'HOME': str(home),
+            'NO_COLOR': '1',
+            'TERM': 'dumb',
+        })
+
+        def remove(directory: Path) -> subprocess.CompletedProcess:
+            script = (
+                f'set -euo pipefail\n'
+                f'punchi_project_root={shlex.quote(str(root))}\n'
+                f'source "{root}/scripts-user/lib/setup-common.sh"\n'
+                f'source "{root}/scripts-user/lib/setup-deps.sh"\n'
+                f'source "{root}/scripts-user/lib/setup-install.sh"\n'
+                f'punchi_remove_build_output {shlex.quote(str(directory))}\n'
+            )
+            return subprocess.run(
+                ['bash', '-c', script], cwd=root, env=environment,
+                capture_output=True, text=True, check=False, timeout=30)
+
+        owned = home / 'owned'
+        owned.mkdir()
+        (owned / 'CMakeCache.txt').write_text(
+            f'CMAKE_HOME_DIRECTORY:INTERNAL={root}\n', encoding='utf-8')
+        result = remove(owned)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert not owned.exists(), 'the project-owned tree was not removed'
+
+        foreign = home / 'foreign'
+        foreign.mkdir()
+        (foreign / 'CMakeCache.txt').write_text(
+            f'CMAKE_HOME_DIRECTORY:INTERNAL={home / "another-project"}\n',
+            encoding='utf-8')
+        result = remove(foreign)
+        assert result.returncode != 0, 'a foreign build tree was removed'
+        assert foreign.exists(), 'a foreign build tree was deleted'
+        assert 'did not write' in result.stderr, result.stderr
+
+        plain = home / 'plain'
+        plain.mkdir()
+        (plain / 'notes.txt').write_text('keep\n', encoding='utf-8')
+        result = remove(plain)
+        assert result.returncode != 0, 'a plain directory was removed'
+        assert (plain / 'notes.txt').is_file(), 'a plain directory was deleted'
+
+
 def check_build_failure_log(root: Path) -> None:
     with tempfile.TemporaryDirectory(prefix='punchi-build-fail-test-') as temporary:
         home = Path(temporary)
@@ -2216,6 +2266,7 @@ def main() -> int:
     check_presentation(root)
     check_failure_log(root)
     check_build_failure_log(root)
+    check_build_removal_ownership(root)
     check_install_restart(root)
     check_environment_messages(root)
     check_start_environment_notice(root, start)

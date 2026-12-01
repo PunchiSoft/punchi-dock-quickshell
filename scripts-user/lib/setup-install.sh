@@ -504,7 +504,6 @@ punchi_remove_installed_files() {
 
 punchi_remove_build_output() {
     local build_dir="${1:-}"
-    local cached_source=""
 
     if [[ -z "$build_dir" ]]; then
         build_dir="$(punchi_build_dir_existing)" || true
@@ -519,12 +518,11 @@ punchi_remove_build_output() {
     if [[ -L "$build_dir" ]]; then
         punchi_die "Refusing to remove a symbolic link: $build_dir"
     fi
-    if [[ -f "$build_dir/CMakeCache.txt" ]]; then
-        cached_source="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' \
-            "$build_dir/CMakeCache.txt" | head -n 1)"
-        if [[ -n "$cached_source" && "$cached_source" != "$punchi_project_root" ]]; then
-            punchi_die "Refusing to remove build output from another source tree: $build_dir"
-        fi
+    # A removal is unrecoverable: only this checkout's own build tree, or a
+    # cache that names this checkout, proves the directory is build output. A
+    # plain directory outside build/ is left untouched.
+    if ! punchi_build_output_owned_by_project "$build_dir"; then
+        punchi_die "Refusing to remove build output that this checkout did not write: $build_dir"
     fi
     rm -rf -- "$build_dir"
     punchi_success "Removed build output: $build_dir"
