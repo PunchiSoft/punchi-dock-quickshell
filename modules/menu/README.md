@@ -18,6 +18,19 @@ the original menu, and `PunchiMenuHighlight` is their single owner; the sections
 view publishes `pointerEmphasis` down to the tiles, so the band is the pointer's
 or the keyboard's and never both.
 
+The header has two presentations selected by **Settings → Menu → Search button
+and session controls**. `PunchiMenuHeader` keeps both: the reference one centres the
+search entry under the distribution identity, and the compact one shows a
+two-island stage — `PunchiMenuSearchField` grown from a circle into the pill plus
+`PunchiMenuSessionIsland`, the four session intents. In the compact presentation
+the same header owns the merged/split state, so `PunchiMenuWindow` only decides
+whether Escape or a backdrop click collapses the islands before closing; the
+search island animates `x` and `width` with one coupled `SpringAnimation`, the
+session capsule follows it while it shrinks and its buttons scale down, and
+reduced motion applies the final state at once. The session capsule reads capabilities and emits
+one intent: the menu window forwards it to the shared `PunchiSessionActionService`,
+so KDE keeps ownership of the action and its confirmation dialog.
+
 The surface is created on the first open for a screen through a `LazyLoader`
 and kept through the closing fade; it is released once the controller no longer
 reports that screen as mapped. `PunchiMenuState.displayRows` prepares a heading row per named

@@ -11,6 +11,19 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add a **Search button and session controls** choice to Settings → Menu.
+  **Normal** keeps the reference header; **Compact** replaces it with a search
+  circle and a session capsule (Suspend, Restart, Shut Down, Log Out). Starting a
+  search grows the circle with the reference's elastic motion, closes the gap and
+  absorbs the collapsing capsule while the field fades in; Escape, the in-pill
+  circular **✕** control or a click outside splits the islands again, and a second
+  Escape or click closes the menu. Both islands paint the Plasma theme surface with
+  one outline: subtle while separated and focused while merged or keyboard-focused.
+  A pointer hover uses the configured menu hover animation and the hand cursor;
+  keyboard focus alone paints the outline. Session actions ask for confirmation in
+  KDE's own dialog, follow the provider's capabilities and share the top panel's
+  session service. The choice applies live, respects reduced motion and is saved as
+  profile format version 18.
 - Add an **Edit tiling layout** button to a new Settings → Windows category. It
   invokes KWin's native `Edit Tiles` action through KGlobalAccel — the same
   editor `Meta+T` opens — and is disabled while KWin, the KGlobalAccel service or

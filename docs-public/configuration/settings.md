@@ -12,7 +12,7 @@ category. **Apply** saves pending changes, **Accept** saves and closes, and
 | **General** | Icon size, magnification, window-preview geometry, bounce, minimize reaction, reduced motion, position, visibility, screens and desktops, updates and autostart |
 | **Windows** | The button that opens KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations |
-| **Menu** | Fullscreen-menu blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
+| **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
 | **Panel** | The optional top-panel switch, visibility, height, icon size, opacity, floating, screen/desktop placement, the control-centre size modes and the Punchi menu button icon/text |
 | **Profile** | Portable profile export and import with preview |
 | **About** | Application version, website and issue links, license, authors and the **Made with love** dedication |
@@ -82,7 +82,7 @@ catalogue and the values restored by **Reset defaults**:
 | Visibility | Windows go below (`overlay`), without reserving screen space |
 | Reduced motion | Local override off; KDE animation preferences still apply |
 | Icons | The user's icon theme, including live KDE theme-change notifications |
-| Fullscreen menu | Blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, dock over the menu, dock menu button shown, close button on the right, no global shortcut |
+| Fullscreen menu | Search button and session controls: Normal, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, dock over the menu, dock menu button shown, close button on the right, no global shortcut |
 | Top panel | Off; when enabled, it uses the dock's screen selection and appears on every desktop and activity of those screens |
 
 These are prototype defaults, not a guarantee that every preset application is
@@ -96,11 +96,13 @@ Preferences persist independently of Plasma. Changing settings through Apply or
 Accept persists the user's values, and later starts load them. An explicit startup
 mode can override the saved visibility mode.
 
-The current file format is version 17 and accepts versions 1 to 16 through
-migration. The optional `topBarEnabled` and `windowPreviewGeometry` fields were added
-within version 17, so the format did not change: a profile without them restores
-the top panel off and the both-axis preview. The version history, migration rules, defaults for missing fields and
-the portable-profile format are documented in
+The current file format is version 18 and accepts versions 1 to 17 through
+migration. Version 18 adds the fullscreen-menu presentation, so a profile without
+it opens in **Normal**. The optional `topBarEnabled` and `windowPreviewGeometry`
+fields were added within version 17, so their format did not change: a profile
+without them restores the top panel off and the both-axis preview. The version
+history, migration rules, defaults for missing fields and the portable-profile
+format are documented in
 [Data and settings](../architecture/data-and-settings.md#persistence).
 
 At first start, an existing `punchi-shell.json` is migrated to the new filename

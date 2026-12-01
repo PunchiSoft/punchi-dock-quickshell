@@ -12,6 +12,14 @@ Controls.TextField {
 
     objectName: "menuSearchField"
     property bool motionEnabled: true
+    // The compact menu header draws the island frame around this entry, so the
+    // field keeps only its contents. The inset leaves room for the split control
+    // the compact header overlays on the right edge.
+    property bool frameless: false
+    property real trailingInset: 0
+    // The compact island draws one search glyph for both states, so the entry
+    // must not paint a second one that could differ in size or position.
+    property bool showIcon: true
 
     readonly property bool frameActive: root.activeFocus || root.hovered
     readonly property color frameColor: root.frameActive
@@ -24,18 +32,18 @@ Controls.TextField {
     Accessible.name: qsTr("Search applications")
     selectByMouse: true
     leftPadding: Kirigami.Units.gridUnit * 2
-    rightPadding: Kirigami.Units.gridUnit * 2.4
+    rightPadding: Kirigami.Units.gridUnit * 2.4 + root.trailingInset
     verticalAlignment: TextInput.AlignVCenter
     font: Kirigami.Theme.defaultFont
     color: Kirigami.Theme.textColor
     placeholderTextColor: Kirigami.Theme.disabledTextColor
     background: Rectangle {
-        radius: height / 2
-        color: root.frameColor
-        border.width: root.activeFocus ? 1 : 0
+        radius: root.frameless ? 0 : height / 2
+        color: root.frameless ? "transparent" : root.frameColor
+        border.width: root.frameless || !root.activeFocus ? 0 : 1
         border.color: Kirigami.Theme.highlightColor
         Behavior on color {
-            enabled: root.motionEnabled
+            enabled: root.motionEnabled && !root.frameless
             ColorAnimation {
                 duration: Kirigami.Units.shortDuration
                 easing.type: Easing.BezierSpline
@@ -47,6 +55,7 @@ Controls.TextField {
         anchors.left: parent.left
         anchors.leftMargin: Kirigami.Units.smallSpacing
         anchors.verticalCenter: parent.verticalCenter
+        visible: root.showIcon
         width: Kirigami.Units.iconSizes.small
         height: Kirigami.Units.iconSizes.small
         roundToIconSize: true
@@ -56,7 +65,7 @@ Controls.TextField {
     }
     Controls.ToolButton {
         anchors.right: parent.right
-        anchors.rightMargin: Kirigami.Units.smallSpacing / 2
+        anchors.rightMargin: Kirigami.Units.smallSpacing / 2 + root.trailingInset
         anchors.verticalCenter: parent.verticalCenter
         width: Kirigami.Units.gridUnit * 1.6
         height: width

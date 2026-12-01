@@ -42,6 +42,14 @@ PanelWindow {
     readonly property var profileDefaults: PunchiDefaultProfile.profile
     readonly property bool motionEnabled: !(root.settings
         ? root.settings.effectiveReducedMotion : root.profileDefaults.reducedMotion)
+    // One shared session-intent service; the top panel and this menu read the same
+    // capability state and never create a second KDE adapter.
+    property var sessionActions: null
+    // The Menu settings presentation. A profile without the field keeps the
+    // reference header.
+    readonly property bool compactPresentation: root.settings
+        ? root.settings.menuPresentation === "compact"
+        : root.profileDefaults.menuPresentation === "compact"
     // The view fits the seven-column, five-row reference with a proportional
     // scale, so the column count only drops on a screen too narrow for the
     // reference pitch. The cells stay rectangular; the square selection card
@@ -141,6 +149,16 @@ PanelWindow {
         }
     }
 
+    Connections {
+        // The header owns one plain text property so both presentations can bind
+        // to it; the menu state stays the model and pushes resets and seeds back.
+        target: menuState
+        function onSearchTextChanged() {
+            if (header.searchText !== menuState.searchText)
+                header.setSearchText(menuState.searchText)
+        }
+    }
+
     PunchiMenuBackdrop {
         id: backdrop
         active: root.open
@@ -151,7 +169,20 @@ PanelWindow {
             ? root.settings.menuBackgroundOpacity
             : root.profileDefaults.menuBackgroundOpacity
         motionEnabled: root.motionEnabled
-        onClicked: root.menuController.close()
+        // In the compact presentation the first background click collapses the
+        // merged islands; a click while they are already apart closes the menu.
+        onClicked: root.closeOrCollapse()
+    }
+
+    // One decision owner for Escape and the backdrop click, so both routes agree
+    // on collapsing before closing.
+    function closeOrCollapse(): void {
+        if (root.compactPresentation && header.searchMerged) {
+            header.collapseCompactSearch(true)
+            content.forceActiveFocus()
+            return
+        }
+        root.menuController.close()
     }
 
     FocusScope {
@@ -205,10 +236,21 @@ PanelWindow {
                     ? root.settings.menuCloseButtonPosition
                     : root.profileDefaults.menuCloseButtonPosition
                 motionEnabled: root.motionEnabled
-                searchText: menuState.searchText
+                compactPresentation: root.compactPresentation
+                hoverAnimation: root.settings
+                    ? root.settings.menuHoverAnimation
+                    : root.profileDefaults.menuHoverAnimation
+                sessionActions: root.sessionActions
                 onSearchEdited: function(text) { menuState.searchText = text }
                 onCloseRequested: root.menuController.close()
                 onSearchFocusRequested: header.focusSearch()
+                onSearchCollapsed: content.forceActiveFocus()
+                onEscapeRequested: root.closeOrCollapse()
+                onSessionActionRequested: function(action) {
+                    if (!root.sessionActions) return
+                    if (!root.sessionActions.request(action))
+                        console.warn("Punchi Dock Quickshell: session action rejected:", action)
+                }
             }
 
             PunchiMenuSections {
@@ -254,7 +296,7 @@ PanelWindow {
             }
         }
 
-        Keys.onEscapePressed: root.menuController.close()
+        Keys.onEscapePressed: root.closeOrCollapse()
         Keys.onLeftPressed: { sections.takeKeyboardEmphasis(); menuState.moveHorizontal(-1) }
         Keys.onRightPressed: { sections.takeKeyboardEmphasis(); menuState.moveHorizontal(1) }
         Keys.onUpPressed: { sections.takeKeyboardEmphasis(); menuState.moveVertical(-1) }
@@ -299,7 +341,11 @@ PanelWindow {
             function onOpened(screenKey) {
                 if (screenKey !== root.screenKey) return
                 menuState.reset()
-                Qt.callLater(header.focusSearch)
+                header.resetCompactState()
+                if (root.compactPresentation)
+                    Qt.callLater(function() { content.forceActiveFocus() })
+                else
+                    Qt.callLater(header.focusSearch)
             }
         }
     }

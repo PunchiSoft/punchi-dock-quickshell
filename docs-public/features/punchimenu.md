@@ -112,6 +112,37 @@ dock does not own a Plasma containment.
   to the right or left corner, or hidden. With **Hidden**, Escape, a click on the
   backdrop and the dock button still close the menu.
 
+## Compact presentation
+
+**Settings → Menu → Search button and session controls** switches the header
+between **Normal**, the reference presentation described above, and **Compact**.
+In the compact presentation the header becomes two islands: a search circle on the
+left and a session capsule on the right with Suspend, Restart, Shut Down and Log
+Out. Both islands use the Plasma theme surface and a single theme outline: it is
+subtle while separated and takes the focus colour while merged or holding keyboard
+focus. A pointer over either island changes to the hand cursor and uses the same
+small hover animation as the application cells, configured in
+**Settings → Menu → Hover animation**; the frame never appears on hover, and a
+pointer click does not leave a keyboard focus ring behind.
+
+Starting a search grows the circle with the elastic motion of the design
+reference: the islands close the gap, the capsule collapses and scales down while
+the growing pill absorbs it, and the search field fades in after the collision.
+The merged pill keeps a circular **✕** control to leave the search. Searching starts
+by clicking the circle, by typing a printable character while the grid owns the
+keyboard, or by pressing `/`; the first character is kept. Escape, the **Esc** control inside the pill, or a click on the
+backdrop leaves the search, clears the query and splits the islands again; a
+second Escape or a click on the backdrop while the islands are already apart
+closes the menu. A click on empty space inside the compact strip never closes it.
+
+Session actions are not reachable while the islands are merged. They are
+disabled when the provider reports that it cannot perform the action, and each
+one asks for confirmation in KDE's own dialog before anything runs. The capsule
+shares the top panel's session service, so one native adapter serves both. The
+presentation applies to the open menu without a restart, is saved with the
+profile and respects the reduced-motion preference: with reduced motion the
+islands change state without the spring travel.
+
 ## Dock over the menu
 
 With **Dock over the menu** enabled, the menu yields the overlay layer to the dock
@@ -122,11 +153,11 @@ click launches and returns to the desktop.
 
 ## Settings
 
-The **Menu** category holds the background blur and opacity, icon size,
-application labels, distribution name, application order, scroll bar,
-close-button corner (Right, Left or Hidden), hover animation, the dock-over-menu
-switch and the dock menu button. Every one applies to the
-open menu without a restart.
+The **Menu** category holds the **Search button and session controls** choice
+(Normal or Compact), the background blur and opacity, icon size, application labels, distribution name, application
+order, scroll bar, close-button corner (Right, Left or Hidden), hover animation,
+the dock-over-menu switch and the dock menu button. Every one applies to the open
+menu without a restart.
 
 ## Compared with the parent project
 
