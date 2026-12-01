@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../config/PunchiDockItemIds.js" as PunchiDockItemIds
 
 // Container fields of the add-item editor: name, icon, view and the folder whose
 // contents the new container will list, with the entries the owner keeps out.
@@ -65,6 +66,7 @@ GridLayout {
         objectName: "newContainerName"
         Layout.fillWidth: true
         text: root.title
+        maximumLength: PunchiDockItemIds.maximumContainerTitle
         placeholderText: qsTr("Folder")
         Accessible.name: qsTr("Container name")
         onTextEdited: root.titleEdited(text)
@@ -95,6 +97,7 @@ GridLayout {
             objectName: "newContainerIcon"
             Layout.fillWidth: true
             text: root.iconName
+            maximumLength: PunchiDockItemIds.maximumContainerIcon
             placeholderText: "folder"
             Accessible.name: qsTr("Icon name")
             onTextEdited: root.iconNameEdited(text)

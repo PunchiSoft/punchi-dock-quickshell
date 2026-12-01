@@ -174,17 +174,25 @@ Scope {
                     console.warn("Punchi Dock Quickshell: settings profile is newer than this build; keeping it and using defaults")
                 } else {
                     restored = settings.restore(parsed)
-                    if (restored && migrateLegacy) file.setText(text)
-                    // A profile that stored only the numeric control-centre scale
-                    // is rewritten with its migrated Custom profile, so the next
-                    // start reads the current shape instead of re-migrating it.
-                    const range = PunchiDefaultProfile.limits.controlCenterScale
-                    migrateControlCenter = restored && parsed.controlCenterScale !== undefined
-                        && Number.isInteger(parsed.controlCenterScale)
-                        && parsed.controlCenterScale >= range.minimum
-                        && parsed.controlCenterScale <= range.maximum
-                        && parsed.controlCenterMode === undefined
-                        && parsed.controlCenterCustom === undefined
+                    if (!restored) {
+                        // A profile this build cannot apply is still the user's
+                        // file: keep it instead of replacing it with defaults.
+                        writeBlocked = true
+                        console.warn("Punchi Dock Quickshell: settings profile could not be read; keeping it and using defaults")
+                    } else {
+                        if (migrateLegacy) file.setText(text)
+                        // A profile that stored only the numeric control-centre
+                        // scale is rewritten with its migrated Custom profile, so
+                        // the next start reads the current shape instead of
+                        // re-migrating it.
+                        const range = PunchiDefaultProfile.limits.controlCenterScale
+                        migrateControlCenter = parsed.controlCenterScale !== undefined
+                            && Number.isInteger(parsed.controlCenterScale)
+                            && parsed.controlCenterScale >= range.minimum
+                            && parsed.controlCenterScale <= range.maximum
+                            && parsed.controlCenterMode === undefined
+                            && parsed.controlCenterCustom === undefined
+                    }
                 }
             } catch (error) { console.warn("Punchi Dock Quickshell: invalid settings JSON") }
         }
