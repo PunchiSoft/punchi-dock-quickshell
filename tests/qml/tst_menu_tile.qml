@@ -97,6 +97,46 @@ TestCase {
         compare(highlight.scale, 1.0)
     }
 
+    function test_hopModeJumpsOnlyTheGlyph() {
+        const tile = createTemporaryObject(fixture, test)
+        verify(tile !== null)
+        tile.motionEnabled = true
+        tile.hoverAnimation = "hop"
+        const highlight = tile.children[0]
+        verify(highlight.hopMode)
+        const icon = findChild(tile, "menuTileIcon")
+        verify(icon !== null)
+        compare(highlight.iconScaleX, 1.0)
+        compare(highlight.iconHopY, 0.0)
+        mouseMove(tile, 10, 10)
+        tryCompare(tile, "hovered", true)
+        // The hover scale settles with OutCubic after the impulse finishes.
+        tryCompare(highlight, "iconScaleX", 1.07)
+        compare(icon.layer.enabled, true)
+        // The card keeps its resting scale: only the glyph moves.
+        compare(highlight.scale, 1.0)
+        mouseMove(test, 390, 290)
+        tryCompare(tile, "hovered", false)
+        tryCompare(highlight, "hopTransitionActive", false)
+        tryVerify(function() { return icon.layer.enabled === false })
+        tryCompare(highlight, "iconScaleX", 1.0)
+        compare(highlight.iconHopY, 0.0)
+    }
+
+    function test_hopModeHonoursReducedMotion() {
+        const tile = createTemporaryObject(fixture, test)
+        verify(tile !== null)
+        tile.motionEnabled = false
+        tile.hoverAnimation = "hop"
+        const highlight = tile.children[0]
+        mouseMove(tile, 10, 10)
+        tryCompare(tile, "hovered", true)
+        compare(highlight.iconScaleX, 1.0)
+        compare(highlight.iconHopY, 0.0)
+        compare(highlight.hopOffset, 0.0)
+        compare(findChild(tile, "menuTileIcon").layer.enabled, false)
+    }
+
     function test_longLabelRevealsTheFullNameOnKeyboardFocus() {
         const tile = createTemporaryObject(longFixture, test)
         verify(tile !== null)

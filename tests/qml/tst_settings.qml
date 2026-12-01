@@ -240,6 +240,24 @@ TestCase {
         compare(restored.menuPresentation, "normal")
     }
 
+    function test_menuHoverHopPersistence() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        compare(settings.menuHoverAnimation, "pulse")
+        verify(settings.restore({version: 18, menuHoverAnimation: "hop"}))
+        compare(settings.menuHoverAnimation, "hop")
+        compare(JSON.parse(JSON.stringify(settings.snapshot())).menuHoverAnimation, "hop")
+        // The value survives a snapshot round trip and an unknown value is ignored.
+        verify(settings.restore({version: 18, menuHoverAnimation: "unknown"}))
+        compare(settings.menuHoverAnimation, "hop")
+        settings.menuHoverAnimation = "bogus"
+        compare(settings.menuHoverAnimation, "pulse")
+        const view = createTemporaryObject(fixture, test)
+        view.settings.menuHoverAnimation = "hop"
+        const combo = findChild(view, "menuHoverAnimation")
+        verify(combo !== null)
+        compare(combo.currentIndex, 4)
+    }
+
     function test_menuTextShadowPersistence() {
         const settings = createTemporaryObject(settingsFixture, test)
         // A fresh profile keeps the dock menu sharp; an existing profile that

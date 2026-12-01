@@ -13,7 +13,7 @@ heading; the category order is one setting away, and
 ordered sections. The adapter publishes the raw `categories` role, so a grouping
 decision never depends on a KDE API in the view. The query matches the desktop entry's name, the item's own title and its
 comment, and the lowercased text is prepared once per catalogue revision instead
-of once per keystroke. `PunchiMenuTile` carries the four hover modes ported from
+of once per keystroke. `PunchiMenuTile` carries five hover modes (the fifth, Hop, follows the owner's jump reference) ported from
 the original menu, and `PunchiMenuHighlight` is their single owner; the sections
 view publishes `pointerEmphasis` down to the tiles, so the band is the pointer's
 or the keyboard's and never both.

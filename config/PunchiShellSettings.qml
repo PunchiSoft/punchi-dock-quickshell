@@ -176,7 +176,7 @@ QtObject {
             menuApplicationOrder = defaultProfile.menuApplicationOrder
     }
     onMenuHoverAnimationChanged: {
-        if (["none", "individual", "pulse", "bounce"].indexOf(menuHoverAnimation) < 0)
+        if (["none", "individual", "pulse", "bounce", "hop"].indexOf(menuHoverAnimation) < 0)
             menuHoverAnimation = defaultProfile.menuHoverAnimation
     }
     onMenuCloseButtonPositionChanged: {
@@ -552,7 +552,7 @@ QtObject {
             if (typeof data.menuShortcut === "string" && data.menuShortcut.length <= 256
                     && !/[\u0000-\u001f\u007f]/.test(data.menuShortcut))
                 menuShortcut = data.menuShortcut
-            if (["none", "individual", "pulse", "bounce"].indexOf(data.menuHoverAnimation) >= 0)
+            if (["none", "individual", "pulse", "bounce", "hop"].indexOf(data.menuHoverAnimation) >= 0)
                 menuHoverAnimation = data.menuHoverAnimation
             if (["categories", "alphabetical", "manual"].indexOf(data.menuApplicationOrder) >= 0)
                 menuApplicationOrder = data.menuApplicationOrder

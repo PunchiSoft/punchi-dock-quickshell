@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import org.kde.kirigami as Kirigami
 import "../../config/PunchiMotion.js" as PunchiMotion
 
 // Pointer-hover motion of one compact-menu island. It ports the four hover modes
@@ -14,7 +15,107 @@ QtObject {
     property string animationMode: "pulse"
     property real motionScale: 1.0
 
-    readonly property real scale: root.motionEnabled ? root.motionScale : 1.0
+    readonly property real scale: root.hopMode ? 1.0
+        : (root.motionEnabled ? root.motionScale : 1.0)
+
+    // Hop profile of the header islands, matching the menu cells.
+    readonly property bool hopMode: root.animationMode === "hop"
+    readonly property real hopLift: Kirigami.Units.gridUnit * 0.3
+    property real hopOffset: 0
+    property real hopStretchX: 1
+    property real hopStretchY: 1
+    property bool hopTransitionActive: false
+
+    // The phase durations come from the reference; the gravity fall needs them.
+    readonly property SequentialAnimation hopImpulse: SequentialAnimation {
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "hopOffset"
+                to: -root.hopLift
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchX"
+                to: 0.940
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchY"
+                to: 1.090
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "hopOffset"
+                to: 0.0
+                duration: 115
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchX"
+                to: 1.045
+                duration: 115
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchY"
+                to: 0.960
+                duration: 115
+                easing.type: Easing.InQuad
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "hopStretchX"
+                to: 1.0
+                duration: 170
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "hopStretchY"
+                to: 1.0
+                duration: 170
+                easing.type: Easing.OutCubic
+            }
+        }
+        onRunningChanged: root.syncHopTransition()
+    }
+    readonly property ParallelAnimation hopSettle: ParallelAnimation {
+        NumberAnimation {
+            target: root
+            property: "hopOffset"
+            to: 0.0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "hopStretchX"
+            to: 1.0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "hopStretchY"
+            to: 1.0
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+        onRunningChanged: root.syncHopTransition()
+    }
 
     readonly property NumberAnimation individualMotion: NumberAnimation {
         target: root
@@ -85,6 +186,17 @@ QtObject {
         }
     }
 
+    function syncHopTransition(): void {
+        root.hopTransitionActive = hopImpulse.running || hopSettle.running
+    }
+    function resetHop(): void {
+        hopImpulse.stop()
+        hopSettle.stop()
+        root.hopOffset = 0
+        root.hopStretchX = 1
+        root.hopStretchY = 1
+        root.hopTransitionActive = false
+    }
     function stopAnimations(): void {
         root.individualMotion.stop()
         root.settleMotion.stop()
@@ -93,8 +205,15 @@ QtObject {
     }
     function update(): void {
         root.stopAnimations()
+        root.resetHop()
         if (!root.motionEnabled || root.animationMode === "none") {
             root.motionScale = 1.0
+            return
+        }
+        if (root.hopMode) {
+            root.motionScale = 1.0
+            if (root.hovered) hopImpulse.restart()
+            else hopSettle.restart()
             return
         }
         if (!root.hovered) {
