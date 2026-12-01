@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
-import Punchi.Kde as Native
+import "../adapters/kde"
 
 // Recent files from all applications in the current KDE activity.
 QtObject {
     id: root
-    readonly property Native.RecentDocuments documents: Native.RecentDocuments {
+    readonly property PunchiRecentDocumentsAdapter documents: PunchiRecentDocumentsAdapter {
         acrossApplications: true
     }
     readonly property bool available: root.documents.available

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
-import Punchi.Kde as Native
+import "../adapters/kde"
 
 QtObject {
     id: root
     required property var settings
     required property var catalog
     property var runningDesktopIds: []
-    readonly property Native.RecentApplicationsAdapter history: Native.RecentApplicationsAdapter {
+    readonly property PunchiRecentApplicationsAdapter history: PunchiRecentApplicationsAdapter {
         enabled: root.settings.recentApplicationsEnabled
     }
-    readonly property Native.RecentApplicationsModel selection: Native.RecentApplicationsModel {
+    readonly property PunchiRecentApplicationsSelection selection: PunchiRecentApplicationsSelection {
         enabled: root.settings.recentApplicationsEnabled
         sourceModel: root.history
         maximumItems: root.settings.recentApplicationsCount

@@ -84,7 +84,24 @@ ShellRoot {
             else probe.completed++
         }
     }
-    QtObject { id: settings; property var pinnedIds: ["files", "other"] }
+    QtObject {
+        id: settings
+        property var pinnedIds: ["files", "other"]
+        function addPinnedId(id) {
+            if (pinnedIds.indexOf(id) >= 0 || pinnedIds.length >= 32) return false
+            const next = pinnedIds.slice()
+            const trash = next.indexOf("item:trash")
+            if (trash >= 0) next.splice(trash, 0, id)
+            else next.push(id)
+            pinnedIds = next
+            return true
+        }
+        function removePinnedId(id) {
+            if (pinnedIds.indexOf(id) < 0) return false
+            pinnedIds = pinnedIds.filter(candidate => candidate !== id)
+            return true
+        }
+    }
     ListModel {
         id: entries
         ListElement { appId: "files"; desktopId: "punchi-places-sentinel" }
