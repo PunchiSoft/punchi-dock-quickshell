@@ -201,9 +201,11 @@ overrides the location. `cmake --preset dev` keeps the generic `build/dev` path
 that CI uses, so it is the single-distribution route.
 
 `ctest -L 'unit|qml'` selects the `unit` and `qml` labels without a
-compositor; the full command adds the `session` label that needs the live
-Plasma/KWin Wayland session. CI runs `scripts-dev/ci-headless.sh` inside Fedora 44
-with the presets and never claims session or visual validation.
+compositor; `qml` also covers the 14 Quickshell probes that load the shell
+offscreen. The full command adds the four `session` probes
+(`settings_reload`, `topbar_runtime`, `brightness_runtime`, `dnd_runtime`) that
+need the live Plasma/KWin Wayland session. CI runs `scripts-dev/ci-headless.sh`
+inside Fedora 44 with the presets and never claims session or visual validation.
 `build_dir_ownership` proves a stale build tree is removed only when its CMake
 cache names this checkout. `build_selection` gives the isolated runner two
 complete temporary trees and proves that the CTest binary directory, a conflicting
@@ -465,7 +467,7 @@ When updating Quickshell or Qt:
 
 1. Record the actual versions and verify the editor uses the corresponding Qt
    tooling and installed/native import paths.
-2. Build the project and run `ctest --test-dir build --output-on-failure -R '^qml_lint$'`.
+2. Build the project and run `ctest --test-dir build/dev --output-on-failure -R '^qml_lint$'`.
    Compare complete messages and categories with the existing baseline.
 3. Remove only exceptions that no longer occur with upstream metadata. Investigate
    changed or new diagnostics before modifying the baseline.

@@ -5,16 +5,17 @@ with a label, and CI runs only the labels a compositor-free Fedora host can sati
 
 ## Labels
 
-64 entries: 4 `qml`, 42 `unit`, 18 `session`.
+64 entries: 18 `qml`, 42 `unit`, 4 `session`.
 
 | Label | Needs | Entries | Selected by |
 | --- | --- | --- | --- |
 | `unit` | nothing beyond the built artifacts | 42 registered unit entries; see `PUNCHI_UNIT_TESTS` in `CMakeLists.txt` | `ctest --preset headless`, CI |
-| `qml` | `qmltestrunner`, offscreen | `qml_lint`, `dock_components` over `qml/`, `folder_container` over `folder-container/`, `dock_context_legibility` over `runtime/dock-context-legibility/` | `ctest --preset headless`, CI |
-| `session` | a live Plasma/KWin Wayland session | 18 Python probes over `runtime/` fixtures | a developer, never CI |
+| `qml` | `qmltestrunner` or `qs`, offscreen | `qml_lint`, 3 QML runner entries and 14 Quickshell probes over `runtime/` fixtures, including `dock_context_legibility` | `ctest --preset headless`, CI |
+| `session` | a live Plasma/KWin Wayland session | `settings_reload`, `topbar_runtime`, `brightness_runtime`, `dnd_runtime` | a developer, never CI |
 
 `session` results belong to a real desktop. A passing `unit` or `qml` run is not visual
-or KWin validation.
+or KWin validation: the 14 offscreen Quickshell probes verify lifecycle, models and
+reactive state, not what the compositor paints.
 
 ## Layout
 
@@ -22,7 +23,7 @@ or KWin validation.
 | --- | --- | --- |
 | `*_test.cpp` | QtTest cases for models, catalogs, KWin state and search | `<domain>_test.cpp` |
 | `*_test.py` | drivers that run a binary, a QML runner or a solution flow | `<domain>_test.py` |
-| `*_runtime_test.py` | probes that need a session; they build a private bus and an isolated XDG root | `<domain>_runtime_test.py` |
+| `*_runtime_test.py` | probes that load Quickshell or a session service; most run offscreen with an isolated XDG root, and the four `session` entries also need a live compositor | `<domain>_runtime_test.py` |
 | `qml/` | Qt Quick Test cases for dock interaction and model reactivity | `tst_<domain>.qml` |
 | `folder-container/` | QML input owned by `folder_container_test.py`, copied into a temporary tree | `tst_<domain>.qml` |
 | `runtime/` | Quickshell `shell.qml` fixtures and their QML cases | `shell.qml`, `tst_<domain>.qml` |
@@ -30,10 +31,12 @@ or KWin validation.
 | `qmllint-upstream.json` | the accepted upstream lint diagnostics, compared by `qml_lint` | one file |
 | `architecture-allowlist.json` | the written reason for each layer exception | one entry per exception |
 
-The `_runtime_` infix marks a session probe, not a size: every entry under the
-`session` label ends with it and matches its `*_runtime_test.py` file, except
-`settings_reload`, which keeps the name both its file and the published changelog use.
-Every Python test without the infix passes with no compositor.
+The `_runtime_` infix marks a Quickshell runtime probe, not a compositor
+requirement and not a size: the 14 offscreen probes run with an isolated XDG root
+and no `--session`, while the four entries under the `session` label add
+`run-isolated.py --session` and need the live Wayland socket. `settings_reload`
+keeps the name its file and the changelog use, without the infix. Every other
+Python test passes with no compositor.
 
 `skills-trigger-evals.md` is documentation, not a test: it holds the query set used to
 check that a skill description activates on the right requests, and
@@ -72,7 +75,7 @@ cmake --preset dev          # generic tree at build/dev
 cmake --build --preset dev
 ctest --preset headless     # labels unit and qml
 
-ctest --test-dir build/build-fedora -L 'unit|qml|session'   # the session route
+ctest --test-dir build/dev -L 'unit|qml|session'   # the session route
 ```
 
 `docs-public/development.md` owns the commands, the build routes and the limits of

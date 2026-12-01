@@ -306,6 +306,7 @@ Item {
             maximumHeight: root.controlCenterSize.maximumContentHeight
             fillHeight: root.controlCenterSize.fillHeight
             singleColumn: root.controlCenterSize.singleColumn
+            reducedMotion: root.reducedMotion
             onBluetoothPairingRequested: root.bluetoothPairingRequested()
             onSettingsRequested: function(module) {
                 root.closePopups()

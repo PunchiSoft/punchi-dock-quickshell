@@ -210,6 +210,7 @@ PanelWindow {
             view.interactionBounds.height)
         surfaceVisible: visibilityController.surfaceVisible
         nativeEdgeAvailable: nativeEdge.available
+        edgeThickness: Math.max(2, root.settings.metrics.padding)
         enabled: root.windowAllowed && visibilityController.edgeMode
         onEntered: visibilityController.reveal()
     }

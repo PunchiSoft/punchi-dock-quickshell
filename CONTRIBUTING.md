@@ -124,16 +124,17 @@ cmake --build --preset dev
 ctest --preset headless
 ```
 
-`ctest --preset headless` selects the `unit` and `qml` labels and needs no
-graphical session. The complete graph adds the `session` label, which requires a
-live KDE Plasma/KWin Wayland session:
+`ctest --preset headless` selects the `unit` and `qml` labels (including the 14
+offscreen Quickshell probes) and needs no graphical session. The complete graph
+adds the four `session` probes, which require a live KDE Plasma/KWin Wayland
+session:
 
 ```bash
-ctest --test-dir build --output-on-failure
+ctest --test-dir build/dev --output-on-failure
 ```
 
 Run a single check with
-`ctest --test-dir build -R '^<name>$' --output-on-failure`. Each test owns
+`ctest --test-dir build/dev -R '^<name>$' --output-on-failure`. Each test owns
 temporary XDG data, caches, sockets and processes, and cleans them on success,
 failure, signal and timeout.
 

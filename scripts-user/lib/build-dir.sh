@@ -77,6 +77,25 @@ punchi_build_cache_owned_by_project() {
     [[ -n "$resolved_recorded" && "$resolved_recorded" == "$resolved_root" ]]
 }
 
+# A removal is safe when the directory is inside this checkout's own `build/`
+# tree, or when its cache names this checkout. A path outside both never proves
+# project ownership, even when a caller put it in PUNCHI_BUILD_DIR.
+punchi_build_output_owned_by_project() {
+    local dir="${1:-}"
+    local root=""
+    local resolved_dir=""
+    local resolved_build=""
+    [[ -n "$dir" && -d "$dir" ]] || return 1
+    punchi_build_cache_owned_by_project "$dir" && return 0
+    root="$(punchi_build_root)"
+    [[ -n "$root" ]] || return 1
+    resolved_dir="$(realpath -m -- "$dir" 2>/dev/null || true)"
+    resolved_build="$(realpath -m -- "$root/build" 2>/dev/null || true)"
+    [[ -n "$resolved_dir" && -n "$resolved_build" ]] || return 1
+    [[ "$resolved_dir" == "$resolved_build" \
+        || "$resolved_dir" == "$resolved_build"/* ]]
+}
+
 punchi_build_artifacts_ready() {
     local dir="${1:-}"
     [[ -n "$dir" ]] || dir="$(punchi_build_dir)"

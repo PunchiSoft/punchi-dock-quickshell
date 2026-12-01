@@ -13,6 +13,9 @@ Item {
     property rect contentBounds: Qt.rect(0, surfaceTop, hostWidth, hostHeight - surfaceTop)
     property bool surfaceVisible: true
     property bool nativeEdgeAvailable: false
+    // Thickness of the fallback activation strip when the compositor edge
+    // protocol is unavailable. Keep it a thin edge target, never the desktop.
+    property real edgeThickness: 2
     readonly property bool hovered: containment.inside
     QtObject { id: containment; property bool inside: false }
     signal entered()
@@ -21,15 +24,19 @@ Item {
     readonly property real contentRight: Math.max(contentLeft, Math.min(hostWidth, contentBounds.x + contentBounds.width))
     readonly property real contentTop: Math.max(0, Math.min(hostHeight, contentBounds.y))
     readonly property real contentBottom: Math.max(contentTop, Math.min(hostHeight, contentBounds.y + contentBounds.height))
-    x: surfaceVisible && dockEdge !== "left" ? contentLeft : 0
+    readonly property real hiddenEdgeThickness: Math.max(2, root.edgeThickness)
+    x: surfaceVisible && dockEdge !== "left" ? contentLeft
+        : !surfaceVisible && dockEdge === "right" ? Math.max(0, hostWidth - root.hiddenEdgeThickness) : 0
     y: surfaceVisible ? contentTop : dockEdge !== "bottom" && edgeLength > 0
         ? Math.max(0, (hostHeight - edgeLength) / 2) : 0
     width: !surfaceVisible && nativeEdgeAvailable ? 0
-        : !surfaceVisible || dockEdge === "right" ? Math.max(0, hostWidth - x)
-        : dockEdge === "left" ? contentRight : Math.max(0, contentRight - x)
+        : !surfaceVisible ? (dockEdge === "bottom"
+            ? Math.max(0, hostWidth - root.x) : root.hiddenEdgeThickness)
+        : dockEdge === "right" ? Math.max(0, hostWidth - root.x)
+        : dockEdge === "left" ? contentRight : Math.max(0, contentRight - root.x)
     height: !surfaceVisible && dockEdge !== "bottom" && edgeLength > 0 ? Math.min(hostHeight, edgeLength)
-        : !surfaceVisible || dockEdge === "bottom" ? Math.max(0, hostHeight - y)
-        : Math.max(0, contentBottom - y)
+        : !surfaceVisible || dockEdge === "bottom" ? Math.max(0, hostHeight - root.y)
+        : Math.max(0, contentBottom - root.y)
     Accessible.ignored: true
     onHoveredChanged: if (hovered) entered()
     function updateContainment(): void {

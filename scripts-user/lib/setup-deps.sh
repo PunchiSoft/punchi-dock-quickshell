@@ -52,6 +52,7 @@ punchi_fedora_validation_packages() {
         python3 \
         python3-dbus \
         python3-gobject \
+        python3-pillow \
         dbus-daemon \
         desktop-file-utils
 }
@@ -100,6 +101,7 @@ punchi_debian_validation_packages() {
         python3 \
         python3-dbus \
         python3-gi \
+        python3-pil \
         dbus \
         desktop-file-utils
 }
@@ -145,6 +147,7 @@ punchi_arch_validation_packages() {
         python \
         python-dbus \
         python-gobject \
+        python-pillow \
         dbus \
         desktop-file-utils
 }

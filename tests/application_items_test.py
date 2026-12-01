@@ -33,6 +33,11 @@ def main():
         downloads.mkdir()
         (downloads / 'owned-report.txt').write_text('Owned report.\n')
         (downloads / 'owned-photo.jpg').write_text('Owned photo.\n')
+        # A legal folder name with URL syntax: the settings preview must encode
+        # it through the native model instead of concatenating "file://".
+        notes = Path(os.environ['XDG_DATA_HOME']) / 'punchi-notes #2'
+        notes.mkdir()
+        (notes / 'note.txt').write_text('Hash note.\n')
         config = Path(os.environ['XDG_CONFIG_HOME'])
         config.mkdir(parents=True, exist_ok=True)
         (config / 'user-dirs.dirs').write_text(f'XDG_DOWNLOAD_DIR="{downloads}"\n')

@@ -455,6 +455,34 @@ TestCase {
         window.close()
     }
 
+    function test_containerPathWithUrlSyntaxListsItsOwnEntries() {
+        const window = createTemporaryObject(settingsWindowFixture, test)
+        window.open()
+        const view = findChild(window.contentItem, "dockSettingsView")
+        view.currentPage = 0
+        tryVerify(function() { return window.applicationCatalog.application("desktop:punchi-add-sentinel.desktop").installed === true })
+        const page = openEditor(view)
+        verify(waitForRendering(page))
+        page.itemType = "container"
+        const selection = findChild(page, "containerEntrySelection")
+        const list = findChild(selection, "folderEntrySelectionList")
+        // '#' is a URL fragment delimiter; the native model must encode the path.
+        const hashPath = ownedDownloadsPath().replace(/punchi-downloads$/, "punchi-notes #2")
+        verify(hashPath.endsWith("punchi-notes #2"))
+        page.containerPath = hashPath
+        tryVerify(function() { return list.count === 1 }, 5000,
+            "the folder with URL syntax listed its entry")
+        let note = null
+        tryVerify(function() {
+            note = findChild(selection, "folderEntry-note.txt")
+            return note !== null
+        }, 5000, "the entry inside the URL-syntax folder is listed")
+        compare(note.checked, true)
+        mouseClick(note)
+        compare(page.containerHiddenEntries, ["note.txt"])
+        window.close()
+    }
+
     function test_pickerReplacesOnlyItemsContentArea() {
         const window = createTemporaryObject(settingsWindowFixture, test)
         window.open()

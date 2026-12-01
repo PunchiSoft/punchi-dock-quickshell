@@ -41,6 +41,9 @@ Item {
 
     function focusSearch(): void {
         search.forceActiveFocus()
+        // A key that started the search already filled the field; keep the
+        // caret after it instead of selecting the first glyph.
+        search.cursorPosition = search.text.length
     }
 
     implicitHeight: Math.max(content.implicitHeight, root.controlSize)

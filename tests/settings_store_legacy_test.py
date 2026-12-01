@@ -34,6 +34,10 @@ ShellRoot {
         function snapshot(): string {
             return JSON.stringify({ready: store.ready, settings: settings.snapshot()})
         }
+        function setSize(value: int): bool {
+            settings.sizePercent = value
+            return true
+        }
     }
 }
 ''')
@@ -44,12 +48,13 @@ ShellRoot {
         env.pop('WAYLAND_DISPLAY', None)
         log_path = work / 'runtime.log'
 
-        def run_shell(predicate):
+        def run_shell(predicate, action=None):
             with log_path.open('w') as log:
                 process = subprocess.Popen(['qs', '--path', str(config), '--no-color'],
                                            env=env, stdout=log, stderr=log)
                 try:
                     deadline = time.monotonic() + 8
+                    acted = False
                     while time.monotonic() < deadline:
                         if process.poll() is not None:
                             raise RuntimeError(log_path.read_text())
@@ -61,8 +66,12 @@ ShellRoot {
                                 state = json.loads(result.stdout)
                             except json.JSONDecodeError:
                                 state = None
-                            if state and state['ready'] and predicate(state):
-                                return state
+                            if state and state['ready']:
+                                if action is not None and not acted:
+                                    action()
+                                    acted = True
+                                if predicate(state):
+                                    return state
                         time.sleep(0.05)
                     raise RuntimeError(log_path.read_text() + '\nSettings store did not start.')
                 finally:
@@ -105,7 +114,22 @@ ShellRoot {
         assert 'settings read failed: too-large' in log_path.read_text()
         assert current.stat().st_size == 256 * 1024 + 1, 'An unreadable current profile was overwritten'
         assert json.loads(legacy.read_text())['sizePercent'] == 80, 'Legacy fallback ran after a read error'
-        print('Owned settings file: bounded read and legacy migration passed')
+        # A profile from a newer build is kept untouched: this build uses
+        # defaults and blocks its own saves so it cannot overwrite the file.
+        newer = json.dumps({'version': 18, 'sizePercent': 125, 'dockEdge': 'left'})
+        current.write_text(newer)
+        def set_size():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'setSize', '120'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
+                          action=set_size)
+        assert state['settings']['dockEdge'] == 'bottom', state
+        assert current.read_text() == newer, 'A newer profile was overwritten'
+        assert 'newer than this build' in log_path.read_text()
+
+        print('Owned settings file: bounded read, legacy migration and newer-profile preservation passed')
     return 0
 
 

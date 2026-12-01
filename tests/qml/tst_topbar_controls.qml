@@ -244,6 +244,9 @@ TestCase {
         bluetoothProvider.devices = [{name: "Test Bluetooth", connected: false, paired: true}]
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
+        const card = findChild(view, "topBarControlsCard")
+        verify(card !== null)
+        compare(card.reducedMotion, true, "the view must forward its reduced-motion state")
         const wifiTile = findChild(view, "topBarWifiSection")
         const wifi = findChild(wifiTile, "topBarControlDetails")
         const bluetooth = findChild(findChild(view, "topBarBluetoothSection"), "topBarControlDetails")

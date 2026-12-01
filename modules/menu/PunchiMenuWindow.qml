@@ -41,7 +41,7 @@ PanelWindow {
     // keeps those first evaluations silent and identical to the stored value.
     readonly property var profileDefaults: PunchiDefaultProfile.profile
     readonly property bool motionEnabled: !(root.settings
-        ? root.settings.reducedMotion : root.profileDefaults.reducedMotion)
+        ? root.settings.effectiveReducedMotion : root.profileDefaults.reducedMotion)
     // The view fits the seven-column, five-row reference with a proportional
     // scale, so the column count only drops on a screen too narrow for the
     // reference pitch. The cells stay rectangular; the square selection card
@@ -286,6 +286,9 @@ PanelWindow {
             } else if (event.text.length > 0
                     && !header.searchText.length && !header.activeFocus
                     && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                // The grid owns the key event, so focus alone would drop the
+                // first character: seed the search state and then move focus.
+                menuState.searchText = event.text
                 header.focusSearch()
             }
         }
