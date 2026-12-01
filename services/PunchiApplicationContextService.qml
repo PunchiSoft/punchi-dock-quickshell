@@ -73,12 +73,10 @@ QtObject {
     function controlMedia(command: string): bool { return isConfigured() && media.dispatch(command) }
     function unpin(): bool {
         if (!settings || !pinned) return false
-        settings.pinnedIds = settings.pinnedIds.filter(id => id !== root.appId)
-        return true
+        return settings.removePinnedId(root.appId)
     }
     function pin(): bool {
         if (!settings || !canPin) return false
-        settings.pinnedIds = settings.pinnedIds.concat([root.appId])
-        return true
+        return settings.addPinnedId(root.appId)
     }
 }
