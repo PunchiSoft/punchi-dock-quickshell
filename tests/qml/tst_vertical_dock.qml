@@ -162,6 +162,14 @@ TestCase {
         area.nativeEdgeAvailable = false
         area.edgeLength = 400
         compare(area.y, 300); compare(area.height, 400)
+        // Without the compositor edge protocol the fallback must stay a thin
+        // edge target; the dock window is full-screen for a vertical layout.
+        compare(area.x, 998); compare(area.width, 2)
+        area.edgeThickness = 8
+        compare(area.x, 992); compare(area.width, 8)
+        area.dockEdge = "left"
+        compare(area.x, 0); compare(area.width, 8)
+        compare(area.y, 300); compare(area.height, 400)
         const region = createTemporaryObject(regionFixture, test)
         region.dockEdge = "left"
         compare(region.region, Qt.rect(-792, 200, 60, 300))
