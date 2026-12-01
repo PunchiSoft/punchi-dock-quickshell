@@ -16,7 +16,6 @@ PanelWindow {
     required property PunchiDockServices services
     readonly property PunchiShellSettings settings: root.services.settings
     readonly property PunchiShellSettings preferences: root.settings
-    readonly property var applicationCatalog: root.services.applicationCatalog
     readonly property var recentApplications: root.services.recentApplications
     readonly property var updateNotice: root.services.updateNotice
     // Placement policy is injected by the host. A standalone dock (tests) keeps

@@ -19,10 +19,6 @@ function validContainerLayout(value) {
     return typeof value === "string" && containerLayouts.indexOf(value) >= 0
 }
 
-function normalizePresentation(value) {
-    return validPresentation(value) ? value : "container"
-}
-
 function normalizeContainerLayout(value) {
     return validContainerLayout(value) ? value : "list"
 }

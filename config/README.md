@@ -6,7 +6,7 @@ KDE animation durations, and `PunchiMotion.js` owns the shared cubic-bezier toke
 `exit`, `move`, `drawer`) that the menu, the popup family and auto-hide bind through
 `Easing.BezierSpline`. PunchiDockMetrics also sizes the update badge (`badgeBaseSize`,
 `badgeFontPixelSize`, `badgeInset`), taken from `Kirigami.Units.iconSizes.small`,
-`Kirigami.Theme.smallFont` and `Kirigami.Units.smallSpacing`. PunchiDockBadge lays
+`Kirigami.Theme.smallFont` and `Kirigami.Units.smallSpacing`. PunchiUpdateBadge lays
 them out at the configured maximum magnification on the icon corner.
 
 `PunchiScreenSelection.js` holds the pure screen-selection, primary-fallback and

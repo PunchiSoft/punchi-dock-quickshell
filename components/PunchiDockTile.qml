@@ -194,7 +194,7 @@ ToolButton {
     }
     // Child of the tile: the existing magnification scale and translate carry the
     // badge with the icon, so it can never lag behind the wave.
-    PunchiDockBadge {
+    PunchiUpdateBadge {
         count: root.updateCount
         securityCount: root.updateSecurityCount
         applying: root.updateApplying

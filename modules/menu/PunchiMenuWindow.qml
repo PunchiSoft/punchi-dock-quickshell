@@ -77,8 +77,6 @@ PanelWindow {
     Component.onDestruction: if (root.menuController)
         root.menuController.setMapped(root.screenKey, false)
 
-    signal applicationLaunched(string appId)
-
     anchors.top: true
     anchors.bottom: true
     anchors.left: true
@@ -113,7 +111,6 @@ PanelWindow {
         id: launcher
         entries: root.applications
         adapter: launchAdapter
-        onLaunchDispatched: function(appId) { root.applicationLaunched(appId) }
         onLaunchRejected: function(appId) {
             console.warn("Punchi Dock Quickshell: menu launch rejected:", appId)
         }

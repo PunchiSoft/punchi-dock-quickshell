@@ -24,7 +24,6 @@ Item {
     property bool configuring: false
     signal settingsRequested()
     readonly property var instances: bars.instances
-    readonly property int barCount: bars.instances.length
     readonly property bool desktopAllowed: desktopPolicy.allowed
     function workAreaFor(screen): var {
         if (!screen) return Qt.rect(0, 0, 0, 0)

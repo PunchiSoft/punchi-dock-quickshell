@@ -148,7 +148,7 @@ does not exist.
 Update notices follow the same split without a window of their own.
 `UpdateState` is a native read-only aggregation of PackageKit, fwupd and Flatpak.
 `PunchiUpdateNotice` owns which desktop ID receives the count and the settings
-gate; `PunchiDockBadge` is a child of the launcher tile, so the magnification
+gate; `PunchiUpdateBadge` is a child of the launcher tile, so the magnification
 transform carries it with the icon.
 
 The count is read only through those native interfaces. The dock never asks

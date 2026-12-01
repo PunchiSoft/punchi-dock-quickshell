@@ -88,7 +88,6 @@ FocusScope {
         : Math.max(1, Math.round(root.desiredIconSize))
     // The state owns the keyboard page step; use the same five rows the
     // reference grid shows.
-    onVisibleRowsChanged: if (root.menuState) root.menuState.rows = root.visibleRows
     Component.onCompleted: if (root.menuState) root.menuState.rows = root.visibleRows
 
     signal launchRequested(int index)

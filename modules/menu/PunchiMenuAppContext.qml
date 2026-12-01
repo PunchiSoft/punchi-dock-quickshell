@@ -17,7 +17,6 @@ import "../../config"
 Item {
     id: root
     objectName: "menuAppContext"
-    property Item anchorItem: null
     property string applicationName: ""
     property var actions: []
     property var recentDocuments: null
@@ -110,7 +109,6 @@ Item {
     function openFor(anchor: Item, title: string, position: point): void {
         if (!anchor) return
         root.close(false)
-        root.anchorItem = anchor
         root.applicationName = String(title || "")
         root.openedPoint = anchor.mapToItem(root, position.x, position.y)
         root.visible = true
@@ -121,7 +119,6 @@ Item {
     function close(restoreFocus): void {
         if (!root.visible) return
         root.visible = false
-        root.anchorItem = null
         root.openedPoint = Qt.point(0, 0)
         if (restoreFocus !== false) root.closed()
     }

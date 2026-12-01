@@ -12,8 +12,6 @@ import "../../adapters/kde"
 Item {
     id: root
     property bool opened: false
-    // Icon the chooser starts from; the caller decides what an empty name means.
-    property string initialIcon: ""
     // Icons installed in the active Plasma theme, filtered by the picker search.
     readonly property var iconModel: PunchiIconThemeAdapter {}
     // Icon highlighted in the chooser; applied only when the user accepts.
@@ -40,7 +38,6 @@ Item {
     }
 
     function open(iconName: string): void {
-        root.initialIcon = iconName
         root.pickedIconName = iconName
         root.iconContextChosen = false
         root.iconModel.ensureLoaded()

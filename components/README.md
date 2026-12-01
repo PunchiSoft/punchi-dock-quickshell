@@ -4,7 +4,7 @@ PunchiDockTile owns dock-item semantics and a single icon/frame/hit transform.
 PunchiDockTooltip provides a themed, unscaled speech balloon, and
 PunchiAntialiasedSurface owns the shared MSAA layer. PunchiDockClickFeedback
 adapts the original bounce feedback and PunchiTwoHopBounce preserves its two-hop
-motion. PunchiDockBadge paints the update count as a tile child, so the
+motion. PunchiUpdateBadge paints the update count as a tile child, so the
 magnification scale and translate carry it with the icon; it is laid out at the
 maximum magnification and counter-scaled so the digits are never upscaled.
 

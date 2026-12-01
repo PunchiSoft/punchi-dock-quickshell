@@ -154,7 +154,7 @@ ColumnLayout {
                     ? discoverRow.contentItem.verticalCenter : discoverRow.verticalCenter
                 width: 24
                 height: 24
-                PunchiDockBadge {
+                PunchiUpdateBadge {
                     anchorX: 12
                     anchorY: 12
                     baseSize: 20
