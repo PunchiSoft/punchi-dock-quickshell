@@ -12,5 +12,8 @@ while `topBarEnabled` is on. `services/PunchiTopBarServices.qml` owns the shared
 clock and the provider adapters, and `adapters/kde/` owns every desktop call.
 The settings switch is `PunchiTopBarSettingsCard` in `modules/settings/`.
 
-Later phases (brightness, do-not-disturb, media, session actions, application
-menu, notifications and widgets) are not implemented.
+Brightness, volume, media, removable storage, Do Not Disturb, Wi-Fi/Bluetooth
+details and session actions are implemented in this module and documented in
+`docs-public/features/top-panel.md`. The Punchi menu button opens the fullscreen
+application menu owned by `modules/menu/`; notifications and additional widgets
+remain planned.

@@ -44,17 +44,25 @@ check that a skill description activates on the right requests, and
 
 ## Contracts
 
-Four entries gate repository rules rather than behavior. They must keep failing when
-their rule is broken:
+Several entries gate repository rules, delivery layout or test health rather
+than one component's behavior. They must keep failing when their rule is broken:
 
 - `project_foundation`: skill license fields, the skill catalog, the reuse notice,
   the `docs-public/` section indexes and the rule that a published page never
   links into `docs-private/`.
 - `architecture_contract`: layer direction, module cycles and root-level state in
   `shell.qml`, using `architecture-allowlist.json`.
-- `project_version`: the tracked version declarations against the newest changelog
-  heading.
-- `emphasis_contract`: one selection band at a time.
+- `component_naming`: the `Punchi` prefix, reserved Qt names and the empty
+  `naming-baseline.json`.
+- `project_version` / `changelog_contract`: tracked version declarations and the
+  Unreleased format against the newest changelog heading.
+- `emphasis_contract` / `test_timing_contract` / `flaky_quarantine`: one selection
+  band, delegate-wait budgets and the empty quarantine list.
+- `build_dir_ownership` / `build_selection` / `shell_removal`: a build tree is
+  removed only when this checkout owns it, the intended build is selected, and a
+  removal keeps the installed contract.
+- `user_setup_scripts` / `user_setup_install` / `cmake_install`: setup help,
+  removal and install layouts, and the installed entry points.
 
 ## Rules
 

@@ -18,8 +18,9 @@ the original menu, and `PunchiMenuHighlight` is their single owner; the sections
 view publishes `pointerEmphasis` down to the tiles, so the band is the pointer's
 or the keyboard's and never both.
 
-The surface pre-exists per screen, so opening never constructs the menu inside
-the click. `PunchiMenuState.displayRows` prepares a heading row per named
+The surface is created on the first open for a screen through a `LazyLoader`
+and kept through the closing fade; it is released once the controller no longer
+reports that screen as mapped. `PunchiMenuState.displayRows` prepares a heading row per named
 section and rows of at most `columns` applications, and `PunchiMenuSections` is
 one vertical `ListView` of those rows. The delegate count therefore follows the
 viewport plus one row of cache, not the catalogue: a section with 500
