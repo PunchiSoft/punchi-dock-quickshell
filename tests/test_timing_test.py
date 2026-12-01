@@ -41,7 +41,7 @@ TIMEOUT_HINT = ('keep an explicit wait budget below the runner deadline of '
 
 def qml_tests(root):
     """Yield every QML test file, sorted by path."""
-    for directory in ('tests/qml', 'tests/runtime'):
+    for directory in ('tests/qml', 'tests/runtime', 'tests/folder-container'):
         base = root / directory
         if base.is_dir():
             for path in sorted(base.rglob('*.qml')):
