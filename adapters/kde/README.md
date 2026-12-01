@@ -10,12 +10,23 @@ owns a capability contract and reports its unsupported case instead of faking it
 | `PunchiApplicationCatalogAdapter` | desktop-entry catalog and launch dispatch |
 | `PunchiApplicationMediaAdapter` | Plasma MPRIS model behind `PunchiApplicationMediaService` |
 | `PunchiApplicationSearchAdapter` | search across installed desktop entries |
+| `PunchiAudioAdapter` | PipeWire default sink, volume, mute and device list |
+| `PunchiBluetoothAdapter` | BlueZ adapters, devices, pairing and power |
+| `PunchiBrightnessAdapter` | PowerDevil display brightness |
+| `PunchiDecorationButtonProvider` | window-decoration button paths and sizes |
 | `PunchiDesktopApplicationAdapter` | launch an application through KService and activation |
+| `PunchiDistributionInfo` | distribution name and logo |
 | `PunchiFilePlacesAdapter` | KIO places for the container surfaces |
 | `PunchiIconThemeAdapter` | KDE icon theme lookup and refresh |
+| `PunchiKdeToolAdapter` | KRunner and KDE settings module dispatch |
 | `PunchiMotionPreferences` | Kirigami animation durations |
+| `PunchiMprisAdapter` | the shared MPRIS player model |
+| `PunchiNetworkAdapter` | NetworkManager connectivity and Wi-Fi state |
+| `PunchiNotificationStateAdapter` | Plasma Do Not Disturb inhibition state |
 | `PunchiRecentApplicationsAdapter`, `PunchiRecentApplicationsSelection` | KDE recent-application history and its selection model |
 | `PunchiRecentDocumentsAdapter` | recent documents through KDE history |
+| `PunchiSessionManagementAdapter` | KDE session actions and confirmation |
+| `PunchiStorageAdapter` | UDisks2 safe-removal state |
 | `PunchiUserProfile` | the account name and avatar |
 
 ## Native types
@@ -27,10 +38,15 @@ sets, so no header reaches another group with a `../` chain.
 | Group | Types |
 | --- | --- |
 | `applications/` | `PunchiApplicationCatalog`, `DockApplicationsModel`, `DockItemCatalog`, `PunchiRecentApplicationsAdapter`, `RecentApplicationsModel`, `DesktopEntry`, `DesktopLauncher`, `PunchiRunningApplications` |
-| `windows/` | `WindowActivation`, `WindowVisibilityState`, `ScreenInfo`, `KWinMinimizeEffect`, `AutoHideEdge` |
+| `windows/` | `WindowActivation`, `WindowVisibilityState`, `ScreenInfo`, `KWinMinimizeEffect`, `KWinTilingEditor`, `AutoHideEdge` |
 | `files/` | `FilePlaces`, `FolderContents`, `RecentDocuments`, `TrashState` |
 | `appearance/` | `IconThemeCatalog`, `IconThemeRefresh`, `PopupBlurController` |
+| `brightness/` | `ScreenBrightnessControl` |
+| `desktop/` | `KdeToolLauncher` |
+| `notifications/` | `NotificationStateControl` |
 | `profile/` | `ProfileFile` |
+| `shortcuts/` | `MenuShortcutController` |
+| `storage/` | `StorageControl` |
 | `updates/` | `UpdateState` |
 
 ## Other

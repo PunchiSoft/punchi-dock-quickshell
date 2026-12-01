@@ -30,8 +30,9 @@ def main() -> int:
     build = resolve_build_dir(root)
     if not (build / 'qml/Punchi/Kde/libpunchikdeplugin.so').is_file() \
             or not (build / 'punchi-window-state').is_file():
-        print('Build artifacts are unavailable; run this test after building.')
-        return 0
+        print('Build artifacts are unavailable; build before running this test.',
+              file=sys.stderr)
+        return 1
 
     setup = root / 'scripts-user/setup.sh'
     with tempfile.TemporaryDirectory(prefix='punchi-install-test-') as temporary:

@@ -44,12 +44,8 @@ QtObject {
     }
     function accept(): bool {
         if (!canAdd) return false
-        const pins = settings.pinnedIds.slice()
-        const trashIndex = pins.indexOf("item:trash")
-        if (trashIndex === pins.length - 1) pins.splice(trashIndex, 0, selectedAppId)
-        else pins.push(selectedAppId)
+        if (!settings.addPinnedId(selectedAppId)) return false
         if (pendingIconName.length > 0) settings.setIconOverride(selectedAppId, pendingIconName)
-        settings.pinnedIds = pins
         cancel()
         return true
     }

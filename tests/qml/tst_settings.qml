@@ -731,4 +731,22 @@ TestCase {
         const bottom = last.mapToItem(viewport, 0, last.height).y
         verify(bottom <= viewport.height + 1)
     }
+
+    function test_pinnedIdHelpersKeepTrashLastAndEnforceTheLimit() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.pinnedIds = ["files", "item:trash"]
+        verify(settings.addPinnedId("kate"))
+        compare(settings.pinnedIds, ["files", "kate", "item:trash"])
+        verify(!settings.addPinnedId("kate"))
+        verify(settings.removePinnedId("kate"))
+        compare(settings.pinnedIds, ["files", "item:trash"])
+        settings.pinnedIds = ["item:trash"]
+        verify(settings.addPinnedId("files"))
+        compare(settings.pinnedIds, ["files", "item:trash"])
+        settings.pinnedIds = []
+        for (let index = 0; index < 32; ++index)
+            verify(settings.addPinnedId("desktop:app" + index))
+        verify(!settings.addPinnedId("desktop:extra"))
+        compare(settings.pinnedIds.length, 32)
+    }
 }

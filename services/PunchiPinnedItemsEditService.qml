@@ -30,11 +30,11 @@ QtObject {
     function removeSelected(): bool {
         const from = selectedIndex
         if (from < 0) return false
-        const next = settings.pinnedIds.slice()
-        const removedId = next.splice(from, 1)[0]
+        const removedId = settings.pinnedIds[from]
+        if (!settings.removePinnedId(removedId)) return false
         if (String(removedId).indexOf("item:folder:") === 0)
             settings.removeContainer(removedId)
-        settings.pinnedIds = next
+        const next = settings.pinnedIds
         selectedAppId = next.length > 0 ? next[Math.min(from, next.length - 1)] : ""
         return true
     }

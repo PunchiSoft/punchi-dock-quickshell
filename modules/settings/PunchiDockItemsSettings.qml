@@ -102,36 +102,25 @@ ColumnLayout {
         Qt.callLater(focusFirst)
     }
     function pinContainer(path: string, title: var, icon: var, layout: var, hiddenEntries: var): bool {
-        if (root.settings.pinnedIds.length >= 32) return false
-        let containerTitle = root.folderName(path)
-        let containerIcon = "folder"
-        let containerLayout = "grid"
-        if (arguments.length === 2) {
-            containerLayout = arguments[1] || "grid"
-        } else if (arguments.length >= 4) {
-            if (title && String(title).trim().length > 0) containerTitle = String(title).trim()
-            if (icon && String(icon).trim().length > 0) containerIcon = String(icon).trim()
-            containerLayout = layout || "grid"
-        }
-        const id = root.settings.addContainer(path, containerTitle, containerIcon, containerLayout)
+        const containerTitle = title && String(title).trim().length > 0
+            ? String(title).trim() : root.folderName(path)
+        const containerIcon = icon && String(icon).trim().length > 0
+            ? String(icon).trim() : "folder"
+        const id = root.settings.addContainer(path, containerTitle, containerIcon, layout || "grid")
         if (id.length === 0) return false
+        // addPinnedId owns the limit and the Trash-last order; roll the
+        // descriptor back if the pin cannot be added.
+        if (!root.settings.addPinnedId(id)) {
+            root.settings.removeContainer(id)
+            return false
+        }
         if (hiddenEntries && hiddenEntries.length > 0)
             root.settings.setContainerHiddenEntries(id, hiddenEntries)
-        const pins = root.settings.pinnedIds.slice()
-        if (pins.indexOf(id) >= 0) return false
-        // Trash stays last, matching the default profile order.
-        const trash = pins.indexOf("item:trash")
-        if (trash >= 0) pins.splice(trash, 0, id)
-        else pins.push(id)
-        root.settings.pinnedIds = pins
         editor.select(id)
         return true
     }
     function pinTrash(): bool {
-        const pins = root.settings.pinnedIds.slice()
-        if (pins.indexOf("item:trash") >= 0 || pins.length >= 32) return false
-        pins.push("item:trash")
-        root.settings.pinnedIds = pins
+        if (!root.settings.addPinnedId("item:trash")) return false
         editor.select("item:trash")
         return true
     }

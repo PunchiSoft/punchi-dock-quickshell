@@ -90,7 +90,7 @@ Reconfigure and rebuild after changing build metadata; run the applicable checks
 and record unavailable validation. Do not create a tag or publish a release
 without separate authorization.
 
-Configuration schema version `16` and QML module API version `1.0` are separate
+Configuration schema version `17` and QML module API version `1.0` are separate
 contracts; do not increment either merely because the application version changes.
 The project is still a prototype. A release version does not imply a packaged
 release, a new compatibility guarantee, or permission to create tags or publish

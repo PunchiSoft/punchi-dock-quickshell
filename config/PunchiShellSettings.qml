@@ -258,6 +258,25 @@ QtObject {
         // The built-in Downloads container keeps its historical item id.
         return appId === "item:downloads" ? "downloads" : PunchiDockItemIds.containerId(appId)
     }
+    // One owner for the persisted pin order. Every surface adds and removes
+    // through these two functions, so the 32-item limit and the rule that Trash
+    // stays last cannot drift between the dock context, the Add Item page and
+    // the in-app pin actions.
+    function addPinnedId(appId: string): bool {
+        if (!PunchiDockItemIds.valid(appId) || pinnedIds.indexOf(appId) >= 0
+                || pinnedIds.length >= PunchiDockItemIds.maximumPins) return false
+        const next = pinnedIds.slice()
+        const trash = next.indexOf("item:trash")
+        if (trash >= 0) next.splice(trash, 0, appId)
+        else next.push(appId)
+        pinnedIds = next
+        return true
+    }
+    function removePinnedId(appId: string): bool {
+        if (pinnedIds.indexOf(appId) < 0) return false
+        pinnedIds = pinnedIds.filter(id => id !== appId)
+        return true
+    }
     function addContainer(path: string, title: string, icon: string, layout): string {
         if (layout === undefined) layout = "grid"
         if (containers.length >= PunchiDockItemIds.maximumPins) return ""

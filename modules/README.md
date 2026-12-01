@@ -9,7 +9,7 @@ dock contexts imports a module's internals.
 | `dock/` | the dock window, magnification, contexts and their policies | `PunchiDock.qml` |
 | `menu/` | the fullscreen application menu surface, header, paged grid and backdrop | `PunchiMenuWindow.qml` |
 | `folders/` | folder containers over the native KDirModel provider | `PunchiFolderContainerPopup.qml` |
-| `recent/` | the recent-applications and recent-documents containers | `PunchiRecentApplicationsPopup.qml` |
+| `recent/` | the recent-applications container popup | `PunchiRecentApplicationsPopup.qml` |
 | `settings/` | the settings window and its pages | `PunchiSettingsWindow.qml` |
 | `topbar/` | the optional top panel, its popups, quick controls and calendar | `PunchiTopBar.qml` |
 

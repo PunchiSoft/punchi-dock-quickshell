@@ -46,8 +46,9 @@ def main() -> int:
     root = Path(__file__).resolve().parents[1]
     build = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else resolve_build_dir(root)
     if not (build / 'punchi-window-state').is_file():
-        print('Build artifacts are unavailable; run this test after building.')
-        return 0
+        print('Build artifacts are unavailable; build before running this test.',
+              file=sys.stderr)
+        return 1
 
     with tempfile.TemporaryDirectory(prefix='punchi-cmake-install-test-') as temporary:
         workspace = Path(temporary)
