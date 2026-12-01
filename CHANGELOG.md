@@ -167,6 +167,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Run the 14 compositor-free Quickshell probes in the headless graph. They were
+  labelled `session` and skipped by CI even though they load the shell offscreen;
+  the `qml` label now covers them, while the four probes that pass
+  `run-isolated.py --session` stay compositor-bound. The documented
+  complete-graph command uses the configured `build/dev` tree instead of the
+  empty `build/` path that reported zero tests.
 - Hide the per-step tick marks on the top-panel brightness and volume sliders.
   The KDE style drew a short vertical mark for every input step, so the
   control-centre tracks looked striped; they now keep a single clean track

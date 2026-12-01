@@ -481,9 +481,30 @@ if(BUILD_TESTING)
     set_tests_properties(user_setup_install PROPERTIES TIMEOUT 240)
     set_tests_properties(cmake_install PROPERTIES TIMEOUT 180)
 
-    # `unit` and `qml` run without a compositor; `session` needs a live
-    # Plasma/KWin Wayland session and is never selected by CI.
-    set(PUNCHI_QML_TESTS qml_lint dock_components folder_container dock_context_legibility)
+    # `unit` and `qml` run without a compositor; `qml` also covers the Quickshell
+    # probes that load the shell offscreen. `session` is reserved for the probes
+    # that pass `run-isolated.py --session`, need a live Plasma/KWin Wayland
+    # session and are never selected by CI.
+    set(PUNCHI_QML_TESTS
+        qml_lint
+        dock_components
+        folder_container
+        dock_context_legibility
+        autostart_runtime
+        icon_theme_runtime
+        vertical_dock_runtime
+        tooltip_theme_runtime
+        trash_runtime
+        window_activation_runtime
+        running_marker_runtime
+        window_dodge_runtime
+        launch_runtime
+        popup_runtime
+        places_runtime
+        settings_theme_runtime
+        configuration_runtime
+        placement_runtime
+    )
     set(PUNCHI_UNIT_TESTS
         test_timing_contract
         flaky_quarantine
@@ -529,20 +550,6 @@ if(BUILD_TESTING)
         cmake_install
     )
     set(PUNCHI_SESSION_TESTS
-        autostart_runtime
-        icon_theme_runtime
-        vertical_dock_runtime
-        tooltip_theme_runtime
-        trash_runtime
-        window_activation_runtime
-        running_marker_runtime
-        window_dodge_runtime
-        launch_runtime
-        popup_runtime
-        places_runtime
-        settings_theme_runtime
-        configuration_runtime
-        placement_runtime
         settings_reload
         topbar_runtime
         brightness_runtime

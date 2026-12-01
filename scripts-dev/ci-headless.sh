@@ -5,7 +5,7 @@
 # Package lists come from the user setup assistant so CI and the documented
 # installation cannot drift apart. `quickshell` and `dbus-run-session` stay
 # required because CMakeLists.txt looks for both at configure time, even though
-# the `session` tests are not selected here.
+# the four compositor-bound `session` probes are not selected here.
 #
 # Local run, without leaving root-owned files in the checkout:
 #   podman run --rm -v "$PWD:/src:ro" fedora:44 \
