@@ -166,7 +166,10 @@ ColumnLayout {
     Component {
         id: folderListing
         Native.FolderContents {
-            location: root.folderPath.length > 0 ? "file://" + root.folderPath
+            id: listing
+            // The configured path may contain '#', '?' or '%'; let the native
+            // model encode it instead of concatenating a "file://" string.
+            location: root.folderPath.length > 0 ? listing.urlForPath(root.folderPath)
                 : root.homeFolder ? homeUrl : downloadsUrl
             standardUserDirsOnly: root.homeFolder
             sortMode: "name"

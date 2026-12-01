@@ -17,6 +17,9 @@ Scope {
     id: root
     required property PunchiShellSettings settings
     property bool ready: false
+    // A profile written by a newer build is kept untouched instead of being
+    // replaced by this build's defaults on the next save.
+    property bool writeBlocked: false
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME")
         || Quickshell.env("HOME") + "/.config"
     // A trial run exports an absolute profile directory so it never reads or
@@ -49,7 +52,7 @@ Scope {
         onLoaded: root.initialize(sessionState.snapshot)
     }
     function save(): void {
-        if (!ready || settings.bulkChange) return
+        if (!ready || writeBlocked || settings.bulkChange) return
         const snapshot = JSON.stringify(settings.snapshot(), null, 2)
         // Never replace a readable profile with one the bounded loader would
         // reject on the next start. The previous file stays intact.
@@ -161,18 +164,28 @@ Scope {
                     <= PunchiProfileDocument.maximumBytes) {
             try {
                 const parsed = JSON.parse(text)
-                const restored = settings.restore(parsed)
-                if (restored && migrateLegacy) file.setText(text)
-                // A profile that stored only the numeric control-centre scale
-                // is rewritten with its migrated Custom profile, so the next
-                // start reads the current shape instead of re-migrating it.
-                const range = PunchiDefaultProfile.limits.controlCenterScale
-                migrateControlCenter = restored && parsed.controlCenterScale !== undefined
-                    && Number.isInteger(parsed.controlCenterScale)
-                    && parsed.controlCenterScale >= range.minimum
-                    && parsed.controlCenterScale <= range.maximum
-                    && parsed.controlCenterMode === undefined
-                    && parsed.controlCenterCustom === undefined
+                let restored = false
+                const parsedVersion = parsed && Number.isInteger(parsed.version)
+                    ? parsed.version : 0
+                if (parsedVersion > PunchiDefaultProfile.profile.version) {
+                    // Downgrade: this build cannot read the newer shape. Keep
+                    // the file and block writes so defaults never replace it.
+                    writeBlocked = true
+                    console.warn("Punchi Dock Quickshell: settings profile is newer than this build; keeping it and using defaults")
+                } else {
+                    restored = settings.restore(parsed)
+                    if (restored && migrateLegacy) file.setText(text)
+                    // A profile that stored only the numeric control-centre scale
+                    // is rewritten with its migrated Custom profile, so the next
+                    // start reads the current shape instead of re-migrating it.
+                    const range = PunchiDefaultProfile.limits.controlCenterScale
+                    migrateControlCenter = restored && parsed.controlCenterScale !== undefined
+                        && Number.isInteger(parsed.controlCenterScale)
+                        && parsed.controlCenterScale >= range.minimum
+                        && parsed.controlCenterScale <= range.maximum
+                        && parsed.controlCenterMode === undefined
+                        && parsed.controlCenterCustom === undefined
+                }
             } catch (error) { console.warn("Punchi Dock Quickshell: invalid settings JSON") }
         }
         // Startup overrides apply once, not on each source reload. The session
