@@ -3,7 +3,10 @@
 The fullscreen application menu (PunchiMenu). It is an overlay layer surface per
 screen: `PunchiMenuWindow` composes `PunchiMenuBackdrop`, `PunchiMenuHeader` and
 `PunchiMenuSections`, and `PunchiMenuController` in `services/` decides which
-screen owns the open surface.
+screen owns the open surface. The header, the grid and the corner close control
+share one chrome gutter from `config/PunchiMenuGeometry.js`, so the control keeps
+the same distance from the top and the side edge and the gap follows the screen
+size.
 
 `PunchiMenuState` (in `services/`) owns the query, the order, the sections and
 the selection, so the view stays a view and the whole listing is testable
