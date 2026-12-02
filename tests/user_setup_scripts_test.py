@@ -16,7 +16,8 @@ import time
 
 
 def run_script(root: Path, script: Path, *arguments: str,
-               input_text: Optional[str] = None) -> subprocess.CompletedProcess:
+               input_text: Optional[str] = None,
+               locale: str = 'C.UTF-8') -> subprocess.CompletedProcess:
     with tempfile.TemporaryDirectory(prefix='punchi-setup-test-') as temporary:
         home = Path(temporary)
         environment = os.environ.copy()
@@ -27,6 +28,7 @@ def run_script(root: Path, script: Path, *arguments: str,
             'XDG_STATE_HOME': str(home / 'state'),
             'TERM': 'dumb',
             'NO_COLOR': '1',
+            'LC_ALL': locale,
         })
         return subprocess.run(
             ['bash', str(script), *arguments],
@@ -38,6 +40,104 @@ def run_script(root: Path, script: Path, *arguments: str,
             check=False,
             timeout=30,
         )
+
+
+def check_branch_menu(root: Path, setup: Path) -> None:
+    with tempfile.TemporaryDirectory(prefix='punchi-branch-menu-') as temporary:
+        sandbox = Path(temporary)
+        checkout = sandbox / 'checkout'
+        linked = sandbox / 'linked worktree'
+        checkout.mkdir()
+
+        def git(*args: str, cwd: Path = checkout) -> str:
+            return subprocess.check_output(['git', *args], cwd=cwd, text=True).strip()
+
+        git('init', '--quiet', '-b', 'main')
+        git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+            'commit', '--quiet', '--allow-empty', '-m', 'Initial')
+        git('switch', '--quiet', '-c', 'work/current')
+        git('branch', 'work/linked')
+        git('worktree', 'add', '--quiet', str(linked), 'work/linked')
+        git('branch', 'work/new')
+        (linked / 'local-change').touch()
+
+        script = '''
+            source "$1"
+            punchi_project_root="$2"
+            PUNCHI_BUILD_DIR="$2/explicit-build"
+            show_header() { :; }
+            punchi_action_install() { printf 'install:%s:%s\\n' "$punchi_project_root" "$PUNCHI_BUILD_DIR"; }
+            punchi_action_build() { printf 'build:%s:%s\\n' "$punchi_project_root" "$PUNCHI_BUILD_DIR"; }
+            punchi_action_try() {
+                printf 'try:%s:%s:%s\\n' "$punchi_project_root" "$PUNCHI_BUILD_DIR" "${1:-current}"
+                if [[ -f "$punchi_project_root/local-change" ]]; then printf 'local change\\n'; fi
+            }
+            PUNCHI_ASSUME_YES="$3" interactive_menu
+        '''
+
+        def menu(input_text: str, allow_creation: bool = True) -> str:
+            result = subprocess.run(
+                ['bash', '-c', script, 'branch-menu', str(setup), str(checkout),
+                 str(int(allow_creation))], cwd=root,
+                env=os.environ | {'LC_ALL': 'es_CL.UTF-8', 'NO_COLOR': '1'},
+                input=input_text, capture_output=True, text=True, timeout=10)
+            assert result.returncode == 0, result.stdout + result.stderr
+            return result.stdout
+
+        declined = menu('3\n2\n4\n10\n', allow_creation=False)
+        assert 'try:' not in declined
+        assert len(list(sandbox.iterdir())) == 2, list(sandbox.iterdir())
+        output = menu('3\n2\n0\n1\n3\n2\n3\n3\n2\n4\n1\n2\n10\n')
+        for line in ('[1] main', '[2] work/current', '[3] work/linked', '[4] work/new',
+                     f'try:{checkout}:{checkout}/explicit-build:current',
+                     f'try:{linked}::replace-installed', 'local change'):
+            assert line in output, output
+        main_tree = git('for-each-ref', '--format=%(worktreepath)', 'refs/heads/main')
+        new_tree = git('for-each-ref', '--format=%(worktreepath)', 'refs/heads/work/new')
+        assert main_tree and new_tree and main_tree != new_tree, output
+        assert f'try:{new_tree}::replace-installed' in output, output
+        assert f'install:{main_tree}:' in output and f'build:{main_tree}:' in output, output
+        assert git('branch', '--show-current') == 'work/current'
+        assert (linked / 'local-change').is_file()
+        git('branch', 'work/newer')
+        assert '[5] work/newer' in menu('3\n2\n0\n0\n10\n')
+
+
+def check_branch_trial_restart(root: Path, setup: Path) -> None:
+    with tempfile.TemporaryDirectory(prefix='punchi-branch-restart-') as temporary:
+        script = '''
+            source "$1"
+            trial_path="$2/trial-profile"
+            installed_path="$2/installed"
+            installed_running=1
+            punchi_source_checkout_available() { :; }
+            punchi_require_kde_environment() { :; }
+            punchi_phase_dependencies() { :; }
+            punchi_phase_build() { printf 'built\\n'; }
+            punchi_install_root() { printf '%s\\n' "$installed_path"; }
+            punchi_trial_profile_dir() { printf '%s\\n' "$trial_path"; }
+            punchi_wait_for_dock_lock() { printf 'lock released\\n'; }
+            punchi_running_path() { [[ "$1" == */installed && "$installed_running" == 1 ]]; }
+            punchi_restore_path() { installed_running=0; printf 'stopped\\n'; }
+            punchi_run_dock() {
+                [[ "$PUNCHI_PROFILE_DIR" == "$trial_path" && "$installed_running" == 0 ]] || return 1
+                printf 'trial\\n'
+                return 130
+            }
+            punchi_trial_cleanup() { rmdir -- "$1" && printf 'cleaned\\n'; }
+            punchi_restart_installed() { printf 'restarted\\n'; }
+            PUNCHI_ASSUME_YES=1 punchi_action_try replace-installed
+        '''
+        result = subprocess.run(
+            ['bash', '-c', script, 'branch-restart', str(setup), temporary],
+            cwd=root, env=os.environ | {'LC_ALL': 'C.UTF-8'}, capture_output=True,
+            text=True, timeout=10)
+        assert result.returncode == 130, result.stdout + result.stderr
+        events = {'built', 'stopped', 'lock released', 'trial', 'cleaned', 'restarted'}
+        assert [line for line in result.stdout.splitlines() if line in events] == [
+            'built', 'stopped', 'lock released', 'trial', 'lock released',
+            'cleaned', 'restarted'], result.stdout
+        assert not list(Path(temporary).iterdir())
 
 
 def check_single_instance_guard(root: Path, start: Path) -> None:
@@ -2228,6 +2328,25 @@ def main() -> int:
         'Instructions and README',
     ):
         assert label in menu.stdout, label
+
+    for locale in ('es_CL.UTF-8', 'es_MX.UTF-8'):
+        translated = run_script(root, setup, '--no-color', input_text='9\n10\n',
+                                locale=locale)
+        assert translated.returncode == 0, translated.stderr
+        for label in ('¿Qué quieres hacer?', 'Acciones principales', 'Mantenimiento',
+                      'Ayuda', '[1] Instalar o actualizar',
+                      '[2] Compilar o recompilar', '[3] Probar sin instalar',
+                      '[4] Iniciar el dock', '[5] Comprobar dependencias',
+                      '[6] Buscar actualizaciones', '[7] Desinstalar',
+                      '[8] Instrucciones y README', '[9] Opciones de línea de comandos',
+                      '[10] Salir', 'Selecciona una opción [1-10]'):
+            assert label in translated.stdout, (locale, label)
+        assert 'What would you like to do?' not in translated.stdout
+        assert 'Usage: scripts-user/setup.sh [options]' in translated.stdout
+        assert 'Setup closed.' in translated.stdout
+
+    check_branch_menu(root, setup)
+    check_branch_trial_restart(root, setup)
 
     relative_prefix = run_script(
         root, setup, '--uninstall', '--prefix', 'relative/path', '--yes')

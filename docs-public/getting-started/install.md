@@ -44,7 +44,19 @@ Run the assistant:
 ./scripts-user/setup.sh
 ```
 
-Without arguments it opens a menu:
+Without arguments it opens a menu. Spanish locales such as `es_CL.UTF-8` and
+`es_MX.UTF-8` display the same Spanish menu. The selected locale comes from
+`LC_ALL`, `LC_MESSAGES`, or `LANG`, in that order. Action output and detailed
+help remain in English.
+
+In the interactive menu, **Install or update** and **Build or rebuild** use the
+local `main` branch of a Git checkout. **Try without installing** offers the
+current checkout or a numbered list of local branches, with `main` first.
+The assistant can create a sibling worktree on request when the selected
+branch has none. A trial uses the branch's files on disk and picks up local
+QML edits through Quickshell reload. When the installed dock is running, the
+branch trial builds first, asks before stopping it, and restarts it after the
+trial exits. Command-line actions operate on the checkout that runs the script.
 
 | Menu option | Non-interactive action | Effect |
 |---|---|---|

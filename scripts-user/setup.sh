@@ -18,6 +18,8 @@ source "$punchi_setup_script_dir/lib/setup-environment.sh"
 source "$punchi_setup_script_dir/lib/setup-install.sh"
 # shellcheck source=lib/setup-updates.sh
 source "$punchi_setup_script_dir/lib/setup-updates.sh"
+# shellcheck source=lib/setup-branches.sh
+source "$punchi_setup_script_dir/lib/setup-branches.sh"
 
 trap punchi_setup_cleanup EXIT
 
@@ -165,8 +167,8 @@ Guided setup
   native KDE components and copies the runtime into the user install root.
 
 Trying it without installing
-  Choose "Try it without installing" to build this checkout and run it from
-  here. Nothing is written to the install root, the application menu or your
+  Choose "Try it without installing", then "Try" for this checkout or "Try a
+  branch" for a local branch. The trial runs from its worktree with its own
   preferences. Closing the dock returns to this menu.
 
 Start and return to KDE
@@ -347,10 +349,22 @@ punchi_phase_build() {
     punchi_ui_render_phase "$index" "$total" success 'Build' 'Completed'
 }
 
+punchi_wait_for_dock_lock() {
+    local lock_path="$(punchi_runtime_lock_dir)/instance.lock"
+    [[ -f "$lock_path" ]] && command -v flock >/dev/null 2>&1 || return 0
+    # The lock holder polls the dock PID and can outlive the dock briefly.
+    if { flock -w 3 9; } 9<"$lock_path" 2>/dev/null || [[ ! -e "$lock_path" ]]; then
+        return 0
+    fi
+    punchi_error 'The dock instance lock was not released in time.'
+    return 1
+}
+
 punchi_action_try() {
     local total=3
     local start_script="$punchi_project_root/scripts-user/start.sh"
     local trial_profile=""
+    local install_to_stop=""
     local status=0
 
     if ! punchi_source_checkout_available; then
@@ -378,19 +392,38 @@ punchi_action_try() {
         punchi_error "The start script is missing or not executable: $start_script"
         return 1
     fi
+    if [[ "${1:-}" == replace-installed ]]; then
+        local install_root=""
+        install_root="$(punchi_install_root)" || return 1
+        if punchi_running_path "$install_root"; then
+            local prompt='Stop the installed dock for this trial? [y/N]: '
+            if [[ "${punchi_menu_language:-en}" == es ]]; then
+                prompt='¿Detener el dock instalado durante esta prueba? [s/N] '
+            fi
+            punchi_confirm "$prompt" n || return 0
+            install_to_stop="$install_root"
+        fi
+    fi
     trial_profile="$(punchi_trial_profile_dir)"
     if ! mkdir -p -m 700 -- "$trial_profile"; then
         punchi_ui_render_phase 3 "$total" error 'Run' 'Trial profile unavailable'
         punchi_error "Could not create the trial profile at $trial_profile."
         return 1
     fi
-    export PUNCHI_PROFILE_DIR="$trial_profile"
     # Ctrl+C reaches this shell and the dock together. Handling it here keeps
     # the script alive long enough to ask for the cleanup below.
     trap ':' INT
-    punchi_run_dock "$start_script" || status=$?
+    if [[ -n "$install_to_stop" ]] \
+        && ! { punchi_restore_path "$install_to_stop" && punchi_wait_for_dock_lock; }; then
+        trap - INT
+        if ! punchi_running_path "$install_to_stop"; then
+            punchi_restart_installed || punchi_warning 'The installed dock could not be restarted.'
+        fi
+        rmdir -- "$trial_profile" 2>/dev/null || true
+        return 1
+    fi
+    PUNCHI_PROFILE_DIR="$trial_profile" punchi_run_dock "$start_script" || status=$?
     trap - INT
-    unset PUNCHI_PROFILE_DIR
     if (( status == 0 )); then
         punchi_ui_render_phase 3 "$total" success 'Run' 'Completed'
     elif punchi_status_is_stopped "$status"; then
@@ -399,7 +432,14 @@ punchi_action_try() {
     else
         punchi_ui_render_phase 3 "$total" error 'Run' "Exit status $status"
     fi
+    if [[ -n "$install_to_stop" ]] && ! punchi_wait_for_dock_lock; then
+        return 1
+    fi
     punchi_trial_cleanup "$trial_profile" || true
+    if [[ -n "$install_to_stop" ]] && ! punchi_restart_installed; then
+        punchi_warning 'The installed dock could not be restarted.'
+        (( status != 0 )) || status=1
+    fi
     return "$status"
 }
 
@@ -562,42 +602,71 @@ punchi_action_uninstall() {
 
 interactive_menu() {
     local choice=""
+    local message_locale="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+    local punchi_menu_language=en
+    case "$message_locale" in
+        es|es_*|es.*|es@*) punchi_menu_language=es ;;
+    esac
     while true; do
         show_header
         printf '\n'
-        punchi_muted "What would you like to do?"
-        printf '\n'
-        punchi_muted "Primary actions"
-        printf '%s\n' '  [1] Install or update (build and install for this user)'
-        printf '%s\n' '  [2] Build or rebuild the source checkout only'
-        printf '%s\n' '  [3] Try it without installing (build, then run from this checkout)'
-        printf '%s\n' '  [4] Start the dock (needs [1], [2] or [3] first)'
-        printf '\n'
-        punchi_muted "Maintenance"
-        printf '%s\n' '  [5] Check runtime and build dependencies'
-        printf '%s\n' '  [6] Check for updates'
-        printf '%s\n' '  [7] Uninstall'
-        printf '\n'
-        punchi_muted "Help"
-        printf '%s\n' '  [8] Instructions and README'
-        printf '%s\n' '  [9] Command-line options'
-        printf '%s\n' '  [10] Exit'
-        printf '\n'
-        printf '%s' 'Select an option [1-10]: '
+        case "$punchi_menu_language" in
+            es)
+                punchi_muted "¿Qué quieres hacer?"
+                printf '\n'
+                punchi_muted "Acciones principales"
+                printf '%s\n' '  [1] Instalar o actualizar'
+                printf '%s\n' '  [2] Compilar o recompilar'
+                printf '%s\n' '  [3] Probar sin instalar'
+                printf '%s\n' '  [4] Iniciar el dock'
+                printf '\n'
+                punchi_muted "Mantenimiento"
+                printf '%s\n' '  [5] Comprobar dependencias de ejecución y compilación'
+                printf '%s\n' '  [6] Buscar actualizaciones'
+                printf '%s\n' '  [7] Desinstalar'
+                printf '\n'
+                punchi_muted "Ayuda"
+                printf '%s\n' '  [8] Instrucciones y README'
+                printf '%s\n' '  [9] Opciones de línea de comandos'
+                printf '%s\n' '  [10] Salir'
+                printf '\n'
+                printf '%s' 'Selecciona una opción [1-10]: '
+                ;;
+            *)
+                punchi_muted "What would you like to do?"
+                printf '\n'
+                punchi_muted "Primary actions"
+                printf '%s\n' '  [1] Install or update (build and install for this user)'
+                printf '%s\n' '  [2] Build or rebuild'
+                printf '%s\n' '  [3] Try it without installing'
+                printf '%s\n' '  [4] Start the dock (needs [1], [2] or [3] first)'
+                printf '\n'
+                punchi_muted "Maintenance"
+                printf '%s\n' '  [5] Check runtime and build dependencies'
+                printf '%s\n' '  [6] Check for updates'
+                printf '%s\n' '  [7] Uninstall'
+                printf '\n'
+                punchi_muted "Help"
+                printf '%s\n' '  [8] Instructions and README'
+                printf '%s\n' '  [9] Command-line options'
+                printf '%s\n' '  [10] Exit'
+                printf '\n'
+                printf '%s' 'Select an option [1-10]: '
+                ;;
+        esac
         read -r choice || break
 
         case "$choice" in
             1)
-                punchi_action_install || true
+                punchi_run_from_main punchi_action_install || true
                 punchi_pause
                 ;;
             2)
-                punchi_action_build || true
+                punchi_run_from_main punchi_action_build || true
                 punchi_pause
                 ;;
             3)
-                punchi_action_try || true
-                punchi_pause
+                punchi_trial_menu || true
                 ;;
             4)
                 punchi_start_installed_or_checkout || true

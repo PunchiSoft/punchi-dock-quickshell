@@ -164,6 +164,10 @@ para ejecutar desde el checkout sin instalar nada. Plasma sigue en ejecución
 durante todo el proceso; el proyecto nunca reemplaza paneles ni servicios de
 sesión.
 
+El soporte en español es parcial. Las variantes de español comparten la
+traducción del menú del asistente y del selector de ramas. La interfaz del
+dock, la salida de los comandos y la ayuda detallada siguen en inglés.
+
 Inicia el dock en primer plano con `./scripts-user/start.sh` y vuelve a una
 interfaz KDE normal con `./scripts-user/restore-kde.sh`. Las instrucciones
 completas, incluida la instalación con CMake y la desinstalación, están en
