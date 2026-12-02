@@ -303,6 +303,18 @@ TestCase {
         restored.windowMinimizeReaction = "swing"
         compare(restored.windowMinimizeReaction, "none")
     }
+    function test_menuShowDockDefaultsOffAndKeepsAStoredChoice() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        // The fullscreen menu covers the dock unless the profile opts in.
+        compare(settings.menuShowDock, false)
+        verify(settings.restore({version: 18, menuShowDock: true}))
+        compare(settings.menuShowDock, true)
+        const data = JSON.parse(JSON.stringify(settings.snapshot()))
+        compare(data.menuShowDock, true)
+        // A non-boolean value keeps the current choice.
+        verify(settings.restore({version: 18, menuShowDock: "no"}))
+        compare(settings.menuShowDock, true)
+    }
     function test_menuShowDockButtonPersistence() {
         const settings = createTemporaryObject(settingsFixture, test)
         compare(settings.menuShowDockButton, true)

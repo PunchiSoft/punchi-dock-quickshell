@@ -66,10 +66,10 @@ PanelWindow {
         ? String(root.distribution.name || "") : ""
     readonly property string distributionLogo: root.distribution
         ? String(root.distribution.logo || "") : ""
-    // The dock keeps its position over the full-screen menu, as in the
-    // reference: layer-shell stacks the overlay layer above the top layer, so
-    // the menu yields the overlay to the dock while it is open and takes it back
-    // after the menu closes.
+    // Layer-shell stacks the overlay layer above the top layer. The menu starts
+    // over the dock; with Dock over the menu enabled it yields the overlay to
+    // the dock while it is open and takes it back after the menu closes, so the
+    // dock keeps its place in front of the backdrop as in the reference.
     readonly property bool dockOverMenu: root.settings
         ? root.settings.menuShowDock : root.profileDefaults.menuShowDock
     readonly property bool topBarOverMenu: root.settings

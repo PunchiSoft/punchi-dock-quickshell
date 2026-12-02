@@ -146,7 +146,10 @@ const profile = {
     // there; the fullscreen menu, containers and Fan rows keep their own shadow.
     // A profile that already saved an explicit choice keeps it.
     menuTextShadow: false,
-    menuShowDock: true,
+    // The fullscreen menu covers the dock by default, so the blurred backdrop
+    // fills the screen. The Menu switch keeps the dock visible, magnified and
+    // clickable over the backdrop; a profile that already saved a choice keeps it.
+    menuShowDock: false,
     // The leading PunchiMenu button is part of the dock by default. The dock
     // context menu can remove it; this setting restores it.
     menuShowDockButton: true,

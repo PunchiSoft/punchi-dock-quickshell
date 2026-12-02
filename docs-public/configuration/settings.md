@@ -85,7 +85,7 @@ catalogue and the values restored by **Reset defaults**:
 | Visibility | Windows go below (`overlay`), without reserving screen space |
 | Reduced motion | Local override off; KDE animation preferences still apply |
 | Icons | The user's icon theme, including live KDE theme-change notifications |
-| Fullscreen menu | Search button and session controls: Normal, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, dock over the menu, dock menu button shown, close button on the right, no global shortcut |
+| Fullscreen menu | Search button and session controls: Normal, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, menu over the dock, dock menu button shown, close button on the right, no global shortcut |
 | Top panel | Off; when enabled, it uses the dock's screen selection and appears on every desktop and activity of those screens |
 
 These are prototype defaults, not a guarantee that every preset application is

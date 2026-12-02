@@ -160,7 +160,8 @@ islands change state without the spring travel.
 
 ## Dock over the menu
 
-With **Dock over the menu** enabled, the menu yields the overlay layer to the dock
+**Dock over the menu** is off by default: the fullscreen menu covers the dock
+while it is open. With it enabled, the menu yields the overlay layer to the dock
 while its surface is mapped. The dock stays visible, magnified and clickable over
 the blurred backdrop, including the closing fade, and an edge-hidden dock slides in
 for as long as the menu is open. A dock action closes the menu first; a launcher
