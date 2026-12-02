@@ -46,6 +46,21 @@ The geometry and cosine formulas are described in
 - The dock wave, the two-hop launch bounce and the minimize reaction keep their
   own reference profiles.
 
+### Standard elastic opening
+
+The compact Punchi Menu search sets the project's standard for elastic
+expansions from an on-screen control. The quick-controls card uses the same Qt
+`OutElastic` curve with amplitude `0.85` and period `0.45`, shared through
+`config/PunchiMotion.js`. The popup scales and rises from the gear's centre with
+a fade, using one progress value and a duration of 1.6 times the Kirigami long
+duration. The search keeps its own expansion duration.
+
+Use the actual control position as the origin, allow a click to reverse the
+motion from its current value, and give the active popup its input and focus
+while the previous one fades. The exit is shorter than the entry. Reduced
+motion applies the final state immediately. The
+[top panel](top-panel.md) shows this profile in use.
+
 ## Text shadow
 
 - The fullscreen menu, folder and recent containers, Fan rows and their labels

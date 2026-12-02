@@ -29,3 +29,7 @@ const drawer = [0.32, 0.72, 0, 1, 1, 1]
 // cubic-bezier(0.25, 0.1, 0.25, 1): hover fills and colour changes. The gentle
 // asymmetry reads better than a strong ease-out on a large translucent band.
 const ease = [0.25, 0.1, 0.25, 1, 1, 1]
+
+// OutElastic parameters shared by the compact search island and quick controls.
+const expansionElasticAmplitude = 0.85
+const expansionElasticPeriod = 0.45

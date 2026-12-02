@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import QtQml
 import org.kde.kirigami as Kirigami
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 // Qt Quick presentation of the top panel. The bar and its popups live here and
 // know nothing about Quickshell windows, the menu controller or KDE adapters:
@@ -71,18 +72,21 @@ Item {
     readonly property var visiblePopup: quickControlsPopup.visible ? quickControlsPopup
         : calendarPopup.visible ? calendarPopup
         : menuPopup.visible ? menuPopup : null
+    readonly property var activePopup: quickControlsPopup.openRequested ? quickControlsPopup
+        : calendarPopup.openRequested ? calendarPopup
+        : menuPopup.openRequested ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
     // Separate hit regions keep the transparent space around the submenu
     // available to the desktop.
     readonly property rect popupRegion: {
-        const popup = root.visiblePopup
+        const popup = root.activePopup
         if (!popup) return Qt.rect(0, 0, 0, 0)
         const margin = popup === menuPopup && menuContent.lateralRecent ? 0 : root.edgeMargin
         return root.popupRect(popup.x + popup.primaryOffset - margin, popup.y - margin,
             popup.primaryWidth + margin * 2, popup.primaryHeight + margin * 2)
     }
     readonly property rect submenuRegion: {
-        if (!menuPopup.visible || !menuContent.lateralRecent) return Qt.rect(0, 0, 0, 0)
+        if (!menuPopup.openRequested || !menuContent.lateralRecent) return Qt.rect(0, 0, 0, 0)
         const rect = menuContent.recentPanelRect
         return root.popupRect(menuPopup.x + menuPopup.inset + rect.x,
             menuPopup.y + menuPopup.tailHeight + menuPopup.inset + rect.y, rect.width, rect.height)
@@ -115,26 +119,27 @@ Item {
         quickControlsPopup.close()
         calendarPopup.close()
     }
-    function preparePopupSwitch(): void {
-        // Mark only the cards that are actually replaced; the new card keeps
-        // the normal Escape/outside focus restoration.
-        for (const popup of [menuPopup, quickControlsPopup, calendarPopup])
-            if (popup.visible) popup.suppressFocusRestore = true
-        root.closePopups()
+    function preparePopupSwitch(next: var): void {
+        // A fading card stays mapped but must not take back the new card's focus.
+        for (const popup of [menuPopup, quickControlsPopup, calendarPopup]) {
+            if (popup === next || !popup.visible) continue
+            popup.suppressFocusRestore = true
+            popup.close()
+        }
     }
     function openMenu(): void {
-        root.preparePopupSwitch()
+        root.preparePopupSwitch(menuPopup)
         menuContent.resetRecent()
         menuPopup.open()
     }
     function openQuickControls(): void {
-        root.preparePopupSwitch()
+        root.preparePopupSwitch(quickControlsPopup)
         // A result from an earlier popup session must not reappear here.
         controlsCard.resetTransientResults()
         quickControlsPopup.open()
     }
     function openCalendar(): void {
-        root.preparePopupSwitch()
+        root.preparePopupSwitch(calendarPopup)
         calendar.openCurrentMonth()
         calendarPopup.open()
     }
@@ -143,7 +148,7 @@ Item {
         else root.openMenu()
     }
     function toggleQuickControls(): void {
-        if (quickControlsPopup.visible) quickControlsPopup.close()
+        if (quickControlsPopup.openRequested) quickControlsPopup.close()
         else root.openQuickControls()
     }
     function toggleCalendar(): void {
@@ -211,7 +216,7 @@ Item {
                 text: qsTr("Quick controls")
                 showLabel: false
                 iconSize: root.effectiveIconSize
-                selected: quickControlsPopup.visible
+                selected: quickControlsPopup.openRequested
                 accessibleName: qsTr("Quick controls")
                 motionEnabled: !root.reducedMotion
                 onClicked: root.toggleQuickControls()
@@ -300,6 +305,32 @@ Item {
         contentMaximumHeight: root.controlCenterSize.maximumContentHeight
         minimumContentHeight: 0
         keepBelowAnchor: true
+        revealOnOpen: true
+        reducedMotion: root.reducedMotion
+        // The transparent modeless overlay lets native outside presses close
+        // the card while leaving the gear press to the toggle itself.
+        dim: true
+        Overlay.modeless: Item {
+            id: outsideRegion
+            containmentMask: QtObject {
+                function contains(position: point): bool {
+                    return !quickControlsButton.contains(
+                        quickControlsButton.mapFromItem(outsideRegion, position))
+                }
+            }
+        }
+        enter: null
+        exit: quickControlsPopup.reducedMotion ? null : revealExitTransition
+        readonly property Transition revealExitTransition: Transition {
+            NumberAnimation {
+                target: quickControlsPopup
+                property: "revealProgress"
+                to: 0
+                duration: Kirigami.Units.shortDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: PunchiMotion.exit
+            }
+        }
         PunchiTopBarControlsCard {
             id: controlsCard
             controls: root.controls

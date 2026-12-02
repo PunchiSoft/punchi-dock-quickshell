@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 // Shared popup policy of the top panel: one rounded card with an upward tail
 // anchored to the trigger, clamped to the window it lives in, closable with
@@ -35,6 +36,10 @@ Popup {
     // is smaller than the card chrome. The menu and calendar keep the historic
     // centred/clamped placement.
     property bool keepBelowAnchor: false
+    property bool revealOnOpen: false
+    property bool reducedMotion: false
+    property bool openRequested: false
+    property real revealProgress: 0
     readonly property real boundsWidth: Math.max(0,
         root.availableRight - root.availableLeft)
     // Set only by a sibling popup that replaces this one; the old card must
@@ -101,15 +106,43 @@ Popup {
         : Math.max(root.screenMargin,
             Math.min(root.availableBottom - root.height,
                 root.anchorBottomY + Kirigami.Units.smallSpacing)))
-    onOpened: Qt.callLater(root.focusFirst)
-    onClosed: Qt.callLater(function() {
-        if (root.suppressFocusRestore) {
-            root.suppressFocusRestore = false
-            return
-        }
-        if (root.anchorItem && root.anchorItem.enabled)
-            root.anchorItem.forceActiveFocus(Qt.PopupFocusReason)
-    })
+    onAboutToShow: {
+        root.openRequested = true
+        root.suppressFocusRestore = false
+        if (!root.revealOnOpen) return
+        if (root.reducedMotion) root.revealProgress = 1
+        else root.revealAnimation.start()
+    }
+    onAboutToHide: {
+        root.openRequested = false
+        root.revealAnimation.stop()
+    }
+    onReducedMotionChanged: {
+        if (!root.revealOnOpen || !root.reducedMotion) return
+        root.revealAnimation.stop()
+        root.revealProgress = root.openRequested ? 1 : 0
+    }
+    onOpened: Qt.callLater(root.focusFirstIfOpen)
+    onClosed: {
+        if (root.revealOnOpen) root.revealProgress = 0
+        Qt.callLater(function() {
+            if (root.openRequested || root.suppressFocusRestore) return
+            if (root.anchorItem && root.anchorItem.enabled)
+                root.anchorItem.forceActiveFocus(Qt.PopupFocusReason)
+        })
+    }
+    // The standalone entry can settle immediately when reduced motion changes.
+    // Qt still owns the popup's window, focus and native close policy.
+    readonly property Animation revealAnimation: NumberAnimation {
+        target: root
+        property: "revealProgress"
+        to: 1
+        // Use the search island's rebound with a shorter popup duration.
+        duration: Kirigami.Units.longDuration * 1.6
+        easing.type: Easing.OutElastic
+        easing.amplitude: PunchiMotion.expansionElasticAmplitude
+        easing.period: PunchiMotion.expansionElasticPeriod
+    }
     Connections {
         // The dock closes its context popup when the host window loses
         // activation. Mirror that native focus signal here; CloseOnPressOutside
@@ -120,7 +153,8 @@ Popup {
                 root.close()
         }
     }
-    function focusFirst(): void {
+    function focusFirstIfOpen(): void {
+        if (!root.openRequested) return
         const items = contentColumn.children
         for (let index = 0; index < items.length; ++index) {
             const item = items[index]
@@ -132,8 +166,24 @@ Popup {
     }
     contentItem: Item {
         id: surface
+        objectName: "topBarPopupContentItem"
         implicitWidth: root.width
         implicitHeight: root.tailHeight + contentColumn.implicitHeight + root.inset * 2
+        readonly property real progress: !root.revealOnOpen ? 1
+            : root.reducedMotion ? (root.openRequested ? 1 : 0) : root.revealProgress
+        enabled: !root.revealOnOpen || root.openRequested
+        opacity: Math.max(0, Math.min(1, progress / 0.75))
+        transform: [
+            Scale {
+                origin.x: root.anchorCenterX - root.x
+                origin.y: 0
+                xScale: 0.90 + 0.10 * surface.progress
+                yScale: 0.86 + 0.14 * surface.progress
+            },
+            Translate {
+                y: -14 * (1 - surface.progress)
+            }
+        ]
         PunchiBalloonSurface {
             objectName: "topBarPopupSurface"
             x: root.primaryOffset

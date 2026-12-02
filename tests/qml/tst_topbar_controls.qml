@@ -11,6 +11,7 @@ TestCase {
     id: test
     name: "TopBarControls"
     when: windowShown
+    visible: true
     width: 1280
     height: 800
     QtObject {
@@ -447,6 +448,137 @@ TestCase {
         tryCompare(detailsButton, "activeFocus", true)
         verify(view.popupOpen)
     }
+    function test_quickControlsOpenWithSearchElasticity(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        verify(popup !== null)
+        let peakProgress = 0
+        popup.revealProgressChanged.connect(function() {
+            peakProgress = Math.max(peakProgress, popup.revealProgress)
+        })
+        view.openQuickControls()
+        const trigger = findChild(view, "topBarQuickControls")
+        const content = findChild(popup, "topBarPopupContentItem")
+        verify(trigger !== null && content !== null)
+        verify(popup.visible, "the card must appear before its reveal finishes")
+        verify(content.transform[0].yScale < content.transform[0].xScale)
+        verify(content.opacity < 1.0, "the card must start transparent")
+        verify(content.transform[1].y < 0, "the card must start lifted out of the bar")
+        const pivot = content.mapToItem(view, content.transform[0].origin.x, 0)
+        const gearCentre = trigger.mapToItem(view, trigger.width / 2, 0)
+        fuzzyCompare(pivot.x, gearCentre.x, 1)
+        const wifiSwitch = findChild(findChild(view, "topBarWifiSection"), "topBarWifiSwitch")
+        verify(wifiSwitch !== null)
+        tryVerify(function() { return wifiSwitch.activeFocus && popup.revealAnimation.running }, 1000,
+            "focus must arrive before the elastic reveal settles")
+        tryCompare(popup.revealAnimation, "running", false, 2000)
+        compare(popup.revealProgress, 1)
+        verify(peakProgress > 1.19 && peakProgress < 1.40,
+            "the elastic curve must overshoot visibly: " + peakProgress)
+        compare(content.opacity, 1.0)
+        compare(content.transform[1].y, 0)
+        view.closePopups()
+        verify(popup.visible, "the closing card stays mapped while it fades")
+        tryCompare(popup, "visible", false, 2000)
+        compare(popup.revealProgress, 0)
+        compare(content.opacity, 0)
+    }
+
+    function test_quickControlsCloseDuringTheRevealSettlesHidden(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        view.openQuickControls()
+        tryVerify(function() { return popup.revealProgress > 0 && popup.revealAnimation.running }, 1000,
+            "the reveal must be running before the interruption")
+        view.closePopups()
+        tryCompare(popup, "visible", false, 2000)
+        view.openQuickControls()
+        tryCompare(popup, "revealProgress", 1, 2000)
+    }
+
+    function test_quickControlsReopensDuringExitAndRestoresFocus(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {width: 680})
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        const gear = findChild(view, "topBarQuickControls")
+        tryVerify(function() { return gear.width > 0 && gear.x > 100 })
+        mouseClick(gear)
+        tryCompare(popup, "revealProgress", 1, 2000)
+        mouseClick(gear)
+        tryVerify(function() { return popup.visible && popup.revealProgress < 1
+            && popup.revealProgress > 0 }, 1000)
+        const closingProgress = popup.revealProgress
+        mouseClick(gear)
+        verify(popup.openRequested)
+        fuzzyCompare(popup.revealProgress, closingProgress, 0.001)
+        tryCompare(popup, "revealProgress", 1, 2000)
+        view.closePopups()
+        tryCompare(popup, "visible", false, 2000)
+        tryCompare(gear, "activeFocus", true)
+    }
+
+    function test_switchRoutesInputToTheNewPopupDuringExit(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {width: 680})
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        const menu = findChild(view, "topBarMenuPopup")
+        const menuButton = findChild(view, "punchiMenuButton")
+        view.openQuickControls()
+        tryCompare(popup, "revealProgress", 1, 2000)
+        mouseClick(menuButton)
+        verify(popup.visible, "the outgoing card must still be fading")
+        verify(menu.opened)
+        compare(view.activePopup, menu)
+        const centre = menu.x + menu.primaryWidth / 2
+        verify(view.popupRegion.x <= centre && centre < view.popupRegion.x + view.popupRegion.width)
+        tryCompare(popup, "visible", false, 2000)
+        verify(menu.activeFocus)
+    }
+
+    function test_quickControlsSettlesWhenReducedMotionChanges(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        const content = findChild(popup, "topBarPopupContentItem")
+        view.openQuickControls()
+        tryVerify(function() { return popup.revealProgress > 0 && popup.revealAnimation.running }, 1000)
+        view.reducedMotion = true
+        compare(popup.revealAnimation.running, false)
+        compare(popup.revealProgress, 1)
+        compare(content.opacity, 1)
+        compare(content.transform[1].y, 0)
+        view.closePopups()
+        compare(popup.visible, false)
+    }
+
+    function test_quickControlsRevealRespectsReducedMotion(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const popup = findChild(view, "topBarQuickControlsPopup")
+        view.openQuickControls()
+        // The final transform is already in place: no enter transition ran.
+        compare(popup.revealProgress, 1)
+        compare(findChild(popup, "topBarPopupContentItem").opacity, 1.0)
+        tryCompare(popup, "opened", true)
+        view.closePopups()
+        tryCompare(popup, "visible", false)
+    }
+
+    function test_menuPopupKeepsItsInstantPresentation(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        const menu = findChild(view, "topBarMenuPopup")
+        verify(menu !== null)
+        view.openMenu()
+        compare(menu.opened, true)
+        compare(menu.scale, 1.0)
+        compare(menu.opacity, 1.0)
+        view.closePopups()
+        compare(menu.visible, false)
+    }
+
     function test_mediaAndStorageSectionsFollowTheirContent(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)

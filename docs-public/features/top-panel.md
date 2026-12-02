@@ -62,8 +62,11 @@ connectivity, state, level bands and conditional context into quiet sections. An
 popup closes with Escape or an outside click and returns focus to its trigger. Only one popup is open at a time. Icon-only triggers keep their
 accessible names, the clock always exposes its full date and time to assistive
 technology, and the bar keeps every action when it is too narrow to show labels.
-The only bar animation is a short hover fade, disabled when reduced motion is on;
-popups do not animate.
+The bar uses a short hover fade. The quick-controls card scales from the
+gear button with a short rise and fade and the same elastic easing as the
+compact Punchi Menu search. Press the gear during the close to reverse the
+transition. Reduced motion skips the reveal and close animations. The Punchi
+menu and calendar appear without animation.
 
 ### Control centre size
 
@@ -99,7 +102,7 @@ time Custom is enabled. A profile that predates the modes and stored only the
 numeric percentage opens as Custom with that same percentage, including 100 %;
 an explicit mode in a newer profile is respected. The profile keeps the last
 selected mode, the Custom state and the percentage. The Quick controls card keeps
-the same popup policy as the calendar and the Punchi menu.
+the same clamping and focus policy as the calendar and the Punchi menu.
 
 ### Menu button
 

@@ -75,6 +75,13 @@ the origin. See [the shared doctrine](../references/motion-doctrine.md).
 - Shape, position, clipping, and appearance of one expansion move together and
   can be reversed from any point.
 - A brief pressure deformation belongs to chosen controls, not every surface.
+- The compact Punchi Menu search is the reference for contextual elastic
+  openings. Reuse `Easing.OutElastic` with the shared
+  `PunchiMotion.expansionElasticAmplitude` and `expansionElasticPeriod` tokens.
+  Quick controls use 1.6 times the Kirigami long duration on one progress
+  value for scale, rise, and opacity from the gear's actual position. Use
+  the active popup for input and focus, reverse from the displayed value,
+  and settle immediately with reduced motion.
 - When the surface changes shape and not only bounds, `morph-transition` decides
   between a container transform, a path morph and a fusion; the expansion still
   keeps one progress and one curve.
