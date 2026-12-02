@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../../config"
 import "../../config/PunchiPanelLayers.js" as PunchiPanelLayers
 import "../../config/PunchiMotion.js" as PunchiMotion
+import "../../config/PunchiMenuGeometry.js" as PunchiMenuGeometry
 import "../../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "../../components"
 import "../../services"
@@ -56,6 +57,11 @@ PanelWindow {
     // lives inside each cell.
     readonly property int gridColumns: Math.max(4, Math.min(7,
         Math.floor(Math.max(1, root.width) / (Kirigami.Units.gridUnit * 8))))
+    // One gutter for the menu chrome. The header, the grid and the corner close
+    // control share it, so the control keeps the same distance from the top and
+    // the side edge instead of inheriting the unequal content margins.
+    readonly property int chromeGutter: PunchiMenuGeometry.chromeGutter(
+        root.width, root.height, Kirigami.Units.gridUnit)
     readonly property string distributionName: root.distribution
         ? String(root.distribution.name || "") : ""
     readonly property string distributionLogo: root.distribution
@@ -188,9 +194,10 @@ PanelWindow {
     FocusScope {
         id: content
         anchors.fill: parent
-        anchors.leftMargin: Kirigami.Units.gridUnit * 3
-        anchors.rightMargin: Kirigami.Units.gridUnit * 3
-        anchors.topMargin: Kirigami.Units.largeSpacing + root.dockOverlayReserve
+        anchors.leftMargin: root.chromeGutter
+        anchors.rightMargin: root.chromeGutter
+        anchors.topMargin: root.chromeGutter + root.dockOverlayReserve
+        // The bottom keeps the dock's room, which is larger than the gutter.
         anchors.bottomMargin: Kirigami.Units.gridUnit * 4
         opacity: root.open ? 1.0 : 0.0
         scale: root.open || !root.motionEnabled ? 1.0 : 0.97

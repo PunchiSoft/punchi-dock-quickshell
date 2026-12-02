@@ -204,6 +204,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Align the fullscreen menu's close control with one chrome gutter on the top
+  and the side edge. The gutter is expressed in theme units and widens with the
+  surface, so the control keeps the same distance from both edges instead of
+  sitting at `largeSpacing` above and three units from the side.
 - Keep the dock's protocol-less edge fallback a thin edge target instead of a
   screen-wide input band. With a hidden left or right dock and no
   `kde-screen-edge-v1`, the mask covered the dock run across the whole screen,

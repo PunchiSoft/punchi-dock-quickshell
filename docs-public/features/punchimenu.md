@@ -122,7 +122,9 @@ dock does not own a Plasma containment.
 - The distribution name, with the same 0.25 theme-aware text shadow as the
   application labels.
 - A close control drawn with the buttons of the user's window decoration, pinned
-  to the right or left corner, or hidden. With **Hidden**, Escape, a click on the
+  to the right or left corner, or hidden. It keeps the same distance from the top
+  and the side edge through the menu's one chrome gutter, which is expressed in
+  theme units and grows with the screen. With **Hidden**, Escape, a click on the
   backdrop and the dock button still close the menu.
 
 ## Compact presentation

@@ -152,7 +152,9 @@ Item {
 
     // Pinned to the surface corner instead of the centred row: the original menu
     // kept one close affordance in the configured corner and let the header stay
-    // symmetrical.
+    // symmetrical. The menu window places this header at its shared chrome gutter
+    // on both axes, so the control keeps one distance from the top and the side
+    // edge at every screen size.
     PunchiDecorationButton {
         objectName: "menuCloseButton"
         visible: root.closeButtonVisible
