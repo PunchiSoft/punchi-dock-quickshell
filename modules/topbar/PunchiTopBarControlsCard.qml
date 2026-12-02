@@ -132,10 +132,13 @@ ColumnLayout {
                     objectName: "topBarWifiSection"
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 9
+                    interactive: true
+                    onDetailsRequested: root.showDetail("network", wifiTile)
                     PunchiTopBarWifiControl {
                         id: wifi
                         Layout.fillWidth: true
                         compact: true
+                        sectionHover: true
                         control: root.controls ? root.controls.network : null
                         onSettingsRequested: root.settingsRequested("network")
                         onDetailsRequested: root.showDetail("network", wifiTile)
@@ -146,10 +149,13 @@ ColumnLayout {
                     objectName: "topBarBluetoothSection"
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 9
+                    interactive: true
+                    onDetailsRequested: root.showDetail("bluetooth", bluetoothTile)
                     PunchiTopBarBluetoothControl {
                         id: bluetooth
                         Layout.fillWidth: true
                         compact: true
+                        sectionHover: true
                         control: root.controls ? root.controls.bluetooth : null
                         onSettingsRequested: root.settingsRequested("bluetooth")
                         onPairRequested: root.bluetoothPairingRequested()

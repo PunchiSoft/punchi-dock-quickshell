@@ -16,6 +16,7 @@ RowLayout {
     property bool statusActive: false
     property bool compact: false
     property string detailsName: ""
+    property bool sectionHover: false
     // Pointer owns the emphasis while it is over the row; keyboard focus only
     // paints when the pointer is elsewhere.
     property bool pointerEmphasis: detailsButton.hovered
@@ -83,9 +84,12 @@ RowLayout {
             // and keyboard focus instead of being an invisible overlay.
             background: PunchiPopupRowHighlight {
                 objectName: "topBarControlDetailsHighlight"
-                hovered: detailsButton.hovered && root.pointerEmphasis
+                hovered: !root.sectionHover && detailsButton.hovered && root.pointerEmphasis
                 focused: detailsButton.visualFocus && !root.pointerEmphasis
-                pressed: detailsButton.pressed
+                pressed: !root.sectionHover && detailsButton.pressed
+            }
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
             }
         }
     }

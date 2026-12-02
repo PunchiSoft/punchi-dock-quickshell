@@ -12,6 +12,7 @@ ColumnLayout {
     id: root
     property var control: null
     property bool compact: false
+    property bool sectionHover: false
     objectName: "topBarWifiControl"
     signal settingsRequested()
     signal detailsRequested()
@@ -30,6 +31,7 @@ ColumnLayout {
         statusText: root.control ? root.control.statusText : qsTr("Unavailable")
         statusActive: root.control !== null && root.control.connected
         compact: root.compact
+        sectionHover: root.sectionHover
         detailsName: root.control && root.control.available === true
             ? qsTr("Wi-Fi details") : qsTr("Network settings")
         onDetailsRequested: {

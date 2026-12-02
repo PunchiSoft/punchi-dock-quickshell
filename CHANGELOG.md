@@ -62,9 +62,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   first and offers **Scan for networks**; the scanner stops when the detail
   closes. A provider without scanner support keeps its known networks and hides
   the scan action, and an unavailable network provider opens KDE's network
-  settings from the Wi-Fi tile. The Wi-Fi tile and each network row use the
-  shared menu hover band. Connecting unsaved networks and entering passwords
-  remain in Plasma.
+  settings from the Wi-Fi tile. The Wi-Fi and Bluetooth tiles accept the detail
+  action across the whole card, including their padding, while the switch and
+  gear keep their own presses; each network row uses the same menu hover band.
+  Connecting unsaved networks and entering passwords remain in Plasma.
 - Add the independent **Top bar over Punchi Menu** preference in Settings →
   Panel. It defaults to off for new and old profiles; the top bar hides while
   the fullscreen menu and its closing fade are mapped but preserves its

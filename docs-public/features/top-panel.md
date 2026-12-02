@@ -195,9 +195,11 @@ it. Each network shows its signal, whether it is secured and whether it is
 connected, saved or still connecting. If the provider exposes no scanner
 support, the known networks stay listed and the scan action is absent. If the
 network provider is unavailable, the Wi-Fi tile opens KDE's network settings
-instead of an empty detail. The Bluetooth list reflects the devices reported by
-the current provider. The detail opens from its tile, respects
-reduced motion, and returns focus to its tile when closed with Back or Escape.
+instead of an empty detail. Clicking anywhere on the Wi-Fi or Bluetooth tile,
+including its padding, opens the detail; the radio switch and gear keep their
+own actions. The Bluetooth list reflects the devices reported by the current
+provider. The detail opens from its tile, respects reduced motion, and returns
+focus to its tile when closed with Back or Escape.
 The gear opens the corresponding KDE settings and Bluetooth pairing still opens
 the KDE pairing wizard.
 

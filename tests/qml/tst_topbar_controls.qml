@@ -385,10 +385,10 @@ TestCase {
         openControls(view)
         const wifiTile = findChild(view, "topBarWifiSection")
         const details = findChild(wifiTile, "topBarControlDetails")
-        const headerHighlight = findChild(wifiTile, "topBarControlDetailsHighlight")
-        verify(details !== null && headerHighlight !== null)
+        const sectionHighlight = findChild(wifiTile, "topBarSectionHighlight")
+        verify(details !== null && sectionHighlight !== null)
         mouseMove(details, details.width / 2, details.height / 2)
-        tryCompare(headerHighlight, "hovered", true)
+        tryCompare(sectionHighlight, "hovered", true)
         mouseClick(details)
         const list = findChild(view, "topBarConnectivityEntries")
         tryCompare(list, "count", 2)
@@ -398,6 +398,18 @@ TestCase {
         verify(rowHighlight !== null)
         mouseMove(row, row.width / 2, row.height / 2)
         tryCompare(rowHighlight, "hovered", true)
+    }
+
+    function test_connectivityTilePaddingOpensItsDetail(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const card = findChild(view, "topBarControlsCard")
+        const wifiTile = findChild(view, "topBarWifiSection")
+        mouseClick(wifiTile, 2, 2)
+        tryCompare(card, "detailOpen", true)
+        compare(card.detailSection, "network")
     }
 
     function test_unavailableWifiOpensNetworkSettingsInsteadOfAnEmptyDetail(): void {
