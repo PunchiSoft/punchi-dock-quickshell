@@ -168,7 +168,7 @@ an explicit short result instead of claiming success.
 | **Volume and mute** | Quickshell's PipeWire service (`Pipewire.defaultAudioSink`) | Acts on the ready default sink, reflects external volume and mute changes, keeps mute independent from volume, mirrors an amplification the provider already reports, and refuses a late slider value when the sink identity changed during the gesture |
 | **Now playing** | Quickshell's public MPRIS service | Picks a playing player first, otherwise the first controllable one; shows its announced title/artist and only the transport actions it reports; the section disappears when no player exists |
 | **Do Not Disturb** | Plasma's `org.freedesktop.Notifications` `Inhibited` property (read-only) | Shows On or Off only after an asynchronous read returns a boolean for the current service owner. A pending first read, a failed read, a mistyped reply or a lost owner stays Unavailable. Opens Plasma's notification settings; Plasma exposes no public setter, so the row deliberately has no local switch |
-| **Wi-Fi** | Quickshell's NetworkManager provider (`Quickshell.Networking`) | Reflects the confirmed radio state, hardware block, connection and network name; a new network and its credentials stay in Plasma |
+| **Wi-Fi** | Quickshell's NetworkManager provider (`Quickshell.Networking`) | Reflects the confirmed radio state, hardware block, connection and network name. While its detail is open it enables NetworkManager scanning and lists the visible networks with signal, security and saved/connected state; **Scan for networks** restarts the scan. Connecting an unsaved network, passwords and credentials stay in Plasma |
 | **Bluetooth** | Quickshell's BlueZ provider (`Quickshell.Bluetooth`) | Reflects adapter presence, power and the provider's Blocked state, handles several adapters through the provider default or first adapter; **Pair** opens KDE's pairing wizard, so discovery and the BlueZ agent stay in KDE |
 | **Removable storage** | UDisks2 D-Bus | Lists provider-identified removable drives with a visible filesystem; **Unmount** removes one mounted visible filesystem, while **Safe to remove** unmounts every visible mounted filesystem of a drive and is unavailable while a hidden or system volume remains mounted |
 
@@ -186,10 +186,17 @@ results are reported separately and the device stays listed for another attempt.
 The KDE settings links open the network, Bluetooth, sound, notification and
 removable-device modules with fixed identifiers. They sit in the section they
 configure. The Wi-Fi and Bluetooth tiles open details within the centre. The
-lists reflect the networks and devices reported by the current providers. The
-detail opens from its tile, respects reduced motion, and returns focus to its
-tile when closed with Back or Escape. The gear opens the corresponding KDE
-settings and Bluetooth pairing still opens the KDE pairing wizard.
+Wi-Fi list comes from the live NetworkManager scan: the provider scanner starts
+when the detail opens, stops when it closes, and **Scan for networks** restarts
+it. Each network shows its signal, whether it is secured and whether it is
+connected, saved or still connecting. If the provider exposes no scanner
+support, the known networks stay listed and the scan action is absent. If the
+network provider is unavailable, the Wi-Fi tile opens KDE's network settings
+instead of an empty detail. The Bluetooth list reflects the devices reported by
+the current provider. The detail opens from its tile, respects
+reduced motion, and returns focus to its tile when closed with Back or Escape.
+The gear opens the corresponding KDE settings and Bluetooth pairing still opens
+the KDE pairing wizard.
 
 ## Limits
 
@@ -207,6 +214,14 @@ settings and Bluetooth pairing still opens the KDE pairing wizard.
   the reply type and owner, and never shows a default Off after a failure. It
   never registers as a notification server or a second DND owner; the row
   delegates configuration to `kcm_notifications`.
+- The Wi-Fi detail lists networks but does not connect to them or collect
+  passwords. Quickshell 0.2.1 has no NetworkManager authentication agent, so
+  connecting an unsaved network and entering its credentials remain in Plasma's
+  network settings. The scanner runs only while the detail is open.
+- The no-scanner and unavailable-provider fallbacks are covered by injected
+  provider tests; they have not been exercised on a Debian 13 machine. Debian 13
+  carries Quickshell 0.3.0, whose Networking API is not validated by this
+  project's Fedora 0.2.1 test graph.
 - Playback uses the session MPRIS list, not the dock's app-scoped adapter. With
   several players it prefers one that is playing, otherwise the first
   controllable player; artwork, seeking and playlist selection are not part of
@@ -244,7 +259,10 @@ doubles and by two owned MPRIS players on a private bus, where the playing playe
 wins and only its announced commands are dispatched. The compact card is covered
 by QML for section order, conditional media/storage, a 760 px window, Escape,
 outside press and focus restore; light, high-DPI and temporary Breeze Dark captures
-were inspected. The control-centre modes are covered by a pure QML geometry test,
+were inspected. The Wi-Fi detail is covered by QML for the scanner lifecycle,
+ordering, signal and security rows, late device arrival, the scan action and the
+empty/scanning states; a real-session probe confirmed the live list and that the
+scanner stops when the detail closes. The control-centre modes are covered by a pure QML geometry test,
 the settings/profile tests and the bar/controls tests (Small one column,
 Medium/Large two columns, Full fill, Custom 75/100/150); the real-compositor probe
 opens each mode and checks its popup width, anchor and usable bottom edge. The

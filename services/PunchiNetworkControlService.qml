@@ -8,7 +8,31 @@ import QtQml
 QtObject {
     id: root
     property var provider: null
-    readonly property var networks: root.provider ? root.provider.networks || [] : []
+    // The provider only exposes known or connected networks while its scanner
+    // is off. Sort the scanner's list once here so the view does not encode
+    // NetworkManager ordering.
+    readonly property var networks: {
+        const list = root.provider && root.provider.networks
+            ? root.provider.networks.slice() : []
+        list.sort((a, b) => {
+            const aConnected = a && a.connected === true
+            const bConnected = b && b.connected === true
+            if (aConnected !== bConnected) return aConnected ? -1 : 1
+            const aSignal = a ? Number(a.signalStrength) || 0 : 0
+            const bSignal = b ? Number(b.signalStrength) || 0 : 0
+            if (aSignal !== bSignal) return bSignal - aSignal
+            const aName = a ? String(a.name || "") : ""
+            const bName = b ? String(b.name || "") : ""
+            return aName < bName ? -1 : aName > bName ? 1 : 0
+        })
+        return list
+    }
+    readonly property bool scanning: root.provider !== null
+        && root.provider.scannerEnabled === true
+    readonly property bool devicePresent: root.provider !== null
+        && root.provider.devicePresent === true
+    readonly property bool scannerSupported: root.provider !== null
+        && root.provider.scannerSupported === true
     property bool pending: false
     property bool requestedValue: false
     property string errorCode: ""
@@ -66,5 +90,60 @@ QtObject {
         }
         root.confirmationTimer.restart()
         return true
+    }
+    // The scanner lives while the Wi-Fi detail is visible. Starting requires a
+    // usable radio; stopping is always allowed so a closing surface cannot
+    // leave NetworkManager scanning in the background.
+    function setScanning(enabled: bool): bool {
+        if (!enabled) root.refreshTimer.stop()
+        if (!root.provider || !root.scannerSupported
+                || typeof root.provider.setScannerEnabled !== "function")
+            return false
+        if (enabled && (!root.available || !root.enabled)) return false
+        return root.provider.setScannerEnabled(enabled)
+    }
+    // Quickshell does not expose a one-shot scan request; toggling the scanner
+    // off and on is the documented way to repopulate the list.
+    function refreshScan(): bool {
+        if (!root.available || !root.enabled || !root.provider
+                || !root.scannerSupported
+                || typeof root.provider.setScannerEnabled !== "function")
+            return false
+        root.provider.setScannerEnabled(false)
+        root.refreshTimer.restart()
+        return true
+    }
+    function isSecure(network): bool {
+        return root.provider && typeof root.provider.isSecure === "function"
+            ? root.provider.isSecure(network) : false
+    }
+    function securityName(network): string {
+        return root.provider && typeof root.provider.securityName === "function"
+            ? root.provider.securityName(network) : ""
+    }
+    function signalIcon(network): string {
+        const strength = network ? Number(network.signalStrength) || 0 : 0
+        if (strength >= 0.75) return "network-wireless-signal-excellent"
+        if (strength >= 0.5) return "network-wireless-signal-good"
+        if (strength >= 0.25) return "network-wireless-signal-ok"
+        if (strength > 0) return "network-wireless-signal-weak"
+        return "network-wireless-signal-none"
+    }
+    function networkStatus(network): string {
+        if (!network) return ""
+        if (network.connected === true) return qsTr("Connected")
+        if (network.stateChanging === true) return qsTr("Connecting")
+        if (network.known === true) return qsTr("Saved")
+        return ""
+    }
+    // The setter is rate-limited by NetworkManager; a short delay avoids the
+    // scanner seeing the same timestamp as the stop request.
+    readonly property Timer refreshTimer: Timer {
+        interval: 120
+        repeat: false
+        onTriggered: {
+            if (root.available && root.enabled && root.provider)
+                root.provider.setScannerEnabled(true)
+        }
     }
 }

@@ -48,16 +48,26 @@ ColumnLayout {
         root.forceActiveFocus(Qt.PopupFocusReason)
         root.detailSection = section
         root.detailOpen = true
+        root.setNetworkScanning(section === "network")
     }
     function resetDetail(): void {
+        root.setNetworkScanning(false)
         root.resettingDetail = true
         root.detailSection = ""
         root.detailOpen = false
         root.resettingDetail = false
     }
     function closeDetail(): void {
+        root.setNetworkScanning(false)
         root.detailOpen = false
         root.restoreDetailFocus()
+    }
+    // Quickshell only exposes known networks while the scanner is off. Keep it
+    // running exactly while the Wi-Fi detail is open, including a device that
+    // appears after the detail was opened.
+    function setNetworkScanning(enabled: bool): void {
+        if (!root.controls || !root.controls.network) return
+        root.controls.network.setScanning(enabled)
     }
     function restoreDetailFocus(): void {
         if (root.detailOpen || root.detailProgress !== 0 || root.detailSection.length === 0) return
@@ -69,6 +79,18 @@ ColumnLayout {
     onDetailProgressChanged: {
         if (root.detailOpen && root.detailProgress === 1) detail.focusFirst()
         root.restoreDetailFocus()
+    }
+    readonly property Connections networkState: Connections {
+        target: root.controls ? root.controls.network : null
+        function onDevicePresentChanged() {
+            if (root.detailOpen && root.detailSection === "network")
+                root.setNetworkScanning(root.controls.network.devicePresent === true
+                    && root.controls.network.enabled === true)
+        }
+        function onEnabledChanged() {
+            if (root.detailOpen && root.detailSection === "network")
+                root.setNetworkScanning(root.controls.network.enabled === true)
+        }
     }
     function resetTransientResults(): void {
         if (storage) storage.clearTransientResult()
@@ -189,6 +211,7 @@ ColumnLayout {
             }
         }
         Rectangle {
+            objectName: "topBarDetailSurface"
             parent: flick
             visible: root.detailProgress > 0
             x: root.detailOrigin.x * (1 - root.detailProgress)

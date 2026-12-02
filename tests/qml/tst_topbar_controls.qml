@@ -99,7 +99,21 @@ TestCase {
         property string connectionName: ""
         property var networks: []
         property bool lastRequest: false
+        property bool scannerEnabled: false
+        property bool scannerSupported: true
+        property bool devicePresent: true
+        property int scannerCalls: 0
         function setWirelessEnabled(enabled) { lastRequest = enabled; return true }
+        function setScannerEnabled(enabled) {
+            if (!scannerSupported || (enabled && !devicePresent)) return false
+            scannerCalls++
+            scannerEnabled = enabled
+            return true
+        }
+        function isSecure(network) { return !!network && network.secure !== false }
+        function securityName(network) {
+            return network ? (network.secure === false ? "Open" : "WPA2") : ""
+        }
         signal changed()
     }
     QtObject {
@@ -209,12 +223,17 @@ TestCase {
         audioProvider.muted = false
         audioProvider.nodeId = "sink-1"
         audioProvider.lastVolume = -1
+        networkProvider.available = true
         networkProvider.wirelessEnabled = false
         networkProvider.wirelessHardwareEnabled = true
         networkProvider.connected = false
         networkProvider.connectionName = ""
         networkProvider.networks = []
         networkProvider.lastRequest = false
+        networkProvider.scannerEnabled = false
+        networkProvider.scannerSupported = true
+        networkProvider.devicePresent = true
+        networkProvider.scannerCalls = 0
         bluetoothProvider.powered = false
         bluetoothProvider.blocked = false
         bluetoothProvider.available = true
@@ -252,7 +271,11 @@ TestCase {
         const bluetooth = findChild(findChild(view, "topBarBluetoothSection"), "topBarControlDetails")
         const list = findChild(view, "topBarConnectivityEntries")
         const back = findChild(view, "topBarConnectivityBack")
+        const detail = findChild(view, "topBarConnectivityDetail")
+        const surface = findChild(view, "topBarDetailSurface")
         verify(wifi !== null && bluetooth !== null && list !== null && back !== null)
+        verify(detail !== null && surface !== null)
+        verify(detail.z > surface.z, "the detail must paint above its expanding surface")
         mouseClick(findChild(wifiTile, "topBarControlTitle"))
         tryCompare(back, "activeFocus", true)
         compare(list.count, 1)
@@ -267,6 +290,148 @@ TestCase {
         openControls(view)
         verify(!list.visible)
     }
+    function test_wifiDetailListsAvailableNetworksAndStopsScanning(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        networkProvider.connectionName = "Home"
+        networkProvider.networks = [
+            {name: "Weak", connected: false, known: false, signalStrength: 0.2, secure: true},
+            {name: "Home", connected: true, known: true, signalStrength: 0.5, secure: true},
+            {name: "Strong", connected: false, known: false, signalStrength: 0.9, secure: false}
+        ]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        const list = findChild(view, "topBarConnectivityEntries")
+        tryCompare(list, "count", 3)
+        compare(list.model[0].name, "Home")
+        compare(list.model[1].name, "Strong")
+        compare(list.model[2].name, "Weak")
+        compare(networkProvider.scannerEnabled, true)
+        const connectedRow = list.itemAtIndex(0)
+        const strongRow = list.itemAtIndex(1)
+        verify(connectedRow !== null && strongRow !== null)
+        const signal = findChild(connectedRow, "topBarNetworkSignal")
+        verify(signal !== null)
+        verify(String(signal.source).indexOf("good") >= 0)
+        compare(findChild(connectedRow, "topBarNetworkSecurity").visible, true)
+        compare(findChild(strongRow, "topBarNetworkSecurity").visible, false)
+        keyClick(Qt.Key_Escape)
+        tryCompare(networkProvider, "scannerEnabled", false)
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        tryCompare(networkProvider, "scannerEnabled", true)
+        const scanButton = findChild(view, "topBarWifiScanButton")
+        verify(scanButton !== null && scanButton.enabled)
+        const callsBefore = networkProvider.scannerCalls
+        mouseClick(scanButton)
+        tryCompare(networkProvider, "scannerEnabled", true)
+        verify(networkProvider.scannerCalls > callsBefore)
+    }
+
+    function test_wifiScannerStartsWhenTheDeviceAppearsLate(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.devicePresent = false
+        networkProvider.networks = []
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        compare(networkProvider.scannerEnabled, false)
+        networkProvider.devicePresent = true
+        tryCompare(networkProvider, "scannerEnabled", true)
+    }
+
+    function test_closingDuringRefreshDoesNotRestartTheScanner(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.networks = []
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        mouseClick(findChild(view, "topBarWifiScanButton"))
+        keyClick(Qt.Key_Escape)
+        wait(300)
+        compare(networkProvider.scannerEnabled, false)
+    }
+
+    function test_wifiDetailShowsScanningWhenTheListIsEmpty(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.networks = []
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        const empty = findChild(view, "topBarConnectivityEmpty")
+        verify(empty !== null && empty.visible)
+        compare(empty.text, "Scanning…")
+        networkProvider.scannerEnabled = false
+        tryCompare(empty, "text", "No Wi-Fi networks")
+    }
+
+    function test_wifiHeaderAndRowsShowMenuHover(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.networks = [
+            {name: "Home", connected: true, known: true, signalStrength: 0.6, secure: true},
+            {name: "Neighbour", connected: false, known: false, signalStrength: 0.8, secure: true}
+        ]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findChild(view, "topBarWifiSection")
+        const details = findChild(wifiTile, "topBarControlDetails")
+        const headerHighlight = findChild(wifiTile, "topBarControlDetailsHighlight")
+        verify(details !== null && headerHighlight !== null)
+        mouseMove(details, details.width / 2, details.height / 2)
+        tryCompare(headerHighlight, "hovered", true)
+        mouseClick(details)
+        const list = findChild(view, "topBarConnectivityEntries")
+        tryCompare(list, "count", 2)
+        const row = list.itemAtIndex(0)
+        verify(row !== null)
+        const rowHighlight = findChild(row, "topBarNetworkRowHighlight")
+        verify(rowHighlight !== null)
+        mouseMove(row, row.width / 2, row.height / 2)
+        tryCompare(rowHighlight, "hovered", true)
+    }
+
+    function test_unavailableWifiOpensNetworkSettingsInsteadOfAnEmptyDetail(): void {
+        resetFakes()
+        networkProvider.available = false
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const spy = createTemporaryObject(spyComponent, test)
+        spy.target = view
+        spy.signalName = "settingsModuleRequested"
+        const card = findChild(view, "topBarControlsCard")
+        const wifiTile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0], "network")
+        compare(card.detailOpen, false)
+    }
+
+    function test_wifiWithoutScannerStillShowsKnownNetworks(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.scannerSupported = false
+        networkProvider.networks = [{name: "Saved", connected: true, known: true,
+            signalStrength: 0.6, secure: true}]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        const list = findChild(view, "topBarConnectivityEntries")
+        tryCompare(list, "count", 1)
+        compare(list.model[0].name, "Saved")
+        compare(findChild(view, "topBarWifiScanButton").visible, false)
+        compare(networkProvider.scannerEnabled, false)
+    }
+
     function test_earlyEscapeReturnsToTheSummary(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)

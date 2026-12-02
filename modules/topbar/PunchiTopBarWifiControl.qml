@@ -30,8 +30,12 @@ ColumnLayout {
         statusText: root.control ? root.control.statusText : qsTr("Unavailable")
         statusActive: root.control !== null && root.control.connected
         compact: root.compact
-        detailsName: qsTr("Wi-Fi details")
-        onDetailsRequested: root.detailsRequested()
+        detailsName: root.control && root.control.available === true
+            ? qsTr("Wi-Fi details") : qsTr("Network settings")
+        onDetailsRequested: {
+            if (root.control && root.control.available === true) root.detailsRequested()
+            else root.settingsRequested()
+        }
         ToolButton {
             objectName: "topBarWifiSettings"
             icon.name: "settings-configure"
