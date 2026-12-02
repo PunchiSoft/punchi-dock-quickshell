@@ -13,13 +13,31 @@ QtObject {
         && JSON.stringify(draft.snapshot()) !== JSON.stringify(baseline)
 
     function copy(data: var): var { return JSON.parse(JSON.stringify(data)) }
+    // Publish the pending size and magnification so the dock can render them
+    // before Apply. These are transient values: snapshot() never reads them and
+    // every other setting still waits for Apply.
+    function publishAppearancePreview(): void {
+        if (!active) {
+            settings.appearancePreviewActive = false
+            return
+        }
+        settings.previewSizePercent = draft.sizePercent
+        settings.previewMaximumIconScale = draft.maximumIconScale
+        settings.previewMagnificationEnabled = draft.magnificationEnabled
+        settings.appearancePreviewActive = true
+    }
+    function clearAppearancePreview(): void {
+        settings.appearancePreviewActive = false
+    }
     function begin(): void {
         baseline = copy(settings.snapshot())
         draft.restore(baseline)
         active = true
+        publishAppearancePreview()
     }
     function cancel(): void {
         active = false
+        clearAppearancePreview()
         baseline = copy(settings.snapshot())
         draft.restore(baseline)
     }
@@ -38,6 +56,7 @@ QtObject {
         }
         draft.restore(edited)
         baseline = nextBaseline
+        publishAppearancePreview()
     }
     function apply(): void {
         if (!active) return
@@ -79,5 +98,14 @@ QtObject {
         function onMenuShowDockButtonChanged() { root.synchronize() }
         // A bulk restore emits one notification after every property settled.
         function onProfileApplied() { root.synchronize() }
+    }
+    readonly property Connections draftChanges: Connections {
+        target: root.draft
+        // Reset defaults and profile import restore the draft in bulk; the
+        // per-property notifications cover the two sliders.
+        function onProfileApplied() { root.publishAppearancePreview() }
+        function onSizePercentChanged() { root.publishAppearancePreview() }
+        function onMaximumIconScaleChanged() { root.publishAppearancePreview() }
+        function onMagnificationEnabledChanged() { root.publishAppearancePreview() }
     }
 }

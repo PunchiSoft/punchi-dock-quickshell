@@ -2,7 +2,10 @@
 
 The settings window is composed of a bounded category sidebar and a page per
 category. **Apply** saves pending changes, **Accept** saves and closes, and
-**Close** discards them.
+**Close** discards them. **General -> Size** and **General -> Magnification**
+preview on the dock while the window is open; hover the dock to check the
+pending zoom. The preview is not saved: **Apply/Accept** commits it and
+**Close/Escape** restores the saved appearance.
 
 ## Categories
 

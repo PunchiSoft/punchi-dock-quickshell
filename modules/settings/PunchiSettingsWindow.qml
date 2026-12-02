@@ -98,6 +98,9 @@ Window {
         onTriggered: if (!root.visible && root.viewRequested) root.viewRequested = false
     }
     onVisibleChanged: {
+        // A compositor hide may not go through onClosing; never leave the dock
+        // showing a preview that was not committed.
+        if (!visible && editor.active) editor.cancel()
         if (visible) viewReleaseTimer.stop()
         else if (root.viewRequested) viewReleaseTimer.restart()
     }
