@@ -17,7 +17,18 @@ QtObject {
     property bool bulkChange: false
     signal profileApplied()
     property int sizePercent: defaultProfile.sizePercent
-    property int iconSize: Math.round(metrics.iconSize * sizePercent / 100)
+    // Transient appearance preview owned by the settings editor. These values
+    // are deliberately not part of snapshot() or restore(): the dock can show
+    // the pending size and magnification before Apply without writing a profile.
+    // The editor fills the values, then activates the preview, and clears it on
+    // close or cancel.
+    property bool appearancePreviewActive: false
+    property int previewSizePercent: 0
+    property real previewMaximumIconScale: 0
+    property bool previewMagnificationEnabled: false
+    readonly property int effectiveSizePercent: appearancePreviewActive
+        && previewSizePercent > 0 ? previewSizePercent : sizePercent
+    property int iconSize: Math.round(metrics.iconSize * effectiveSizePercent / 100)
     property int itemSize: iconSize + metrics.itemSize - metrics.iconSize
     property int spacing: metrics.spacing
     property int padding: metrics.padding
@@ -116,6 +127,10 @@ QtObject {
             controlCenterScale = defaultProfile.controlCenterScale
     }
     property bool magnificationEnabled: defaultProfile.magnificationEnabled
+    // The dock consumes this switch while the editor is open, so dragging the
+    // zoom control down to 100 % also previews the disabled wave.
+    readonly property bool effectiveMagnificationEnabled: appearancePreviewActive
+        ? previewMagnificationEnabled : magnificationEnabled
     property string windowPreviewGeometry: defaultProfile.windowPreviewGeometry
     onWindowPreviewGeometryChanged: if (!PunchiWindowPreviewGeometry.validGeometry(windowPreviewGeometry))
         windowPreviewGeometry = defaultProfile.windowPreviewGeometry
@@ -226,6 +241,8 @@ QtObject {
             downloadsView = downloads.layout
     }
     property real maximumIconScale: defaultProfile.maximumIconScale
+    readonly property real effectiveMaximumIconScale: appearancePreviewActive
+        && previewMaximumIconScale > 0 ? previewMaximumIconScale : maximumIconScale
     readonly property PunchiMotionPreferences desktopMotion: PunchiMotionPreferences {}
     readonly property bool effectiveReducedMotion: reducedMotion || desktopMotion.reducedMotion
     readonly property int clickDuration: bounceEnabled ? desktopMotion.clickDuration : 0

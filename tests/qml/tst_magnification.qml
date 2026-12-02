@@ -6,6 +6,7 @@ import QtTest
 import org.kde.kirigami as Kirigami
 import "../../modules/dock"
 import "../../services"
+import "../../config"
 
 TestCase {
     id: test
@@ -18,6 +19,18 @@ TestCase {
     Component {
         id: fixture
         PunchiDockView { entries: PunchiDockFixtureModel {} }
+    }
+    Component {
+        id: appearancePreviewFixture
+        PunchiDockView {
+            id: previewView
+            entries: PunchiDockFixtureModel {}
+            readonly property PunchiShellSettings preferences: PunchiShellSettings {}
+            iconSize: preferences.iconSize
+            itemSize: preferences.itemSize
+            maximumIconScale: preferences.effectiveMaximumIconScale
+            magnificationEnabled: preferences.effectiveMagnificationEnabled
+        }
     }
     Component {
         id: referenceWave
@@ -124,6 +137,40 @@ TestCase {
         compare(kate.highQualityIconSize, 128)
         compare(source.width, 128)
         fuzzyCompare(source.scale, 40 / 128, 0.000001)
+    }
+
+    function test_liveAppearancePreviewReachesTheWave() {
+        const view = createTemporaryObject(appearancePreviewFixture, test)
+        verify(view !== null)
+        tryCompare(view, "itemCount", 8)
+        verify(waitForRendering(view))
+        const preferences = view.preferences
+        const base = preferences.metrics.iconSize
+        const baseItem = preferences.metrics.itemSize
+        compare(view.iconSize, base)
+        compare(view.itemSize, baseItem)
+        compare(view.maximumIconScale, 2)
+        // Size preview: the dock follows the pending percentage.
+        preferences.previewSizePercent = 150
+        preferences.previewMaximumIconScale = 2
+        preferences.previewMagnificationEnabled = true
+        preferences.appearancePreviewActive = true
+        tryCompare(view, "iconSize", Math.round(base * 1.5))
+        compare(view.itemSize, Math.round(base * 1.5) + baseItem - base)
+        // Zoom preview at the base size reaches the wave without Apply.
+        preferences.appearancePreviewActive = false
+        preferences.previewSizePercent = 100
+        preferences.previewMaximumIconScale = 3
+        preferences.appearancePreviewActive = true
+        tryCompare(view, "iconSize", base)
+        compare(view.maximumIconScale, 3)
+        const kate = tile(view, "kate")
+        mouseMove(kate)
+        tryCompare(kate, "targetIconScale", 3)
+        // Clearing the preview restores the committed appearance.
+        preferences.appearancePreviewActive = false
+        compare(view.maximumIconScale, 2)
+        tryCompare(view, "iconSize", base)
     }
 
     function test_balloonTracksIconAndTheme() {

@@ -667,7 +667,7 @@ PanelWindow {
         padding: root.settings.padding
         surfaceRadius: root.settings.surfaceRadius
         bottomContentPadding: root.settings.bottomContentPadding
-        magnificationEnabled: root.settings.magnificationEnabled
+        magnificationEnabled: root.settings.effectiveMagnificationEnabled
         previewGeometry: root.settings.windowPreviewGeometry
         previewAvailableFrame: root.screen ? Qt.rect(
             root.screen.x + root.settings.edgeMargin - root.previewRestingScreenX,
@@ -680,7 +680,7 @@ PanelWindow {
         screenOriginX: view.x
         screenOriginY: root.vertical ? view.y
             : (root.screen ? root.screen.height - view.height - root.edgeClearance : view.y)
-        maximumIconScale: root.settings.maximumIconScale
+        maximumIconScale: root.settings.effectiveMaximumIconScale
         waveEnterDuration: root.settings.waveEnterDuration
         waveLeaveDuration: root.settings.waveLeaveDuration
         clickDuration: root.settings.clickDuration
