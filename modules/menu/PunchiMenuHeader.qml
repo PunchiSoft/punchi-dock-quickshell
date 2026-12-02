@@ -306,8 +306,8 @@ Item {
                         NumberAnimation {
                             duration: 680
                             easing.type: Easing.OutElastic
-                            easing.amplitude: 0.85
-                            easing.period: 0.45
+                            easing.amplitude: PunchiMotion.expansionElasticAmplitude
+                            easing.period: PunchiMotion.expansionElasticPeriod
                         }
                     }
 

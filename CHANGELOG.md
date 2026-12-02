@@ -149,6 +149,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Changed
 
+- Open the top-panel **Quick controls** card from its trigger with the compact
+  Punchi Menu search's elastic easing, a short fade and a quicker close that
+  finishes before the card hides. Reduced motion keeps both transitions instant; the
+  Punchi menu, calendar and other popups keep their existing presentation.
 - Default **Menu → Dock over the menu** to off, so the fullscreen menu covers
   the dock with its blurred backdrop on a fresh profile. The switch still opts
   the dock back in over the menu, and a profile that already saved a choice
