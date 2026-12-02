@@ -145,6 +145,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Changed
 
+- Default **Menu → Dock over the menu** to off, so the fullscreen menu covers
+  the dock with its blurred backdrop on a fresh profile. The switch still opts
+  the dock back in over the menu, and a profile that already saved a choice
+  keeps it.
 - Preview the dock icon size and magnification live while the settings window is
   open. The pending values reach the dock without **Apply** but never enter the
   profile; **Apply/Accept** commits them and **Close/Escape** restores the saved
