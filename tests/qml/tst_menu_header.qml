@@ -219,6 +219,45 @@ TestCase {
         compare(header.searchText, "")
     }
 
+    function test_clearAffordanceClearsTheQuery() {
+        const header = createTemporaryObject(fixture, test)
+        verify(header !== null)
+        header.searchText = "gpt"
+        header.focusSearch()
+        let edited = "unchanged"
+        header.searchEdited.connect(function(text) { edited = text })
+        const field = findChild(header, "menuSearchField")
+        verify(field !== null)
+        const clear = findChild(field, "menuSearchClear")
+        verify(clear !== null)
+        compare(clear.visible, true)
+        mouseClick(clear)
+        compare(header.searchText, "")
+        compare(edited, "")
+    }
+
+    function test_compactClearAffordanceKeepsTheSearchOpen() {
+        const header = createTemporaryObject(compactFixture, test)
+        verify(header !== null)
+        // Without motion the pill is already at its final width when the clear
+        // control is clicked.
+        header.motionEnabled = false
+        header.searchText = "gpt"
+        header.focusSearch()
+        compare(header.searchMerged, true)
+        const field = findChild(header, "menuCompactSearchField")
+        verify(field !== null)
+        const clear = findChild(field, "menuSearchClear")
+        verify(clear !== null)
+        compare(clear.visible, true)
+        mouseClick(clear)
+        // Clearing keeps the merged pill open; the split control still owns
+        // leaving the search.
+        compare(header.searchText, "")
+        compare(header.searchMerged, true)
+        compare(findChild(header, "menuCompactSplit").visible, true)
+    }
+
     function test_compactEscapeRequestsTheWindowDecision() {
         const header = createTemporaryObject(compactFixture, test)
         verify(header !== null)

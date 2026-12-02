@@ -212,6 +212,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   and the side edge. The gutter is expressed in theme units and widens with the
   surface, so the control keeps the same distance from both edges instead of
   sitting at `largeSpacing` above and three units from the side.
+- Stop the menu search field's clear control from painting its **Clear search**
+  label into the search pill. The control is icon-only, so typing in the Normal or
+  the Compact presentation no longer leaves a stray text fragment beside its
+  glyph.
 - Keep the dock's protocol-less edge fallback a thin edge target instead of a
   screen-wide input band. With a hidden left or right dock and no
   `kde-screen-edge-v1`, the mask covered the dock run across the whole screen,

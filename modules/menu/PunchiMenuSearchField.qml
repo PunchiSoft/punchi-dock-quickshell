@@ -64,13 +64,23 @@ Controls.TextField {
         Accessible.ignored: true
     }
     Controls.ToolButton {
+        objectName: "menuSearchClear"
         anchors.right: parent.right
         anchors.rightMargin: Kirigami.Units.smallSpacing / 2 + root.trailingInset
         anchors.verticalCenter: parent.verticalCenter
         width: Kirigami.Units.gridUnit * 1.6
         height: width
-        visible: root.text.length > 0
+        // Icon-only by contract: at 1.6 gridUnit wide the control cannot hold a
+        // "Clear search" label, and the KDE desktop style paints a
+        // text-beside-icon button outside its own bounds, which leaked the tail
+        // of that label into the search pill. The text stays as the accessible
+        // name; the glyph carries the affordance.
+        padding: 0
+        display: Controls.AbstractButton.IconOnly
         icon.name: "edit-clear-symbolic"
+        icon.width: Kirigami.Units.iconSizes.small
+        icon.height: Kirigami.Units.iconSizes.small
+        visible: root.text.length > 0
         text: qsTr("Clear search")
         Accessible.name: qsTr("Clear search")
         onClicked: root.cleared()
