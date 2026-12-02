@@ -119,9 +119,11 @@ ShellRoot {
         probe.checkProperties(audioControl, "PunchiAudioControlService",
             ["available", "ready", "description", "volume", "percent", "muted",
              "maximumPercent", "gestureStale"])
-        probe.checkMethods(network, "PunchiNetworkAdapter", ["setWirelessEnabled"])
+        probe.checkMethods(network, "PunchiNetworkAdapter",
+            ["setWirelessEnabled", "setScannerEnabled", "isSecure", "securityName"])
         probe.checkProperties(network, "PunchiNetworkAdapter",
-            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName", "networks"])
+            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName",
+             "networks", "scannerEnabled", "scannerSupported", "devicePresent"])
         probe.checkMethods(bluetooth, "PunchiBluetoothAdapter", ["setPowered"])
         probe.checkProperties(bluetooth, "PunchiBluetoothAdapter",
             ["available", "adapterCount", "adapterName", "powered", "blocked", "devices"])

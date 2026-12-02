@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Shared row of the quick controls: provider icon, name, confirmed status and
 // the trailing control that changes the provider.
@@ -15,6 +16,9 @@ RowLayout {
     property bool statusActive: false
     property bool compact: false
     property string detailsName: ""
+    // Pointer owns the emphasis while it is over the row; keyboard focus only
+    // paints when the pointer is elsewhere.
+    property bool pointerEmphasis: detailsButton.hovered
     signal detailsRequested()
     default property alias trailing: trailingRow.data
     spacing: root.compact ? Kirigami.Units.smallSpacing : Kirigami.Units.mediumSpacing
@@ -74,12 +78,14 @@ RowLayout {
             visible: root.detailsName.length > 0
             Accessible.name: root.detailsName
             onClicked: root.detailsRequested()
-            background: Rectangle {
-                radius: Kirigami.Units.cornerRadius
-                color: detailsButton.hovered || detailsButton.pressed
-                    ? Qt.alpha(Kirigami.Theme.highlightColor, 0.12) : "transparent"
-                border.width: detailsButton.visualFocus ? 1 : 0
-                border.color: Kirigami.Theme.highlightColor
+            // The whole header is the button that opens the detail. Paint the
+            // same band the popups use so the click target is visible on hover
+            // and keyboard focus instead of being an invisible overlay.
+            background: PunchiPopupRowHighlight {
+                objectName: "topBarControlDetailsHighlight"
+                hovered: detailsButton.hovered && root.pointerEmphasis
+                focused: detailsButton.visualFocus && !root.pointerEmphasis
+                pressed: detailsButton.pressed
             }
         }
     }

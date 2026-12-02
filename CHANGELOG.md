@@ -53,6 +53,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 - Open Wi-Fi and Bluetooth details from their quick-control tiles with a
   reversible transition. Show provider-reported networks and devices and keep
   separate actions for the KDE settings, the radio switch and Bluetooth pairing.
+  The Wi-Fi detail now enables NetworkManager scanning while it is open, lists
+  the visible networks with signal and security, sorts the connected network
+  first and offers **Scan for networks**; the scanner stops when the detail
+  closes. A provider without scanner support keeps its known networks and hides
+  the scan action, and an unavailable network provider opens KDE's network
+  settings from the Wi-Fi tile. The Wi-Fi tile and each network row use the
+  shared menu hover band. Connecting unsaved networks and entering passwords
+  remain in Plasma.
 - Add the independent **Top bar over Punchi Menu** preference in Settings →
   Panel. It defaults to off for new and old profiles; the top bar hides while
   the fullscreen menu and its closing fade are mapped but preserves its
