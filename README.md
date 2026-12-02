@@ -158,6 +158,10 @@ install the runtime for the current user. Choose **Try it without installing** t
 run from the checkout without installing anything. Plasma keeps running
 throughout; the project never replaces panels or session services.
 
+Spanish support is partial. Spanish locales share a translation of the setup
+menu and branch picker. The dock interface, command output and detailed help
+are still in English.
+
 Start the dock in the foreground with `./scripts-user/start.sh` and return to a
 plain KDE interface with `./scripts-user/restore-kde.sh`. Full instructions,
 including CMake installation and uninstall, are in

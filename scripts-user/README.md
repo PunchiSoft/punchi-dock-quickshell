@@ -3,7 +3,11 @@
 - `setup.sh` opens the guided menu: install/update, build, try without
   installing, start, dependency check, update check, uninstall and instructions.
   It also accepts non-interactive options; run
-  `./scripts-user/setup.sh --help`. "Try it without installing" (`--try`, alias
+  `./scripts-user/setup.sh --help`. In a Git checkout, the menu's install and
+  build actions use local `main`. The trial submenu can run this checkout or
+  select a local branch and offer to create its worktree. A branch trial asks
+  before stopping an active installed copy and restarts it after the trial.
+  The command-line trial (`--try`, alias
   `--test`) builds the checkout and runs it from the checkout; it never installs
   and never runs the installed copy. Ctrl+C stops the trial, is reported as a
   stop rather than a failure, and is followed by the cleanup confirmation.
@@ -74,7 +78,8 @@ that needs it, so a single library can still be sourced on its own.
 
 These scripts belong to the repository; downloading `setup.sh` alone cannot
 install or build the dock because the checkout's CMake files, modules and native
-sources are required. Git is optional: only Check for updates uses it. When it
+sources are required. Git is used for local branch selection and update checks.
+When it
 is missing, the assistant prints the install command for the detected
 distribution and never installs git automatically.
 

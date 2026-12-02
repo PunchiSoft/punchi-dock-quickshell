@@ -11,6 +11,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Translate the setup menu into Spanish for Spanish locales and add a numbered
+  picker for local branches. Try a branch from its worktree, including local
+  edits, and use the local `main` branch for interactive install and build.
+
 - Add a **Search button and session controls** choice to Settings → Menu.
   **Normal** keeps the reference header; **Compact** replaces it with a search
   circle and a session capsule (Suspend, Restart, Shut Down, Log Out). Starting a
