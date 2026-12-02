@@ -29,7 +29,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   launches and stretches, falls with gravity acceleration, lands with squash and
   settles with a clean curve, with the label and card still. The jump pivots at
   the icon base and keeps its GPU layer only while it runs; reduced motion leaves
-  the cell at rest. The default stays **Pulse**.
+  the cell at rest. **Hop** is the first-run default, and a profile that already
+  saved a choice keeps it.
 - Add an **Edit tiling layout** button to a new Settings → Windows category. It
   invokes KWin's native `Edit Tiles` action through KGlobalAccel — the same
   editor `Meta+T` opens — and is disabled while KWin, the KGlobalAccel service or

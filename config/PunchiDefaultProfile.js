@@ -155,10 +155,11 @@ const profile = {
     // Empty means no global shortcut is registered. The user opts in from
     // Settings -> Menu; the dock button remains available either way.
     menuShortcut: "",
-    // The original menu offered four hover behaviours; Hop joins them as the
-    // owner's jump profile (a pointer-only impulse with squash and stretch). The
-    // pointer animation is the same on every cell so the surface stays calm.
-    menuHoverAnimation: "pulse",
+    // The pointer jumps the glyph by default: the owner's jump profile (a
+    // pointer-only impulse with squash and stretch), the same on every cell so
+    // the surface stays calm. Settings -> Menu changes it, and a profile that
+    // already saved a choice keeps it instead of following this default.
+    menuHoverAnimation: "hop",
     containers: [
         {id: "downloads", path: "", title: qsTr("Downloads"), icon: "folder-downloads",
             layout: "grid", sortMode: "modified", browseSubfolders: true, hiddenEntries: []},

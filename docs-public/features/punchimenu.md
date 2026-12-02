@@ -50,14 +50,15 @@ setting switches the three.
 ## Hover animation
 
 **Settings → Menu → Hover animation** chooses what the pointer does on an
-application cell: **None**, **Individual** (the cell rises and holds), **Pulse**
-(the default brief pulse), **Bounce** (a short bounce) or **Hop**. Hop follows a
-jump profile: the glyph scales to 1.07 with an eased rise, launches upward while
-stretching, falls with gravity acceleration, lands with squash and settles back
-while the label and the selection card stay still. The jump runs on the glyph's
-base pivot and keeps a GPU layer only while it animates, so it does not shimmer
-between pixels. Pointer hover still shows the hand cursor and never steals keyboard
-focus.
+application cell: **Hop** (the default jump), **None**, **Individual** (the cell
+rises and holds), **Pulse** (a brief pulse) or **Bounce** (a short bounce). Hop
+follows a jump profile: the glyph scales to 1.07 with an eased rise, launches
+upward while stretching, falls with gravity acceleration, lands with squash and
+settles back while the label and the selection card stay still. The jump runs on
+the glyph's base pivot and keeps a GPU layer only while it animates, so it does not
+shimmer between pixels. A fresh profile starts on **Hop**, and a profile that
+already saved a choice keeps it. Pointer hover still shows the hand cursor and
+never steals keyboard focus.
 
 ## Global shortcut
 

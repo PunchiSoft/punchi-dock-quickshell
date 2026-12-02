@@ -242,6 +242,9 @@ TestCase {
 
     function test_menuHoverHopPersistence() {
         const settings = createTemporaryObject(settingsFixture, test)
+        // A fresh profile jumps; a saved choice still wins over the default.
+        compare(settings.menuHoverAnimation, "hop")
+        verify(settings.restore({version: 18, menuHoverAnimation: "pulse"}))
         compare(settings.menuHoverAnimation, "pulse")
         verify(settings.restore({version: 18, menuHoverAnimation: "hop"}))
         compare(settings.menuHoverAnimation, "hop")
@@ -250,7 +253,7 @@ TestCase {
         verify(settings.restore({version: 18, menuHoverAnimation: "unknown"}))
         compare(settings.menuHoverAnimation, "hop")
         settings.menuHoverAnimation = "bogus"
-        compare(settings.menuHoverAnimation, "pulse")
+        compare(settings.menuHoverAnimation, "hop")
         const view = createTemporaryObject(fixture, test)
         view.settings.menuHoverAnimation = "hop"
         const combo = findChild(view, "menuHoverAnimation")
