@@ -323,26 +323,35 @@ session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
   first-run default.
 - [Desktop integration](desktop-integration.md): coexistence with Plasma.
 
-## Control centre section visibility
+## Panel entries and centre access
 
-Settings → Panel offers Automatic, Always show and Never show per section.
-Show all preserves Never show exclusions and restores the saved presentation
-when switched off. Media and storage can remain visible with no content, with
-actions enabled only when their providers confirm a target and capability.
-Hiding the current Wi-Fi detail stops its scan. If every section is excluded,
-the centre keeps an action to open Dock Settings and can still close with Escape.
+Settings → Panel → Panel entries selects where each supported entry appears.
+**Automatic** shows a panel indicator when its native provider reports relevance.
+**Always show** keeps its indicator in the panel. **Only in control centre**
+removes the panel indicator while keeping the function accessible in the centre.
+**Show all** promotes entries without overwriting saved modes. Indicators that
+cannot fit remain accessible from the centre; the gear and clock remain usable.
+
+Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media and removable storage
+share the existing native providers. Panel indicators open their own balloon
+anchored to the clicked icon. Centre tiles for Do Not Disturb and storage open
+those same destinations. Brightness and volume retain their direct bands.
+Notifications are distinct from Do Not Disturb: Punchi currently reads Plasma's
+inhibition state, and does not claim access to active notification rows/history.
+
+The Wi-Fi indicator reads the connected network's live signal strength and uses
+KDE's 0/20/40/60/80/100 icon levels. Off, disconnected and connected states stay
+distinct; reading strength never changes the radio. Bluetooth distinguishes an
+inactive adapter, an operational radio and connected devices. All panel icons
+use theme icons and Kirigami palette colors, with live color bindings rather
+than embedded light/dark artwork.
 
 ## Compact and split designs
 
-Settings → Panel → Control centre sections offers A · Compact and B · Split,
-with a static preview. Compact is the default and keeps the existing summary.
-Split keeps controls and connectivity details in the primary column, with media,
-removable storage and native settings actions in a secondary scrolling column.
-Both designs share section visibility and the same provider instances.
-
-When both columns cannot fit inside the usable screen width, Split uses a
-Utilities page accessible from the summary. The saved design stays Split and
-returns to two columns on an adequate output. Compact also offers Utilities.
-Back and Escape return from Utilities to its trigger. Connectivity details keep
-their existing Back, Escape and scan lifecycle. The panel's entrance motion and
-reduced-motion setting apply to both designs.
+A · Compact and B · Split remain independent of size and panel placement.
+The centre's tile columns adapt to logical width and theme spacing. Split keeps
+contextual media beside the controls when space allows; on narrow outputs that
+content stacks inline with scrolling. There is no Utilities navigation page.
+Both designs share providers, native settings destinations and reduced motion.
+Wi-Fi scanning belongs to the active connectivity detail and stops on popup
+switch, close or teardown. Escape and explicit trigger close remain available.

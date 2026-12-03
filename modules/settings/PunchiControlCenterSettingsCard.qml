@@ -5,12 +5,12 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../config"
-import "../../config/PunchiControlCenterItems.js" as PunchiControlCenterItems
+import "../../config/PunchiPanelItems.js" as PunchiPanelItems
 
 PunchiSettingsCard {
     id: root
     required property PunchiShellSettings settings
-    title: qsTr("Control centre sections")
+    title: qsTr("Panel entries")
     Layout.fillWidth: true
     readonly property var entries: [
         {id: "wifi", text: qsTr("Wi-Fi")},
@@ -66,7 +66,7 @@ PunchiSettingsCard {
                 visible: root.settings.controlCenterLayout === "split"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                text: qsTr("Utilities")
+                text: qsTr("Context")
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
@@ -77,9 +77,9 @@ PunchiSettingsCard {
         text: qsTr("Show all")
         Switch {
             objectName: "controlCenterShowAll"
-            Accessible.name: qsTr("Show all control centre sections")
-            checked: root.settings.controlCenterShowAll
-            onToggled: root.settings.controlCenterShowAll = checked
+            Accessible.name: qsTr("Show all panel entries")
+            checked: root.settings.panelShowAll
+            onToggled: root.settings.panelShowAll = checked
         }
     }
     Repeater {
@@ -92,13 +92,13 @@ PunchiSettingsCard {
             ComboBox {
                 objectName: "controlCenterMode-" + row.modelData.id
                 Accessible.name: row.modelData.text
-                model: [qsTr("Automatic"), qsTr("Always show"), qsTr("Never show")]
-                currentIndex: PunchiControlCenterItems.modes.indexOf(
-                    PunchiControlCenterItems.mode(root.settings.controlCenterItemModes, row.modelData.id))
+                model: [qsTr("Automatic"), qsTr("Always show"), qsTr("Only in control centre")]
+                currentIndex: PunchiPanelItems.modes.indexOf(
+                    PunchiPanelItems.mode(root.settings.panelItemModes, row.modelData.id))
                 onActivated: function(index) {
-                    const modes = Object.assign({}, root.settings.controlCenterItemModes)
-                    modes[row.modelData.id] = PunchiControlCenterItems.modes[index]
-                    root.settings.controlCenterItemModes = modes
+                    const modes = Object.assign({}, root.settings.panelItemModes)
+                    modes[row.modelData.id] = PunchiPanelItems.modes[index]
+                    root.settings.panelItemModes = modes
                 }
             }
         }

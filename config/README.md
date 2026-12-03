@@ -39,3 +39,9 @@ size. The geometry resolver reports the effective split and column widths.
 
 Profile version 22 adds edgeMargin (0–48 logical pixels, default 4). Fresh
 profiles reserve screen space; stored visibility modes remain unchanged.
+
+Profile version 24 separates panelItemModes (auto/shown/hidden) and panelShowAll
+from legacy centre exclusions. Disabled legacy entries migrate to centre-only.
+Version 23 belongs to the separate Keep open draft; its preference is retained
+without enabling that UI here. PunchiPanelItems.js owns placement validation;
+PunchiPanelEntries owns the bounded provider relevance catalogue.

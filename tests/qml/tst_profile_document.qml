@@ -21,10 +21,10 @@ TestCase {
 
     function test_first_run_profile_is_a_valid_document() {
         const defaults = PunchiDefaultProfile.fresh()
-        compare(defaults.version, 22)
+        compare(defaults.version, 24)
         const parsed = PunchiProfileDocument.parse(PunchiProfileDocument.serialize(defaults))
         verify(parsed.ok)
-        compare(parsed.profile.version, 22)
+        compare(parsed.profile.version, 24)
         compare(parsed.profile.pinnedIds.length, defaults.pinnedIds.length)
         compare(parsed.profile.containers.length, defaults.containers.length)
         compare(parsed.profile.topBarEnabled, false)
@@ -76,13 +76,13 @@ TestCase {
         compare(PunchiProfileDocument.parse("{").reason, "invalid-json")
         compare(PunchiProfileDocument.parse("[]").reason, "not-profile")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 0})).reason, "not-profile")
-        compare(PunchiProfileDocument.parse(JSON.stringify({version: 23})).reason, "newer")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 25})).reason, "newer")
         compare(PunchiProfileDocument.parse(JSON.stringify({schema: "other", version: 1,
             profile: {version: 11}})).reason, "not-profile")
         compare(PunchiProfileDocument.parse(JSON.stringify({schema: "punchi-dock-quickshell/profile",
             version: 2, profile: {version: 11}})).reason, "newer")
         compare(PunchiProfileDocument.parse(JSON.stringify({schema: "punchi-dock-quickshell/profile",
-            version: 1, profile: {version: 23}})).reason, "newer")
+            version: 1, profile: {version: 25}})).reason, "newer")
          compare(PunchiProfileDocument.parse(" ".repeat(PunchiProfileDocument.maximumBytes + 1)).reason,
             "too-large")
     }

@@ -146,14 +146,22 @@ ShellRoot {
             return true
         }
         function setLayout(value: string): bool { settings.controlCenterLayout = value; return true }
+        function openVolumeEntry(): bool {
+            const view = shell.viewFor(topBarHost.instances[0])
+            if (!view) return false
+            settings.panelItemModes = {volume: "shown"}
+            view.openEntry("volume", shell.namedItem(view, "panelIndicator-volume"))
+            return true
+        }
+
         function setSections(): bool {
-            settings.controlCenterItemModes = {wifi: "disabled", media: "shown"}
-            settings.controlCenterShowAll = true
+            settings.panelItemModes = {wifi: "hidden", media: "shown"}
+            settings.panelShowAll = true
             return true
         }
         function resetSections(): bool {
-            settings.controlCenterItemModes = ({})
-            settings.controlCenterShowAll = false
+            settings.panelItemModes = ({})
+            settings.panelShowAll = false
             return true
         }
         function setClock(timeFormat: string, dateFormat: string): bool {
@@ -207,6 +215,8 @@ ShellRoot {
             const media = shell.namedItem(popup ? popup.contentItem : null, "topBarMediaSection")
             return JSON.stringify({available: true,
                 layout: view.controlCenterLayout, split: size.split,
+                entryId: view.entryId,
+                anchorName: popup && popup.anchorItem ? popup.anchorItem.objectName : "",
                 primaryWidth: size.primaryWidth,
                 wifiVisible: wifi ? wifi.visible : null,
                 mediaVisible: media ? media.visible : null,
@@ -460,8 +470,17 @@ ShellRoot {
                 assert ipc(config, 'setSections').returncode == 0
                 assert ipc(config, 'openControls').returncode == 0
                 sections = control_state_when(lambda c: c.get('popup')
-                    and c.get('wifiVisible') is False and c.get('mediaVisible') is True)
-                print('Control centre section visibility confirmed on KWin')
+                    and c.get('wifiVisible') is True and c.get('mediaVisible') is True)
+                print('Panel placement preserves centre functions on KWin')
+                assert ipc(config, 'closeControls').returncode == 0
+                control_state_when(lambda c: not c.get('popup'))
+                assert ipc(config, 'resetSections').returncode == 0
+
+                assert ipc(config, 'openVolumeEntry').returncode == 0
+                entry = control_state_when(lambda c: c.get('popup')
+                    and c.get('entryId') == 'volume' and c.get('anchorName') == 'panelIndicator-volume')
+                assert entry['popup']['width'] > 0, entry
+                print('Per-entry balloon mounted at the panel volume indicator on KWin')
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))
                 assert ipc(config, 'resetSections').returncode == 0

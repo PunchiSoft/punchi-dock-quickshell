@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import "../../config/PunchiPanelItems.js" as Items
+import "../../config"
+
+TestCase {
+    name: "PanelItems"
+    Component { id: fixture; PunchiShellSettings {} }
+    function test_placementDoesNotMeanFeatureExclusion() {
+        verify(Items.inPanel({wifi: "shown"}, false, "wifi", false))
+        verify(!Items.inPanel({wifi: "hidden"}, false, "wifi", true))
+        verify(!Items.inPanel({}, false, "wifi", false))
+        verify(Items.inPanel({}, false, "wifi", true))
+        verify(Items.inPanel({wifi: "hidden"}, true, "wifi", false))
+        verify(!Items.valid({wifi: "disabled"}))
+        verify(!Items.valid({notifications: "shown"}))
+    }
+    function test_legacyMigrationAndSnapshot() {
+        const settings = createTemporaryObject(fixture, this)
+        verify(settings.restore({version: 22, controlCenterItemModes: {wifi: "shown", dnd: "disabled"},
+            controlCenterShowAll: true}))
+        compare(settings.panelItemModes.wifi, "shown")
+        compare(settings.panelItemModes.dnd, "hidden")
+        compare(settings.panelShowAll, true)
+        const restored = createTemporaryObject(fixture, this)
+        verify(restored.restore(settings.snapshot()))
+        compare(restored.panelItemModes.dnd, "hidden")
+        compare(restored.panelShowAll, true)
+    }
+    function test_draft23PinPreferenceIsPreservedAsData() {
+        const settings = createTemporaryObject(fixture, this)
+        verify(settings.restore({version: 23, controlCenterKeepOpen: true, edgeMargin: 17}))
+        compare(settings.snapshot().controlCenterKeepOpen, true)
+        compare(settings.edgeMargin, 17)
+    }
+    function test_boundedCapacity() {
+        compare(Items.capacity(39, 32, 8), 0)
+        compare(Items.capacity(40, 32, 8), 1)
+        compare(Items.capacity(80, 32, 8), 2)
+        compare(Items.capacity(-1, 32, 8), 0)
+    }
+}

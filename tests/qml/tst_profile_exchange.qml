@@ -152,6 +152,8 @@ TestCase {
     function test_sectionModesExportAndImport() {
         resetExchange()
         settings.controlCenterLayout = "split"
+        settings.panelItemModes = {wifi: "shown", storage: "hidden"}
+        settings.panelShowAll = true
         settings.controlCenterItemModes = {wifi: "disabled", media: "shown"}
         settings.controlCenterShowAll = true
         verify(exchange.exportTo("file:///sections.json"))
@@ -163,6 +165,9 @@ TestCase {
         compare(settings.controlCenterItemModes.wifi, "disabled")
         compare(settings.controlCenterItemModes.media, "shown")
         compare(settings.controlCenterLayout, "split")
+        compare(settings.panelItemModes.wifi, "shown")
+        compare(settings.panelItemModes.storage, "hidden")
+        compare(settings.panelShowAll, true)
         compare(settings.controlCenterShowAll, true)
     }
 

@@ -39,11 +39,24 @@ QtObject {
     readonly property bool devicePresent: root.wifiDevice !== null
     // Name of the connected network as NetworkManager reports it. Empty while
     // disconnected, so the view never invents a network name.
-    readonly property string connectionName: {
-        if (!root.connected) return ""
+    readonly property var connectedNetwork: {
+        if (!root.connected) return null
         for (const network of root.networks)
-            if (network && network.connected === true) return String(network.name || "")
-        return ""
+            if (network && network.connected === true) return network
+        return null
+    }
+    readonly property string connectionName: root.connectedNetwork
+        ? String(root.connectedNetwork.name || "") : ""
+    // Read the live connected network object; do not copy signal strength at open.
+    readonly property real signalStrength: root.connectedNetwork
+        && Number.isFinite(Number(root.connectedNetwork.signalStrength))
+        && Number(root.connectedNetwork.signalStrength) >= 0
+        ? Math.max(0, Math.min(1, Number(root.connectedNetwork.signalStrength))) : -1
+    readonly property bool connecting: !root.connected && root.networks.some(
+        network => network && network.stateChanging === true)
+    readonly property Connections connectedNetworkChanges: Connections {
+        target: root.connectedNetwork
+        function onSignalStrengthChanged() { root.changed() }
     }
     signal changed()
 

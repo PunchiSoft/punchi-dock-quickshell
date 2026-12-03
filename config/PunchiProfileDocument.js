@@ -3,6 +3,7 @@
 
 .import "PunchiDefaultProfile.js" as PunchiDefaultProfile
 .import "PunchiControlCenterItems.js" as PunchiControlCenterItems
+.import "PunchiPanelItems.js" as PunchiPanelItems
 .import "PunchiClockPresets.js" as PunchiClockPresets
 .import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 .import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -189,6 +190,9 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "controlCenterLayout")
             && !PunchiControlCenterGeometry.validLayout(profile.controlCenterLayout)) return "invalid-field"
+    if (own(profile, "controlCenterKeepOpen") && typeof profile.controlCenterKeepOpen !== "boolean") return "invalid-field"
+    if (own(profile, "panelItemModes") && !PunchiPanelItems.valid(profile.panelItemModes)) return "invalid-field"
+    if (own(profile, "panelShowAll") && typeof profile.panelShowAll !== "boolean") return "invalid-field"
     if (own(profile, "controlCenterItemModes")
             && !PunchiControlCenterItems.valid(profile.controlCenterItemModes)) return "invalid-field"
     if (own(profile, "controlCenterShowAll")

@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Correct tray-style panel placement: Always show creates panel indicators,
+  centre-only keeps functions accessible, per-entry balloons share providers,
+  and adaptive tiles replace Utilities navigation.
+
 - Add compact and split control-centre designs with a settings preview,
   adaptive secondary utilities and shared native providers.
 

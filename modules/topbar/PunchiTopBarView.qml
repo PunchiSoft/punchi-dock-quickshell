@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import QtQml
 import org.kde.kirigami as Kirigami
 import "../../config"
+import "../../services"
+import "../../config/PunchiPanelItems.js" as PanelItems
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../config/PunchiMotion.js" as PunchiMotion
 
@@ -40,6 +42,11 @@ Item {
     readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
     readonly property var menuButton: punchiButton
     property string controlCenterLayout: "compact"
+    property var panelItemModes: ({})
+    property bool panelShowAll: false
+    property string entryId: ""
+    property bool entryFromCentre: false
+    readonly property bool windowActive: root.Window.active
     property var controlCenterItemModes: ({})
     property bool controlCenterShowAll: false
     property string controlCenterMode: "auto"
@@ -86,6 +93,7 @@ Item {
         barRow.width
         - punchiButton.implicitWidth - searchButton.implicitWidth
         - quickControlsButton.implicitWidth
+        - indicatorStrip.implicitWidth - (indicatorStrip.visible ? barRow.spacing : 0)
         - barRow.spacing * 4
         - clockButton.leftPadding - clockButton.rightPadding)
     readonly property real clockFullTextWidth: fullClockMetrics.advanceWidth
@@ -104,10 +112,10 @@ Item {
     readonly property string canonicalClockText: root.clockText.replace(/[0-9]/g, "0")
     readonly property string clockAccessibleName: root.now.toLocaleString(Qt.locale(),
         Locale.LongFormat)
-    readonly property var visiblePopup: quickControlsPopup.visible ? quickControlsPopup
+    readonly property var visiblePopup: entryPopup.visible ? entryPopup : quickControlsPopup.visible ? quickControlsPopup
         : calendarPopup.visible ? calendarPopup
         : menuPopup.visible ? menuPopup : null
-    readonly property var activePopup: quickControlsPopup.openRequested ? quickControlsPopup
+    readonly property var activePopup: entryPopup.openRequested ? entryPopup : quickControlsPopup.openRequested ? quickControlsPopup
         : calendarPopup.openRequested ? calendarPopup
         : menuPopup.openRequested ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
@@ -150,17 +158,51 @@ Item {
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     function closePopups(): void {
+        entryPopup.suppressFocusRestore = true
+        entryPopup.close()
         menuPopup.close()
         quickControlsPopup.close()
         calendarPopup.close()
     }
     function preparePopupSwitch(next: var): void {
         // A fading card stays mapped but must not take back the new card's focus.
-        for (const popup of [menuPopup, quickControlsPopup, calendarPopup]) {
+        for (const popup of [menuPopup, quickControlsPopup, calendarPopup, entryPopup]) {
             if (popup === next || !popup.visible) continue
             popup.suppressFocusRestore = true
             popup.close()
         }
+    }
+    readonly property PunchiPanelEntries panelEntries: PunchiPanelEntries {
+        controls: root.controls
+        modes: root.panelItemModes
+        showAll: root.panelShowAll
+    }
+    readonly property PunchiConnectivityPopupSession scanning: PunchiConnectivityPopupSession {
+        network: root.controls ? root.controls.network : null
+        requested: (quickControlsPopup.openRequested && controlsCard.detailOpen
+                && controlsCard.detailSection === "network")
+            || (entryPopup.openRequested && root.entryId === "wifi")
+    }
+    readonly property int indicatorCapacity: PanelItems.capacity(Math.max(0,
+        barRow.width - punchiButton.implicitWidth - searchButton.implicitWidth
+        - quickControlsButton.implicitWidth - minimumClockMetrics.advanceWidth
+        - clockButton.leftPadding - clockButton.rightPadding - barRow.spacing * 5),
+        root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
+    TextMetrics { id: minimumClockMetrics; text: root.clockTimeOnlyText; font: Kirigami.Theme.defaultFont }
+    function openEntry(id: string, anchor: Item): void {
+        if (PanelItems.ids.indexOf(id) < 0) return
+        if (entryPopup.openRequested && root.entryId === id && entryPopup.anchorItem === anchor) {
+            entryPopup.close()
+            return
+        }
+        root.entryFromCentre = quickControlsPopup.openRequested
+            && anchor !== null && anchor.objectName.indexOf("controlCenterTile-") === 0
+        root.preparePopupSwitch(entryPopup)
+        if (id === "storage" && root.controls && root.controls.storage && !root.controls.storage.pending)
+            root.controls.storage.clearResult()
+        root.entryId = id
+        entryPopup.anchorItem = anchor
+        entryPopup.open()
     }
     function openMenu(): void {
         root.preparePopupSwitch(menuPopup)
@@ -247,6 +289,41 @@ Item {
                 onClicked: root.toggleMenu()
             }
             Item { Layout.fillWidth: true }
+            RowLayout {
+                id: indicatorStrip
+                objectName: "panelIndicatorStrip"
+                spacing: barRow.spacing
+                visible: root.panelEntries.panelEntries.length > 0 && root.indicatorCapacity > 0
+                Repeater {
+                    model: PanelItems.ids
+                    delegate: PunchiTopBarButton {
+                        id: indicator
+                        required property int index
+                        required property string modelData
+                        readonly property var entry: root.panelEntries.entries[index]
+                        readonly property int panelIndex: root.panelEntries.panelEntries.findIndex(
+                            item => item.id === indicator.modelData)
+                        objectName: "panelIndicator-" + modelData
+                        visible: panelIndex >= 0 && panelIndex < root.indicatorCapacity
+                        iconName: entry.icon
+                        fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
+                        accessibleName: entry.text
+                        text: entry.text
+                        showLabel: false
+                        iconSize: root.effectiveIconSize
+                        motionEnabled: !root.reducedMotion
+                        selected: entryPopup.openRequested && root.entryId === modelData
+                        onClicked: root.openEntry(modelData, indicator)
+                        onVisibleChanged: {
+                            if (!visible && entryPopup.anchorItem === indicator && entryPopup.openRequested) {
+                                entryPopup.suppressFocusRestore = true
+                                entryPopup.close()
+                                if (root.windowActive) quickControlsButton.forceActiveFocus(Qt.PopupFocusReason)
+                            }
+                        }
+                    }
+                }
+            }
             PunchiTopBarButton {
                 id: searchButton
                 objectName: "topBarSearch"
@@ -393,6 +470,9 @@ Item {
         }
         PunchiTopBarControlsCard {
             id: controlsCard
+            entries: root.panelEntries.entries
+            onEntryRequested: function(id, anchor) { root.openEntry(id, anchor) }
+            manageNetworkScanning: false
             controls: root.controls
             layout: root.controlCenterLayout
             split: root.controlCenterSize.split
@@ -411,6 +491,40 @@ Item {
             }
         }
         onClosed: controlsCard.resetDetail()
+    }
+    PunchiTopBarPopup {
+        id: entryPopup
+        objectName: "topBarEntryPopup"
+        parent: root
+        onClosed: {
+            if (!root.entryFromCentre || entryPopup.suppressFocusRestore || !root.windowActive) return
+            root.entryFromCentre = false
+            const origin = entryPopup.anchorItem
+            Qt.callLater(function() {
+                if (root.activePopup) return
+                root.openQuickControls()
+                Qt.callLater(function() {
+                    if (quickControlsPopup.openRequested && origin && origin.visible)
+                        origin.forceActiveFocus(Qt.PopupFocusReason)
+                })
+            })
+        }
+
+        alignment: "center"
+        preferredWidth: Kirigami.Units.gridUnit * 21
+        revealOnOpen: true
+        reducedMotion: root.reducedMotion
+        PunchiTopBarEntryContent {
+            controls: root.controls
+            entryId: root.entryId
+            active: entryPopup.visible
+            maximumHeight: entryPopup.maximumContentHeight
+            onBackRequested: entryPopup.close()
+            onSettingsRequested: function(module) {
+                root.closePopups()
+                root.settingsModuleRequested(module)
+            }
+        }
     }
     PunchiTopBarPopup {
         id: calendarPopup

@@ -178,8 +178,10 @@ PanelWindow {
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""
         controlCenterLayout: root.settings ? root.settings.controlCenterLayout : "compact"
-        controlCenterItemModes: root.settings ? root.settings.controlCenterItemModes : ({})
-        controlCenterShowAll: root.settings ? root.settings.controlCenterShowAll : false
+        panelItemModes: root.settings ? root.settings.panelItemModes : ({})
+        panelShowAll: root.settings ? root.settings.panelShowAll : false
+        controlCenterItemModes: ({})
+        controlCenterShowAll: true
         controlCenterMode: root.settings ? root.settings.controlCenterMode : "auto"
         controlCenterCustom: root.settings ? root.settings.controlCenterCustom : false
         controlCenterScale: root.settings ? root.settings.controlCenterScale : 100

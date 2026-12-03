@@ -122,7 +122,7 @@ ShellRoot {
         probe.checkMethods(network, "PunchiNetworkAdapter",
             ["setWirelessEnabled", "setScannerEnabled", "isSecure", "securityName"])
         probe.checkProperties(network, "PunchiNetworkAdapter",
-            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName",
+            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName", "signalStrength", "connecting",
              "networks", "scannerEnabled", "scannerSupported", "devicePresent"])
         probe.checkMethods(bluetooth, "PunchiBluetoothAdapter", ["setPowered"])
         probe.checkProperties(bluetooth, "PunchiBluetoothAdapter",
