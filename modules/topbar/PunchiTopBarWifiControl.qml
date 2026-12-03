@@ -12,12 +12,19 @@ ColumnLayout {
     id: root
     property var control: null
     property bool compact: false
+    property bool sectionEmphasis: false
+    readonly property bool primaryFocused: row.primaryFocused
+    readonly property bool primaryPressed: row.primaryPressed
     objectName: "topBarWifiControl"
     signal settingsRequested()
     signal detailsRequested()
     spacing: Kirigami.Units.smallSpacing
     function focusFirst(): void { toggle.forceActiveFocus(Qt.PopupFocusReason) }
     function focusDetails(): void { row.focusDetails() }
+    function activatePrimary(): void {
+        if (root.control && root.control.available === true) root.detailsRequested()
+        else root.settingsRequested()
+    }
     function syncChecked(): void {
         if (root.control) toggle.checked = root.control.enabled
     }
@@ -30,12 +37,10 @@ ColumnLayout {
         statusText: root.control ? root.control.statusText : qsTr("Unavailable")
         statusActive: root.control !== null && root.control.connected
         compact: root.compact
+        sectionEmphasis: root.sectionEmphasis
         detailsName: root.control && root.control.available === true
             ? qsTr("Wi-Fi details") : qsTr("Network settings")
-        onDetailsRequested: {
-            if (root.control && root.control.available === true) root.detailsRequested()
-            else root.settingsRequested()
-        }
+        onDetailsRequested: root.activatePrimary()
         ToolButton {
             objectName: "topBarWifiSettings"
             icon.name: "settings-configure"
