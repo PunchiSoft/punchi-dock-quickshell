@@ -92,6 +92,12 @@ def main():
             env['QT_QPA_PLATFORM'] = 'wayland'
         else:
             env['QT_QPA_PLATFORM'] = 'offscreen'
+            # A caller that runs CTest from inside a Wayland session still has
+            # WAYLAND_DISPLAY set. Qt then warns that offscreen is active while
+            # Wayland is present, and warning-sensitive probes fail on that
+            # spurious message. The offscreen branch owns no compositor
+            # connection, so remove the variable here; --session keeps it.
+            env.pop('WAYLAND_DISPLAY', None)
         process = subprocess.Popen(command, env=env, start_new_session=True)
         try:
             return process.wait(timeout=args.deadline)

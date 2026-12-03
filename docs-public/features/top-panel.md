@@ -55,7 +55,7 @@ container or registers a second session service.
 | **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Applications** (the fullscreen PunchiMenu), **Dock Settings…**, **Recent Files**, **System Monitor…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out…** |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
 | **Quick controls** | A compact card with Wi-Fi, Bluetooth and Do Not Disturb first; brightness and volume as full-width bands; the current MPRIS player and removable storage only when their providers have content. KDE settings links sit beside the control they configure |
-| **Clock** | Time and date from the system locale and time zone, with a monthly calendar that starts on the current month and offers Previous, Next and Today |
+| **Clock** | Time and date from the system locale and time zone, with configurable formats and a monthly calendar that starts on the current month and offers Previous, Next and Today |
 
 The quick-controls card is pinned to the right margin of its screen and groups
 connectivity, state, level bands and conditional context into quiet sections. Any open
@@ -67,6 +67,40 @@ gear button with a short rise and fade and the same elastic easing as the
 compact Punchi Menu search. Press the gear during the close to reverse the
 transition. Reduced motion skips the reveal and close animations. The Punchi
 menu and calendar appear without animation.
+
+### Clock formats
+
+**Settings → Panel → Clock** chooses the time and date independently. The system
+format is the default, so a profile that predates these selectors keeps the
+regional formats it used before. The preview uses 3 December 2026 at 09:08:07 in
+the current desktop locale.
+
+| Time | Example |
+| --- | --- |
+| System format | The regional short time, such as `9:08 a. m.` |
+| 24-hour | `09:08` |
+| 24-hour with seconds | `09:08:07` |
+
+| Date | Example (Spanish) |
+| --- | --- |
+| System short format | `03-12-26`, according to the locale |
+| Numeric, two-digit year | `03/12/26` |
+| Numeric, four-digit year | `03/12/2026` |
+| Day and month names, two-digit year | `jueves 03 de diciembre 26` |
+| Day and month names, four-digit year | `jueves 03 de diciembre de 2026` |
+| Hidden | Only the time is shown |
+
+The named forms use the locale's names and order; the Spanish variants use the
+examples above. The separator appears only when the clock shows both parts. The
+clock uses the shared `SystemClock` and switches to second precision only while
+the seconds format is selected. When the full date does not fit after the
+permanent bar actions, the clock uses the brief form (named long to named short,
+named short to numeric short, numeric long to numeric short) and then time only;
+the stored preference does not change. Existing regional defaults keep time only
+on narrow bars. The tooltip keeps the full selected timestamp when a date is
+selected; a hidden date keeps the full regional timestamp available in the tooltip.
+The accessible name always carries the full regional date and time. The clock still opens the calendar by pointer or keyboard,
+and the other bar actions keep their positions while the seconds change.
 
 ### Control centre size
 

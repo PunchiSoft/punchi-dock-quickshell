@@ -149,6 +149,24 @@ TestCase {
         compare(settings.topBarMenuButtonShowText, false)
         compare(settings.topBarMenuButtonText, "Inicio")
     }
+    function test_clockFields_export_and_import() {
+        resetExchange()
+        settings.topBarClockTimeFormat = "24h-seconds"
+        settings.topBarClockDateFormat = "named-short"
+        verify(exchange.exportTo("file:///clock.json"))
+        const exported = PunchiProfileDocument.parse(fakeFile.lastWritten)
+        verify(exported.ok)
+        compare(exported.profile.topBarClockTimeFormat, "24h-seconds")
+        compare(exported.profile.topBarClockDateFormat, "named-short")
+        const text = fakeFile.lastWritten
+        resetExchange()
+        fakeFile.documents = ({"file:///clock.json": text})
+        verify(exchange.importFrom("file:///clock.json"))
+        verify(exchange.confirmImport())
+        compare(settings.topBarClockTimeFormat, "24h-seconds")
+        compare(settings.topBarClockDateFormat, "named-short")
+    }
+
     function test_export_refuses_an_invalid_target_snapshot() {
         resetExchange()
         settings.pinnedIds = ["files", "files"]

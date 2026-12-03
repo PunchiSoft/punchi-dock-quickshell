@@ -2,6 +2,7 @@
 .pragma library
 
 .import "PunchiDefaultProfile.js" as PunchiDefaultProfile
+.import "PunchiClockPresets.js" as PunchiClockPresets
 .import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 .import "PunchiDockItemIds.js" as PunchiDockItemIds
 .import "PunchiPanelModes.js" as PunchiPanelModes
@@ -163,6 +164,12 @@ function validate(profile) {
             {minimum: 36, maximum: 96}, true)) return "invalid-field"
     if (own(profile, "topBarIconSize") && !inRange(profile.topBarIconSize,
             {minimum: 16, maximum: 40}, true)) return "invalid-field"
+    if (own(profile, "topBarClockTimeFormat")
+            && !PunchiClockPresets.validTimePreset(profile.topBarClockTimeFormat))
+        return "invalid-field"
+    if (own(profile, "topBarClockDateFormat")
+            && !PunchiClockPresets.validDatePreset(profile.topBarClockDateFormat))
+        return "invalid-field"
     if (own(profile, "topBarMenuButtonIcon")
             && (typeof profile.topBarMenuButtonIcon !== "string"
                 || profile.topBarMenuButtonIcon.length

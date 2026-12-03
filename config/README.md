@@ -22,6 +22,10 @@ session's preferred browser instead of a fixed one; the first-run Home container
 stores `browseSubfolders: false`; profile version 12 also stores screen,
 virtual-desktop and activity selections plus the placement switches; profile
 version 13 adds the recent-applications presentation and its container view. `PunchiShellSettings`
-starts from it and `reset()` restores a fresh copy. `PunchiProfileDocument.js` validates
-the portable JSON document used by import and export, including the raw saved
-profile form; it never evaluates JavaScript.
+starts from it and `reset()` restores a fresh copy; profile version 19 adds the
+independent clock time and date formats. `PunchiClockPresets.js` owns their stable
+identifiers, validation, seconds criterion and brief-date chain.
+`PunchiClockFormat.qml` formats an injected date and locale for both the settings
+preview and the bar. `PunchiProfileDocument.js` validates the portable JSON
+document used by import and export, including the raw saved profile form; it
+never evaluates JavaScript.

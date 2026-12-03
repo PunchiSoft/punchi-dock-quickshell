@@ -11,6 +11,7 @@ TestCase {
     id: test
     name: "SettingsEditing"
     when: windowShown
+    PunchiClockFormat { id: clockFormat }
     Component {
         id: fixture
         PunchiSettingsWindow {
@@ -567,6 +568,57 @@ TestCase {
         compare(window.settings.controlCenterScale, 120)
         window.close()
     }
+    function test_clockSelectorsAndPreviewEditTheDraft(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        compare(view.currentPage, 6)
+        const time = control(window, "topBarClockTimeFormat")
+        const date = control(window, "topBarClockDateFormat")
+        const preview = control(window, "topBarClockPreview")
+        verify(time !== null && date !== null && preview !== null)
+        verify(time.Accessible.name.length > 0)
+        verify(date.Accessible.name.length > 0)
+        compare(time.currentIndex, 0)
+        compare(date.currentIndex, 0)
+        time.activated(2)
+        date.activated(4)
+        compare(view.settings.topBarClockTimeFormat, "24h-seconds")
+        compare(view.settings.topBarClockDateFormat, "named-long")
+        const sample = new Date(2026, 11, 3, 9, 8, 7)
+        compare(preview.text, "Preview: " + clockFormat.clockText(sample, Qt.locale(),
+            "24h-seconds", "named-long"))
+        verify(preview.text.indexOf("09:08:07") >= 0)
+        // The preview follows the draft, not the committed profile.
+        compare(window.settings.topBarClockTimeFormat, "system")
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.topBarClockTimeFormat, "24h-seconds")
+        compare(window.settings.topBarClockDateFormat, "named-long")
+        window.close()
+        // Apply survives a reopen; Escape still discards a later edit.
+        window.open()
+        tryCompare(window, "visible", true)
+        verify(waitForRendering(window.contentItem))
+        const reopened = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        const time2 = control(window, "topBarClockTimeFormat")
+        const date2 = control(window, "topBarClockDateFormat")
+        const preview2 = control(window, "topBarClockPreview")
+        compare(time2.currentIndex, 2)
+        compare(date2.currentIndex, 4)
+        compare(preview2.text, preview.text)
+        // Hiding the date removes it from the preview but keeps the time.
+        date2.activated(5)
+        compare(reopened.settings.topBarClockDateFormat, "hidden")
+        compare(preview2.text, "Preview: " + clockFormat.timeText(sample, Qt.locale(),
+            "24h-seconds"))
+        time2.activated(1)
+        compare(reopened.settings.topBarClockTimeFormat, "24h")
+        keyClick(Qt.Key_Escape)
+        tryCompare(window, "visible", false)
+        compare(window.settings.topBarClockTimeFormat, "24h-seconds")
+    }
+
     function test_controlCenterControlsAreKeyboardOperableAndKeepFocus(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")

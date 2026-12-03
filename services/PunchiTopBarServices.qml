@@ -2,6 +2,7 @@
 import QtQml
 import Quickshell
 import "../config"
+import "../config/PunchiClockPresets.js" as PunchiClockPresets
 import "../adapters/kde"
 
 // Services of the optional top panel. One instance serves every bar window so
@@ -20,10 +21,12 @@ QtObject {
     property var windowVisibility: null
     property var updateNotice: null
     readonly property bool active: root.settings.topBarEnabled
-    // Minute precision: the clock only repaints when the shown text changes.
+    // Minute precision unless the chosen clock format shows seconds. The view
+    // owns the text; the shared clock only decides how often it changes.
     readonly property SystemClock clock: SystemClock {
         enabled: root.active
-        precision: SystemClock.Minutes
+        precision: PunchiClockPresets.showsSeconds(root.settings.topBarClockTimeFormat)
+            ? SystemClock.Seconds : SystemClock.Minutes
     }
     readonly property var notificationProvider: notificationLoader.item
     readonly property var mediaProvider: mediaLoader.item

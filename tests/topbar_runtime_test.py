@@ -136,6 +136,24 @@ ShellRoot {
             view.closePopups()
             return true
         }
+        function setClock(timeFormat: string, dateFormat: string): bool {
+            settings.topBarClockTimeFormat = timeFormat
+            settings.topBarClockDateFormat = dateFormat
+            return true
+        }
+        function clockState(): string {
+            const bar = topBarHost.instances.length > 0 ? topBarHost.instances[0] : null
+            const view = shell.viewFor(bar)
+            if (!bar || !view) return JSON.stringify({available: false})
+            return JSON.stringify({available: true,
+                timeFormat: view.clockTimeFormat, dateFormat: view.clockDateFormat,
+                precision: topBarServices.clock.precision,
+                secondsPrecision: topBarServices.clock.precision === SystemClock.Seconds,
+                text: view.clockText, full: view.clockFullText,
+                brief: view.clockBriefText, timeOnly: view.clockTimeOnlyText,
+                timeText: view.timeText, showDate: view.showDate,
+                accessibleName: view.clockAccessibleName})
+        }
         function setMenuButton(icon: string, showText: string, text: string): bool {
             if (topBarHost.instances.length === 0) return false
             settings.topBarMenuButtonIcon = icon
@@ -251,6 +269,24 @@ ShellRoot {
                             raise RuntimeError(log_path.read_text())
                         time.sleep(0.03)
                     raise RuntimeError(log_path.read_text() + '\nControl centre probe timed out: '
+                                       + json.dumps(state))
+
+                def clock_state_when(predicate):
+                    deadline = time.monotonic() + 8
+                    state = None
+                    while time.monotonic() < deadline:
+                        result = ipc(config, 'clockState')
+                        if result.returncode == 0:
+                            try:
+                                state = json.loads(result.stdout)
+                            except json.JSONDecodeError:
+                                state = None
+                            if state is not None and state.get('available') and predicate(state):
+                                return state
+                        if process.poll() is not None:
+                            raise RuntimeError(log_path.read_text())
+                        time.sleep(0.03)
+                    raise RuntimeError(log_path.read_text() + '\nClock probe timed out: '
                                        + json.dumps(state))
 
                 def menu_button_state_when(predicate):
@@ -394,6 +430,34 @@ ShellRoot {
                 assert abs(state['popup']['width'] - expected_width(21)) <= 1, state
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))
+
+                # Clock formats drive the shared SystemClock precision and the
+                # real bar text. Seconds need the Seconds precision; a hidden
+                # date leaves only the time visible while the accessible name
+                # keeps the full timestamp.
+                assert ipc(config, 'setClock', '24h-seconds', 'named-long').returncode == 0
+                clock = clock_state_when(lambda c: c['timeFormat'] == '24h-seconds'
+                    and c['dateFormat'] == 'named-long')
+                assert clock['secondsPrecision'] is True, clock
+                assert clock['timeText'].count(':') == 2, clock
+                assert clock['showDate'] is True, clock
+                assert clock['text'] == clock['full'], clock
+                assert len(clock['accessibleName']) > len(clock['timeOnly']), clock
+                print(f"Clock seconds: {clock['text']} (precision {clock['precision']})")
+                first_clock = clock
+                time.sleep(1.1)
+                clock_state_when(lambda c: c['timeText'] != first_clock['timeText'])
+                assert ipc(config, 'setClock', '24h', 'hidden').returncode == 0
+                clock = clock_state_when(lambda c: c['timeFormat'] == '24h'
+                    and c['dateFormat'] == 'hidden')
+                assert clock['secondsPrecision'] is False, clock
+                assert clock['showDate'] is False, clock
+                assert clock['text'] == clock['timeOnly'], clock
+                assert len(clock['accessibleName']) > len(clock['timeOnly']), clock
+                print(f"Clock time only: {clock['text']}")
+                assert ipc(config, 'setClock', 'system', 'system').returncode == 0
+                clock_state_when(lambda c: c['timeFormat'] == 'system'
+                    and c['dateFormat'] == 'system')
 
                 # Menu button customization applies live on the real bar: the
                 # icon, the text switch, the Punchi fallback for blank text, and

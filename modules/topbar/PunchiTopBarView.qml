@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQml
 import org.kde.kirigami as Kirigami
+import "../../config"
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../config/PunchiMotion.js" as PunchiMotion
 
@@ -41,6 +42,10 @@ Item {
     property string controlCenterMode: "auto"
     property bool controlCenterCustom: false
     property int controlCenterScale: 100
+    // Clock presentation. Both default to the regional format the panel used
+    // before the preference existed; the stored value is never shortened to fit.
+    property string clockTimeFormat: "system"
+    property string clockDateFormat: "system"
     property rect workArea: Qt.rect(0, 0, root.width, root.height)
     property string screenName: ""
     readonly property int edgeMargin: Math.round(Kirigami.Units.smallSpacing * 1.5)
@@ -62,11 +67,37 @@ Item {
         Kirigami.Units.smallSpacing)
     readonly property real controlCenterWidth: root.controlCenterSize.popupWidth
     readonly property bool showLabels: root.width >= Kirigami.Units.gridUnit * 32
-    readonly property bool showDate: root.width >= Kirigami.Units.gridUnit * 40
-    readonly property string timeText: root.now.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-    readonly property string dateText: root.now.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
-    readonly property string clockText: root.showDate
-        ? root.timeText + "  ·  " + root.dateText : root.timeText
+    readonly property PunchiClockFormat clockFormat: PunchiClockFormat {}
+    readonly property var clockVariants: root.clockFormat.clockVariants(root.now, Qt.locale(),
+        root.clockTimeFormat, root.clockDateFormat)
+    readonly property string timeText: root.clockVariants.timeOnly
+    readonly property string dateText: root.clockFormat.dateText(root.now, Qt.locale(),
+        root.clockDateFormat)
+    readonly property string clockFullText: root.clockVariants.full
+    readonly property string clockBriefText: root.clockVariants.brief
+    readonly property string clockTimeOnlyText: root.clockVariants.timeOnly
+    // Reserve the fixed buttons and the clock's own padding before deciding
+    // whether the full date, its brief form or only the time fits.
+    readonly property real clockAvailableTextWidth: Math.max(0,
+        barRow.width
+        - punchiButton.implicitWidth - searchButton.implicitWidth
+        - quickControlsButton.implicitWidth
+        - barRow.spacing * 4
+        - clockButton.leftPadding - clockButton.rightPadding)
+    readonly property real clockFullTextWidth: fullClockMetrics.advanceWidth
+    readonly property real clockBriefTextWidth: briefClockMetrics.advanceWidth
+    readonly property bool regionalClockOnNarrowBar: root.clockTimeFormat === "system"
+        && root.clockDateFormat === "system" && root.width < Kirigami.Units.gridUnit * 40
+    readonly property string clockText: root.regionalClockOnNarrowBar ? root.clockTimeOnlyText
+        : fullClockMetrics.advanceWidth <= root.clockAvailableTextWidth
+        ? root.clockFullText
+        : (root.clockBriefText.length > 0
+            && briefClockMetrics.advanceWidth <= root.clockAvailableTextWidth
+            ? root.clockBriefText : root.clockTimeOnlyText)
+    readonly property bool showDate: root.clockText !== root.clockTimeOnlyText
+    // Digits are tabular in the KDE UI font, but the reserved width keeps the
+    // clock button from moving the actions before it when a second ticks.
+    readonly property string canonicalClockText: root.clockText.replace(/[0-9]/g, "0")
     readonly property string clockAccessibleName: root.now.toLocaleString(Qt.locale(),
         Locale.LongFormat)
     readonly property var visiblePopup: quickControlsPopup.visible ? quickControlsPopup
@@ -156,6 +187,21 @@ Item {
         else root.openCalendar()
     }
     function focusFirst(): void { punchiButton.forceActiveFocus(Qt.TabFocusReason) }
+    TextMetrics {
+        id: fullClockMetrics
+        font: Kirigami.Theme.defaultFont
+        text: root.clockFullText
+    }
+    TextMetrics {
+        id: briefClockMetrics
+        font: Kirigami.Theme.defaultFont
+        text: root.clockBriefText
+    }
+    TextMetrics {
+        id: stableClockMetrics
+        font: Kirigami.Theme.defaultFont
+        text: root.canonicalClockText
+    }
     // The panel surface is a rounded bar inset from the screen edges; the
     // reserved height belongs to the host.
     Rectangle {
@@ -177,6 +223,7 @@ Item {
         border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
             Kirigami.Theme.textColor.b, 0.12)
         RowLayout {
+            id: barRow
             anchors.fill: parent
             anchors.leftMargin: Kirigami.Units.mediumSpacing
             anchors.rightMargin: Kirigami.Units.mediumSpacing
@@ -197,6 +244,7 @@ Item {
             }
             Item { Layout.fillWidth: true }
             PunchiTopBarButton {
+                id: searchButton
                 objectName: "topBarSearch"
                 iconName: "search"
                 text: qsTr("Search")
@@ -227,10 +275,18 @@ Item {
                 text: root.clockText
                 showLabel: true
                 iconSize: root.effectiveIconSize
+                maximumLabelWidth: root.clockAvailableTextWidth
+                Layout.preferredWidth: Math.min(root.clockAvailableTextWidth,
+                    stableClockMetrics.advanceWidth)
+                    + clockButton.leftPadding + clockButton.rightPadding
                 selected: calendarPopup.visible
                 accessibleName: root.clockAccessibleName
                 motionEnabled: !root.reducedMotion
                 onClicked: root.toggleCalendar()
+                ToolTip.visible: clockButton.hovered
+                ToolTip.delay: Kirigami.Units.toolTipDelay
+                ToolTip.text: root.clockDateFormat === "hidden"
+                    ? root.clockAccessibleName : root.clockFullText
             }
         }
     }
