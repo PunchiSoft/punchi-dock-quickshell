@@ -386,9 +386,19 @@ TestCase {
         const wifiTile = findChild(view, "topBarWifiSection")
         const details = findChild(wifiTile, "topBarControlDetails")
         const sectionHighlight = findChild(wifiTile, "topBarSectionHighlight")
-        verify(details !== null && sectionHighlight !== null)
+        const headerHighlight = findChild(wifiTile, "topBarControlDetailsHighlight")
+        verify(details !== null && sectionHighlight !== null && headerHighlight !== null)
         mouseMove(details, details.width / 2, details.height / 2)
         tryCompare(sectionHighlight, "hovered", true)
+        compare(headerHighlight.hovered, false)
+        details.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(sectionHighlight, "focused", true)
+        compare(sectionHighlight.hovered, false)
+        compare(headerHighlight.focused, false)
+        mouseMove(wifiTile, 2, 2)
+        tryCompare(sectionHighlight, "hovered", true)
+        compare(sectionHighlight.focused, false)
+        verify(details.activeFocus, "hover must preserve the keyboard focus")
         mouseClick(details)
         const list = findChild(view, "topBarConnectivityEntries")
         tryCompare(list, "count", 2)
@@ -400,19 +410,31 @@ TestCase {
         tryCompare(rowHighlight, "hovered", true)
     }
 
-    function test_connectivityTilePaddingOpensItsDetail(): void {
+    function test_connectivityTilePaddingOpensItsDetail_data() {
+        return [
+            {tag: "wifi", tileName: "topBarWifiSection", section: "network"},
+            {tag: "bluetooth", tileName: "topBarBluetoothSection", section: "bluetooth"}
+        ]
+    }
+
+    function test_connectivityTilePaddingOpensItsDetail(data): void {
         resetFakes()
         networkProvider.wirelessEnabled = true
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
         const card = findChild(view, "topBarControlsCard")
-        const wifiTile = findChild(view, "topBarWifiSection")
-        mouseClick(wifiTile, 2, 2)
+        const tile = findChild(view, data.tileName)
+        verify(tile !== null)
+        mouseClick(tile, 2, 2)
         tryCompare(card, "detailOpen", true)
-        compare(card.detailSection, "network")
+        compare(card.detailSection, data.section)
     }
 
-    function test_unavailableWifiOpensNetworkSettingsInsteadOfAnEmptyDetail(): void {
+    function test_unavailableWifiOpensNetworkSettingsInsteadOfAnEmptyDetail_data() {
+        return [{tag: "title", padding: false}, {tag: "padding", padding: true}]
+    }
+
+    function test_unavailableWifiOpensNetworkSettingsInsteadOfAnEmptyDetail(data): void {
         resetFakes()
         networkProvider.available = false
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
@@ -422,7 +444,8 @@ TestCase {
         spy.signalName = "settingsModuleRequested"
         const card = findChild(view, "topBarControlsCard")
         const wifiTile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        if (data.padding) mouseClick(wifiTile, 2, 2)
+        else mouseClick(findChild(wifiTile, "topBarControlTitle"))
         compare(spy.count, 1)
         compare(spy.signalArguments[0][0], "network")
         compare(card.detailOpen, false)

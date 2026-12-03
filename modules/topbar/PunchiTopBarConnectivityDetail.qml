@@ -118,7 +118,7 @@ FocusScope {
                     Kirigami.Icon {
                         objectName: "topBarNetworkSignal"
                         visible: !root.bluetooth
-                        source: root.control ? root.control.signalIcon(entry.modelData) : ""
+                        source: !root.bluetooth && root.control ? root.control.signalIcon(entry.modelData) : ""
                         color: Kirigami.Theme.textColor
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small

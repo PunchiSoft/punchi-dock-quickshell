@@ -11,7 +11,9 @@ ColumnLayout {
     id: root
     property var control: null
     property bool compact: false
-    property bool sectionHover: false
+    property bool sectionEmphasis: false
+    readonly property bool primaryFocused: row.primaryFocused
+    readonly property bool primaryPressed: row.primaryPressed
     objectName: "topBarBluetoothControl"
     signal settingsRequested()
     signal detailsRequested()
@@ -31,7 +33,7 @@ ColumnLayout {
         statusText: root.control ? root.control.statusText : qsTr("Unavailable")
         statusActive: root.control !== null && root.control.powered
         compact: root.compact
-        sectionHover: root.sectionHover
+        sectionEmphasis: root.sectionEmphasis
         detailsName: qsTr("Bluetooth details")
         onDetailsRequested: root.detailsRequested()
         ToolButton {
