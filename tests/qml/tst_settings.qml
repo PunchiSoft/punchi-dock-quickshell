@@ -188,7 +188,7 @@ TestCase {
         verify(settings.restore({version: 15, menuShowPageArrows: true}))
         compare(settings.menuShowScrollBar, true)
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 18)
+        compare(data.version, 19)
         compare(data.menuApplicationOrder, "alphabetical")
         compare(data.menuShowScrollBar, true)
         verify(settings.restore({version: 16, menuApplicationOrder: "categories",
@@ -217,6 +217,36 @@ TestCase {
         restored.menuShortcut = "x".repeat(257)
         compare(restored.menuShortcut, "")
     }
+    function test_clockPresetsPersistAndOldProfilesUseRegionalFormats() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        compare(settings.topBarClockTimeFormat, "system")
+        compare(settings.topBarClockDateFormat, "system")
+        settings.topBarClockTimeFormat = "24h-seconds"
+        settings.topBarClockDateFormat = "named-long"
+        const data = JSON.parse(JSON.stringify(settings.snapshot()))
+        compare(data.version, 19)
+        compare(data.topBarClockTimeFormat, "24h-seconds")
+        compare(data.topBarClockDateFormat, "named-long")
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(data))
+        compare(restored.topBarClockTimeFormat, "24h-seconds")
+        compare(restored.topBarClockDateFormat, "named-long")
+        // A profile that predates the preference keeps the regional formats.
+        verify(restored.restore({version: 18}))
+        compare(restored.topBarClockTimeFormat, "system")
+        compare(restored.topBarClockDateFormat, "system")
+        // Unknown stored values fall back to the regional defaults instead of
+        // reaching the clock formatter.
+        verify(restored.restore({version: 18, topBarClockTimeFormat: "12h",
+            topBarClockDateFormat: "long"}))
+        compare(restored.topBarClockTimeFormat, "system")
+        compare(restored.topBarClockDateFormat, "system")
+        restored.topBarClockTimeFormat = "bogus"
+        compare(restored.topBarClockTimeFormat, "system")
+        restored.topBarClockDateFormat = "bogus"
+        compare(restored.topBarClockDateFormat, "system")
+    }
+
     function test_menuPresentationSetting() {
         const view = createTemporaryObject(fixture, test)
         verify(view !== null)
@@ -357,7 +387,7 @@ TestCase {
         settings.popupFanIconSize = 34
         settings.popupHeightPercent = 50
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 18)
+        compare(data.version, 19)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.popupScale, 1.15)
@@ -391,7 +421,7 @@ TestCase {
         settings.recentApplicationsContainerLayout = "fan"
         compare(settings.effectiveRecentApplicationsLayout, "fan")
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 18)
+        compare(data.version, 19)
         compare(data.recentApplicationsPresentation, "icons")
         compare(data.recentApplicationsContainerLayout, "fan")
         const restored = createTemporaryObject(settingsFixture, test)
@@ -454,7 +484,7 @@ TestCase {
         compare(settings.setContainerPath("files", "/tmp/other"), false)
         // The persisted profile carries the containers and still round-trips.
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 18)
+        compare(data.version, 19)
         compare(data.containers.length, 3)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
@@ -499,7 +529,7 @@ TestCase {
         // The profile round-trips the field and a schema-8 profile keeps none.
         verify(settings.setContainerHiddenEntries(id, ["skip.txt"]))
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 18)
+        compare(data.version, 19)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.containerHiddenEntries(id), ["skip.txt"])
@@ -683,7 +713,7 @@ TestCase {
         settings.runningMarkersFollowDesktop = true
         settings.avoidInnerEdgeAutoHide = false
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 18)
+        compare(data.version, 19)
         compare(data.selectedScreens.length, 2)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))

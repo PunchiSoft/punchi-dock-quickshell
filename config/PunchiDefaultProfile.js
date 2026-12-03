@@ -43,7 +43,7 @@ const launchers = [
 ]
 
 const profile = {
-    version: 18,
+    version: 19,
     downloadsView: "grid",
     dockEdge: "bottom",
     panelMode: "overlay",
@@ -83,6 +83,10 @@ const profile = {
     // 48 px bar and 22 px small-medium icons; 100 % is the former controls card.
     topBarHeight: 48,
     topBarIconSize: 22,
+    // Clock presentation. Both presets start on the regional format that the
+    // panel used before the preference existed, so an old profile is unchanged.
+    topBarClockTimeFormat: "system",
+    topBarClockDateFormat: "system",
     // The Punchi menu trigger keeps its own icon and label. An empty text falls
     // back to Punchi; an unavailable icon preference falls back to the theme's
     // start-here-kde without rewriting the stored name.

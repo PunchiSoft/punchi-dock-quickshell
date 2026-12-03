@@ -172,6 +172,8 @@ PanelWindow {
         contact: root.contact
         configuredBarHeight: root.settings ? root.settings.topBarHeight : 48
         configuredIconSize: root.settings ? root.settings.topBarIconSize : 22
+        clockTimeFormat: root.settings ? root.settings.topBarClockTimeFormat : "system"
+        clockDateFormat: root.settings ? root.settings.topBarClockDateFormat : "system"
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""

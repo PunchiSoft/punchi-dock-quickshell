@@ -14,6 +14,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add independent **Clock → Time** and **Clock → Date** formats to Settings →
+  Panel, with a live preview: system or 24-hour time with optional seconds, and
+  system, numeric, named or hidden dates. Older profiles keep the regional short
+  formats. A narrow bar falls back from the full date to its brief form and then
+  to time only, while the tooltip and accessible name keep the full timestamp.
+  The choice applies live, persists and is exported as profile format version 19.
 - Translate the setup menu into Spanish for Spanish locales and add a numbered
   picker for local branches. Try a branch from its worktree, including local
   edits, and use the local `main` branch for interactive install and build.

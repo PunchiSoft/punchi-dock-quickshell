@@ -201,7 +201,7 @@ not stored in the installed program files. At first start, an existing
 exist; the original file is kept as a backup. If both files exist, the new filename
 takes precedence and neither is overwritten.
 
-The current file format is version 18 and accepts versions 1 to 17 through
+The current file format is version 19 and accepts versions 1 to 18 through
 migration:
 
 | Version | Adds |
@@ -218,13 +218,14 @@ migration:
 | 16 | Category grouping, application order and the scroll bar that replaced the paging arrows |
 | 17 | Window minimize reaction: none, slow bounce or lateral ripple; the optional top panel (`topBarEnabled`) arrived in the same version and defaults off when absent |
 | 18 | Fullscreen-menu presentation: the reference header (Normal) or the compact two-island stage; a profile without the field stays Normal |
+| 19 | Independent clock time and date formats: the regional formats when absent, 24-hour with optional seconds, numeric or named dates, or a hidden date |
 
 Schemas 1 to 6 remain readable, with one-time Trash/Downloads migrations when
 capacity permits. Missing fields in older profiles default to enabled, five
 applications, the container presentation with the List view, the application icon,
 an unfiltered folder listing, the reference popup proportions, the theme's glyph
-sizes, every screen, every desktop/activity, the reference menu header and the top
-panel off.
+sizes, every screen, every desktop/activity, the reference menu header, the
+regional clock formats and the top panel off.
 
 Before replacing the settings file, the store measures the serialized snapshot
 in UTF-8 bytes against the same 256 KiB bound the reader enforces. A multibyte

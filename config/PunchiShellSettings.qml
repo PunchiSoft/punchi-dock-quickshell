@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
 import "PunchiDefaultProfile.js" as PunchiDefaultProfile
+import "PunchiClockPresets.js" as PunchiClockPresets
 import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "PunchiDockItemIds.js" as PunchiDockItemIds
 import "PunchiPanelModes.js" as PunchiPanelModes
@@ -97,6 +98,18 @@ QtObject {
     onTopBarHeightChanged: if (topBarHeight < 36 || topBarHeight > 96) topBarHeight = defaultProfile.topBarHeight
     property int topBarIconSize: defaultProfile.topBarIconSize
     onTopBarIconSizeChanged: if (topBarIconSize < 16 || topBarIconSize > 40) topBarIconSize = defaultProfile.topBarIconSize
+    // Clock presets. The regional format is the default; named dates fall back
+    // to the short form only for display, never in the stored preference.
+    property string topBarClockTimeFormat: defaultProfile.topBarClockTimeFormat
+    onTopBarClockTimeFormatChanged: {
+        if (!PunchiClockPresets.validTimePreset(topBarClockTimeFormat))
+            topBarClockTimeFormat = defaultProfile.topBarClockTimeFormat
+    }
+    property string topBarClockDateFormat: defaultProfile.topBarClockDateFormat
+    onTopBarClockDateFormatChanged: {
+        if (!PunchiClockPresets.validDatePreset(topBarClockDateFormat))
+            topBarClockDateFormat = defaultProfile.topBarClockDateFormat
+    }
     // The menu trigger's preference is kept even when the active theme cannot
     // resolve it; the view and preview fall back to start-here-kde.
     property string topBarMenuButtonIcon: defaultProfile.topBarMenuButtonIcon
@@ -422,12 +435,13 @@ QtObject {
     }
 
     function snapshot(): var {
-        return {version: 18, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
+        return {version: 19, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
             avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
-            topBarHeight, topBarIconSize, topBarMenuButtonIcon, topBarMenuButtonShowText,
+            topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
+            topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
@@ -449,7 +463,7 @@ QtObject {
         bulkChange = true
         let applied = false
         try {
-            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].indexOf(data.version) < 0) return false
+            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].indexOf(data.version) < 0) return false
             const hasLegacyDownloadsView = PunchiDockItemIds.validLayout(data.downloadsView)
             const legacyDownloadsView = hasLegacyDownloadsView ? data.downloadsView : downloadsView
             if (PunchiDockItemIds.validContainers(data.containers)) {
@@ -508,6 +522,10 @@ QtObject {
                 ? data.topBarHeight : defaultProfile.topBarHeight
             topBarIconSize = Number.isInteger(data.topBarIconSize) && data.topBarIconSize >= 16 && data.topBarIconSize <= 40
                 ? data.topBarIconSize : defaultProfile.topBarIconSize
+            topBarClockTimeFormat = PunchiClockPresets.validTimePreset(data.topBarClockTimeFormat)
+                ? data.topBarClockTimeFormat : defaultProfile.topBarClockTimeFormat
+            topBarClockDateFormat = PunchiClockPresets.validDatePreset(data.topBarClockDateFormat)
+                ? data.topBarClockDateFormat : defaultProfile.topBarClockDateFormat
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
             const menuButtonTextMaximum = PunchiDefaultProfile.limits.menuButtonText.maximum
             topBarMenuButtonIcon = typeof data.topBarMenuButtonIcon === "string"

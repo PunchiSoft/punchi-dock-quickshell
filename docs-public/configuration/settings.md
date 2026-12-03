@@ -16,7 +16,7 @@ pending zoom. The preview is not saved: **Apply/Accept** commits it and
 | **Windows** | The button that opens KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations |
 | **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
-| **Panel** | The optional top-panel switch, visibility, height, icon size, opacity, floating, screen/desktop placement, the control-centre size modes and the Punchi menu button icon/text |
+| **Panel** | The optional top-panel switch, visibility, height, icon size, clock formats, opacity, floating, screen/desktop placement, the control-centre size modes and the Punchi menu button icon/text |
 | **Profile** | Portable profile export and import with preview |
 | **About** | Application version, website and issue links, license, authors and the **Made with love** dedication |
 
@@ -45,7 +45,10 @@ the list/detail rows and the fan keep independent glyph sizes.
 **Menu** changes apply to the open fullscreen menu without a restart. See
 [PunchiMenu](../features/punchimenu.md#settings).
 
-**Panel** edits the top panel and its Quick controls card. The control centre
+**Panel** edits the top panel and its Quick controls card. The **Clock** section
+chooses the time and date formats independently and previews the combination
+with a fixed sample date; see [Clock formats](../features/top-panel.md#clock-formats).
+The control centre
 offers Auto, Small, Medium, Large and Full height, plus a Custom switch and a
 75–150 % width slider. The selected profile and the Custom percentage apply live
 and are saved with the profile; an older profile that stored only the numeric
@@ -86,7 +89,7 @@ catalogue and the values restored by **Reset defaults**:
 | Reduced motion | Local override off; KDE animation preferences still apply |
 | Icons | The user's icon theme, including live KDE theme-change notifications |
 | Fullscreen menu | Search button and session controls: Normal, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, menu over the dock, dock menu button shown, close button on the right, no global shortcut |
-| Top panel | Off; when enabled, it uses the dock's screen selection and appears on every desktop and activity of those screens |
+| Top panel | Off; when enabled, it uses the dock's screen selection and appears on every desktop and activity of those screens. Clock time and date use the regional short formats |
 
 These are prototype defaults, not a guarantee that every preset application is
 installed. **Browser** names a role instead of an application: the item opens the
@@ -99,11 +102,13 @@ Preferences persist independently of Plasma. Changing settings through Apply or
 Accept persists the user's values, and later starts load them. An explicit startup
 mode can override the saved visibility mode.
 
-The current file format is version 18 and accepts versions 1 to 17 through
-migration. Version 18 adds the fullscreen-menu presentation, so a profile without
-it opens in **Normal**. The optional `topBarEnabled` and `windowPreviewGeometry`
-fields were added within version 17, so their format did not change: a profile
-without them restores the top panel off and the both-axis preview. The version
+The current file format is version 19 and accepts versions 1 to 18 through
+migration. Version 19 adds the independent clock time and date formats, so a
+profile without them keeps the regional formats. Version 18 added the
+fullscreen-menu presentation, so a profile without it opens in **Normal**. The
+optional `topBarEnabled` and `windowPreviewGeometry` fields were added within
+version 17, so their format did not change: a profile without them restores the
+top panel off and the both-axis preview. The version
 history, migration rules, defaults for missing fields and the portable-profile
 format are documented in
 [Data and settings](../architecture/data-and-settings.md#persistence).

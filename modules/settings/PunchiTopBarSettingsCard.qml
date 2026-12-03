@@ -39,6 +39,25 @@ PunchiSettingsCard {
         {value: "full", text: qsTr("Full height")}
     ]
     readonly property var controlCenterScaleRange: PunchiDefaultProfile.limits.controlCenterScale
+    readonly property PunchiClockFormat clockFormat: PunchiClockFormat {}
+    readonly property var clockTimeOptions: [
+        {value: "system", text: qsTr("System format")},
+        {value: "24h", text: qsTr("24-hour")},
+        {value: "24h-seconds", text: qsTr("24-hour with seconds")}
+    ]
+    readonly property var clockDateOptions: [
+        {value: "system", text: qsTr("System short format")},
+        {value: "numeric-short", text: qsTr("Numeric, two-digit year")},
+        {value: "numeric-long", text: qsTr("Numeric, four-digit year")},
+        {value: "named-short", text: qsTr("Day and month names, two-digit year")},
+        {value: "named-long", text: qsTr("Day and month names, four-digit year")},
+        {value: "hidden", text: qsTr("Hidden")}
+    ]
+    // A fixed sample makes the preview independent from the wall clock; the
+    // settings page can be opened at any time.
+    readonly property date clockPreviewDate: new Date(2026, 11, 3, 9, 8, 7)
+    readonly property string clockPreviewText: root.clockFormat.clockText(root.clockPreviewDate,
+        Qt.locale(), root.settings.topBarClockTimeFormat, root.settings.topBarClockDateFormat)
     function optionIndex(options, value): int {
         for (let index = 0; index < options.length; ++index)
             if (options[index].value === value) return index
@@ -120,6 +139,54 @@ PunchiSettingsCard {
                 root.settings.topBarOpacity = root.opacityOptions[index].value
             }
         }
+    }
+    Label {
+        text: qsTr("Clock")
+        font.weight: Font.DemiBold
+        color: Kirigami.Theme.textColor
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Time")
+        ComboBox {
+            objectName: "topBarClockTimeFormat"
+            Accessible.name: qsTr("Clock time format")
+            model: root.clockTimeOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.clockTimeOptions,
+                root.settings.topBarClockTimeFormat)
+            onActivated: function(index) {
+                root.settings.topBarClockTimeFormat = root.clockTimeOptions[index].value
+            }
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Date")
+        ComboBox {
+            objectName: "topBarClockDateFormat"
+            Accessible.name: qsTr("Clock date format")
+            model: root.clockDateOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.clockDateOptions,
+                root.settings.topBarClockDateFormat)
+            onActivated: function(index) {
+                root.settings.topBarClockDateFormat = root.clockDateOptions[index].value
+            }
+        }
+    }
+    Label {
+        objectName: "topBarClockPreview"
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        text: qsTr("Preview: %1").arg(root.clockPreviewText)
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: Kirigami.Theme.disabledTextColor
     }
     Label {
         text: qsTr("Control centre")

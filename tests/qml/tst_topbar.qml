@@ -51,6 +51,7 @@ TestCase {
         compare(search.Accessible.name, "Search with KRunner")
         compare(controls.Accessible.name, "Quick controls")
         compare(clock.Accessible.name, view.now.toLocaleString(Qt.locale(), Locale.LongFormat))
+        compare(clock.ToolTip.text, view.clockFullText)
         verify(view.barHeight > 0)
         compare(view.implicitHeight, view.barHeight)
     }
@@ -261,14 +262,141 @@ TestCase {
     function test_narrowBarKeepsActionsAndFullClockName(): void {
         const view = createTemporaryObject(narrowFixture, test)
         compare(view.showLabels, false)
-        compare(view.showDate, false)
         const clock = findChild(view, "topBarClock")
         verify(clock !== null)
+        // Existing regional profiles retain the original narrow-bar presentation.
+        compare(view.showDate, false)
         compare(clock.text, view.timeText)
-        // The date stays reachable through the accessible name.
-        verify(clock.Accessible.name.length > view.timeText.length)
+        verify(clock.Accessible.name.length > view.clockTimeOnlyText.length)
         verify(findChild(view, "topBarSearch") !== null)
         verify(findChild(view, "topBarQuickControls") !== null)
+        // A long named date at the same width cannot keep any date: only the
+        // time remains, and the full value stays in the accessible name.
+        view.clockTimeFormat = "24h-seconds"
+        view.clockDateFormat = "named-long"
+        view.width = 240
+        wait(50)
+        compare(view.showDate, false)
+        compare(clock.text, view.clockTimeOnlyText)
+        verify(clock.Accessible.name.length > view.clockTimeOnlyText.length)
+    }
+
+    function test_clockFallsBackFromFullDateToBriefToTime(): void {
+        const view = createTemporaryObject(fixture, test, {
+            clockTimeFormat: "24h-seconds", clockDateFormat: "named-long"
+        })
+        const clock = findChild(view, "topBarClock")
+        verify(clock !== null)
+        verify(view.clockFullTextWidth > view.clockBriefTextWidth)
+        // Centre the text budget between the full and brief forms: the full
+        // date no longer fits and the brief date does.
+        const target = (view.clockFullTextWidth + view.clockBriefTextWidth) / 2
+        // The menu label disappears below the wide-bar threshold, which frees
+        // more room than the first adjustment assumes; settle below it first.
+        view.width = 400
+        wait(50)
+        view.width += target - view.clockAvailableTextWidth
+        wait(50)
+        compare(view.clockText, view.clockBriefText)
+        compare(view.showDate, true)
+        // Shrink just below the brief form: only the time fits.
+        view.width -= view.clockAvailableTextWidth - view.clockBriefTextWidth + 4
+        wait(50)
+        compare(view.clockText, view.clockTimeOnlyText)
+        compare(view.showDate, false)
+        verify(clock.Accessible.name.length > view.clockTimeOnlyText.length)
+        compare(clock.ToolTip.text, view.clockFullText)
+    }
+
+    function test_clockSecondsAndCustomFormatsFollowTheInjectedTime(): void {
+        const view = createTemporaryObject(fixture, test, {
+            clockTimeFormat: "24h-seconds", clockDateFormat: "hidden"
+        })
+        const clock = findChild(view, "topBarClock")
+        verify(clock !== null)
+        view.now = new Date(2026, 11, 3, 9, 8, 7)
+        wait(0)
+        compare(clock.text, "09:08:07")
+        compare(view.showDate, false)
+        verify(clock.Accessible.name.indexOf("9:08:07") >= 0
+            || clock.Accessible.name.indexOf("09:08:07") >= 0)
+        view.clockDateFormat = "named-long"
+        wait(0)
+        compare(clock.text, "09:08:07  ·  " + view.dateText)
+        view.clockDateFormat = "hidden"
+        wait(0)
+        compare(clock.text, "09:08:07")
+    }
+
+    function test_clockFitsTheFloatingBar(): void {
+        const view = createTemporaryObject(fixture, test, {
+            clockTimeFormat: "24h-seconds", clockDateFormat: "named-long",
+            floatingMode: "panel", width: 420
+        })
+        const clock = findChild(view, "topBarClock")
+        verify(clock !== null)
+        wait(0)
+        view.width += view.clockFullTextWidth + 1 - view.clockAvailableTextWidth
+        wait(50)
+        verify(clock.x + clock.width <= clock.parent.width + 0.5,
+            "The clock must fit inside the floating bar row")
+        compare(clock.ToolTip.text, view.clockFullText)
+        verify(clock.ToolTip.text.indexOf(view.timeText) >= 0)
+    }
+
+    function test_clockSecondsDoNotMoveTheActionsBeforeIt(): void {
+        const view = createTemporaryObject(fixture, test, {clockTimeFormat: "24h-seconds"})
+        const search = findChild(view, "topBarSearch")
+        const quick = findChild(view, "topBarQuickControls")
+        const clock = findChild(view, "topBarClock")
+        verify(search !== null && quick !== null && clock !== null)
+        view.now = new Date(2026, 11, 3, 9, 8, 7)
+        wait(0)
+        const searchX = search.x
+        const quickX = quick.x
+        const clockWidth = clock.width
+        view.now = new Date(2026, 11, 3, 9, 8, 11)
+        wait(0)
+        compare(search.x, searchX)
+        compare(quick.x, quickX)
+        compare(clock.width, clockWidth)
+    }
+
+    function test_clockCrossesMidnightWithTheInjectedDate(): void {
+        const view = createTemporaryObject(fixture, test, {
+            clockTimeFormat: "24h-seconds", clockDateFormat: "numeric-long"
+        })
+        const clock = findChild(view, "topBarClock")
+        verify(clock !== null)
+        view.now = new Date(2026, 11, 3, 23, 59, 59)
+        wait(0)
+        compare(clock.text, "23:59:59  ·  " + view.dateText)
+        view.now = new Date(2026, 11, 4, 0, 0, 0)
+        wait(0)
+        compare(clock.text, "00:00:00  ·  " + view.dateText)
+        compare(view.now.getDate(), 4)
+        view.openCalendar()
+        const calendar = findChild(view, "topBarCalendar")
+        compare(calendar.displayedMonth, 11)
+        compare(calendar.displayedYear, 2026)
+    }
+
+    function test_clockOpensTheCalendarByKeyboard(): void {
+        const view = createTemporaryObject(fixture, test)
+        const clock = findChild(view, "topBarClock")
+        const calendarPopup = findChild(view, "topBarCalendarPopup")
+        verify(clock !== null && calendarPopup !== null)
+        for (const width of [1280, 360, 240]) {
+            view.width = width
+            wait(0)
+            clock.forceActiveFocus(Qt.TabFocusReason)
+            verify(clock.activeFocus)
+            keyClick(Qt.Key_Space)
+            tryCompare(calendarPopup, "visible", true)
+            keyClick(Qt.Key_Escape)
+            tryCompare(calendarPopup, "visible", false)
+            tryCompare(clock, "activeFocus", true)
+        }
     }
     function test_menuPopupOpensAndRequestsTheFullscreenMenu(): void {
         const view = createTemporaryObject(fixture, test)

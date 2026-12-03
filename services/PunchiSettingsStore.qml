@@ -90,6 +90,8 @@ Scope {
         function onTopBarFloatingChanged() { root.save() }
         function onTopBarHeightChanged() { root.save() }
         function onTopBarIconSizeChanged() { root.save() }
+        function onTopBarClockTimeFormatChanged() { root.save() }
+        function onTopBarClockDateFormatChanged() { root.save() }
         function onTopBarMenuButtonIconChanged() { root.save() }
         function onTopBarMenuButtonShowTextChanged() { root.save() }
         function onTopBarMenuButtonTextChanged() { root.save() }

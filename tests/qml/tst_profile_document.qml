@@ -21,10 +21,10 @@ TestCase {
 
     function test_first_run_profile_is_a_valid_document() {
         const defaults = PunchiDefaultProfile.fresh()
-        compare(defaults.version, 18)
+        compare(defaults.version, 19)
         const parsed = PunchiProfileDocument.parse(PunchiProfileDocument.serialize(defaults))
         verify(parsed.ok)
-        compare(parsed.profile.version, 18)
+        compare(parsed.profile.version, 19)
         compare(parsed.profile.pinnedIds.length, defaults.pinnedIds.length)
         compare(parsed.profile.containers.length, defaults.containers.length)
         compare(parsed.profile.topBarEnabled, false)
@@ -32,6 +32,8 @@ TestCase {
         compare(parsed.profile.controlCenterMode, "auto")
         compare(parsed.profile.controlCenterCustom, false)
         compare(parsed.profile.controlCenterScale, 100)
+        compare(parsed.profile.topBarClockTimeFormat, "system")
+        compare(parsed.profile.topBarClockDateFormat, "system")
         compare(parsed.profile.topBarMenuButtonIcon, "start-here-kde")
         compare(parsed.profile.topBarMenuButtonShowText, true)
         compare(parsed.profile.topBarMenuButtonText, "")
@@ -74,13 +76,13 @@ TestCase {
         compare(PunchiProfileDocument.parse("{").reason, "invalid-json")
         compare(PunchiProfileDocument.parse("[]").reason, "not-profile")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 0})).reason, "not-profile")
-        compare(PunchiProfileDocument.parse(JSON.stringify({version: 19})).reason, "newer")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 20})).reason, "newer")
         compare(PunchiProfileDocument.parse(JSON.stringify({schema: "other", version: 1,
             profile: {version: 11}})).reason, "not-profile")
         compare(PunchiProfileDocument.parse(JSON.stringify({schema: "punchi-dock-quickshell/profile",
             version: 2, profile: {version: 11}})).reason, "newer")
         compare(PunchiProfileDocument.parse(JSON.stringify({schema: "punchi-dock-quickshell/profile",
-            version: 1, profile: {version: 19}})).reason, "newer")
+            version: 1, profile: {version: 20}})).reason, "newer")
          compare(PunchiProfileDocument.parse(" ".repeat(PunchiProfileDocument.maximumBytes + 1)).reason,
             "too-large")
     }
@@ -152,6 +154,23 @@ TestCase {
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
             {id: "folder-1", path: "/tmp/a", title: "A", icon: "x".repeat(257)}]})).reason,
             "invalid-field")
+    }
+
+    function test_accepts_clock_presets() {
+        const valid = PunchiProfileDocument.parse(JSON.stringify({version: 19,
+            topBarClockTimeFormat: "24h-seconds", topBarClockDateFormat: "named-long"}))
+        verify(valid.ok)
+        compare(valid.profile.topBarClockTimeFormat, "24h-seconds")
+        compare(valid.profile.topBarClockDateFormat, "named-long")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 19,
+            topBarClockTimeFormat: "24h", topBarClockDateFormat: "hidden"})).ok, true)
+        // An older profile without the fields is valid and keeps the defaults
+        // in the settings restore path.
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 18})).ok, true)
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 19,
+            topBarClockTimeFormat: "12h"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 19,
+            topBarClockDateFormat: "numeric"})).reason, "invalid-field")
     }
 
     function test_accepts_menu_presentation() {
