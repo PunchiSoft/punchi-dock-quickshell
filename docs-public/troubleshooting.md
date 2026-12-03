@@ -107,5 +107,11 @@ the session controls of the top panel and the Punchi menu disabled.
 is installed while its module is absent from the import path is reported there
 too.
 
-`--check-deps --install-missing` offers to reinstall that package in that state,
-because the module files are missing while the package record is not.
+### Session controls need Plasma 6.8.3
+
+`org.kde.kworkspace` first ships with `plasma-workspace` 6.8.3: the 6.8.2 package
+installs the library headers but no QML module, so no reinstall can add it. When
+the installed Plasma release predates the module, the dependency check reports
+`[missing] org.kde.kworkspace (plasma-workspace, needs Plasma 6.8.3)` and does
+not fail: installation continues and the dock starts without the session
+controls. Upgrade Plasma to restore them.

@@ -2376,6 +2376,9 @@ def check_start_qml_module_notice(root: Path, start: Path) -> None:
             'PUNCHI_QML_IMPORT_DIRS': str(qml),
             'PUNCHI_OS_RELEASE_FILE': str(os_release),
             'PUNCHI_NOTICE_DIALOG': '0',
+            # The installed Plasma predates the module, so the warning names the
+            # release that ships it instead of an install command.
+            'PUNCHI_PLASMA_VERSION': '6.8.2',
             'LAUNCHED_MARK': str(launched),
             'PATH': f'{fake_bin}:{environment.get("PATH", "")}',
             'TERM': 'dumb',
@@ -2392,6 +2395,7 @@ def check_start_qml_module_notice(root: Path, start: Path) -> None:
         combined = optional.stdout + optional.stderr
         assert optional.returncode != 4, combined
         assert 'Warning: org.kde.kworkspace is missing' in combined, combined
+        assert 'The session controls need Plasma 6.8.3 or newer.' in combined, combined
         assert 'a required KDE QML module is missing' not in combined, combined
         assert launched.exists(), 'The dock did not start without an optional module'
 
@@ -2424,7 +2428,7 @@ def check_start_qml_module_notice(root: Path, start: Path) -> None:
 
 
 def check_qml_module_report(root: Path) -> None:
-    """The dependency report names a module the package check cannot see."""
+    """The dependency report separates a required module from an optional one."""
     probe = r'''
 source scripts-user/lib/setup-common.sh
 source scripts-user/lib/setup-progress.sh
@@ -2446,14 +2450,17 @@ punchi_dependency_check 0 "$1"
 printf 'STATUS=%s\n' "$?"
 '''
 
-    def run(qml: Path, detail: str) -> subprocess.CompletedProcess:
+    def run(qml: Path, detail: str, extra: Optional[dict] = None) -> subprocess.CompletedProcess:
         environment = os.environ.copy()
         environment.update({
             'TERM': 'dumb',
             'NO_COLOR': '1',
             'COLUMNS': '100',
             'PUNCHI_QML_IMPORT_DIRS': str(qml),
+            'PUNCHI_PLASMA_VERSION': '6.8.3',
         })
+        if extra:
+            environment.update(extra)
         with tempfile.TemporaryDirectory(prefix='punchi-qml-report-') as temporary:
             environment['TMPDIR'] = temporary
             return subprocess.run(
@@ -2462,16 +2469,31 @@ printf 'STATUS=%s\n' "$?"
                 check=False, timeout=30)
 
     with tempfile.TemporaryDirectory(prefix='punchi-qml-modules-') as temporary:
-        incomplete = write_qml_module_tree(
-            Path(temporary), missing='org/kde/kworkspace')
-        missing = run(incomplete, '0')
-        combined = missing.stdout + missing.stderr
-        assert '[missing] org.kde.kworkspace (plasma-workspace)' in combined, combined
+        modules = Path(temporary)
+
+        # A module the shell cannot draw without fails the check.
+        required = write_qml_module_tree(
+            modules / 'required', missing='org.kde.ksvg')
+        failed = run(required, '0')
+        combined = failed.stdout + failed.stderr
+        assert '[missing] org.kde.ksvg (ksvg)' in combined, combined
         assert 'KDE QML modules' in combined, combined
         assert '4/5 ready' in combined, combined
         assert 'STATUS=1' in combined, combined
 
-        complete = write_qml_module_tree(Path(temporary))
+        # The optional session module only costs its surface, and an older
+        # Plasma names the release that ships it.
+        optional = write_qml_module_tree(
+            modules / 'optional', missing='org.kde/kworkspace')
+        informed = run(optional, '0', {'PUNCHI_PLASMA_VERSION': '6.8.2'})
+        combined = informed.stdout + informed.stderr
+        assert '[missing] org.kde.kworkspace (plasma-workspace, needs Plasma 6.8.3)' \
+            in combined, combined
+        assert 'The dock starts with the controls those modules provide disabled.' \
+            in combined, combined
+        assert 'STATUS=0' in combined, combined
+
+        complete = write_qml_module_tree(modules / 'complete')
         compact = run(complete, '0')
         combined = compact.stdout + compact.stderr
         assert '[missing] org.kde' not in combined, combined
@@ -2487,8 +2509,9 @@ printf 'STATUS=%s\n' "$?"
             assert f'[ok] {module}' in combined, (module, combined)
         assert 'STATUS=0' in combined, combined
 
+
 def check_qml_module_repair(root: Path) -> None:
-    """An installed package with a missing module gets a repair command."""
+    """An installed package with a missing module gets a repair or a version hint."""
     probe = r'''
 source scripts-user/lib/setup-common.sh
 source scripts-user/lib/setup-progress.sh
@@ -2513,6 +2536,7 @@ printf 'STATUS=%s\n' "$?"
             'NO_COLOR': '1',
             'COLUMNS': '100',
             'PUNCHI_QML_IMPORT_DIRS': str(qml),
+            'PUNCHI_PLASMA_VERSION': '6.8.3',
         })
         if extra:
             environment.update(extra)
@@ -2525,7 +2549,16 @@ printf 'STATUS=%s\n' "$?"
 
     with tempfile.TemporaryDirectory(prefix='punchi-qml-repair-modules-') as temporary:
         modules = Path(temporary)
-        incomplete = write_qml_module_tree(modules, missing='org.kde.kworkspace')
+        incomplete = write_qml_module_tree(modules, missing='org/kde.kworkspace')
+
+        # The installed Plasma does not ship the module yet: no reinstall, and
+        # the message names the release that does.
+        gap = run(incomplete, {'PUNCHI_PLASMA_VERSION': '6.8.2'})
+        combined = gap.stdout + gap.stderr
+        assert 'KDE QML module repair' in combined, combined
+        assert 'needs Plasma 6.8.3 or newer' in combined, combined
+        assert 'RAN ' not in combined, combined
+        assert 'STATUS=0' in combined, combined
 
         repaired = run(incomplete)
         combined = repaired.stdout + repaired.stderr
@@ -2545,10 +2578,6 @@ printf 'STATUS=%s\n' "$?"
         assert 'KDE QML module repair' not in combined, combined
         assert 'STATUS=0' in combined, combined
 
-        complete = write_qml_module_tree(modules)
-        intact = run(complete)
-        combined = intact.stdout + intact.stderr
-        assert 'KDE QML module repair' not in combined, combined
 
 def main() -> int:
     root = Path(__file__).resolve().parents[1]

@@ -618,19 +618,32 @@ punchi_report_qml_modules() {
     local family="${2:-unsupported}"
     local module=""
     local package=""
+    local needed=""
+    local optional_missing=0
+    local required_missing=0
     local -a ready=()
     local -a missing=()
     while IFS= read -r module; do
         [[ -n "$module" ]] || continue
         if punchi_qml_module_present "$module"; then
             ready+=("[ok] $module")
+            continue
+        fi
+        package="$(punchi_qml_module_package "$module" "$family" || true)"
+        needed="$(punchi_qml_module_version_gap "$module" || true)"
+        if [[ -n "$needed" && -n "$package" ]]; then
+            missing+=("[missing] $module ($package, needs Plasma $needed)")
+        elif [[ -n "$package" ]]; then
+            missing+=("[missing] $module ($package)")
         else
-            package="$(punchi_qml_module_package "$module" "$family" || true)"
-            if [[ -n "$package" ]]; then
-                missing+=("[missing] $module ($package)")
-            else
-                missing+=("[missing] $module")
-            fi
+            missing+=("[missing] $module")
+        fi
+        # Only a module the shell cannot draw without fails the check: the
+        # optional ones cost their surface and the dock still starts.
+        if punchi_qml_module_is_optional "$module"; then
+            optional_missing=1
+        else
+            required_missing=1
         fi
     done < <(punchi_all_qml_modules)
     if (( detail == 0 )); then
@@ -647,6 +660,10 @@ punchi_report_qml_modules() {
     fi
     if ((${#missing[@]})); then
         printf '  %s\n' "${missing[@]}"
+        if (( required_missing == 0 )); then
+            punchi_info "The dock starts with the controls those modules provide disabled."
+            return 0
+        fi
         return 1
     fi
     return 0
@@ -967,19 +984,37 @@ punchi_offer_qml_module_repair() {
     local package=""
     local entry=""
     local -a packages=()
+    local -a gaps=()
     local -a unique=()
     local -a command=()
     local label=""
 
     while IFS= read -r module; do
         [[ -n "$module" ]] || continue
+        # A module the installed Plasma release does not ship yet cannot be
+        # repaired with a package reinstall; it needs the newer release.
+        if [[ -n "$(punchi_qml_module_version_gap "$module" || true)" ]]; then
+            gaps+=("$module")
+            continue
+        fi
         package="$(punchi_qml_module_package "$module" "$family" || true)"
         [[ -n "$package" ]] || continue
         # A missing package is the install offer's job, not a repair.
         punchi_package_installed "$package" "$family" || continue
         packages+=("$package")
     done < <(punchi_missing_qml_modules)
-    (( ${#packages[@]} > 0 )) || return 0
+
+    if (( ${#packages[@]} == 0 )); then
+        (( ${#gaps[@]} > 0 )) || return 0
+        local installed=""
+        installed="$(punchi_plasma_version || true)"
+        punchi_heading "KDE QML module repair"
+        printf '  Plasma does not ship: %s\n' "${gaps[*]}"
+        printf '  It needs Plasma %s or newer; %s is installed.\n' \
+            "$(punchi_qml_module_min_plasma "${gaps[0]}")" "${installed:-unknown}"
+        punchi_info "Upgrade Plasma to enable it. Reinstalling plasma-workspace cannot add it."
+        return 0
+    fi
 
     for package in "${packages[@]}"; do
         for entry in "${unique[@]}"; do

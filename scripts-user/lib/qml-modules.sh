@@ -51,6 +51,15 @@ punchi_optional_qml_modules() {
     printf '%s\n' org.kde.kworkspace
 }
 
+punchi_qml_module_is_optional() {
+    local module="${1:?module is required}"
+    local entry=""
+    while IFS= read -r entry; do
+        [[ "$entry" == "$module" ]] && return 0
+    done < <(punchi_optional_qml_modules)
+    return 1
+}
+
 punchi_all_qml_modules() {
     punchi_required_qml_modules
     punchi_optional_qml_modules
@@ -179,15 +188,92 @@ punchi_optional_qml_module_warning_text() {
     local family="${1:-unsupported}"
     local module=""
     local hint=""
+    local needed=""
     local -a lines=()
     while IFS= read -r module; do
         [[ -n "$module" ]] || continue
         hint="$(punchi_qml_module_install_hint "$module" "$family" || true)"
+        needed="$(punchi_qml_module_version_gap "$module" || true)"
         lines+=("Warning: $module is missing; the controls it provides stay disabled.")
-        if [[ -n "$hint" ]]; then
+        if [[ -n "$needed" ]]; then
+            lines+=("The session controls need Plasma $needed or newer.")
+        elif [[ -n "$hint" ]]; then
             lines+=("Install it with: $hint")
         fi
     done < <(punchi_missing_optional_qml_modules)
     (( ${#lines[@]} > 0 )) || return 1
     printf '%s\n' "${lines[@]}"
+}
+
+# The Plasma release that starts shipping a module the project imports, for the
+# modules that arrived after the oldest supported Plasma. `org.kde.kworkspace`
+# is absent from plasma-workspace 6.8.2 and present from 6.8.3, so its absence
+# is a version gap rather than a broken package: reinstalling cannot create it.
+punchi_qml_module_min_plasma() {
+    case "${1:?module is required}" in
+        org.kde.kworkspace) printf '%s\n' '6.8.3' ;;
+        *) return 1 ;;
+    esac
+}
+
+# The package version, not the binary: plasmashell --version needs a live
+# session and prints nothing from a plain terminal on some distributions.
+punchi_plasma_version() {
+    local raw=""
+    local version=""
+    # The launcher and the tests read the same helper; this override keeps a
+    # test independent of the Plasma installed on the machine that runs it.
+    if [[ -n "${PUNCHI_PLASMA_VERSION:-}" ]]; then
+        printf '%s\n' "$PUNCHI_PLASMA_VERSION"
+        return 0
+    fi
+    if command -v pacman >/dev/null 2>&1; then
+        raw="$(pacman -Q plasma-workspace 2>/dev/null | awk 'NR == 1 { print $2 }')"
+    fi
+    if [[ -z "$raw" ]] && command -v rpm >/dev/null 2>&1; then
+        raw="$(rpm -q --qf '%{VERSION}' plasma-workspace 2>/dev/null | head -n 1)"
+    fi
+    if [[ -z "$raw" ]] && command -v dpkg-query >/dev/null 2>&1; then
+        raw="$(dpkg-query -W -f='${Version}' plasma-workspace 2>/dev/null | head -n 1)"
+    fi
+    [[ -n "$raw" ]] || return 1
+    version="$(printf '%s\n' "$raw" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1)"
+    [[ -n "$version" ]] || return 1
+    printf '%s\n' "$version"
+}
+
+# True when the left dotted version is greater than or equal to the right one.
+punchi_version_at_least() {
+    local left="${1:?version is required}"
+    local right="${2:?version is required}"
+    local index=0
+    local -a left_parts=()
+    local -a right_parts=()
+    IFS='.' read -r -a left_parts <<<"$left"
+    IFS='.' read -r -a right_parts <<<"$right"
+    for index in 0 1 2; do
+        local l="${left_parts[index]:-0}"
+        local r="${right_parts[index]:-0}"
+        if (( l > r )); then
+            return 0
+        fi
+        if (( l < r )); then
+            return 1
+        fi
+    done
+    return 0
+}
+
+# Why a missing module cannot be repaired with a package reinstall, when that is
+# the case: the installed Plasma is older than the release that ships it.
+punchi_qml_module_version_gap() {
+    local module="${1:?module is required}"
+    local needed=""
+    local installed=""
+    needed="$(punchi_qml_module_min_plasma "$module" || true)"
+    [[ -n "$needed" ]] || return 1
+    installed="$(punchi_plasma_version || true)"
+    [[ -n "$installed" ]] || return 1
+    punchi_version_at_least "$installed" "$needed" && return 1
+    printf '%s\n' "$needed"
 }
