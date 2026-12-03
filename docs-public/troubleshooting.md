@@ -82,3 +82,25 @@ A busy lock reports an existing or starting instance. A lock setup failure
 reports its exit status and preserves the underlying error output. If no
 configuration is listed by Quickshell, include the complete launcher output,
 Quickshell version and login shell when reporting a startup problem.
+
+## Missing KDE QML module
+
+Before starting, the launcher verifies the QML modules the shell imports against
+the Qt prefix Quickshell uses. When one is missing it names the module and the
+package that provides it:
+
+```text
+Punchi Dock Quickshell cannot start: a required KDE QML module is missing.
+
+  Module:  org.kde.kworkspace
+  Package: plasma-workspace
+  Install: sudo pacman -S --needed plasma-workspace
+
+Run this launcher again afterwards.
+```
+
+Install the named package and start again. When only `org.kde.kworkspace` is
+missing the dock still starts, with the session controls of the top panel and
+the Punchi menu disabled. `./scripts-user/setup.sh --check-deps` lists the same
+modules, so a package that is installed while its module is absent from the
+import path is reported there too.

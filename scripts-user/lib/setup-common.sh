@@ -26,6 +26,10 @@ if ! declare -F punchi_build_dir >/dev/null 2>&1; then
     # shellcheck source=build-dir.sh
     source "$punchi_common_dir/build-dir.sh"
 fi
+if ! declare -F punchi_distro_family >/dev/null 2>&1; then
+    # shellcheck source=distro.sh
+    source "$punchi_common_dir/distro.sh"
+fi
 unset punchi_common_dir
 
 punchi_setup_cleanup_paths=()
@@ -136,55 +140,6 @@ punchi_project_version() {
         version="$(head -n 1 "$punchi_project_root/$(punchi_install_version_name)")"
     fi
     printf '%s\n' "${version:-unknown}"
-}
-
-punchi_os_release_value() {
-    local key="${1:?key is required}"
-    local file="${PUNCHI_OS_RELEASE_FILE:-/etc/os-release}"
-    local name=""
-    local value=""
-    [[ -r "$file" ]] || return 1
-    while IFS='=' read -r name value; do
-        [[ "$name" == "$key" ]] || continue
-        value="${value%$'\r'}"
-        value="${value#\"}"
-        value="${value%\"}"
-        value="${value#\'}"
-        value="${value%\'}"
-        printf '%s\n' "$value"
-        return 0
-    done < "$file"
-    return 1
-}
-
-punchi_distro_id() {
-    local value=""
-    value="$(punchi_os_release_value ID || true)"
-    printf '%s\n' "${value:-unknown}" | tr '[:upper:]' '[:lower:]'
-}
-
-punchi_distro_like() {
-    local value=""
-    value="$(punchi_os_release_value ID_LIKE || true)"
-    printf '%s\n' "$value" | tr '[:upper:]' '[:lower:]'
-}
-
-punchi_distro_family() {
-    local id="${1:-}"
-    local like="${2:-}"
-    case "$id" in
-        *neon*|*debian*|*ubuntu*|*kubuntu*|*pop*|*mint*) printf '%s\n' debian ;;
-        *arch*|*manjaro*|*endeavouros*|*garuda*|*artix*) printf '%s\n' arch ;;
-        *fedora*|*rhel*|*nobara*|*centos*) printf '%s\n' fedora ;;
-        *)
-            case " $like " in
-                *arch*) printf '%s\n' arch ;;
-                *debian*|*ubuntu*) printf '%s\n' debian ;;
-                *fedora*|*rhel*) printf '%s\n' fedora ;;
-                *) printf '%s\n' unsupported ;;
-            esac
-            ;;
-    esac
 }
 
 punchi_system_name() {

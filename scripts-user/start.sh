@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-for punchi_library in session-detect notice-dialog build-dir; do
+for punchi_library in session-detect notice-dialog build-dir distro qml-modules; do
     if [[ ! -r "$project_root/scripts-user/lib/$punchi_library.sh" ]]; then
         printf 'Punchi Dock Quickshell is incomplete: scripts-user/lib/%s.sh is missing. Reinstall it.\n' \
             "$punchi_library" >&2
@@ -16,6 +16,10 @@ source "$project_root/scripts-user/lib/session-detect.sh"
 source "$project_root/scripts-user/lib/notice-dialog.sh"
 # shellcheck source=lib/build-dir.sh
 source "$project_root/scripts-user/lib/build-dir.sh"
+# shellcheck source=lib/distro.sh
+source "$project_root/scripts-user/lib/distro.sh"
+# shellcheck source=lib/qml-modules.sh
+source "$project_root/scripts-user/lib/qml-modules.sh"
 usage() {
     printf '%s\n' 'Usage: start.sh [reserve|autohide|dodge-windows|overlay]'
     printf '%s\n' 'Starts Punchi Dock Quickshell in the foreground. Plasma stays running.'
@@ -48,6 +52,17 @@ if ! command -v qs >/dev/null 2>&1; then
     printf '%s\n' 'Quickshell is required. Install it before starting Punchi Dock Quickshell.' >&2
     exit 1
 fi
+
+# Quickshell reports a missing QML module as a raw configuration load failure,
+# which reads like a broken installation. Name the module and its package
+# before the shell starts, so the notice matches the rest of the launcher.
+qml_notice="$(punchi_missing_qml_module_notice_text "$(punchi_current_distro_family)" || true)"
+if [[ -n "$qml_notice" ]]; then
+    printf '%s\n' "$qml_notice" >&2
+    punchi_show_notice "$punchi_notice_title" "$qml_notice" || true
+    exit 4
+fi
+unset qml_notice
 
 punchi_running() {
     local path="${1:?path is required}"

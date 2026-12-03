@@ -73,8 +73,11 @@ below 8.4 GiB, 4 below 16 GiB); `-j/--jobs N` overrides it.
 
 `lib/setup-terminal-ui.sh` holds the style codes, boxed header and phase lines,
 `lib/setup-resources.sh` the RAM/CPU/job detection and `lib/setup-progress.sh`
-the progress runner. Each library is self-contained and is loaded by the file
-that needs it, so a single library can still be sourced on its own.
+the progress runner. `lib/distro.sh` reads the distribution identity and
+`lib/qml-modules.sh` names the KDE QML modules, the package that provides each
+one and the startup notice for a missing module; the launcher and the dependency
+report share that last library. Each library is self-contained and is loaded by
+the file that needs it, so a single library can still be sourced on its own.
 
 These scripts belong to the repository; downloading `setup.sh` alone cannot
 install or build the dock because the checkout's CMake files, modules and native

@@ -144,6 +144,8 @@ install(FILES
     scripts-user/lib/build-dir.sh
     scripts-user/lib/session-detect.sh
     scripts-user/lib/notice-dialog.sh
+    scripts-user/lib/distro.sh
+    scripts-user/lib/qml-modules.sh
     DESTINATION "${PUNCHI_INSTALL_DATADIR}/scripts-user/lib"
     PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
 install(PROGRAMS scripts-user/installed-launcher.sh
