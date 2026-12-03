@@ -263,9 +263,11 @@ software each group needs.
 
 The launcher verifies that the QML modules the shell imports resolve from the Qt
 prefix Quickshell uses: Kirigami, Kirigami Addons, QQC2 Desktop Style, KSvg and
-the SessionManagement module from Plasma Workspace. A missing module is named
-with the package that provides it instead of a raw Quickshell load failure, and
-`--check-deps` reports the same list.
+the SessionManagement module from Plasma Workspace. A missing required module is
+named with the package that provides it instead of a raw Quickshell load failure,
+and `--check-deps` reports the same list. The session controls need Plasma 6.8.3
+or newer: with 6.8.2 the dock starts without them and the check names that
+release.
 
 **To build the native components:**
 

@@ -27,6 +27,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   package itself is already installed, instead of ending the check with nothing
   to install.
 
+- Treat the session QML module as a Plasma version gap instead of a broken
+  package: `org.kde.kworkspace` first ships with `plasma-workspace` 6.8.3, so
+  the dependency check names that release, does not fail for it, and install and
+  startup continue without the session controls. A truly required QML module
+  still fails the check.
+
 ### Added
 
 - Add independent **Clock → Time** and **Clock → Date** formats to Settings →
