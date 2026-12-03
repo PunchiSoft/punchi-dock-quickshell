@@ -99,8 +99,13 @@ Punchi Dock Quickshell cannot start: a required KDE QML module is missing.
 Run this launcher again afterwards.
 ```
 
-Install the named package and start again. When only `org.kde.kworkspace` is
-missing the dock still starts, with the session controls of the top panel and
-the Punchi menu disabled. `./scripts-user/setup.sh --check-deps` lists the same
-modules, so a package that is installed while its module is absent from the
-import path is reported there too.
+Install the named package and start again. That notice covers the modules the
+shell cannot draw without: Kirigami, Kirigami Addons, QQC2 Desktop Style and
+KSvg. A missing `org.kde.kworkspace` only warns and the dock still starts, with
+the session controls of the top panel and the Punchi menu disabled.
+`./scripts-user/setup.sh --check-deps` lists the same modules, so a package that
+is installed while its module is absent from the import path is reported there
+too.
+
+`--check-deps --install-missing` offers to reinstall that package in that state,
+because the module files are missing while the package record is not.

@@ -56,13 +56,19 @@ fi
 # Quickshell reports a missing QML module as a raw configuration load failure,
 # which reads like a broken installation. Name the module and its package
 # before the shell starts, so the notice matches the rest of the launcher.
-qml_notice="$(punchi_missing_qml_module_notice_text "$(punchi_current_distro_family)" || true)"
+# A module that only costs one surface warns instead of refusing to start.
+qml_family="$(punchi_current_distro_family)"
+qml_notice="$(punchi_missing_qml_module_notice_text "$qml_family" || true)"
 if [[ -n "$qml_notice" ]]; then
     printf '%s\n' "$qml_notice" >&2
     punchi_show_notice "$punchi_notice_title" "$qml_notice" || true
     exit 4
 fi
-unset qml_notice
+qml_warning="$(punchi_optional_qml_module_warning_text "$qml_family" || true)"
+if [[ -n "$qml_warning" ]]; then
+    printf '%s\n' "$qml_warning" >&2
+fi
+unset qml_family qml_notice qml_warning
 
 punchi_running() {
     local path="${1:?path is required}"

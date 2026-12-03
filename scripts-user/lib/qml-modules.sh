@@ -35,13 +35,25 @@ punchi_qml_import_dirs() {
 
 # Modules the project imports directly. Transitive Qt dependencies stay the
 # distributing package's responsibility.
+
+# Without these the shell cannot draw a surface at all.
 punchi_required_qml_modules() {
     printf '%s\n' \
         org.kde.kirigami \
         org.kde.kirigamiaddons.components \
         org.kde.ksvg \
-        org.kde.desktop \
-        org.kde.kworkspace
+        org.kde.desktop
+}
+
+# These load through a LazyLoader, so a missing module costs its surface and
+# not the whole configuration: the dock still starts.
+punchi_optional_qml_modules() {
+    printf '%s\n' org.kde.kworkspace
+}
+
+punchi_all_qml_modules() {
+    punchi_required_qml_modules
+    punchi_optional_qml_modules
 }
 
 punchi_qml_module_present() {
@@ -64,7 +76,27 @@ punchi_missing_qml_modules() {
         if ! punchi_qml_module_present "$module"; then
             printf '%s\n' "$module"
         fi
+    done < <(punchi_all_qml_modules)
+}
+
+punchi_missing_required_qml_modules() {
+    local module=""
+    while IFS= read -r module; do
+        [[ -n "$module" ]] || continue
+        if ! punchi_qml_module_present "$module"; then
+            printf '%s\n' "$module"
+        fi
     done < <(punchi_required_qml_modules)
+}
+
+punchi_missing_optional_qml_modules() {
+    local module=""
+    while IFS= read -r module; do
+        [[ -n "$module" ]] || continue
+        if ! punchi_qml_module_present "$module"; then
+            printf '%s\n' "$module"
+        fi
+    done < <(punchi_optional_qml_modules)
 }
 
 # module|Fedora|Debian|Arch
@@ -130,7 +162,7 @@ punchi_missing_qml_module_notice_text() {
             "$module" \
             "${package:-look it up with your package manager}" \
             "${hint:-install the package with your distribution package manager}")")
-    done < <(punchi_missing_qml_modules)
+    done < <(punchi_missing_required_qml_modules)
     (( count > 0 )) || return 1
     if (( count == 1 )); then
         printf '%s\n\n' 'Punchi Dock Quickshell cannot start: a required KDE QML module is missing.'
@@ -139,4 +171,23 @@ punchi_missing_qml_module_notice_text() {
     fi
     printf '%s\n\n' "${blocks[@]}"
     printf '%s\n' 'Run this launcher again afterwards.'
+}
+
+# A missing optional module costs one surface, so the launcher warns and keeps
+# going instead of refusing to start.
+punchi_optional_qml_module_warning_text() {
+    local family="${1:-unsupported}"
+    local module=""
+    local hint=""
+    local -a lines=()
+    while IFS= read -r module; do
+        [[ -n "$module" ]] || continue
+        hint="$(punchi_qml_module_install_hint "$module" "$family" || true)"
+        lines+=("Warning: $module is missing; the controls it provides stay disabled.")
+        if [[ -n "$hint" ]]; then
+            lines+=("Install it with: $hint")
+        fi
+    done < <(punchi_missing_optional_qml_modules)
+    (( ${#lines[@]} > 0 )) || return 1
+    printf '%s\n' "${lines[@]}"
 }
