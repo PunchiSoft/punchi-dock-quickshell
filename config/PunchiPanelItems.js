@@ -23,3 +23,7 @@ function inPanel(value, showAll, id, relevant) {
 function capacity(width, buttonWidth, spacing) {
     return Math.max(0, Math.floor(Math.max(0, width) / Math.max(1, buttonWidth + spacing)))
 }
+
+function symbolicIcon(name) {
+    return name.endsWith("-symbolic") ? name : name + "-symbolic"
+}

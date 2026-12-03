@@ -127,6 +127,7 @@ ShellRoot {
         probe.checkMethods(bluetooth, "PunchiBluetoothAdapter", ["setPowered"])
         probe.checkProperties(bluetooth, "PunchiBluetoothAdapter",
             ["available", "adapterCount", "adapterName", "powered", "blocked", "devices"])
+        probe.checkMethods(mpris, "PunchiMprisAdapter", ["playbackStatus"])
         probe.checkProperties(mpris, "PunchiMprisAdapter", ["players", "count"])
         probe.checkMethods(notificationState, "PunchiNotificationStateAdapter", ["refresh"])
         probe.checkProperties(notificationState, "PunchiNotificationStateAdapter",

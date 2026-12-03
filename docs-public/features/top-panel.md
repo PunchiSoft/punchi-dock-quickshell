@@ -343,8 +343,10 @@ The Wi-Fi indicator reads the connected network's live signal strength and uses
 KDE's 0/20/40/60/80/100 icon levels. Off, disconnected and connected states stay
 distinct; reading strength never changes the radio. Bluetooth distinguishes an
 inactive adapter, an operational radio and connected devices. All panel icons
-use theme icons and Kirigami palette colors, with live color bindings rather
-than embedded light/dark artwork.
+use native symbolic theme names and Kirigami palette colors, with live color
+bindings rather than embedded light/dark artwork. The storage entry uses KDE's
+generic device-notifier-symbolic indicator. Media uses playback status icons
+(playing, paused or stopped), keeping them distinct from the Play/Pause actions.
 
 ## Compact and split designs
 

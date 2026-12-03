@@ -17,6 +17,7 @@ TestCase {
     QtObject {
         id: mediaPlayerA
         property bool isPlaying: true
+        property bool stopped: false
         property bool canControl: true
         property bool canGoNext: true
         property bool canGoPrevious: false
@@ -35,6 +36,7 @@ TestCase {
     QtObject {
         id: mediaPlayerB
         property bool isPlaying: false
+        property bool stopped: false
         property bool canControl: true
         property bool canGoNext: false
         property bool canGoPrevious: true
@@ -61,6 +63,9 @@ TestCase {
     QtObject {
         id: mediaProvider
         property var players: []
+        function playbackStatus(player) {
+            return !player || player.stopped ? "stopped" : player.isPlaying ? "playing" : "paused"
+        }
     }
     QtObject {
         id: brightnessProvider
@@ -237,10 +242,12 @@ TestCase {
         notificationProvider.inhibited = false
         mediaProvider.players = []
         mediaPlayerA.isPlaying = true
+        mediaPlayerA.stopped = false
         mediaPlayerA.nextCalls = 0
         mediaPlayerA.previousCalls = 0
         mediaPlayerA.toggleCalls = 0
         mediaPlayerB.isPlaying = false
+        mediaPlayerB.stopped = false
         mediaPlayerB.nextCalls = 0
         mediaPlayerB.previousCalls = 0
         mediaPlayerB.toggleCalls = 0
@@ -365,32 +372,51 @@ TestCase {
         for (const entry of [{value:0, icon:0}, {value:0.19, icon:20}, {value:0.2, icon:40},
                 {value:0.4, icon:60}, {value:0.6, icon:80}, {value:0.8, icon:100}, {value:1, icon:100}]) {
             networkProvider.signalStrength = entry.value
-            compare(wifi.iconName, "network-wireless-" + entry.icon)
+            compare(wifi.iconName, "network-wireless-" + entry.icon + "-symbolic")
         }
         compare(networkProvider.lastRequest, false, "Reading strength must not request a radio change")
         networkProvider.signalStrength = -1
-        compare(wifi.iconName, "network-wireless")
+        compare(wifi.iconName, "network-wireless-symbolic")
         networkProvider.connected = false
-        compare(wifi.iconName, "network-wireless-disconnected")
+        compare(wifi.iconName, "network-wireless-disconnected-symbolic")
         networkProvider.connecting = true
         compare(fakeControls.network.statusText, "Connecting")
         networkProvider.connecting = false
         networkProvider.wirelessEnabled = false
-        compare(wifi.iconName, "network-wireless-off")
+        compare(wifi.iconName, "network-wireless-off-symbolic")
     }
     function test_panelBluetoothIconDistinguishesOperationalAndConnected(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
         const button = findItem(view, "panelIndicator-bluetooth")
-        compare(button.iconName, "network-bluetooth-inactive")
+        compare(button.iconName, "network-bluetooth-inactive-symbolic")
         bluetoothProvider.powered = true
         tryCompare(button, "visible", true)
-        compare(button.iconName, "network-bluetooth")
+        compare(button.iconName, "network-bluetooth-symbolic")
         bluetoothProvider.devices = [{name:"Owned device", connected:true}]
-        compare(button.iconName, "network-bluetooth-activated")
+        compare(button.iconName, "network-bluetooth-activated-symbolic")
         bluetoothProvider.blocked = true
         tryCompare(button, "visible", false)
-        compare(button.iconName, "network-bluetooth-inactive")
+        compare(button.iconName, "network-bluetooth-inactive-symbolic")
+    }
+
+    function test_panelUsesNativeStorageAndPlaybackStatusIcons(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {panelShowAll:true})
+        const storage = findItem(view, "panelIndicator-storage")
+        compare(storage.iconName, "device-notifier-symbolic")
+        for (const id of ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"])
+            verify(findItem(view, "panelIndicator-" + id).iconName.endsWith("-symbolic"))
+        const media = findItem(view, "panelIndicator-media")
+        compare(media.iconName, "media-playback-stopped-symbolic")
+        mediaProvider.players = [mediaPlayerA]
+        compare(media.iconName, "media-playback-playing-symbolic")
+        mediaPlayerA.isPlaying = false
+        compare(media.iconName, "media-playback-paused-symbolic")
+        mediaPlayerA.stopped = true
+        compare(media.iconName, "media-playback-stopped-symbolic")
+        view.panelShowAll = false
+        tryCompare(media, "visible", false)
     }
 
     function test_panelIconsFollowTheirLocalThemePalette(): void {

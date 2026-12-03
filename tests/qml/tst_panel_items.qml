@@ -34,6 +34,10 @@ TestCase {
         compare(settings.snapshot().controlCenterKeepOpen, true)
         compare(settings.edgeMargin, 17)
     }
+    function test_symbolicNamesKeepTheNativeSuffixOnce() {
+        compare(Items.symbolicIcon("device-notifier"), "device-notifier-symbolic")
+        compare(Items.symbolicIcon("device-notifier-symbolic"), "device-notifier-symbolic")
+    }
     function test_boundedCapacity() {
         compare(Items.capacity(39, 32, 8), 0)
         compare(Items.capacity(40, 32, 8), 1)

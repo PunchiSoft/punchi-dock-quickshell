@@ -26,11 +26,11 @@ QtObject {
             relevant: !!(brightness && brightness.hasControl), status: brightness ? brightness.label : ""},
         {id: "volume", text: qsTr("Volume"), icon: audio ? audio.iconName : "audio-volume-muted",
             relevant: !!(audio && audio.ready), status: audio ? audio.description : ""},
-        {id: "media", text: qsTr("Media"), icon: "media-playback-start",
-            relevant: !!(media && media.available), status: media ? media.title : ""},
-        {id: "storage", text: qsTr("Removable storage"), icon: "drive-removable-media",
+        {id: "media", text: qsTr("Media"), icon: media ? media.iconName : "media-playback-stopped",
+            relevant: !!(media && media.available && media.playbackStatus !== "stopped"), status: media ? media.title : ""},
+        {id: "storage", text: qsTr("Removable storage"), icon: "device-notifier",
             relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)), status: ""}
-    ]
+    ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))
     readonly property var panelEntries: root.entries.filter(
         entry => PanelItems.inPanel(root.modes, root.showAll, entry.id, entry.relevant))
 }
