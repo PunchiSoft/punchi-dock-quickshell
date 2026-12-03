@@ -132,7 +132,7 @@ ShellRoot {
 
         # A profile from a newer build is kept untouched: this build uses
         # defaults and blocks its own saves so it cannot overwrite the file.
-        newer = json.dumps({'version': 20, 'sizePercent': 125, 'dockEdge': 'left'})
+        newer = json.dumps({'version': 21, 'sizePercent': 125, 'dockEdge': 'left'})
         current.write_text(newer)
         state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
                           action=set_size)

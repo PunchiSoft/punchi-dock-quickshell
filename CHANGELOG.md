@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add per-section control-centre visibility and Show all with preserved exclusions,
+  profile migration, contextual media/storage states and detail scan cleanup.
+
 - Launch the startup lock holder with Bash independently of the login shell,
   and distinguish lock contention from startup lock failures.
 

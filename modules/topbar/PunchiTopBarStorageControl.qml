@@ -12,13 +12,14 @@ import org.kde.kirigami as Kirigami
 ColumnLayout {
     id: root
     property var control: null
+    property bool forceVisible: false
     objectName: "topBarStorageControl"
     readonly property var devices: root.control ? root.control.devices : []
     readonly property bool pending: root.control ? root.control.pending === true : false
     readonly property bool available: root.control ? root.control.available === true : false
     // Keep a disconnected result visible even after the provider removed the
     // last device; the card clears it when the popup is opened again.
-    visible: root.devices.length > 0 || root.outcomeText.length > 0
+    visible: root.forceVisible || root.devices.length > 0 || root.outcomeText.length > 0
     signal settingsRequested()
     readonly property string outcomeText: {
         if (!root.control || !root.control.lastOperation) return ""
@@ -38,6 +39,12 @@ ColumnLayout {
     spacing: Kirigami.Units.smallSpacing
     function clearTransientResult(): void {
         if (root.control && !root.pending) root.control.clearResult()
+    }
+    Label {
+        visible: root.forceVisible && root.devices.length === 0 && root.outcomeText.length === 0
+        text: root.available ? qsTr("No removable storage") : qsTr("Unavailable")
+        color: Kirigami.Theme.disabledTextColor
+        Layout.fillWidth: true
     }
     RowLayout {
         Layout.fillWidth: true

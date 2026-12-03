@@ -39,6 +39,8 @@ Item {
         ? root.menuButtonText : qsTr("Punchi")
     readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
     readonly property var menuButton: punchiButton
+    property var controlCenterItemModes: ({})
+    property bool controlCenterShowAll: false
     property string controlCenterMode: "auto"
     property bool controlCenterCustom: false
     property int controlCenterScale: 100
@@ -390,6 +392,9 @@ Item {
         PunchiTopBarControlsCard {
             id: controlsCard
             controls: root.controls
+            itemModes: root.controlCenterItemModes
+            showAll: root.controlCenterShowAll
+            onPanelSettingsRequested: { root.closePopups(); root.dockSettingsRequested() }
             maximumHeight: root.controlCenterSize.maximumContentHeight
             fillHeight: root.controlCenterSize.fillHeight
             singleColumn: root.controlCenterSize.singleColumn

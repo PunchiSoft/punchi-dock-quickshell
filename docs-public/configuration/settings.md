@@ -102,7 +102,7 @@ Preferences persist independently of Plasma. Changing settings through Apply or
 Accept persists the user's values, and later starts load them. An explicit startup
 mode can override the saved visibility mode.
 
-The current file format is version 19 and accepts versions 1 to 18 through
+The current file format is version 20 and accepts versions 1 to 19 through
 migration. Version 19 adds the independent clock time and date formats, so a
 profile without them keeps the regional formats. Version 18 added the
 fullscreen-menu presentation, so a profile without it opens in **Normal**. The
@@ -125,3 +125,16 @@ both files exist, the new filename takes precedence and neither is overwritten.
 - [Profiles](profiles.md): export, import and preview.
 - [Desktop integration](../features/desktop-integration.md): autostart and the
   owned KWin minimize effect.
+
+## Control centre section visibility
+
+Settings → Panel → Control centre sections configures Wi-Fi, Bluetooth,
+Do Not Disturb, brightness, volume, media and removable storage independently.
+Automatic retains the existing contextual presentation. Always show reserves the
+section even when no provider or content is available. Never show excludes it.
+Show all reveals every permitted section while preserving exclusions and stored
+modes. Applying updates the existing centre; Cancel discards draft edits.
+
+Profiles store controlCenterItemModes as a bounded map of section IDs to auto,
+shown or disabled, plus controlCenterShowAll as a boolean. Earlier profiles use
+automatic visibility and Show all off. Invalid imported modes or IDs are rejected.

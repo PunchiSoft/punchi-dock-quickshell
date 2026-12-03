@@ -291,6 +291,48 @@ TestCase {
         openControls(view)
         verify(!list.visible)
     }
+    function test_sectionModesAndShowAll(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        compare(findChild(view, "topBarMediaSection").visible, false)
+        view.controlCenterItemModes = {media: "shown", wifi: "disabled"}
+        tryCompare(findChild(view, "topBarMediaSection"), "visible", true)
+        compare(findChild(view, "topBarMediaControl").visible, true)
+        compare(findChild(view, "topBarMediaPlayPause").enabled, false)
+        compare(findChild(view, "topBarWifiSection").visible, false)
+        view.controlCenterShowAll = true
+        tryCompare(findChild(view, "topBarStorageSection"), "visible", true)
+        compare(findChild(view, "topBarStorageControl").visible, true)
+        compare(findChild(view, "topBarWifiSection").visible, false)
+        view.controlCenterShowAll = false
+        tryCompare(findChild(view, "topBarMediaSection"), "visible", true)
+    }
+
+    function test_hidingWifiDetailStopsScanningAndEmptyCentreKeepsAnExit(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const tile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(tile, "topBarControlTitle"))
+        tryCompare(networkProvider, "scannerEnabled", true)
+        view.controlCenterItemModes = {wifi: "disabled", bluetooth: "disabled",
+            dnd: "disabled", brightness: "disabled", volume: "disabled",
+            media: "disabled", storage: "disabled"}
+        tryCompare(networkProvider, "scannerEnabled", false)
+        const card = findChild(view, "topBarControlsCard")
+        compare(card.detailOpen, false)
+        compare(findChild(view, "topBarConnectivitySection").visible, false)
+        const settings = findChild(view, "controlCenterPanelSettings")
+        compare(settings.visible, true)
+        tryCompare(settings, "activeFocus", true)
+        view.controlCenterItemModes = ({})
+        tryCompare(findChild(view, "topBarConnectivitySection"), "visible", true)
+        keyClick(Qt.Key_Escape)
+        tryCompare(findChild(view, "topBarQuickControlsPopup"), "visible", false)
+    }
+
     function test_wifiDetailListsAvailableNetworksAndStopsScanning(): void {
         resetFakes()
         networkProvider.wirelessEnabled = true

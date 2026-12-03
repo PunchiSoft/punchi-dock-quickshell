@@ -20,6 +20,7 @@ ColumnLayout {
         id: topBarCard
         settings: root.settings
     }
+    PunchiControlCenterSettingsCard { settings: root.settings }
     PunchiTopBarPlacementSettings {
         settings: root.settings
         screens: root.screens

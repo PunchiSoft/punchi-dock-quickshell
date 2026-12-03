@@ -201,7 +201,7 @@ not stored in the installed program files. At first start, an existing
 exist; the original file is kept as a backup. If both files exist, the new filename
 takes precedence and neither is overwritten.
 
-The current file format is version 19 and accepts versions 1 to 18 through
+The current file format is version 20 and accepts versions 1 to 19 through
 migration:
 
 | Version | Adds |

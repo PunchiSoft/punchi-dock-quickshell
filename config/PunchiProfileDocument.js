@@ -2,6 +2,7 @@
 .pragma library
 
 .import "PunchiDefaultProfile.js" as PunchiDefaultProfile
+.import "PunchiControlCenterItems.js" as PunchiControlCenterItems
 .import "PunchiClockPresets.js" as PunchiClockPresets
 .import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 .import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -182,6 +183,10 @@ function validate(profile) {
                     > PunchiDefaultProfile.limits.menuButtonText.maximum
                 || /[\u0000-\u001f\u007f]/.test(profile.topBarMenuButtonText)))
         return "invalid-field"
+    if (own(profile, "controlCenterItemModes")
+            && !PunchiControlCenterItems.valid(profile.controlCenterItemModes)) return "invalid-field"
+    if (own(profile, "controlCenterShowAll")
+            && typeof profile.controlCenterShowAll !== "boolean") return "invalid-field"
     if (own(profile, "controlCenterMode")
             && !PunchiControlCenterGeometry.validMode(profile.controlCenterMode))
         return "invalid-field"

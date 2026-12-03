@@ -11,14 +11,16 @@ import org.kde.kirigami as Kirigami
 ColumnLayout {
     id: root
     property var control: null
+    property bool forceVisible: false
     objectName: "topBarMediaControl"
-    visible: root.control !== null && root.control.available === true
+    visible: root.forceVisible || (root.control !== null && root.control.available === true)
     spacing: Kirigami.Units.smallSpacing
     function focusFirst(): void { playPause.forceActiveFocus(Qt.PopupFocusReason) }
     PunchiTopBarControlRow {
         iconName: "audio-x-generic"
-        title: root.control ? root.control.title : ""
-        statusText: root.control ? root.control.statusText : ""
+        title: root.control && root.control.available ? root.control.title : qsTr("Media")
+        statusText: root.control && root.control.available ? root.control.statusText
+            : root.control && root.control.provider ? qsTr("No media player") : qsTr("Unavailable")
         ToolButton {
             id: previous
             objectName: "topBarMediaPrevious"
