@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../config/PunchiControlCenterItems.js" as PunchiControlCenterItems
 import "../../config/PunchiMotion.js" as PunchiMotion
 
 // Compact quick-controls card: connectivity and Do Not Disturb first, then
@@ -12,6 +14,23 @@ import "../../config/PunchiMotion.js" as PunchiMotion
 ColumnLayout {
     id: root
     property var controls: null
+    property var itemModes: ({})
+    property bool showAll: false
+    signal panelSettingsRequested()
+    function sectionVisible(id: string, relevant: bool): bool {
+        return PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
+    }
+    function sectionForced(id: string): bool {
+        return PunchiControlCenterItems.forced(root.itemModes, root.showAll, id)
+    }
+    function reconcileVisibility(): void {
+        if (root.detailOpen && !root.sectionVisible(
+                root.detailSection === "network" ? "wifi" : "bluetooth", true))
+            root.resetDetail()
+        if (root.visible && root.Window.active) root.focusFirst()
+    }
+    onItemModesChanged: Qt.callLater(root.reconcileVisibility)
+    onShowAllChanged: Qt.callLater(root.reconcileVisibility)
     property real maximumHeight: Kirigami.Units.gridUnit * 24
     // The selected size profile: Small always stacks Wi-Fi and Bluetooth;
     // Full height fills the available card area even with little content.
@@ -73,8 +92,9 @@ ColumnLayout {
         if (root.detailOpen || root.detailProgress !== 0 || root.detailSection.length === 0) return
         const wasBluetooth = root.detailSection === "bluetooth"
         root.detailSection = ""
-        if (wasBluetooth) bluetooth.focusDetails()
-        else wifi.focusDetails()
+        if (wasBluetooth && root.sectionVisible("bluetooth", true)) bluetooth.focusDetails()
+        else if (!wasBluetooth && root.sectionVisible("wifi", true)) wifi.focusDetails()
+        else root.focusFirst()
     }
     onDetailProgressChanged: {
         if (root.detailOpen && root.detailProgress === 1) detail.focusFirst()
@@ -97,9 +117,12 @@ ColumnLayout {
     }
     function focusFirst(): void {
         if (root.detailOpen) detail.focusFirst()
-        else if (wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
-        else if (brightness.ready) brightness.focusFirst()
-        else if (volume) volume.focusFirst()
+        else if (wifiTile.visible && wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
+        else if (bluetoothTile.visible && bluetooth.control && bluetooth.control.actionEnabled) bluetooth.focusFirst()
+        else if (brightnessSection.visible && brightness.ready) brightness.focusFirst()
+        else if (volumeSection.visible && volume.control && volume.control.ready) volume.focusFirst()
+        else if (settingsButton.visible) settingsButton.forceActiveFocus(Qt.PopupFocusReason)
+        else root.forceActiveFocus(Qt.PopupFocusReason)
     }
     Flickable {
         id: flick
@@ -123,6 +146,7 @@ ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             GridLayout {
                 objectName: "topBarConnectivitySection"
+                visible: root.sectionVisible("wifi", true) || root.sectionVisible("bluetooth", true)
                 Layout.fillWidth: true
                 columns: root.connectivityColumns
                 columnSpacing: Kirigami.Units.smallSpacing
@@ -130,6 +154,7 @@ ColumnLayout {
                 PunchiTopBarSection {
                     id: wifiTile
                     objectName: "topBarWifiSection"
+                    visible: root.sectionVisible("wifi", true)
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 9
                     interactive: true
@@ -149,6 +174,7 @@ ColumnLayout {
                 PunchiTopBarSection {
                     id: bluetoothTile
                     objectName: "topBarBluetoothSection"
+                    visible: root.sectionVisible("bluetooth", true)
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 9
                     interactive: true
@@ -169,6 +195,8 @@ ColumnLayout {
             }
             PunchiTopBarSection {
                 objectName: "topBarDndSection"
+                visible: root.sectionVisible("dnd", true)
+                id: dndSection
                 Layout.fillWidth: true
                 PunchiTopBarDoNotDisturbControl {
                     Layout.fillWidth: true
@@ -178,6 +206,8 @@ ColumnLayout {
             }
             PunchiTopBarSection {
                 objectName: "topBarBrightnessSection"
+                visible: root.sectionVisible("brightness", true)
+                id: brightnessSection
                 Layout.fillWidth: true
                 PunchiTopBarBrightnessControl {
                     id: brightness
@@ -187,6 +217,8 @@ ColumnLayout {
             }
             PunchiTopBarSection {
                 objectName: "topBarVolumeSection"
+                visible: root.sectionVisible("volume", true)
+                id: volumeSection
                 Layout.fillWidth: true
                 PunchiTopBarVolumeControl {
                     id: volume
@@ -196,28 +228,40 @@ ColumnLayout {
                 }
             }
             PunchiTopBarSection {
+                id: mediaSection
                 objectName: "topBarMediaSection"
                 Layout.fillWidth: true
-                visible: root.controls !== null && root.controls.media !== null
-                    && root.controls.media.available === true
+                visible: root.sectionVisible("media", root.controls !== null
+                    && root.controls.media !== null && root.controls.media.available === true)
                 PunchiTopBarMediaControl {
                     id: media
+                    forceVisible: root.sectionForced("media")
                     Layout.fillWidth: true
                     control: root.controls ? root.controls.media : null
                 }
             }
             PunchiTopBarSection {
+                id: storageSection
                 objectName: "topBarStorageSection"
                 Layout.fillWidth: true
-                visible: root.controls !== null && root.controls.storage !== null
-                    && (root.controls.storage.devices.length > 0
-                        || root.controls.storage.lastOperation.length > 0)
+                visible: root.sectionVisible("storage", root.controls !== null
+                    && root.controls.storage !== null && (root.controls.storage.devices.length > 0
+                        || root.controls.storage.lastOperation.length > 0))
                 PunchiTopBarStorageControl {
                     id: storage
+                    forceVisible: root.sectionForced("storage")
                     Layout.fillWidth: true
                     control: root.controls ? root.controls.storage : null
                     onSettingsRequested: root.settingsRequested("storage")
                 }
+            }
+            Button {
+                id: settingsButton
+                objectName: "controlCenterPanelSettings"
+                visible: PunchiControlCenterItems.ids.every(
+                    id => !root.sectionVisible(id, true))
+                text: qsTr("Dock settings")
+                onClicked: root.panelSettingsRequested()
             }
         }
         Rectangle {

@@ -149,6 +149,21 @@ TestCase {
         compare(settings.topBarMenuButtonShowText, false)
         compare(settings.topBarMenuButtonText, "Inicio")
     }
+    function test_sectionModesExportAndImport() {
+        resetExchange()
+        settings.controlCenterItemModes = {wifi: "disabled", media: "shown"}
+        settings.controlCenterShowAll = true
+        verify(exchange.exportTo("file:///sections.json"))
+        const text = fakeFile.lastWritten
+        resetExchange()
+        fakeFile.documents = ({"file:///sections.json": text})
+        verify(exchange.importFrom("file:///sections.json"))
+        verify(exchange.confirmImport())
+        compare(settings.controlCenterItemModes.wifi, "disabled")
+        compare(settings.controlCenterItemModes.media, "shown")
+        compare(settings.controlCenterShowAll, true)
+    }
+
     function test_clockFields_export_and_import() {
         resetExchange()
         settings.topBarClockTimeFormat = "24h-seconds"

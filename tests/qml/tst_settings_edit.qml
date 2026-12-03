@@ -568,6 +568,27 @@ TestCase {
         compare(window.settings.controlCenterScale, 120)
         window.close()
     }
+    function test_sectionSelectorsEditTheDraftAndRespectCancel(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        const wifi = control(window, "controlCenterMode-wifi")
+        const showAll = control(window, "controlCenterShowAll")
+        verify(wifi !== null && showAll !== null)
+        wifi.activated(2)
+        showAll.checked = true
+        showAll.toggled()
+        compare(view.settings.controlCenterItemModes.wifi, "disabled")
+        compare(window.settings.controlCenterItemModes.wifi, undefined)
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.controlCenterItemModes.wifi, "disabled")
+        compare(window.settings.controlCenterShowAll, true)
+        wifi.activated(1)
+        keyClick(Qt.Key_Escape)
+        tryCompare(window, "visible", false)
+        compare(window.settings.controlCenterItemModes.wifi, "disabled")
+    }
+
     function test_clockSelectorsAndPreviewEditTheDraft(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")

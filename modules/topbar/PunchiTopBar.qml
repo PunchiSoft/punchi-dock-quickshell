@@ -177,6 +177,8 @@ PanelWindow {
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""
+        controlCenterItemModes: root.settings ? root.settings.controlCenterItemModes : ({})
+        controlCenterShowAll: root.settings ? root.settings.controlCenterShowAll : false
         controlCenterMode: root.settings ? root.settings.controlCenterMode : "auto"
         controlCenterCustom: root.settings ? root.settings.controlCenterCustom : false
         controlCenterScale: root.settings ? root.settings.controlCenterScale : 100

@@ -71,6 +71,15 @@ ShellRoot {
             if (child.objectName === "topBarView") return child
         return null
     }
+    function namedItem(item, name): var {
+        if (!item) return null
+        if (item.objectName === name) return item
+        for (const child of item.children || []) {
+            const found = shell.namedItem(child, name)
+            if (found) return found
+        }
+        return null
+    }
     IpcHandler {
         target: "topbar"
         function enable(): bool { settings.topBarEnabled = true; return true }
@@ -136,6 +145,16 @@ ShellRoot {
             view.closePopups()
             return true
         }
+        function setSections(): bool {
+            settings.controlCenterItemModes = {wifi: "disabled", media: "shown"}
+            settings.controlCenterShowAll = true
+            return true
+        }
+        function resetSections(): bool {
+            settings.controlCenterItemModes = ({})
+            settings.controlCenterShowAll = false
+            return true
+        }
         function setClock(timeFormat: string, dateFormat: string): bool {
             settings.topBarClockTimeFormat = timeFormat
             settings.topBarClockDateFormat = dateFormat
@@ -183,7 +202,11 @@ ShellRoot {
             if (!bar || !view) return JSON.stringify({available: false})
             const popup = view.visiblePopup
             const size = view.controlCenterSize
+            const wifi = shell.namedItem(popup ? popup.contentItem : null, "topBarWifiSection")
+            const media = shell.namedItem(popup ? popup.contentItem : null, "topBarMediaSection")
             return JSON.stringify({available: true,
+                wifiVisible: wifi ? wifi.visible : null,
+                mediaVisible: media ? media.visible : null,
                 mode: view.controlCenterMode, custom: view.controlCenterCustom,
                 scale: view.controlCenterScale, gridUnit: Kirigami.Units.gridUnit,
                 width: view.controlCenterWidth,
@@ -430,6 +453,15 @@ ShellRoot {
                 assert abs(state['popup']['width'] - expected_width(21)) <= 1, state
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))
+
+                assert ipc(config, 'setSections').returncode == 0
+                assert ipc(config, 'openControls').returncode == 0
+                sections = control_state_when(lambda c: c.get('popup')
+                    and c.get('wifiVisible') is False and c.get('mediaVisible') is True)
+                print('Control centre section visibility confirmed on KWin')
+                assert ipc(config, 'closeControls').returncode == 0
+                control_state_when(lambda c: not c.get('popup'))
+                assert ipc(config, 'resetSections').returncode == 0
 
                 # Clock formats drive the shared SystemClock precision and the
                 # real bar text. Seconds need the Seconds precision; a hidden

@@ -322,3 +322,12 @@ session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
 - [Settings](../configuration/settings.md#categories): the General switch and its
   first-run default.
 - [Desktop integration](desktop-integration.md): coexistence with Plasma.
+
+## Control centre section visibility
+
+Settings → Panel offers Automatic, Always show and Never show per section.
+Show all preserves Never show exclusions and restores the saved presentation
+when switched off. Media and storage can remain visible with no content, with
+actions enabled only when their providers confirm a target and capability.
+Hiding the current Wi-Fi detail stops its scan. If every section is excluded,
+the centre keeps an action to open Dock Settings and can still close with Escape.
