@@ -261,6 +261,12 @@ software each group needs.
 - Plasma Activities Stats
 - Process status tools (`ps`, from procps-ng)
 
+The launcher verifies that the QML modules the shell imports resolve from the Qt
+prefix Quickshell uses: Kirigami, Kirigami Addons, QQC2 Desktop Style, KSvg and
+the SessionManagement module from Plasma Workspace. A missing module is named
+with the package that provides it instead of a raw Quickshell load failure, and
+`--check-deps` reports the same list.
+
 **To build the native components:**
 
 - CMake

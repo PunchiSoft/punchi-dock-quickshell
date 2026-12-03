@@ -2319,6 +2319,159 @@ def check_install_environment_guard(root: Path, setup: Path) -> None:
         assert 'GUARD_STATUS=0' in output, output
 
 
+
+# The module directories the launcher requires, relative to the QML import root.
+QML_MODULE_DIRECTORIES = (
+    'org/kde/kirigami',
+    'org/kde/kirigamiaddons/components',
+    'org/kde/ksvg',
+    'org/kde/desktop',
+    'org/kde/kworkspace',
+)
+
+
+def write_qml_module_tree(directory: Path, missing: Optional[str] = None) -> Path:
+    """A QML import tree with every required module, optionally minus one."""
+    qml = directory / 'qml'
+    for relative in QML_MODULE_DIRECTORIES:
+        if relative == missing:
+            continue
+        target = qml / relative
+        target.mkdir(parents=True, exist_ok=True)
+        (target / 'qmldir').write_text(
+            'module %s\n' % relative.replace('/', '.'))
+    qml.mkdir(parents=True, exist_ok=True)
+    return qml
+
+
+def check_start_qml_module_notice(root: Path, start: Path) -> None:
+    """A missing KDE QML module is named before Quickshell fails to load."""
+    with tempfile.TemporaryDirectory(prefix='punchi-qml-notice-') as temporary:
+        home = Path(temporary)
+        fake_bin = home / 'bin'
+        fake_bin.mkdir()
+        launched = home / 'launched'
+        fake_qs = fake_bin / 'qs'
+        fake_qs.write_text(
+            '#!/usr/bin/env bash\n'
+            'printf "%s\\n" "$*" >> "$LAUNCHED_MARK"\n'
+            'exit 0\n')
+        fake_qs.chmod(0o755)
+        (home / 'run').mkdir()
+        os_release = home / 'os-release'
+        os_release.write_text('ID=cachyos\nID_LIKE=arch\n')
+
+        modules = home / 'modules'
+        qml = write_qml_module_tree(modules, missing='org/kde/kworkspace')
+
+        environment = os.environ.copy()
+        environment.update({
+            'HOME': str(home),
+            'XDG_DATA_HOME': str(home / 'data'),
+            'XDG_CONFIG_HOME': str(home / 'config'),
+            'XDG_STATE_HOME': str(home / 'state'),
+            'PUNCHI_RUNTIME_DIR': str(home / 'run'),
+            'PUNCHI_ALLOW_NON_KDE': '1',
+            'PUNCHI_QML_IMPORT_DIRS': str(qml),
+            'PUNCHI_OS_RELEASE_FILE': str(os_release),
+            'PUNCHI_NOTICE_DIALOG': '0',
+            'LAUNCHED_MARK': str(launched),
+            'PATH': f'{fake_bin}:{environment.get("PATH", "")}',
+            'TERM': 'dumb',
+            'NO_COLOR': '1',
+        })
+
+        refused = subprocess.run(
+            ['bash', str(start)], cwd=root, env=environment,
+            capture_output=True, text=True, check=False, timeout=30)
+        combined = refused.stdout + refused.stderr
+        assert refused.returncode == 4, combined
+        assert 'a required KDE QML module is missing' in combined, combined
+        assert 'org.kde.kworkspace' in combined, combined
+        assert 'plasma-workspace' in combined, combined
+        assert 'sudo pacman -S --needed plasma-workspace' in combined, combined
+        assert 'Run this launcher again afterwards' in combined, combined
+        assert 'org.kde.kirigami' not in combined, combined
+        assert not launched.exists(), \
+            'Quickshell ran even though a required module was missing'
+
+        # With every module present the guard stays quiet and the launcher
+        # reaches Quickshell.
+        complete = write_qml_module_tree(modules)
+        environment['PUNCHI_QML_IMPORT_DIRS'] = str(complete)
+        allowed = subprocess.run(
+            ['bash', str(start)], cwd=root, env=environment,
+            capture_output=True, text=True, check=False, timeout=30)
+        combined = allowed.stdout + allowed.stderr
+        assert allowed.returncode != 4, combined
+        assert 'a required KDE QML module is missing' not in combined, combined
+        assert launched.exists(), combined
+
+
+def check_qml_module_report(root: Path) -> None:
+    """The dependency report names a module the package check cannot see."""
+    probe = r'''
+source scripts-user/lib/setup-common.sh
+source scripts-user/lib/setup-progress.sh
+source scripts-user/lib/setup-deps.sh
+PUNCHI_NO_PROGRESS=1
+trap punchi_setup_cleanup EXIT
+rpm() { return 0; }
+punchi_distro_family() { printf '%s\n' arch; }
+punchi_distro_id() { printf '%s\n' cachyos; }
+punchi_distro_like() { printf '%s\n' arch; }
+punchi_system_name() { printf '%s\n' 'Test Linux'; }
+punchi_git_install_hint() { printf '%s\n' 'pacman -S git'; }
+punchi_command_group() { printf '%s\n' bash; }
+punchi_package_group() { printf '%s\n' pkg-installed; }
+# Every package is installed; only the module directory under test is missing.
+punchi_package_installed() { return 0; }
+punchi_kde_session_detected() { return 0; }
+punchi_dependency_check 0 "$1"
+printf 'STATUS=%s\n' "$?"
+'''
+
+    def run(qml: Path, detail: str) -> subprocess.CompletedProcess:
+        environment = os.environ.copy()
+        environment.update({
+            'TERM': 'dumb',
+            'NO_COLOR': '1',
+            'COLUMNS': '100',
+            'PUNCHI_QML_IMPORT_DIRS': str(qml),
+        })
+        with tempfile.TemporaryDirectory(prefix='punchi-qml-report-') as temporary:
+            environment['TMPDIR'] = temporary
+            return subprocess.run(
+                [shutil.which('bash') or 'bash', '-c', probe, 'report', detail],
+                cwd=root, env=environment, capture_output=True, text=True,
+                check=False, timeout=30)
+
+    with tempfile.TemporaryDirectory(prefix='punchi-qml-modules-') as temporary:
+        incomplete = write_qml_module_tree(
+            Path(temporary), missing='org/kde/kworkspace')
+        missing = run(incomplete, '0')
+        combined = missing.stdout + missing.stderr
+        assert '[missing] org.kde.kworkspace (plasma-workspace)' in combined, combined
+        assert 'KDE QML modules' in combined, combined
+        assert '4/5 ready' in combined, combined
+        assert 'STATUS=1' in combined, combined
+
+        complete = write_qml_module_tree(Path(temporary))
+        compact = run(complete, '0')
+        combined = compact.stdout + compact.stderr
+        assert '[missing] org.kde' not in combined, combined
+        # The compact report only spends a row on a problem.
+        assert 'KDE QML modules' not in combined, combined
+        assert 'STATUS=0' in combined, combined
+
+        detailed = run(complete, '1')
+        combined = detailed.stdout + detailed.stderr
+        assert 'KDE QML modules' in combined, combined
+        for module in ('org.kde.kirigami', 'org.kde.kirigamiaddons.components',
+                       'org.kde.ksvg', 'org.kde.desktop', 'org.kde.kworkspace'):
+            assert f'[ok] {module}' in combined, (module, combined)
+        assert 'STATUS=0' in combined, combined
+
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     # These fixtures create their own build trees. Never let a caller's
@@ -2400,6 +2553,8 @@ def main() -> int:
     assert invalid_pull.returncode != 0
     assert 'requires --check-updates' in invalid_pull.stderr
 
+    check_start_qml_module_notice(root, start)
+    check_qml_module_report(root)
     check_single_instance_guard(root, start)
     check_instance_lock_error(root, start)
     check_instance_lock_lifecycle(root, start)

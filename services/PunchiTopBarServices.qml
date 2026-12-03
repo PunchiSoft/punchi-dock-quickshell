@@ -38,8 +38,20 @@ QtObject {
     readonly property PunchiKdeToolAdapter tools: PunchiKdeToolAdapter {
         active: root.active
     }
+    // The session provider imports org.kde.kworkspace, which is a separate QML
+    // module in some installations. Loading it from a source keeps a missing
+    // module a warning instead of a configuration failure: the panel loses its
+    // session actions and the dock still starts. A Component declared inline
+    // resolves the type eagerly and does not contain the import error.
+    // The menu consumes this service whether or not the top panel is enabled,
+    // so the loader stays active with the panel off.
+    readonly property var sessionProvider: sessionLoader.item
+    readonly property LazyLoader sessionLoader: LazyLoader {
+        active: true
+        source: "../adapters/kde/PunchiSessionManagementAdapter.qml"
+    }
     readonly property PunchiSessionActionService sessionActions: PunchiSessionActionService {
-        provider: PunchiSessionManagementAdapter {}
+        provider: root.sessionProvider
     }
     readonly property PunchiDoNotDisturbService dnd: PunchiDoNotDisturbService {
         provider: root.notificationProvider

@@ -10,6 +10,10 @@ if ! declare -F punchi_run_report_step >/dev/null 2>&1; then
     # shellcheck source=setup-progress.sh
     source "$punchi_deps_dir/setup-progress.sh"
 fi
+if ! declare -F punchi_qml_module_present >/dev/null 2>&1; then
+    # shellcheck source=qml-modules.sh
+    source "$punchi_deps_dir/qml-modules.sh"
+fi
 unset punchi_deps_dir
 
 punchi_fedora_runtime_packages() {
@@ -605,6 +609,49 @@ punchi_report_python_modules() {
     return 0
 }
 
+# A package can be installed while its QML module is not on the import path, so
+# the report names the module the shell imports instead of trusting the package
+# name alone. Quickshell turns a missing module into a load failure that reads
+# like a broken installation.
+punchi_report_qml_modules() {
+    local detail="${1:-1}"
+    local family="${2:-unsupported}"
+    local module=""
+    local package=""
+    local -a ready=()
+    local -a missing=()
+    while IFS= read -r module; do
+        [[ -n "$module" ]] || continue
+        if punchi_qml_module_present "$module"; then
+            ready+=("[ok] $module")
+        else
+            package="$(punchi_qml_module_package "$module" "$family" || true)"
+            if [[ -n "$package" ]]; then
+                missing+=("[missing] $module ($package)")
+            else
+                missing+=("[missing] $module")
+            fi
+        fi
+    done < <(punchi_required_qml_modules)
+    if (( detail == 0 )); then
+        # The compact report keeps one row per section and stays within the
+        # phase budget, so it names the modules only when one is missing.
+        if ((${#missing[@]} == 0)); then
+            return 0
+        fi
+        punchi_report_value "KDE QML modules" \
+            "${#ready[@]}/$(( ${#ready[@]} + ${#missing[@]} )) ready"
+    else
+        punchi_muted "KDE QML modules"
+        punchi_report_cells "${ready[@]}"
+    fi
+    if ((${#missing[@]})); then
+        printf '  %s\n' "${missing[@]}"
+        return 1
+    fi
+    return 0
+}
+
 punchi_dependency_report() {
     local family="${1:?distribution family is required}"
     # detail=1 prints the full inventory; detail=0 prints one summary row per
@@ -741,6 +788,9 @@ punchi_dependency_report() {
     else
         punchi_information_about_packages "$family"
     fi
+
+    punchi_progress_update 78 dependencies
+    punchi_report_qml_modules "$detail" "$family" || status=1
 
     if (( validation_status != 0 )); then
         punchi_warning "Some validation tools are missing; the dock can still build and run."

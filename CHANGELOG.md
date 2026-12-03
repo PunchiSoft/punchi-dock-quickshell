@@ -15,6 +15,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 - Launch the startup lock holder with Bash independently of the login shell,
   and distinguish lock contention from startup lock failures.
 
+- Name a missing KDE QML module and its package before Quickshell loads, and
+  keep the dock running without its session actions when the module is absent
+  instead of failing the whole configuration. The dependency check reports the
+  modules as well, not only the packages that should provide them.
+
 ### Added
 
 - Add independent **Clock → Time** and **Clock → Date** formats to Settings →
