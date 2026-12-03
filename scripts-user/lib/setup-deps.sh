@@ -632,7 +632,7 @@ punchi_report_qml_modules() {
                 missing+=("[missing] $module")
             fi
         fi
-    done < <(punchi_required_qml_modules)
+    done < <(punchi_all_qml_modules)
     if (( detail == 0 )); then
         # The compact report keeps one row per section and stays within the
         # phase budget, so it names the modules only when one is missing.
@@ -863,6 +863,7 @@ punchi_dependency_check() {
         && (( status != 0 )); then
         punchi_offer_dependency_install "$family" "$status"
         if (( status != 0 )); then
+            punchi_offer_qml_module_repair "$family"
             if (( detail == 1 )); then
                 punchi_rule
             fi
@@ -953,6 +954,69 @@ punchi_quote_words() {
     local quoted=""
     printf -v quoted '%q ' "${quote_words[@]}"
     printf '%s\n' "${quoted% }"
+}
+
+# A package can be installed while its QML module is absent from the import
+# path, and the install offer only lists missing packages, so it had nothing to
+# propose for that state. Reinstalling the providing package is the one repair
+# this assistant can run; when the module is still absent afterwards the message
+# names the Qt import path to inspect instead.
+punchi_offer_qml_module_repair() {
+    local family="${1:?distribution family is required}"
+    local module=""
+    local package=""
+    local entry=""
+    local -a packages=()
+    local -a unique=()
+    local -a command=()
+    local label=""
+
+    while IFS= read -r module; do
+        [[ -n "$module" ]] || continue
+        package="$(punchi_qml_module_package "$module" "$family" || true)"
+        [[ -n "$package" ]] || continue
+        # A missing package is the install offer's job, not a repair.
+        punchi_package_installed "$package" "$family" || continue
+        packages+=("$package")
+    done < <(punchi_missing_qml_modules)
+    (( ${#packages[@]} > 0 )) || return 0
+
+    for package in "${packages[@]}"; do
+        for entry in "${unique[@]}"; do
+            [[ "$entry" == "$package" ]] && continue 2
+        done
+        unique+=("$package")
+    done
+
+    case "$family" in
+        fedora)
+            label="Fedora"
+            command=(sudo dnf reinstall -y "${unique[@]}")
+            ;;
+        debian)
+            label="Debian/Ubuntu"
+            command=(sudo apt-get --reinstall install -y "${unique[@]}")
+            ;;
+        arch)
+            label="Arch"
+            command=(sudo pacman -S "${unique[@]}")
+            ;;
+        *) return 0 ;;
+    esac
+
+    punchi_heading "KDE QML module repair"
+    printf '  %s packages are installed but their QML modules are not on the import path.\n' "$label"
+    printf 'Command: %s\n' "$(punchi_quote_words command)"
+    if ! command -v sudo >/dev/null 2>&1; then
+        punchi_info "sudo is not available; run the command above as an administrator."
+        return 0
+    fi
+    punchi_confirm "Reinstall them? [y/N]: " n || return 0
+    if punchi_run_install_step "${command[@]}"; then
+        punchi_success "Packages reinstalled."
+    fi
+    punchi_info "If the module is still missing, check the Qt import path with:"
+    punchi_info "  qtpaths6 --query QT_INSTALL_QML"
 }
 
 punchi_offer_dependency_install() {

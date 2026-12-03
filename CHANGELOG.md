@@ -20,6 +20,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   instead of failing the whole configuration. The dependency check reports the
   modules as well, not only the packages that should provide them.
 
+- Separate the QML modules the shell cannot draw without from the optional ones:
+  a missing Kirigami, Kirigami Addons, QQC2 Desktop Style or KSvg module refuses
+  before Quickshell loads, while a missing session module only warns and starts.
+- Offer to reinstall the package that provides a missing KDE QML module when the
+  package itself is already installed, instead of ending the check with nothing
+  to install.
+
 ### Added
 
 - Add independent **Clock → Time** and **Clock → Date** formats to Settings →
