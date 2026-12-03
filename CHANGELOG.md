@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Launch the startup lock holder with Bash independently of the login shell,
+  and distinguish lock contention from startup lock failures.
+
 ### Added
 
 - Translate the setup menu into Spanish for Spanish locales and add a numbered
