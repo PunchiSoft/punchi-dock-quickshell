@@ -78,6 +78,6 @@ statically registered modules. Test actual shell loading and clean shutdown with
 the authorized test environment. Keep state reactive across reloads and check
 resource ownership; report desktop/visual checks separately from offscreen tests.
 
-Pair the Quickshell binary with its Qt ABI; do not copy arbitrary development
-branch dependencies from Caelestia. Preserve foreground start, no duplicate
+Pair the Quickshell binary with its Qt ABI; verify dependencies from other
+projects against this project's supported runtime. Preserve foreground start, no duplicate
 instances, and the exact-configuration restore path.

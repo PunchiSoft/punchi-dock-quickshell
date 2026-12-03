@@ -13,11 +13,6 @@ adapts the bounce branch of `DockItemClickFeedback.qml` under GPL-3.0-or-later. 
 rounded-image shader was reviewed but is not bundled: this stage uses named theme
 icons and geometric backgrounds, not image clipping.
 
-Caelestia Shell is an architectural and visual inspiration:
-<https://github.com/caelestia-dots/shell>. Its implementation targets Hyprland;
-KDE-specific behavior must be researched and implemented separately. No Caelestia
-source or assets are copied in this stage.
-
 The motion curve catalogue in `.agents/skills/animations/references/curves.md`
 adapts the UI easing values and timing guidance from Emil Kowalski's skills
 (<https://github.com/emilkowalski/skills>, MIT License, Copyright (c) 2026 Emil

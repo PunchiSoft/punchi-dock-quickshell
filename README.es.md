@@ -223,10 +223,8 @@ publicado.
 
 La base de este proyecto es [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
 el applet de Plasma cuyo dock, modelo de elementos, movimiento e interacción
-reconstruye este port. También toma inspiración arquitectónica y visual de
-[Caelestia Shell](https://github.com/caelestia-dots/shell), implementando la
-integración de escritorio para KDE/KWin. Consulta [NOTICE.md](NOTICE.md) para el
-código, los recursos y la atribución reutilizados.
+reconstruye este port con integración de escritorio para KDE/KWin. Consulta
+[NOTICE.md](NOTICE.md) para el código, los recursos y la atribución reutilizados.
 
 ## Licencia
 
