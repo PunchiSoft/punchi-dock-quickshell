@@ -227,10 +227,8 @@ remains responsible for all changes, validation and published content.
 
 The base of this project is [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
 the Plasma applet whose dock, item model, motion and interaction this port
-rebuilds. It also takes architectural and visual inspiration from
-[Caelestia Shell](https://github.com/caelestia-dots/shell), while implementing
-desktop integration for KDE/KWin. See [NOTICE.md](NOTICE.md) for reused code,
-assets and attribution.
+rebuilds with desktop integration for KDE/KWin. See [NOTICE.md](NOTICE.md)
+for reused code, assets and attribution.
 
 ## License
 

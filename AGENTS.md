@@ -142,7 +142,7 @@ validation. Do not simulate KDE cursor feedback in QML.
 
 Target Linux/KDE/Wayland first. Inspect installed headers, QML metadata, local
 references, and official Qt/KDE/Quickshell APIs before new integrations. Isolate
-Hyprland-specific assumptions when studying Caelestia. A successful panel window
+compositor-specific assumptions when studying other desktop shells. A successful panel window
 is not proof of task management, workspace control, or global shortcut support.
 
 Record the actual versions tested. Do not inherit plasmoid compatibility claims,
