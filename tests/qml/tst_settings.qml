@@ -188,7 +188,7 @@ TestCase {
         verify(settings.restore({version: 15, menuShowPageArrows: true}))
         compare(settings.menuShowScrollBar, true)
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 20)
+        compare(data.version, 21)
         compare(data.menuApplicationOrder, "alphabetical")
         compare(data.menuShowScrollBar, true)
         verify(settings.restore({version: 16, menuApplicationOrder: "categories",
@@ -217,6 +217,18 @@ TestCase {
         restored.menuShortcut = "x".repeat(257)
         compare(restored.menuShortcut, "")
     }
+    function test_controlCentreDesignPersistsAndOlderProfilesUseCompact() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.controlCenterLayout = "split"
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(settings.snapshot()))
+        compare(restored.controlCenterLayout, "split")
+        verify(restored.restore({version: 20}))
+        compare(restored.controlCenterLayout, "compact")
+        restored.controlCenterLayout = "unknown"
+        compare(restored.controlCenterLayout, "compact")
+    }
+
     function test_controlCentreModesPersistAndOlderProfilesUseAutomatic() {
         const settings = createTemporaryObject(settingsFixture, test)
         settings.controlCenterItemModes = {wifi: "disabled", media: "shown"}
@@ -238,7 +250,7 @@ TestCase {
         settings.topBarClockTimeFormat = "24h-seconds"
         settings.topBarClockDateFormat = "named-long"
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 20)
+        compare(data.version, 21)
         compare(data.topBarClockTimeFormat, "24h-seconds")
         compare(data.topBarClockDateFormat, "named-long")
         const restored = createTemporaryObject(settingsFixture, test)
@@ -401,7 +413,7 @@ TestCase {
         settings.popupFanIconSize = 34
         settings.popupHeightPercent = 50
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 20)
+        compare(data.version, 21)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.popupScale, 1.15)
@@ -435,7 +447,7 @@ TestCase {
         settings.recentApplicationsContainerLayout = "fan"
         compare(settings.effectiveRecentApplicationsLayout, "fan")
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 20)
+        compare(data.version, 21)
         compare(data.recentApplicationsPresentation, "icons")
         compare(data.recentApplicationsContainerLayout, "fan")
         const restored = createTemporaryObject(settingsFixture, test)
@@ -498,7 +510,7 @@ TestCase {
         compare(settings.setContainerPath("files", "/tmp/other"), false)
         // The persisted profile carries the containers and still round-trips.
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 20)
+        compare(data.version, 21)
         compare(data.containers.length, 3)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
@@ -543,7 +555,7 @@ TestCase {
         // The profile round-trips the field and a schema-8 profile keeps none.
         verify(settings.setContainerHiddenEntries(id, ["skip.txt"]))
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 20)
+        compare(data.version, 21)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.containerHiddenEntries(id), ["skip.txt"])
@@ -727,7 +739,7 @@ TestCase {
         settings.runningMarkersFollowDesktop = true
         settings.avoidInnerEdgeAutoHide = false
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 20)
+        compare(data.version, 21)
         compare(data.selectedScreens.length, 2)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))

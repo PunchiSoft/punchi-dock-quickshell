@@ -11,8 +11,21 @@ import "../../config/PunchiMotion.js" as PunchiMotion
 // brightness and volume bands, then media and removable storage only when their
 // providers have content. Each group keeps the KDE settings access beside the
 // control it configures; the card scrolls instead of growing past the screen.
-ColumnLayout {
+RowLayout {
     id: root
+    property string layout: "compact"
+    property bool split: false
+    property real primaryWidth: Kirigami.Units.gridUnit * 21
+    property bool utilitiesOpen: false
+    onUtilitiesOpenChanged: flick.contentY = 0
+    onSplitChanged: {
+        if (root.split) root.utilitiesOpen = false
+        if (root.visible && root.Window.active) Qt.callLater(root.focusFirst)
+    }
+    onLayoutChanged: {
+        root.utilitiesOpen = false
+        if (root.visible && root.Window.active) Qt.callLater(root.focusFirst)
+    }
     property var controls: null
     property var itemModes: ({})
     property bool showAll: false
@@ -40,10 +53,10 @@ ColumnLayout {
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
     objectName: "topBarControlsCard"
-    spacing: Kirigami.Units.smallSpacing
-    implicitHeight: flick.implicitHeight
+    spacing: Kirigami.Units.largeSpacing
+    implicitHeight: Math.max(flick.implicitHeight, root.split ? secondary.implicitHeight : 0)
     readonly property int connectivityColumns: root.singleColumn ? 1
-        : root.width >= Kirigami.Units.gridUnit * 9 * 2 + Kirigami.Units.smallSpacing ? 2 : 1
+        : (root.split ? root.primaryWidth : root.width) >= Kirigami.Units.gridUnit * 9 * 2 + Kirigami.Units.smallSpacing ? 2 : 1
     property string detailSection: ""
     property bool detailOpen: false
     property bool resettingDetail: false
@@ -51,6 +64,10 @@ ColumnLayout {
     property real detailProgress: root.detailOpen ? 1 : 0
     Keys.onEscapePressed: event => {
         if (root.detailOpen) root.closeDetail()
+        else if (root.utilitiesOpen) {
+            root.utilitiesOpen = false
+            Qt.callLater(function() { utilitiesButton.forceActiveFocus(Qt.PopupFocusReason) })
+        }
         else event.accepted = false
     }
     Behavior on detailProgress {
@@ -60,6 +77,24 @@ ColumnLayout {
             easing.type: Easing.BezierSpline
             easing.bezierCurve: PunchiMotion.move
         }
+    }
+    function keepFocusedControlVisible(): void {
+        if (!root.visible || !root.Window.active || !root.Window.window) return
+        const item = root.Window.window.activeFocusItem
+        if (!item) return
+        for (const viewport of [flick, secondary]) {
+            let ancestor = item.parent
+            while (ancestor && ancestor !== viewport.contentItem) ancestor = ancestor.parent
+            if (!ancestor) continue
+            const y = item.mapToItem(viewport.contentItem, 0, 0).y
+            const next = y < viewport.contentY ? y
+                : Math.max(viewport.contentY, y + item.height - viewport.height)
+            viewport.contentY = Math.max(0, Math.min(next, viewport.contentHeight - viewport.height))
+        }
+    }
+    readonly property Connections focusScrolling: Connections {
+        target: root.Window.window
+        function onActiveFocusItemChanged() { Qt.callLater(root.keepFocusedControlVisible) }
     }
     function showDetail(section: string, tile: Item): void {
         const origin = tile.mapToItem(flick, 0, 0)
@@ -71,6 +106,7 @@ ColumnLayout {
     }
     function resetDetail(): void {
         root.setNetworkScanning(false)
+        root.utilitiesOpen = false
         root.resettingDetail = true
         root.detailSection = ""
         root.detailOpen = false
@@ -113,10 +149,11 @@ ColumnLayout {
         }
     }
     function resetTransientResults(): void {
-        if (storage) storage.clearTransientResult()
+        context.resetTransientResults()
     }
     function focusFirst(): void {
-        if (root.detailOpen) detail.focusFirst()
+        if (root.utilitiesOpen) utilitiesBack.forceActiveFocus(Qt.PopupFocusReason)
+        else if (root.detailOpen) detail.focusFirst()
         else if (wifiTile.visible && wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
         else if (bluetoothTile.visible && bluetooth.control && bluetooth.control.actionEnabled) bluetooth.focusFirst()
         else if (brightnessSection.visible && brightness.ready) brightness.focusFirst()
@@ -128,22 +165,38 @@ ColumnLayout {
         id: flick
         objectName: "topBarControlsFlickable"
         Layout.fillWidth: true
+        Layout.preferredWidth: root.primaryWidth
+        Layout.maximumWidth: root.split ? root.primaryWidth : Number.POSITIVE_INFINITY
+        Layout.minimumWidth: 0
+        Layout.alignment: Qt.AlignTop
         Layout.preferredHeight: implicitHeight
         implicitHeight: root.fillHeight ? root.maximumHeight
-            : Math.min(body.implicitHeight, root.maximumHeight)
+            : Math.min(root.utilitiesOpen ? utilitiesPage.implicitHeight : body.implicitHeight, root.maximumHeight)
         contentWidth: width
-        contentHeight: body.implicitHeight
+        contentHeight: root.utilitiesOpen ? utilitiesPage.implicitHeight : body.implicitHeight
         clip: true
         interactive: !root.detailOpen && contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
         ColumnLayout {
             id: body
             objectName: "topBarControlsBody"
             width: flick.width
             opacity: 1 - root.detailProgress
-            visible: root.detailProgress < 1
+            visible: !root.utilitiesOpen && root.detailProgress < 1
             enabled: root.detailSection.length === 0
             spacing: Kirigami.Units.smallSpacing
+            Button {
+                id: utilitiesButton
+                objectName: "controlCenterOpenUtilities"
+                visible: !root.split
+                text: qsTr("Utilities")
+                onClicked: {
+                    root.resetDetail()
+                    root.utilitiesOpen = true
+                    Qt.callLater(root.focusFirst)
+                }
+            }
             GridLayout {
                 objectName: "topBarConnectivitySection"
                 visible: root.sectionVisible("wifi", true) || root.sectionVisible("bluetooth", true)
@@ -227,34 +280,6 @@ ColumnLayout {
                     onSettingsRequested: root.settingsRequested("audio")
                 }
             }
-            PunchiTopBarSection {
-                id: mediaSection
-                objectName: "topBarMediaSection"
-                Layout.fillWidth: true
-                visible: root.sectionVisible("media", root.controls !== null
-                    && root.controls.media !== null && root.controls.media.available === true)
-                PunchiTopBarMediaControl {
-                    id: media
-                    forceVisible: root.sectionForced("media")
-                    Layout.fillWidth: true
-                    control: root.controls ? root.controls.media : null
-                }
-            }
-            PunchiTopBarSection {
-                id: storageSection
-                objectName: "topBarStorageSection"
-                Layout.fillWidth: true
-                visible: root.sectionVisible("storage", root.controls !== null
-                    && root.controls.storage !== null && (root.controls.storage.devices.length > 0
-                        || root.controls.storage.lastOperation.length > 0))
-                PunchiTopBarStorageControl {
-                    id: storage
-                    forceVisible: root.sectionForced("storage")
-                    Layout.fillWidth: true
-                    control: root.controls ? root.controls.storage : null
-                    onSettingsRequested: root.settingsRequested("storage")
-                }
-            }
             Button {
                 id: settingsButton
                 objectName: "controlCenterPanelSettings"
@@ -262,6 +287,20 @@ ColumnLayout {
                     id => !root.sectionVisible(id, true))
                 text: qsTr("Dock settings")
                 onClicked: root.panelSettingsRequested()
+            }
+        }
+        ColumnLayout {
+            id: utilitiesPage
+            width: flick.width
+            visible: root.utilitiesOpen
+            Button {
+                id: utilitiesBack
+                objectName: "controlCenterUtilitiesBack"
+                text: qsTr("Back")
+                onClicked: {
+                    root.utilitiesOpen = false
+                    Qt.callLater(function() { utilitiesButton.forceActiveFocus(Qt.PopupFocusReason) })
+                }
             }
         }
         Rectangle {
@@ -288,4 +327,35 @@ ColumnLayout {
             onSettingsRequested: root.settingsRequested(detail.bluetooth ? "bluetooth" : "network")
         }
     }
+    Flickable {
+        id: secondary
+        objectName: "controlCenterSecondary"
+        visible: root.split
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 18
+        Layout.alignment: Qt.AlignTop
+        Layout.preferredHeight: implicitHeight
+        implicitHeight: root.fillHeight ? root.maximumHeight
+            : Math.min(context.implicitHeight, root.maximumHeight)
+        contentWidth: width
+        contentHeight: context.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+        ColumnLayout { id: secondaryBody; width: secondary.width }
+    }
+    PunchiTopBarContextColumn {
+        id: context
+        parent: root.split ? secondaryBody
+            : root.utilitiesOpen || root.layout === "split" ? utilitiesPage : body
+        Layout.preferredWidth: root.split ? secondary.width : flick.width
+        Layout.fillWidth: true
+        controls: root.controls
+        itemModes: root.itemModes
+        showAll: root.showAll
+        showUtilities: root.split || root.utilitiesOpen
+        onSettingsRequested: function(module) { root.settingsRequested(module) }
+    }
+
 }

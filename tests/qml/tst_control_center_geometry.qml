@@ -18,6 +18,24 @@ TestCase {
     function resolve(mode, custom, scale, width, below) {
         return Geometry.resolve(mode, custom, scale, width, below, test.gu, test.chrome, test.gap)
     }
+    function test_splitFitsOnlyWhenBothColumnsFit(): void {
+        const wide = Geometry.resolve("medium", false, 100, 1920, 1000,
+            test.gu, test.chrome, test.gap, "split", test.gap)
+        verify(wide.split)
+        compare(wide.primaryWidth, 21 * test.gu)
+        const threshold = wide.popupWidth
+        const exact = Geometry.resolve("medium", false, 100, threshold, 1000,
+            test.gu, test.chrome, test.gap, "split", test.gap)
+        verify(exact.split)
+        const narrow = Geometry.resolve("medium", false, 100, threshold - 1, 1000,
+            test.gu, test.chrome, test.gap, "split", test.gap)
+        compare(narrow.split, false)
+        verify(narrow.popupWidth <= threshold - 1)
+        const compact = resolve("medium", false, 100, 1920, 1000)
+        compare(compact.split, false)
+        compare(compact.popupWidth, wide.primaryWidth)
+    }
+
     function test_modesAndProfiles(): void {
         compare(Geometry.modes.length, 5)
         for (const mode of Geometry.modes)

@@ -43,7 +43,7 @@ const launchers = [
 ]
 
 const profile = {
-    version: 20,
+    version: 21,
     downloadsView: "grid",
     dockEdge: "bottom",
     panelMode: "overlay",
@@ -95,6 +95,7 @@ const profile = {
     topBarMenuButtonText: "",
     // The control centre opens in Auto; Custom preserves the old numeric
     // percentage and only applies to the 21-unit base width.
+    controlCenterLayout: "compact",
     controlCenterItemModes: {},
     controlCenterShowAll: false,
     controlCenterMode: "auto",

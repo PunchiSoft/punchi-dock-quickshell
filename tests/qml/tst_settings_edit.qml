@@ -568,6 +568,25 @@ TestCase {
         compare(window.settings.controlCenterScale, 120)
         window.close()
     }
+    function test_designSelectorUsesTheDraftAndRestoresItsChoice(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "panelSettingsPage"))
+        const layout = control(window, "controlCenterLayout")
+        const preview = control(window, "controlCenterLayoutPreview")
+        compare(layout.currentIndex, 0)
+        layout.activated(1)
+        compare(view.settings.controlCenterLayout, "split")
+        compare(window.settings.controlCenterLayout, "compact")
+        compare(preview.Accessible.name, "Split design preview")
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.controlCenterLayout, "split")
+        layout.activated(0)
+        keyClick(Qt.Key_Escape)
+        tryCompare(window, "visible", false)
+        compare(window.settings.controlCenterLayout, "split")
+    }
+
     function test_sectionSelectorsEditTheDraftAndRespectCancel(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")

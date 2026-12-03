@@ -130,6 +130,11 @@ QtObject {
     }
     // The stored mode is the last explicit profile; Custom is an independent
     // switch so turning it off returns to that profile and keeps the percentage.
+    property string controlCenterLayout: defaultProfile.controlCenterLayout
+    onControlCenterLayoutChanged: {
+        if (!PunchiControlCenterGeometry.validLayout(controlCenterLayout))
+            controlCenterLayout = defaultProfile.controlCenterLayout
+    }
     property var controlCenterItemModes: ({})
     onControlCenterItemModesChanged: {
         if (!PunchiControlCenterItems.valid(controlCenterItemModes))
@@ -442,14 +447,14 @@ QtObject {
     }
 
     function snapshot(): var {
-        return {version: 20, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
+        return {version: 21, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
             avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
-            topBarMenuButtonText, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
+            topBarMenuButtonText, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
@@ -470,7 +475,7 @@ QtObject {
         bulkChange = true
         let applied = false
         try {
-            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].indexOf(data.version) < 0) return false
+            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].indexOf(data.version) < 0) return false
             const hasLegacyDownloadsView = PunchiDockItemIds.validLayout(data.downloadsView)
             const legacyDownloadsView = hasLegacyDownloadsView ? data.downloadsView : downloadsView
             if (PunchiDockItemIds.validContainers(data.containers)) {
@@ -550,6 +555,8 @@ QtObject {
             // with the same percentage, including 100 %. Profiles that name a
             // mode keep it; Custom is an explicit independent switch.
             const controlCenterRange = PunchiDefaultProfile.limits.controlCenterScale
+            controlCenterLayout = PunchiControlCenterGeometry.validLayout(data.controlCenterLayout)
+                ? data.controlCenterLayout : defaultProfile.controlCenterLayout
             controlCenterItemModes = PunchiControlCenterItems.valid(data.controlCenterItemModes)
                 ? Object.assign({}, data.controlCenterItemModes) : ({})
             controlCenterShowAll = data.controlCenterShowAll === true

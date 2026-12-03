@@ -39,6 +39,7 @@ Item {
         ? root.menuButtonText : qsTr("Punchi")
     readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
     readonly property var menuButton: punchiButton
+    property string controlCenterLayout: "compact"
     property var controlCenterItemModes: ({})
     property bool controlCenterShowAll: false
     property string controlCenterMode: "auto"
@@ -66,7 +67,8 @@ Item {
         Math.max(0, quickControlsPopup.availableBottom - quickControlsPopup.anchorBottomY),
         Kirigami.Units.gridUnit,
         quickControlsPopup.tailHeight + quickControlsPopup.inset * 2,
-        Kirigami.Units.smallSpacing)
+        Kirigami.Units.smallSpacing, root.controlCenterLayout,
+        quickControlsPopup.inset * 2 + Kirigami.Units.largeSpacing)
     readonly property real controlCenterWidth: root.controlCenterSize.popupWidth
     readonly property bool showLabels: root.width >= Kirigami.Units.gridUnit * 32
     readonly property PunchiClockFormat clockFormat: PunchiClockFormat {}
@@ -392,6 +394,9 @@ Item {
         PunchiTopBarControlsCard {
             id: controlsCard
             controls: root.controls
+            layout: root.controlCenterLayout
+            split: root.controlCenterSize.split
+            primaryWidth: root.controlCenterSize.primaryWidth - quickControlsPopup.inset * 2
             itemModes: root.controlCenterItemModes
             showAll: root.controlCenterShowAll
             onPanelSettingsRequested: { root.closePopups(); root.dockSettingsRequested() }

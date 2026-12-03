@@ -183,6 +183,8 @@ function validate(profile) {
                     > PunchiDefaultProfile.limits.menuButtonText.maximum
                 || /[\u0000-\u001f\u007f]/.test(profile.topBarMenuButtonText)))
         return "invalid-field"
+    if (own(profile, "controlCenterLayout")
+            && !PunchiControlCenterGeometry.validLayout(profile.controlCenterLayout)) return "invalid-field"
     if (own(profile, "controlCenterItemModes")
             && !PunchiControlCenterItems.valid(profile.controlCenterItemModes)) return "invalid-field"
     if (own(profile, "controlCenterShowAll")

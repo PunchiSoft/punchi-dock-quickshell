@@ -8,6 +8,11 @@
 
 // The stored mode is always the last explicit profile; "custom" is an effective
 // mode derived from controlCenterCustom and never a stored selector value.
+const layouts = ["compact", "split"]
+const secondaryWidthUnits = 18
+
+function validLayout(value) { return layouts.indexOf(value) >= 0 }
+
 const modes = ["auto", "small", "medium", "large", "full"]
 const profiles = {
     small: {widthUnits: 17, maximumHeightUnits: 16, singleColumn: true},
@@ -70,7 +75,7 @@ function chooseAuto(availableWidth, availableBelowAnchor, gridUnit, chromeHeight
 // `chromeHeight` is the tail plus the popup's two insets, and `anchorGap` is the
 // space between the anchor and the popup. Each is subtracted once here.
 function resolve(mode, customActive, scale, availableWidth, availableBelowAnchor,
-                 gridUnit, chromeHeight, anchorGap) {
+                 gridUnit, chromeHeight, anchorGap, layout, columnGap) {
     const effective = effectiveMode(mode, customActive)
     const contentHeight = Math.max(0, Math.max(0, availableBelowAnchor)
         - Math.max(0, anchorGap) - Math.max(0, chromeHeight))
@@ -85,13 +90,20 @@ function resolve(mode, customActive, scale, availableWidth, availableBelowAnchor
         ? custom.baseWidthUnits * clampScale(scale) / 100 : profile.widthUnits
     const popupWidth = Math.max(0, Math.min(profileWidthUnits * gridUnit,
         Math.max(0, availableWidth)))
+    const gap = Math.max(0, columnGap || 0)
+    const secondaryWidth = secondaryWidthUnits * gridUnit
+    const splitWidth = popupWidth + secondaryWidth + gap
+    const split = layout === "split" && splitWidth <= availableWidth
     let maximumContentHeight = contentHeight
     if (effective !== "full" && effective !== "custom")
         maximumContentHeight = Math.min(profile.maximumHeightUnits * gridUnit, contentHeight)
     return {
         mode: effective,
         resolvedMode: resolvedMode,
-        popupWidth: popupWidth,
+        popupWidth: split ? splitWidth : popupWidth,
+        primaryWidth: popupWidth,
+        secondaryWidth: secondaryWidth,
+        split: split,
         maximumContentHeight: maximumContentHeight,
         fillHeight: effective === "full",
         singleColumn: resolvedMode === "small",

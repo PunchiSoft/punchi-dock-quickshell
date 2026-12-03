@@ -201,7 +201,7 @@ not stored in the installed program files. At first start, an existing
 exist; the original file is kept as a backup. If both files exist, the new filename
 takes precedence and neither is overwritten.
 
-The current file format is version 20 and accepts versions 1 to 19 through
+The current file format is version 21 and accepts versions 1 to 20 through
 migration:
 
 | Version | Adds |
@@ -219,6 +219,8 @@ migration:
 | 17 | Window minimize reaction: none, slow bounce or lateral ripple; the optional top panel (`topBarEnabled`) arrived in the same version and defaults off when absent |
 | 18 | Fullscreen-menu presentation: the reference header (Normal) or the compact two-island stage; a profile without the field stays Normal |
 | 19 | Independent clock time and date formats: the regional formats when absent, 24-hour with optional seconds, numeric or named dates, or a hidden date |
+| 20 | Per-section control-centre visibility and Show all, preserving exclusions |
+| 21 | Independent compact or split control-centre design; older profiles use compact |
 
 Schemas 1 to 6 remain readable, with one-time Trash/Downloads migrations when
 capacity permits. Missing fields in older profiles default to enabled, five

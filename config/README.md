@@ -33,3 +33,6 @@ never evaluates JavaScript.
 Profile version 20 adds control-centre section modes and Show all.
 PunchiControlCenterItems.js validates the bounded section map and resolves
 effective visibility while preserving exclusions.
+
+Profile version 21 adds controlCenterLayout (compact or split), independent of
+size. The geometry resolver reports the effective split and column widths.
