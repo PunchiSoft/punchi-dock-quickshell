@@ -68,6 +68,7 @@ Scope {
         target: root.settings
         function onDownloadsViewChanged() { root.save() }
         function onDockEdgeChanged() { root.save() }
+        function onEdgeMarginChanged() { root.save() }
         function onPanelModeChanged() { root.save() }
         function onScreenModeChanged() { root.save() }
         function onSelectedScreensChanged() { root.save() }

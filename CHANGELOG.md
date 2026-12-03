@@ -38,6 +38,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add **Edge distance** to Settings → Dock → Appearance: the gap between the dock
+  and its screen edge, adjustable live from 0 to 48 px and applied on the bottom,
+  left and right edges. A fresh profile keeps 4 px and reserves its space
+  (**Always visible**), so an existing Plasma panel no longer covers the dock.
+  The value is stored as profile format version 22; an older profile keeps the
+  previous gap.
 - Add independent **Clock → Time** and **Clock → Date** formats to Settings →
   Panel, with a live preview: system or 24-hour time with optional seconds, and
   system, numeric, named or hidden dates. Older profiles keep the regional short

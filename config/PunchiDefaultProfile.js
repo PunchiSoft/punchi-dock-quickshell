@@ -43,10 +43,16 @@ const launchers = [
 ]
 
 const profile = {
-    version: 21,
+    version: 22,
     downloadsView: "grid",
     dockEdge: "bottom",
-    panelMode: "overlay",
+    // Distance in logical pixels between the dock and its screen edge. It moves
+    // the dock on the vertical axis at the bottom edge and on the horizontal
+    // axis at the left and right edges.
+    edgeMargin: 4,
+    // A fresh profile reserves its space so the dock sits above an existing
+    // Plasma panel; overlay and the other modes stay selectable.
+    panelMode: "reserve",
     // One shared profile serves every screen. `selectedScreens` holds screen
     // connector names; the system primary is the fallback when none of them is
     // connected.

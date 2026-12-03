@@ -99,6 +99,10 @@ room. The frame is a bounded static capture through KWin's
   frame with a selector strip and two frames side by side; no window is silently
   hidden.
 
+Settings → Dock → Appearance also sets **Edge distance**, the gap between the
+dock and its screen edge. It applies live on the bottom edge and on the left and
+right edges, where the same value moves the dock away from the side.
+
 Only the horizontal bottom dock is validated. The current profile contract
 accepts Bottom, Left and Right; top-edge placement is not a selectable dock
 position yet.

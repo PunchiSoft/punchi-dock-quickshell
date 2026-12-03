@@ -60,7 +60,7 @@ TestCase {
         settings.reset()
         compare(settings.sizePercent, 100)
         compare(settings.magnificationEnabled, true)
-        compare(settings.panelMode, "overlay")
+        compare(settings.panelMode, "reserve")
     }
     function test_windowsTilingEditorButton() {
         const view = createTemporaryObject(fixture, test)
@@ -149,7 +149,7 @@ TestCase {
         compare(settings.restore({version: 999}), false)
         settings.restore({version: 1, panelMode: "dodge", sizePercent: -1,
             maximumIconScale: 99, bounceEnabled: "false", pinnedIds: ["files", "files"]})
-        compare(settings.panelMode, "overlay")
+        compare(settings.panelMode, "reserve")
         compare(settings.sizePercent, 100)
         compare(settings.maximumIconScale, 2)
         compare(settings.bounceEnabled, true)
@@ -188,7 +188,7 @@ TestCase {
         verify(settings.restore({version: 15, menuShowPageArrows: true}))
         compare(settings.menuShowScrollBar, true)
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 21)
+        compare(data.version, 22)
         compare(data.menuApplicationOrder, "alphabetical")
         compare(data.menuShowScrollBar, true)
         verify(settings.restore({version: 16, menuApplicationOrder: "categories",
@@ -243,6 +243,32 @@ TestCase {
         compare(restored.controlCenterShowAll, false)
     }
 
+    function test_edgeMarginPersistsAndClamps() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        // A fresh profile sits just off the edge and reserves its space, so an
+        // existing Plasma panel does not cover the dock.
+        compare(settings.edgeMargin, 4)
+        compare(settings.panelMode, "reserve")
+        settings.edgeMargin = 24
+        const data = JSON.parse(JSON.stringify(settings.snapshot()))
+        compare(data.version, 22)
+        compare(data.edgeMargin, 24)
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(data))
+        compare(restored.edgeMargin, 24)
+        // A profile from before the field keeps the default instead of zero.
+        verify(restored.restore({version: 20}))
+        compare(restored.edgeMargin, 4)
+        // An out-of-range stored value is ignored, and an assignment is clamped.
+        verify(restored.restore({version: 22, edgeMargin: 90}))
+        compare(restored.edgeMargin, 4)
+        verify(restored.restore({version: 22, edgeMargin: -3}))
+        compare(restored.edgeMargin, 4)
+        restored.edgeMargin = 60
+        compare(restored.edgeMargin, 48)
+        restored.edgeMargin = -5
+        compare(restored.edgeMargin, 0)
+    }
     function test_clockPresetsPersistAndOldProfilesUseRegionalFormats() {
         const settings = createTemporaryObject(settingsFixture, test)
         compare(settings.topBarClockTimeFormat, "system")
@@ -250,7 +276,7 @@ TestCase {
         settings.topBarClockTimeFormat = "24h-seconds"
         settings.topBarClockDateFormat = "named-long"
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 21)
+        compare(data.version, 22)
         compare(data.topBarClockTimeFormat, "24h-seconds")
         compare(data.topBarClockDateFormat, "named-long")
         const restored = createTemporaryObject(settingsFixture, test)
@@ -413,7 +439,7 @@ TestCase {
         settings.popupFanIconSize = 34
         settings.popupHeightPercent = 50
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 21)
+        compare(data.version, 22)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.popupScale, 1.15)
@@ -447,7 +473,7 @@ TestCase {
         settings.recentApplicationsContainerLayout = "fan"
         compare(settings.effectiveRecentApplicationsLayout, "fan")
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 21)
+        compare(data.version, 22)
         compare(data.recentApplicationsPresentation, "icons")
         compare(data.recentApplicationsContainerLayout, "fan")
         const restored = createTemporaryObject(settingsFixture, test)
@@ -510,7 +536,7 @@ TestCase {
         compare(settings.setContainerPath("files", "/tmp/other"), false)
         // The persisted profile carries the containers and still round-trips.
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 21)
+        compare(data.version, 22)
         compare(data.containers.length, 3)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
@@ -555,7 +581,7 @@ TestCase {
         // The profile round-trips the field and a schema-8 profile keeps none.
         verify(settings.setContainerHiddenEntries(id, ["skip.txt"]))
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 21)
+        compare(data.version, 22)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))
         compare(restored.containerHiddenEntries(id), ["skip.txt"])
@@ -739,7 +765,7 @@ TestCase {
         settings.runningMarkersFollowDesktop = true
         settings.avoidInnerEdgeAutoHide = false
         const data = JSON.parse(JSON.stringify(settings.snapshot()))
-        compare(data.version, 21)
+        compare(data.version, 22)
         compare(data.selectedScreens.length, 2)
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore(data))

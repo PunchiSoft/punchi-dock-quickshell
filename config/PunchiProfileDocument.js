@@ -96,6 +96,10 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "dockEdge") && ["bottom", "left", "right"].indexOf(profile.dockEdge) < 0)
         return "invalid-field"
+    if (own(profile, "edgeMargin")
+            && (!Number.isInteger(profile.edgeMargin)
+                || profile.edgeMargin < 0 || profile.edgeMargin > 48))
+        return "invalid-field"
     if (own(profile, "panelMode") && !PunchiPanelModes.accepts(profile.panelMode))
         return "invalid-field"
     if (own(profile, "screenMode") && !PunchiScreenSelection.acceptsMode(profile.screenMode))

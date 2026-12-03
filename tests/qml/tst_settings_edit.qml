@@ -568,6 +568,25 @@ TestCase {
         compare(window.settings.controlCenterScale, 120)
         window.close()
     }
+    function test_edgeDistanceEditsTheDraftAndPersistsOnApply(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        const margin = control(window, "dockEdgeMargin")
+        compare(window.settings.edgeMargin, 4)
+        margin.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Up)
+        compare(view.settings.edgeMargin, 5)
+        compare(window.settings.edgeMargin, 4)
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.edgeMargin, 5)
+        margin.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Up)
+        compare(view.settings.edgeMargin, 6)
+        keyClick(Qt.Key_Escape)
+        tryCompare(window, "visible", false)
+        compare(window.settings.edgeMargin, 5)
+    }
+
     function test_designSelectorUsesTheDraftAndRestoresItsChoice(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
@@ -925,7 +944,7 @@ TestCase {
         mouseClick(control(window, "resetDockSettings"))
         mouseClick(control(window, "applyDockSettings"))
         compare(window.settings.sizePercent, 100)
-        compare(window.settings.panelMode, "overlay")
+        compare(window.settings.panelMode, "reserve")
         compare(window.settings.pinnedIds.length, 11)
         compare(window.settings.pinnedIds[2], "item:folder:home")
         compare(window.settings.pinnedIds[9], "item:downloads")

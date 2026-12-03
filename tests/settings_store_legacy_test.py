@@ -34,6 +34,10 @@ ShellRoot {
         function snapshot(): string {
             return JSON.stringify({ready: store.ready, settings: settings.snapshot()})
         }
+        function setEdgeMargin(value: int): bool {
+            settings.edgeMargin = value
+            return true
+        }
         function setSize(value: int): bool {
             settings.sizePercent = value
             return true
@@ -107,6 +111,22 @@ ShellRoot {
         assert migrated['controlCenterCustom'] is True, migrated
         assert migrated['controlCenterScale'] == 120, migrated
 
+        # Changing only edge distance must persist without an unrelated setting.
+        current.write_text(json.dumps({'version': 21, 'controlCenterLayout': 'split',
+                                       'panelMode': 'overlay'}))
+        def set_margin():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'setEdgeMargin', '24'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['edgeMargin'] == 24
+                          and json.loads(current.read_text()).get('edgeMargin') == 24,
+                          action=set_margin)
+        assert state['settings']['controlCenterLayout'] == 'split', state
+        assert state['settings']['panelMode'] == 'overlay', state
+        state = run_shell(lambda value: value['settings']['edgeMargin'] == 24)
+        assert state['settings']['controlCenterLayout'] == 'split', state
+
         legacy.write_text(json.dumps({'version': 11, 'sizePercent': 80, 'dockEdge': 'right'}))
         current.write_text(' ' * (256 * 1024 + 1))
         state = run_shell(lambda value: value['settings']['sizePercent'] == 100)
@@ -132,7 +152,7 @@ ShellRoot {
 
         # A profile from a newer build is kept untouched: this build uses
         # defaults and blocks its own saves so it cannot overwrite the file.
-        newer = json.dumps({'version': 22, 'sizePercent': 125, 'dockEdge': 'left'})
+        newer = json.dumps({'version': 23, 'sizePercent': 125, 'dockEdge': 'left'})
         current.write_text(newer)
         state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
                           action=set_size)
