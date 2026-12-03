@@ -118,6 +118,8 @@ The button does not define tiles, write `kwinrc` or carry a recovery record.
 Clicking it with nothing to edit leaves the layout untouched and still opens
 KWin's editor.
 
+To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.
+
 ## Not included
 
 Task/window management beyond the documented actions is not ported. Close, Move
