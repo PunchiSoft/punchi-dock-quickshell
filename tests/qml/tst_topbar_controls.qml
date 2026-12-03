@@ -291,6 +291,41 @@ TestCase {
         openControls(view)
         verify(!list.visible)
     }
+    function test_splitKeepsContextStableAndCollapsesToUtilities(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true, controlCenterLayout: "split"
+        })
+        openControls(view)
+        verify(view.controlCenterSize.split)
+        const secondary = findChild(view, "controlCenterSecondary")
+        verify(secondary.visible)
+        const media = findChild(view, "topBarMediaControl")
+        const contextParent = media.parent.parent
+        const left = secondary.x
+        const tile = findChild(view, "topBarWifiSection")
+        mouseClick(findChild(tile, "topBarControlTitle"))
+        tryCompare(findChild(view, "topBarConnectivityBack"), "activeFocus", true)
+        compare(secondary.x, left)
+        compare(media.parent.parent, contextParent)
+        keyClick(Qt.Key_Escape)
+        view.width = 500
+        tryCompare(secondary, "visible", false)
+        verify(waitForRendering(view))
+        compare(view.controlCenterLayout, "split")
+        const utilities = findChild(view, "controlCenterOpenUtilities")
+        verify(utilities.visible)
+        mouseClick(utilities)
+        const back = findChild(view, "controlCenterUtilitiesBack")
+        tryCompare(back, "activeFocus", true)
+        verify(findChild(view, "controlCenterNativeUtilities").visible)
+        keyClick(Qt.Key_Escape)
+        tryCompare(utilities, "activeFocus", true)
+        view.width = 1280
+        tryCompare(secondary, "visible", true)
+        compare(view.controlCenterLayout, "split")
+    }
+
     function test_sectionModesAndShowAll(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})

@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add compact and split control-centre designs with a settings preview,
+  adaptive secondary utilities and shared native providers.
+
 - Add per-section control-centre visibility and Show all with preserved exclusions,
   profile migration, contextual media/storage states and detail scan cleanup.
 

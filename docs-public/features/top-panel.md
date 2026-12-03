@@ -331,3 +331,18 @@ when switched off. Media and storage can remain visible with no content, with
 actions enabled only when their providers confirm a target and capability.
 Hiding the current Wi-Fi detail stops its scan. If every section is excluded,
 the centre keeps an action to open Dock Settings and can still close with Escape.
+
+## Compact and split designs
+
+Settings → Panel → Control centre sections offers A · Compact and B · Split,
+with a static preview. Compact is the default and keeps the existing summary.
+Split keeps controls and connectivity details in the primary column, with media,
+removable storage and native settings actions in a secondary scrolling column.
+Both designs share section visibility and the same provider instances.
+
+When both columns cannot fit inside the usable screen width, Split uses a
+Utilities page accessible from the summary. The saved design stays Split and
+returns to two columns on an adequate output. Compact also offers Utilities.
+Back and Escape return from Utilities to its trigger. Connectivity details keep
+their existing Back, Escape and scan lifecycle. The panel's entrance motion and
+reduced-motion setting apply to both designs.

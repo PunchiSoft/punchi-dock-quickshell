@@ -145,6 +145,7 @@ ShellRoot {
             view.closePopups()
             return true
         }
+        function setLayout(value: string): bool { settings.controlCenterLayout = value; return true }
         function setSections(): bool {
             settings.controlCenterItemModes = {wifi: "disabled", media: "shown"}
             settings.controlCenterShowAll = true
@@ -205,6 +206,8 @@ ShellRoot {
             const wifi = shell.namedItem(popup ? popup.contentItem : null, "topBarWifiSection")
             const media = shell.namedItem(popup ? popup.contentItem : null, "topBarMediaSection")
             return JSON.stringify({available: true,
+                layout: view.controlCenterLayout, split: size.split,
+                primaryWidth: size.primaryWidth,
                 wifiVisible: wifi ? wifi.visible : null,
                 mediaVisible: media ? media.visible : null,
                 mode: view.controlCenterMode, custom: view.controlCenterCustom,
@@ -462,6 +465,18 @@ ShellRoot {
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))
                 assert ipc(config, 'resetSections').returncode == 0
+
+                assert ipc(config, 'setLayout', 'split').returncode == 0
+                assert ipc(config, 'openControls').returncode == 0
+                split = control_state_when(lambda c: c.get('popup')
+                    and c.get('layout') == 'split' and c.get('split') is True)
+                assert split['popup']['width'] > split['primaryWidth'], split
+                assert split['popup']['x'] >= split['popup']['availableLeft'] - 1, split
+                assert split['popup']['x'] + split['popup']['primaryWidth'] <= split['popup']['availableRight'] + 1, split
+                print('Split control centre mounted inside KWin usable bounds')
+                assert ipc(config, 'closeControls').returncode == 0
+                control_state_when(lambda c: not c.get('popup'))
+                assert ipc(config, 'setLayout', 'compact').returncode == 0
 
                 # Clock formats drive the shared SystemClock precision and the
                 # real bar text. Seconds need the Seconds precision; a hidden
