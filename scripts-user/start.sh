@@ -120,9 +120,12 @@ acquire_instance_lock() {
     local holder_command=""
     local holder_pid=""
     local acquired=0
+    local holder_status=0
     local attempt=0
     holder_command=": > $(printf '%q' "$ready_file"); while kill -0 $parent_pid 2>/dev/null; do state=\$(ps -o stat= -p $parent_pid 2>/dev/null || true); [[ -z \"\$state\" || \"\$state\" == Z* ]] && break; sleep 0.2; done"
-    flock -n -o "$lock_file" -c "$holder_command" >/dev/null 2>&1 &
+    # flock -c selects $SHELL, which may be Fish or another non-Bash shell.
+    # Execute Bash explicitly and reserve a distinct status for contention.
+    flock -n -o -E 75 "$lock_file" bash -c "$holder_command" >/dev/null &
     holder_pid=$!
     for ((attempt = 0; attempt < 100; attempt++)); do
         if [[ -e "$ready_file" ]]; then
@@ -151,8 +154,12 @@ acquire_instance_lock() {
         if kill -0 "$holder_pid" 2>/dev/null; then
             kill -9 "$holder_pid" 2>/dev/null || true
         fi
-        wait "$holder_pid" 2>/dev/null || true
+        wait "$holder_pid" 2>/dev/null || holder_status=$?
         rm -f -- "$ready_file" 2>/dev/null || true
+        if ((holder_status != 75)); then
+            printf 'Punchi Dock Quickshell startup lock failed (exit %s).\n' "$holder_status" >&2
+            exit 1
+        fi
         running_path=""
         if [[ -r "$instance_file" ]]; then
             IFS= read -r running_path < "$instance_file" || true

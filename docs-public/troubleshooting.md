@@ -74,3 +74,11 @@ Report security problems through [SECURITY.md](../SECURITY.md), never in a publi
 issue. For everything else, [SUPPORT.md](../SUPPORT.md) lists the information a
 report needs: version, distribution and Plasma/KWin/Qt/Quickshell versions, the
 startup log and the steps that reproduce the behavior.
+
+## Startup lock failures
+
+The launcher runs its lock holder with Bash, independently of the login shell.
+A busy lock reports an existing or starting instance. A lock setup failure
+reports its exit status and preserves the underlying error output. If no
+configuration is listed by Quickshell, include the complete launcher output,
+Quickshell version and login shell when reporting a startup problem.

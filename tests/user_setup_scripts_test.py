@@ -224,6 +224,35 @@ def check_single_instance_guard(root: Path, start: Path) -> None:
         assert '/tmp/punchi-other' in combined
 
 
+def check_instance_lock_error(root: Path, start: Path) -> None:
+    """A broken lock helper must not be reported as a running instance."""
+    with tempfile.TemporaryDirectory(prefix='punchi-lock-error-') as temporary:
+        home = Path(temporary)
+        fake_bin = home / 'bin'
+        fake_bin.mkdir()
+        for name, body in {
+            'qs': '#!/bin/sh\nprintf "[]\\n"\n',
+            'flock': '#!/bin/sh\necho "fixture lock failure" >&2\nexit 42\n',
+        }.items():
+            command = fake_bin / name
+            command.write_text(body)
+            command.chmod(0o755)
+        runtime = home / 'runtime'
+        runtime.mkdir()
+        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / 'data'),
+                   XDG_STATE_HOME=str(home / 'state'), XDG_CONFIG_HOME=str(home / 'config'),
+                   PUNCHI_RUNTIME_DIR=str(runtime), PUNCHI_ALLOW_NON_KDE='1',
+                   PATH=str(fake_bin) + os.pathsep + os.environ.get('PATH', ''))
+        result = subprocess.run(['bash', str(start)], cwd=root, env=env,
+                                capture_output=True, text=True, timeout=8)
+        assert result.returncode != 0
+        assert 'fixture lock failure' in result.stderr, result.stderr
+        assert 'startup lock failed (exit 42)' in result.stderr, result.stderr
+        assert 'already starting' not in result.stderr, result.stderr
+        assert 'already running' not in result.stderr, result.stderr
+        assert not list(runtime.rglob('.instance-lock-ready.*'))
+
+
 def check_instance_lock_lifecycle(root: Path, start: Path) -> None:
     """The lock follows the dock, not a long-lived child launched by it."""
     flock = shutil.which('flock')
@@ -242,6 +271,11 @@ def check_instance_lock_lifecycle(root: Path, start: Path) -> None:
         backend = build / 'punchi-window-state'
         backend.write_text('#!/usr/bin/env bash\nexit 0\n')
         backend.chmod(0o755)
+
+        # flock must execute the Bash holder independently of the login shell.
+        login_shell = fake_bin / 'login-shell'
+        login_shell.write_text('#!/bin/sh\nexit 42\n')
+        login_shell.chmod(0o755)
 
         child_file = home / 'child.pid'
         fake_qs = fake_bin / 'qs'
@@ -268,6 +302,7 @@ def check_instance_lock_lifecycle(root: Path, start: Path) -> None:
             'PUNCHI_BUILD_DIR': str(build),
             'PUNCHI_ALLOW_NON_KDE': '1',
             'PUNCHI_TEST_CHILD_PID': str(child_file),
+            'SHELL': str(login_shell),
             'PATH': f'{fake_bin}:{environment.get("PATH", "")}',
             'TERM': 'dumb',
             'NO_COLOR': '1',
@@ -2366,6 +2401,7 @@ def main() -> int:
     assert 'requires --check-updates' in invalid_pull.stderr
 
     check_single_instance_guard(root, start)
+    check_instance_lock_error(root, start)
     check_instance_lock_lifecycle(root, start)
     check_restore_active_instance(root, root / 'scripts-user/restore-kde.sh')
     check_dependency_maps(root)
