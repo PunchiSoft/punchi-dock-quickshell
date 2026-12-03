@@ -44,6 +44,8 @@ Item {
         ? root.menuButtonText : qsTr("Punchi")
     readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
     readonly property var menuButton: punchiButton
+    property bool controlCenterKeepOpen: false
+    signal controlCenterKeepOpenRequested(bool value)
     property string controlCenterLayout: "compact"
     property var panelItemModes: ({})
     property bool panelShowAll: false
@@ -76,7 +78,8 @@ Item {
         Math.max(0, quickControlsPopup.availableRight - quickControlsPopup.availableLeft),
         Math.max(0, quickControlsPopup.availableBottom - quickControlsPopup.anchorBottomY),
         Kirigami.Units.gridUnit,
-        quickControlsPopup.tailHeight + quickControlsPopup.inset * 2,
+        quickControlsPopup.tailHeight + quickControlsPopup.inset * 2
+            + controlCenterHeader.implicitHeight + Kirigami.Units.smallSpacing,
         Kirigami.Units.smallSpacing,
         (root.centreOmissions.media
                 && !ControlCenterItems.forced(root.controlCenterItemModes, root.controlCenterShowAll, "media"))
@@ -466,6 +469,7 @@ Item {
     PunchiTopBarPopup {
         id: quickControlsPopup
         objectName: "topBarQuickControlsPopup"
+        keepOpen: root.controlCenterKeepOpen
         parent: root
         anchorItem: quickControlsButton
         alignment: "right"
@@ -503,6 +507,26 @@ Item {
                 duration: Kirigami.Units.shortDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: PunchiMotion.exit
+            }
+        }
+        RowLayout {
+            id: controlCenterHeader
+            objectName: "controlCenterHeader"
+            Layout.fillWidth: true
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: qsTr("Control centre")
+                font.bold: true
+                elide: Text.ElideRight
+            }
+            ToolButton {
+                objectName: "controlCenterKeepOpen"
+                text: qsTr("Keep open")
+                Accessible.name: text
+                checkable: true
+                checked: root.controlCenterKeepOpen
+                onClicked: root.controlCenterKeepOpenRequested(checked)
             }
         }
         PunchiTopBarControlsCard {

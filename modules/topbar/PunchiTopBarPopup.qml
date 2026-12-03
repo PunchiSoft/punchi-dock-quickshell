@@ -36,6 +36,13 @@ Popup {
     // is smaller than the card chrome. The menu and calendar keep the historic
     // centred/clamped placement.
     property bool keepBelowAnchor: false
+    property bool keepOpen: false
+    onKeepOpenChanged: {
+        if (!root.keepOpen && root.visible && root.parent && !root.parent.Window.active) {
+            root.suppressFocusRestore = true
+            root.close()
+        }
+    }
     property bool revealOnOpen: false
     property bool reducedMotion: false
     property bool openRequested: false
@@ -94,7 +101,7 @@ Popup {
     padding: 0
     // The style background is a rectangle and would cover the shared balloon.
     background: null
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    closePolicy: Popup.CloseOnEscape | (root.keepOpen ? 0 : Popup.CloseOnPressOutside)
     parent: null
     width: root.primaryWidth + root.sideExtension
     height: Math.round(Math.min(contentItem.implicitHeight,
@@ -126,7 +133,8 @@ Popup {
     onClosed: {
         if (root.revealOnOpen) root.revealProgress = 0
         Qt.callLater(function() {
-            if (root.openRequested || root.suppressFocusRestore) return
+            if (root.openRequested || root.suppressFocusRestore
+                    || (root.parent && !root.parent.Window.active)) return
             if (root.anchorItem && root.anchorItem.enabled)
                 root.anchorItem.forceActiveFocus(Qt.PopupFocusReason)
         })
@@ -149,8 +157,10 @@ Popup {
         // alone does not cover a click that activates another application.
         target: root.parent ? root.parent.Window.window : null
         function onActiveChanged() {
-            if (root.visible && root.parent && !root.parent.Window.active)
+            if (root.visible && !root.keepOpen && root.parent && !root.parent.Window.active) {
+                root.suppressFocusRestore = true
                 root.close()
+            }
         }
     }
     function focusFirstIfOpen(): void {

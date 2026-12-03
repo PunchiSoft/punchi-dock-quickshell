@@ -135,12 +135,12 @@ QtObject {
     }
     // The stored mode is the last explicit profile; Custom is an independent
     // switch so turning it off returns to that profile and keeps the percentage.
+    property bool controlCenterKeepOpen: defaultProfile.controlCenterKeepOpen
     property string controlCenterLayout: defaultProfile.controlCenterLayout
     onControlCenterLayoutChanged: {
         if (!PunchiControlCenterGeometry.validLayout(controlCenterLayout))
             controlCenterLayout = defaultProfile.controlCenterLayout
     }
-    property bool controlCenterKeepOpen: defaultProfile.controlCenterKeepOpen
     property var panelItemModes: ({})
     onPanelItemModesChanged: {
         if (!PunchiPanelItems.valid(panelItemModes)) panelItemModes = ({})
@@ -569,9 +569,9 @@ QtObject {
             // with the same percentage, including 100 %. Profiles that name a
             // mode keep it; Custom is an explicit independent switch.
             const controlCenterRange = PunchiDefaultProfile.limits.controlCenterScale
+            controlCenterKeepOpen = data.controlCenterKeepOpen === true
             controlCenterLayout = PunchiControlCenterGeometry.validLayout(data.controlCenterLayout)
                 ? data.controlCenterLayout : defaultProfile.controlCenterLayout
-            controlCenterKeepOpen = data.controlCenterKeepOpen === true
             panelItemModes = PunchiPanelItems.valid(data.panelItemModes)
                 ? Object.assign({}, data.panelItemModes) : PunchiPanelItems.migrate(data.controlCenterItemModes)
             panelShowAll = typeof data.panelShowAll === "boolean"

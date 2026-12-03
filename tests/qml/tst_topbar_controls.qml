@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import org.kde.kirigami as Kirigami
 import "../../config"
@@ -203,6 +204,7 @@ TestCase {
             height: 800
             now: new Date(2026, 10, 27, 18, 7)
             controls: fakeControls
+            onControlCenterKeepOpenRequested: function(value) { controlCenterKeepOpen = value }
         }
     }
     function findItem(parent, name) {
@@ -338,6 +340,44 @@ TestCase {
         openControls(view)
         verify(!list.visible)
     }
+    function test_keepOpenRetainsOutsideClicksAndExplicitCloseRoutes_data(): var {
+        return [{tag: "compact", design: "compact"}, {tag: "split", design: "split"}]
+    }
+    function test_keepOpenRetainsOutsideClicksAndExplicitCloseRoutes(data): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true, controlCenterLayout: data.design
+        })
+        openControls(view)
+        const popup = findItem(view, "topBarQuickControlsPopup")
+        const pin = findItem(view, "controlCenterKeepOpen")
+        verify(!pin.checked)
+        mouseClick(pin)
+        verify(pin.checked)
+        verify(view.controlCenterKeepOpen)
+        compare(popup.closePolicy & Popup.CloseOnEscape, Popup.CloseOnEscape)
+        compare(popup.closePolicy & Popup.CloseOnPressOutside, 0)
+        mouseClick(view, 8, view.height - 8)
+        verify(popup.visible)
+        pin.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Escape)
+        tryCompare(popup, "visible", false)
+        openControls(view)
+        verify(pin.checked)
+        mouseClick(findItem(view, "topBarQuickControls"))
+        tryCompare(popup, "visible", false)
+        openControls(view)
+        mouseClick(findItem(view, "topBarClock"))
+        tryCompare(popup, "visible", false)
+        verify(findItem(view, "topBarCalendarPopup").visible)
+        view.closePopups()
+        openControls(view)
+        mouseClick(pin)
+        verify(!view.controlCenterKeepOpen)
+        mouseClick(view, 8, view.height - 8)
+        tryCompare(popup, "visible", false)
+    }
+
     function test_splitKeepsContextStableAndStacksInlineWhenNarrow(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {

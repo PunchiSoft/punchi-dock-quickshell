@@ -222,7 +222,7 @@ migration:
 | 20 | Per-section control-centre visibility and Show all, preserving exclusions |
 | 21 | Independent compact or split control-centre design; older profiles use compact |
 | 22 | Configurable dock edge distance; fresh profiles reserve space, stored visibility modes remain unchanged |
-| 23 | Reserved for the separate Keep open draft; its boolean preference is retained |
+| 23 | Keep open preference for the control centre, default off for older profiles |
 | 24 | Panel entry placement independent of centre content, with legacy section-mode migration |
 
 Schemas 1 to 6 remain readable, with one-time Trash/Downloads migrations when

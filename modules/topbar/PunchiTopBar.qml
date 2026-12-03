@@ -189,6 +189,10 @@ PanelWindow {
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""
+        controlCenterKeepOpen: root.settings ? root.settings.controlCenterKeepOpen : false
+        onControlCenterKeepOpenRequested: function(value) {
+            if (root.settings) root.settings.controlCenterKeepOpen = value
+        }
         controlCenterLayout: root.settings ? root.settings.controlCenterLayout : "compact"
         panelItemModes: root.settings ? root.settings.panelItemModes : ({})
         panelShowAll: root.settings ? root.settings.panelShowAll : false
