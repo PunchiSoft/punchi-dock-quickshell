@@ -84,6 +84,21 @@ PunchiSettingsCard {
     }
     PunchiSettingsRow {
         Layout.fillWidth: true
+        text: qsTr("Edge distance")
+        showSeparator: true
+        SpinBox {
+            objectName: "dockEdgeMargin"
+            Accessible.name: qsTr("Edge distance")
+            Accessible.description: qsTr("Distance in pixels between the dock and its screen edge")
+            from: 0
+            to: 48
+            stepSize: 1
+            value: root.settings.edgeMargin
+            onValueModified: root.settings.edgeMargin = value
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
         text: qsTr("Visibility")
         showSeparator: true
         ComboBox {

@@ -34,7 +34,11 @@ QtObject {
     property int itemSize: iconSize + metrics.itemSize - metrics.iconSize
     property int spacing: metrics.spacing
     property int padding: metrics.padding
-    property int edgeMargin: metrics.edgeMargin
+    property int edgeMargin: defaultProfile.edgeMargin
+    onEdgeMarginChanged: {
+        const clamped = Math.max(0, Math.min(48, Math.round(edgeMargin)))
+        if (clamped !== edgeMargin) edgeMargin = clamped
+    }
     property real surfaceRadius: metrics.surfaceRadius
     property int bottomContentPadding: metrics.bottomContentPadding
     property string dockEdge: defaultProfile.dockEdge
@@ -447,7 +451,7 @@ QtObject {
     }
 
     function snapshot(): var {
-        return {version: 21, downloadsView, containers, dockEdge, panelMode, screenMode, selectedScreens,
+        return {version: 22, downloadsView, containers, dockEdge, edgeMargin, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
             avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
@@ -475,7 +479,7 @@ QtObject {
         bulkChange = true
         let applied = false
         try {
-            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].indexOf(data.version) < 0) return false
+            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].indexOf(data.version) < 0) return false
             const hasLegacyDownloadsView = PunchiDockItemIds.validLayout(data.downloadsView)
             const legacyDownloadsView = hasLegacyDownloadsView ? data.downloadsView : downloadsView
             if (PunchiDockItemIds.validContainers(data.containers)) {
@@ -494,6 +498,9 @@ QtObject {
             }
             if (["bottom", "left", "right"].indexOf(data.dockEdge) >= 0) dockEdge = data.dockEdge
             else if (data.dockEdge === undefined) dockEdge = defaultProfile.dockEdge
+            if (Number.isInteger(data.edgeMargin) && data.edgeMargin >= 0 && data.edgeMargin <= 48)
+                edgeMargin = data.edgeMargin
+            else if (data.edgeMargin === undefined) edgeMargin = defaultProfile.edgeMargin
             if (PunchiPanelModes.accepts(data.panelMode)) panelMode = PunchiPanelModes.normalize(data.panelMode)
             if (PunchiScreenSelection.acceptsMode(data.screenMode)) screenMode = data.screenMode
             if (PunchiScreenSelection.validSelection(data.selectedScreens))

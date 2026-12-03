@@ -76,7 +76,7 @@ catalogue and the values restored by **Reset defaults**:
 
 | Setting | Current first-run default |
 |---|---|
-| Surface | Bottom dock by default; Bottom, Left or Right; the optional top panel is off |
+| Surface | Bottom dock by default, 4 px off its edge; Bottom, Left or Right; the optional top panel is off |
 | Pinned items, in order | Dolphin, Konsole, Home, Browser, Kate, System Settings, Discover, Gwenview, Okular, Downloads, Trash |
 | Size | 100% of the theme-derived base size |
 | Window previews | Enabled for a single-window launcher; both axes grow by default, width-only is the alternative |
@@ -85,7 +85,7 @@ catalogue and the values restored by **Reset defaults**:
 | Minimize reaction | None; **Slow bounce** and **Lateral ripple** are opt-in |
 | Screens | Every connected screen, one shared profile |
 | Virtual desktops and activities | All desktops and activities |
-| Visibility | Windows go below (`overlay`), without reserving screen space |
+| Visibility | Always visible (`reserve`), so an existing Plasma panel does not cover the dock |
 | Reduced motion | Local override off; KDE animation preferences still apply |
 | Icons | The user's icon theme, including live KDE theme-change notifications |
 | Fullscreen menu | Search button and session controls: Normal, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, menu over the dock, dock menu button shown, close button on the right, no global shortcut |
@@ -102,7 +102,7 @@ Preferences persist independently of Plasma. Changing settings through Apply or
 Accept persists the user's values, and later starts load them. An explicit startup
 mode can override the saved visibility mode.
 
-The current file format is version 21 and accepts versions 1 to 20 through
+The current file format is version 22 and accepts versions 1 to 21 through
 migration. Version 19 adds the independent clock time and date formats, so a
 profile without them keeps the regional formats. Version 18 added the
 fullscreen-menu presentation, so a profile without it opens in **Normal**. The

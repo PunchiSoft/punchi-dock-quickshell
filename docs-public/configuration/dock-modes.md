@@ -22,10 +22,10 @@ The settings and the start script expose four modes:
 
 | Mode | Behavior |
 | --- | --- |
-| **Always visible** (`reserve`) | The dock reserves its base-space allocation |
+| **Always visible** (`reserve`, first-run default) | The dock reserves its base-space allocation |
 | **Hide automatically** (`autohide`) | The dock reveals from the edge and collapses after its slide finishes |
 | **Dodge windows** (`dodge-windows`) | The dock hides when a known window intersects it, outside Showing Desktop |
-| **Windows go below** (`overlay`) | The dock stays above windows without reserving space; this is the first-run default |
+| **Windows go below** (`overlay`) | The dock stays above windows without reserving space |
 
 All modes use the Top layer and declare scope `dock`, which KWin uses for
 desktop-shell classification separately from the Top/Bottom layers. The default

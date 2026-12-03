@@ -93,10 +93,10 @@ ShellRoot {
                 assert result['ok'] is True, result
                 assert result['pending'] is True, result
                 assert result['summary'] == '2 dock items and 2 folder containers', result
-                assert call('snapshot')['panelMode'] == 'overlay', call('snapshot')
+                assert call('snapshot')['panelMode'] == 'reserve', call('snapshot')
                 cancelled = call('cancel')
                 assert cancelled is True
-                assert call('snapshot')['panelMode'] == 'overlay'
+                assert call('snapshot')['panelMode'] == 'reserve'
                 assert call('importFile', file_url(valid))['ok'] is True
                 confirmed = call('confirm')
                 assert confirmed['ok'] is True, confirmed

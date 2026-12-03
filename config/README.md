@@ -36,3 +36,6 @@ effective visibility while preserving exclusions.
 
 Profile version 21 adds controlCenterLayout (compact or split), independent of
 size. The geometry resolver reports the effective split and column widths.
+
+Profile version 22 adds edgeMargin (0–48 logical pixels, default 4). Fresh
+profiles reserve screen space; stored visibility modes remain unchanged.
