@@ -190,17 +190,27 @@ TestCase {
         verify(lockShortcut !== null && !lockShortcut.visible)
         verify(monitorShortcut !== null && !monitorShortcut.visible)
         menu.shortcutHints = {
-            systemMonitor: "Ctrl+Esc",
+            systemMonitor: "Meta+Escape",
+            suspend: "Suspender",
             lock: "Meta+L",
-            logout: "Ctrl+Alt+Del"
+            logout: "Control+Alt+Suprimir"
         }
         waitForRendering(menu)
-        compare(monitorShortcut.text, "Ctrl+Esc")
+        compare(monitorShortcut.text, "Meta+Escape")
         verify(monitorShortcut.visible)
+        verify(findChild(menu, "topBarSystemMonitorShortcut-cap-0") !== null)
+        verify(findChild(menu, "topBarSystemMonitorShortcut-plus-1").visible)
+        verify(findChild(menu, "topBarSystemMonitorShortcut-cap-1") !== null)
+        const suspendShortcut = findChild(menu, "topBarSuspendShortcut")
+        verify(suspendShortcut !== null && suspendShortcut.visible)
+        verify(findChild(menu, "topBarSuspendShortcut-cap-0") !== null)
         compare(lockShortcut.text, "Meta+L")
         verify(lockShortcut.visible)
-        compare(logoutShortcut.text, "Ctrl+Alt+Del")
+        compare(logoutShortcut.text, "Control+Alt+Suprimir")
         verify(logoutShortcut.visible)
+        verify(findChild(menu, "topBarLogoutShortcut-cap-2") !== null)
+        compare(findChild(menu, "topBarLogout").shortcutTokens.map(t => t.label),
+            ["Ctrl", "Alt", "Supr"])
         compare(logout.text, "Log Out…")
         menu.userDisplayName = "Ada"
         compare(logout.text, "Log Out Ada…")

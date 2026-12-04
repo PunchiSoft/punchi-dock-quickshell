@@ -52,7 +52,7 @@ container or registers a second session service.
 
 | Control | Behavior |
 | --- | --- |
-| **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name and passive right-aligned KDE global shortcut hints read from `KGlobalAccel` when assigned) |
+| **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name and passive right-aligned KDE global shortcut keycap pills joined by `+` read from `KGlobalAccel` when assigned) |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
 | **Quick controls** | A compact card with Wi-Fi, Bluetooth and Do Not Disturb first; brightness and volume as full-width bands; the current MPRIS player and removable storage only when their providers have content. KDE settings links sit beside the control they configure |
 | **Clock** | Time and date from the system locale and time zone, with configurable formats and a monthly calendar that starts on the current month and offers Previous, Next and Today |

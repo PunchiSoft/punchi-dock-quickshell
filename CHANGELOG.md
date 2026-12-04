@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Render compact Punchi menu shortcut hints as discrete Breeze-themed keycap
+  pills joined by `+` (`PunchiShortcutTokens.js`, `PunchiTopBarMenuRow.qml`)
+  using symbolic icons for `Meta`/`Sleep` and compact key labels.
+
 - Expand **Brightness and Color** with per-display sliders, PowerDevil keyboard
   backlight control (`KeyboardBrightnessControl`), KWin Night Light status,
   pause/resume and `kcm_nightlight` launch, plus an extra **Dark mode**
