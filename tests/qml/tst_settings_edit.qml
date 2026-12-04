@@ -616,15 +616,15 @@ TestCase {
         wifi.activated(2)
         showAll.checked = true
         showAll.toggled()
-        compare(view.settings.controlCenterItemModes.wifi, "disabled")
-        compare(window.settings.controlCenterItemModes.wifi, undefined)
+        compare(view.settings.panelItemModes.wifi, "hidden")
+        compare(window.settings.panelItemModes.wifi, undefined)
         mouseClick(control(window, "applyDockSettings"))
-        compare(window.settings.controlCenterItemModes.wifi, "disabled")
-        compare(window.settings.controlCenterShowAll, true)
+        compare(window.settings.panelItemModes.wifi, "hidden")
+        compare(window.settings.panelShowAll, true)
         wifi.activated(1)
         keyClick(Qt.Key_Escape)
         tryCompare(window, "visible", false)
-        compare(window.settings.controlCenterItemModes.wifi, "disabled")
+        compare(window.settings.panelItemModes.wifi, "hidden")
     }
 
     function test_clockSelectorsAndPreviewEditTheDraft(): void {

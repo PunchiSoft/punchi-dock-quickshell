@@ -17,6 +17,7 @@ TestCase {
     QtObject {
         id: mediaPlayerA
         property bool isPlaying: true
+        property bool stopped: false
         property bool canControl: true
         property bool canGoNext: true
         property bool canGoPrevious: false
@@ -35,6 +36,7 @@ TestCase {
     QtObject {
         id: mediaPlayerB
         property bool isPlaying: false
+        property bool stopped: false
         property bool canControl: true
         property bool canGoNext: false
         property bool canGoPrevious: true
@@ -61,6 +63,9 @@ TestCase {
     QtObject {
         id: mediaProvider
         property var players: []
+        function playbackStatus(player) {
+            return !player || player.stopped ? "stopped" : player.isPlaying ? "playing" : "paused"
+        }
     }
     QtObject {
         id: brightnessProvider
@@ -100,6 +105,8 @@ TestCase {
         property string connectionName: ""
         property var networks: []
         property bool lastRequest: false
+        property real signalStrength: 0.5
+        property bool connecting: false
         property bool scannerEnabled: false
         property bool scannerSupported: true
         property bool devicePresent: true
@@ -174,6 +181,10 @@ TestCase {
         function refresh() {}
     }
     QtObject {
+        id: clipboardFake
+        property bool available: true
+    }
+    QtObject {
         id: fakeControls
         property var dnd: PunchiDoNotDisturbService { provider: notificationProvider }
         property var media: PunchiMediaControlService { provider: mediaProvider }
@@ -182,6 +193,7 @@ TestCase {
         property var network: PunchiNetworkControlService { provider: networkProvider }
         property var bluetooth: PunchiBluetoothControlService { provider: bluetoothProvider }
         property var storage: storageFake
+        property var clipboard: clipboardFake
     }
     Component { id: spyComponent; SignalSpy {} }
     Component {
@@ -193,9 +205,38 @@ TestCase {
             controls: fakeControls
         }
     }
+    function findItem(parent, name) {
+        const owned = findChild(parent, name)
+        if (owned) return owned
+        function visual(item) {
+            if (!item) return null
+            if (item.objectName === name) return item
+            for (const child of item.children || []) {
+                const found = visual(child)
+                if (found) return found
+            }
+            return null
+        }
+        const direct = visual(parent)
+        if (direct) return direct
+        for (const id of ["topBarQuickControlsPopup", "topBarEntryPopup"] ) {
+            const popup = findChild(parent, id)
+            const found = visual(popup ? popup.contentItem : null)
+            if (found) return found
+        }
+        return null
+    }
     function openControls(view): void {
         view.openQuickControls()
-        tryCompare(findChild(view, "topBarQuickControlsPopup"), "visible", true)
+        tryCompare(findItem(view, "topBarQuickControlsPopup"), "visible", true)
+        verify(waitForRendering(view))
+    }
+    function openEntry(view, id): void {
+        openControls(view)
+        const tile = findItem(view, "controlCenterTile-" + id)
+        verify(tile !== null && tile.visible)
+        view.openEntry(id, tile)
+        tryCompare(findItem(view, "topBarEntryPopup"), "opened", true)
         verify(waitForRendering(view))
     }
     function resetFakes(): void {
@@ -206,10 +247,12 @@ TestCase {
         notificationProvider.inhibited = false
         mediaProvider.players = []
         mediaPlayerA.isPlaying = true
+        mediaPlayerA.stopped = false
         mediaPlayerA.nextCalls = 0
         mediaPlayerA.previousCalls = 0
         mediaPlayerA.toggleCalls = 0
         mediaPlayerB.isPlaying = false
+        mediaPlayerB.stopped = false
         mediaPlayerB.nextCalls = 0
         mediaPlayerB.previousCalls = 0
         mediaPlayerB.toggleCalls = 0
@@ -231,6 +274,8 @@ TestCase {
         networkProvider.connectionName = ""
         networkProvider.networks = []
         networkProvider.lastRequest = false
+        networkProvider.signalStrength = 0.5
+        networkProvider.connecting = false
         networkProvider.scannerEnabled = false
         networkProvider.scannerSupported = true
         networkProvider.devicePresent = true
@@ -264,20 +309,20 @@ TestCase {
         bluetoothProvider.devices = [{name: "Test Bluetooth", connected: false, paired: true}]
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const card = findChild(view, "topBarControlsCard")
+        const card = findItem(view, "topBarControlsCard")
         verify(card !== null)
         compare(card.reducedMotion, true, "the view must forward its reduced-motion state")
-        const wifiTile = findChild(view, "topBarWifiSection")
-        const wifi = findChild(wifiTile, "topBarControlDetails")
-        const bluetooth = findChild(findChild(view, "topBarBluetoothSection"), "topBarControlDetails")
-        const list = findChild(view, "topBarConnectivityEntries")
-        const back = findChild(view, "topBarConnectivityBack")
-        const detail = findChild(view, "topBarConnectivityDetail")
-        const surface = findChild(view, "topBarDetailSurface")
+        const wifiTile = findItem(view, "topBarWifiSection")
+        const wifi = findItem(wifiTile, "topBarControlDetails")
+        const bluetooth = findItem(findItem(view, "topBarBluetoothSection"), "topBarControlDetails")
+        const list = findItem(view, "topBarConnectivityEntries")
+        const back = findItem(view, "topBarConnectivityBack")
+        const detail = findItem(view, "topBarConnectivityDetail")
+        const surface = findItem(view, "topBarDetailSurface")
         verify(wifi !== null && bluetooth !== null && list !== null && back !== null)
         verify(detail !== null && surface !== null)
         verify(detail.z > surface.z, "the detail must paint above its expanding surface")
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
         tryCompare(back, "activeFocus", true)
         compare(list.count, 1)
         compare(list.model[0].name, "Test Wi-Fi")
@@ -291,21 +336,21 @@ TestCase {
         openControls(view)
         verify(!list.visible)
     }
-    function test_splitKeepsContextStableAndCollapsesToUtilities(): void {
+    function test_splitKeepsContextStableAndStacksInlineWhenNarrow(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {
             reducedMotion: true, controlCenterLayout: "split"
         })
         openControls(view)
         verify(view.controlCenterSize.split)
-        const secondary = findChild(view, "controlCenterSecondary")
+        const secondary = findItem(view, "controlCenterSecondary")
         verify(secondary.visible)
-        const media = findChild(view, "topBarMediaControl")
+        const media = findItem(view, "topBarMediaControl")
         const contextParent = media.parent.parent
         const left = secondary.x
-        const tile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(tile, "topBarControlTitle"))
-        tryCompare(findChild(view, "topBarConnectivityBack"), "activeFocus", true)
+        const tile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(tile, "topBarControlTitle"))
+        tryCompare(findItem(view, "topBarConnectivityBack"), "activeFocus", true)
         compare(secondary.x, left)
         compare(media.parent.parent, contextParent)
         keyClick(Qt.Key_Escape)
@@ -313,35 +358,314 @@ TestCase {
         tryCompare(secondary, "visible", false)
         verify(waitForRendering(view))
         compare(view.controlCenterLayout, "split")
-        const utilities = findChild(view, "controlCenterOpenUtilities")
-        verify(utilities.visible)
-        mouseClick(utilities)
-        const back = findChild(view, "controlCenterUtilitiesBack")
-        tryCompare(back, "activeFocus", true)
-        verify(findChild(view, "controlCenterNativeUtilities").visible)
-        keyClick(Qt.Key_Escape)
-        tryCompare(utilities, "activeFocus", true)
+        compare(findItem(view, "controlCenterOpenUtilities"), null)
+        verify(findItem(view, "controlCenterTile-storage").visible)
+        let inlineParent = media.parent
+        while (inlineParent && inlineParent.objectName !== "topBarControlsBody") inlineParent = inlineParent.parent
+        verify(inlineParent !== null, "Narrow split content must remain inline in the centre")
         view.width = 1280
         tryCompare(secondary, "visible", true)
         compare(view.controlCenterLayout, "split")
+    }
+
+    function test_panelWifiSignalUsesNativeLevelsWithoutRadioRequests(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const wifi = findItem(view, "panelIndicator-wifi")
+        for (const entry of [{value:0, icon:0}, {value:0.19, icon:20}, {value:0.2, icon:40},
+                {value:0.4, icon:60}, {value:0.6, icon:80}, {value:0.8, icon:100}, {value:1, icon:100}]) {
+            networkProvider.signalStrength = entry.value
+            compare(wifi.iconName, "network-wireless-" + entry.icon + "-symbolic")
+        }
+        compare(networkProvider.lastRequest, false, "Reading strength must not request a radio change")
+        networkProvider.signalStrength = -1
+        compare(wifi.iconName, "network-wireless-symbolic")
+        networkProvider.connected = false
+        compare(wifi.iconName, "network-wireless-disconnected-symbolic")
+        networkProvider.connecting = true
+        compare(fakeControls.network.statusText, "Connecting")
+        networkProvider.connecting = false
+        networkProvider.wirelessEnabled = false
+        compare(wifi.iconName, "network-wireless-off-symbolic")
+    }
+    function test_panelBluetoothIconDistinguishesOperationalAndConnected(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        const button = findItem(view, "panelIndicator-bluetooth")
+        compare(button.iconName, "network-bluetooth-inactive-symbolic")
+        bluetoothProvider.powered = true
+        tryCompare(button, "visible", true)
+        compare(button.iconName, "network-bluetooth-symbolic")
+        bluetoothProvider.devices = [{name:"Owned device", connected:true}]
+        compare(button.iconName, "network-bluetooth-activated-symbolic")
+        bluetoothProvider.blocked = true
+        tryCompare(button, "visible", false)
+        compare(button.iconName, "network-bluetooth-inactive-symbolic")
+    }
+
+    function test_panelUsesNativeStorageAndPlaybackStatusIcons(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {panelShowAll:true})
+        const storage = findItem(view, "panelIndicator-storage")
+        compare(storage.iconName, "device-notifier-symbolic")
+        for (const id of ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"])
+            verify(findItem(view, "panelIndicator-" + id).iconName.endsWith("-symbolic"))
+        const media = findItem(view, "panelIndicator-media")
+        compare(media.iconName, "media-playback-stopped-symbolic")
+        mediaProvider.players = [mediaPlayerA]
+        compare(media.iconName, "media-playback-playing-symbolic")
+        mediaPlayerA.isPlaying = false
+        compare(media.iconName, "media-playback-paused-symbolic")
+        mediaPlayerA.stopped = true
+        compare(media.iconName, "media-playback-stopped-symbolic")
+        view.panelShowAll = false
+        tryCompare(media, "visible", false)
+    }
+
+    function test_panelIconsFollowTheirLocalThemePalette(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {panelShowAll:true})
+        for (const id of ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"]) {
+            const button = findItem(view, "panelIndicator-" + id)
+            const icon = findItem(button, "topBarButtonIcon")
+            // Change only the attached theme of the test-owned control. This
+            // exercises its live color source without changing desktop settings.
+            button.Kirigami.Theme.inherit = false
+            button.Kirigami.Theme.textColor = Qt.rgba(0.1,0.15,0.2,1)
+            tryCompare(icon, "color", button.Kirigami.Theme.textColor)
+            const before = String(icon.color)
+            button.Kirigami.Theme.textColor = Qt.rgba(0.9,0.92,0.95,1)
+            tryVerify(function() { return String(icon.color) !== before }, 2000,
+                "Each panel icon must react to its theme palette")
+            compare(icon.color, button.contentColor)
+        }
+    }
+
+    function test_clipboardRoutesToKlipperWithoutMountingAnEmptyBalloon(): void {
+        resetFakes()
+        clipboardFake.available = true
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})
+        verify(waitForRendering(view))
+        const spy = createTemporaryObject(spyComponent,test)
+        spy.target = view
+        spy.signalName = "clipboardRequested"
+        const button = findItem(view,"panelIndicator-clipboard")
+        compare(button.iconName,"edit-paste-symbolic")
+        mouseClick(button)
+        compare(spy.count,1)
+        compare(findItem(view,"topBarEntryPopup").openRequested,false)
+        view.panelShowAll = false
+        view.panelItemModes = {clipboard:"hidden"}
+        openControls(view)
+        compare(button.visible,false)
+        const tile = findItem(view,"controlCenterTile-clipboard")
+        verify(tile.visible && tile.enabled)
+        mouseClick(tile)
+        compare(spy.count,2)
+        tryCompare(view,"popupOpen",false)
+        clipboardFake.available = false
+        view.panelItemModes = {clipboard:"shown"}
+        verify(waitForRendering(view))
+        verify(button.visible && !button.enabled)
+        openControls(view)
+        verify(tile.visible && !tile.enabled)
+        clipboardFake.available = true
+    }
+    function test_entryBalloonsGiveTheirLoadedControlsVisibleGeometry_data(): var {
+        return [
+            {tag:"wifi",id:"wifi",control:"topBarConnectivityDetail"},
+            {tag:"bluetooth",id:"bluetooth",control:"topBarConnectivityDetail"},
+            {tag:"brightness",id:"brightness",control:"topBarBrightnessControl"},
+            {tag:"volume",id:"volume",control:"topBarVolumeControl"},
+            {tag:"media",id:"media",control:"topBarMediaControl"},
+            {tag:"dnd",id:"dnd",control:"topBarDoNotDisturbControl"},
+            {tag:"storage",id:"storage",control:"topBarStorageControl"}
+        ]
+    }
+    function test_entryBalloonsGiveTheirLoadedControlsVisibleGeometry(data): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})
+        verify(waitForRendering(view))
+        const button = findItem(view,"panelIndicator-" + data.id)
+        mouseClick(button)
+        const popup = findItem(view,"topBarEntryPopup")
+        tryCompare(popup,"opened",true)
+        verify(waitForRendering(view))
+        const viewport = findItem(view,"topBarEntryContent")
+        const control = viewport.loadedControl
+        verify(control !== null)
+        compare(control.objectName,data.control)
+        verify(viewport.width > 100 && viewport.height > 0,"The clipping viewport must have usable geometry")
+        fuzzyCompare(viewport.width,popup.width-popup.inset*2,1)
+        verify(control.visible && control.width > 100 && control.height > 0)
+        verify(control.width <= viewport.width + 1)
+        if (data.id === "dnd") {
+            const settings = findItem(control,"topBarDoNotDisturbSettings")
+            const spy = createTemporaryObject(spyComponent,test)
+            spy.target = view
+            spy.signalName = "settingsModuleRequested"
+            mouseClick(settings)
+            compare(spy.count,1,"A real pointer click must reach the visible control")
+        }
+    }
+    function test_centreTilesHaveOneVisualLabelAndAnAccessibleName(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true})
+        openControls(view)
+        for (const id of ["dnd","storage","clipboard"]) {
+            const tile = findItem(view,"controlCenterTile-" + id)
+            compare(tile.text, "", "The native style must not paint a second button label")
+            verify(tile.label.length > 0)
+            compare(tile.Accessible.name,tile.label)
+        }
+    }
+    function test_repeatedPanelClicksReleaseTransientEmphasis(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})
+        verify(waitForRendering(view))
+        const names = ["panelIndicator-wifi","panelIndicator-brightness","panelIndicator-volume",
+            "panelIndicator-media","topBarSearch"]
+        for (const name of names) {
+            mouseClick(findItem(view,name))
+            verify(waitForRendering(view))
+            compare(names.filter(id=>findItem(view,id).selected).length <= 1,true)
+        }
+        tryCompare(view,"popupOpen",false)
+        mouseMove(view,view.width/2,view.height*0.75)
+        verify(waitForRendering(view))
+        for (const name of names) {
+            const button = findItem(view,name)
+            verify(!button.pressed && !button.selected && !button.hoverEmphasis)
+            compare(button.background.color.a,0)
+        }
+    }
+
+    function test_panelHoverHasOneOwnerAndDoesNotCompeteWithSelection(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion:true, panelShowAll:true})
+        verify(waitForRendering(view))
+        const volume = findItem(view,"panelIndicator-volume")
+        const brightness = findItem(view,"panelIndicator-brightness")
+        mouseClick(volume)
+        tryCompare(findItem(view,"topBarEntryPopup"),"opened",true)
+        mouseMove(brightness,brightness.width/2,brightness.height/2)
+        verify(waitForRendering(view))
+        verify(volume.selected)
+        compare(brightness.hoverEmphasis,false)
+        compare(brightness.background.color.a,0)
+        view.closePopups()
+        tryCompare(findItem(view,"topBarEntryPopup"),"visible",false)
+        // Hover moves between controls independently of the popup selection.
+        mouseMove(brightness,brightness.width/2,brightness.height/2)
+        verify(waitForRendering(view))
+        verify(brightness.hoverEmphasis)
+        verify(!volume.hoverEmphasis)
+        mouseMove(view,view.width/2,view.height*0.75)
+        verify(waitForRendering(view))
+        compare(brightness.hoverEmphasis,false)
+        compare(volume.hoverEmphasis,false)
+        compare(brightness.background.color.a,0)
+        compare(volume.background.color.a,0)
+    }
+
+    function test_panelPlacementLeavesTilesAndSharesNativeState(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const dnd = findItem(view, "panelIndicator-dnd")
+        verify(!dnd.visible)
+        notificationProvider.inhibited = true
+        tryCompare(dnd, "visible", true)
+        view.panelItemModes = {dnd: "hidden", storage: "hidden"}
+        tryCompare(dnd, "visible", false)
+        openControls(view)
+        verify(findItem(view, "controlCenterTile-dnd").visible)
+        verify(findItem(view, "controlCenterTile-storage").visible)
+        view.closePopups()
+        view.panelItemModes = {dnd: "shown"}
+        notificationProvider.inhibited = false
+        tryCompare(dnd, "visible", true)
+        verify(waitForRendering(view))
+        mouseClick(dnd)
+        const popup = findItem(view, "topBarEntryPopup")
+        tryCompare(popup, "opened", true)
+        compare(popup.anchorItem, dnd)
+        const anchorX = dnd.mapToItem(view, dnd.width / 2, 0).x
+        fuzzyCompare(popup.x + popup.pointerX, anchorX, 1)
+        compare(view.entryId, "dnd")
+        verify(findItem(view, "topBarDoNotDisturbControl") !== null)
+        compare(findItem(view, "topBarQuickControlsPopup").openRequested, false)
+        keyClick(Qt.Key_Escape)
+        tryCompare(popup, "visible", false)
+        view.panelItemModes = {dnd: "hidden"}
+        view.panelShowAll = true
+        tryCompare(dnd, "visible", true)
+        view.panelShowAll = false
+        tryCompare(dnd, "visible", false)
+    }
+    function test_centreTileEscapeRestoresTheCentreAndTileFocus(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openEntry(view, "dnd")
+        keyClick(Qt.Key_Escape)
+        tryCompare(findItem(view, "topBarQuickControlsPopup"), "opened", true)
+        tryCompare(findItem(view, "controlCenterTile-dnd"), "activeFocus", true)
+        openEntry(view, "storage")
+        view.openCalendar()
+        tryCompare(findItem(view, "topBarCalendarPopup"), "opened", true)
+        compare(findItem(view, "topBarQuickControlsPopup").openRequested, false)
+    }
+
+    function test_panelOverflowKeepsClockAndTilesReachable(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true, width: 380,
+            panelShowAll: true})
+        verify(waitForRendering(view))
+        let shown = 0
+        for (const id of ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"])
+            if (findItem(view, "panelIndicator-" + id).visible) shown++
+        verify(shown <= view.indicatorCapacity)
+        const clock = findItem(view, "topBarClock")
+        const position = clock.mapToItem(view, 0, 0)
+        verify(position.x >= 0 && position.x + clock.width <= view.width)
+        openControls(view)
+        const tile = findItem(view, "controlCenterTile-storage")
+        verify(tile.visible && tile.width > 0)
+        compare(findItem(view, "controlCenterOpenUtilities"), null)
+    }
+
+    function test_panelEntryWifiScanStopsAcrossPopupSwitches(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const wifi = findItem(view, "panelIndicator-wifi")
+        view.openEntry("wifi", wifi)
+        tryCompare(networkProvider, "scannerEnabled", true)
+        view.openCalendar()
+        tryCompare(networkProvider, "scannerEnabled", false)
+        view.openEntry("wifi", wifi)
+        tryCompare(networkProvider, "scannerEnabled", true)
+        view.closePopups()
+        tryCompare(networkProvider, "scannerEnabled", false)
     }
 
     function test_sectionModesAndShowAll(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        compare(findChild(view, "topBarMediaSection").visible, false)
+        compare(findItem(view, "topBarMediaSection").visible, false)
         view.controlCenterItemModes = {media: "shown", wifi: "disabled"}
-        tryCompare(findChild(view, "topBarMediaSection"), "visible", true)
-        compare(findChild(view, "topBarMediaControl").visible, true)
-        compare(findChild(view, "topBarMediaPlayPause").enabled, false)
-        compare(findChild(view, "topBarWifiSection").visible, false)
+        tryCompare(findItem(view, "topBarMediaSection"), "visible", true)
+        compare(findItem(view, "topBarMediaControl").visible, true)
+        compare(findItem(view, "topBarMediaPlayPause").enabled, false)
+        compare(findItem(view, "topBarWifiSection").visible, false)
         view.controlCenterShowAll = true
-        tryCompare(findChild(view, "topBarStorageSection"), "visible", true)
-        compare(findChild(view, "topBarStorageControl").visible, true)
-        compare(findChild(view, "topBarWifiSection").visible, false)
+        verify(findItem(view, "controlCenterTile-storage").visible)
+        compare(findItem(view, "topBarStorageControl"), null)
+        compare(findItem(view, "topBarWifiSection").visible, false)
         view.controlCenterShowAll = false
-        tryCompare(findChild(view, "topBarMediaSection"), "visible", true)
+        tryCompare(findItem(view, "topBarMediaSection"), "visible", true)
     }
 
     function test_hidingWifiDetailStopsScanningAndEmptyCentreKeepsAnExit(): void {
@@ -349,23 +673,23 @@ TestCase {
         networkProvider.wirelessEnabled = true
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const tile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(tile, "topBarControlTitle"))
+        const tile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(tile, "topBarControlTitle"))
         tryCompare(networkProvider, "scannerEnabled", true)
         view.controlCenterItemModes = {wifi: "disabled", bluetooth: "disabled",
             dnd: "disabled", brightness: "disabled", volume: "disabled",
             media: "disabled", storage: "disabled"}
         tryCompare(networkProvider, "scannerEnabled", false)
-        const card = findChild(view, "topBarControlsCard")
+        const card = findItem(view, "topBarControlsCard")
         compare(card.detailOpen, false)
-        compare(findChild(view, "topBarConnectivitySection").visible, false)
-        const settings = findChild(view, "controlCenterPanelSettings")
+        compare(findItem(view, "topBarConnectivitySection").visible, false)
+        const settings = findItem(view, "controlCenterPanelSettings")
         compare(settings.visible, true)
         tryCompare(settings, "activeFocus", true)
         view.controlCenterItemModes = ({})
-        tryCompare(findChild(view, "topBarConnectivitySection"), "visible", true)
+        tryCompare(findItem(view, "topBarConnectivitySection"), "visible", true)
         keyClick(Qt.Key_Escape)
-        tryCompare(findChild(view, "topBarQuickControlsPopup"), "visible", false)
+        tryCompare(findItem(view, "topBarQuickControlsPopup"), "visible", false)
     }
 
     function test_wifiDetailListsAvailableNetworksAndStopsScanning(): void {
@@ -380,9 +704,9 @@ TestCase {
         ]
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const wifiTile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
-        const list = findChild(view, "topBarConnectivityEntries")
+        const wifiTile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
+        const list = findItem(view, "topBarConnectivityEntries")
         tryCompare(list, "count", 3)
         compare(list.model[0].name, "Home")
         compare(list.model[1].name, "Strong")
@@ -391,16 +715,16 @@ TestCase {
         const connectedRow = list.itemAtIndex(0)
         const strongRow = list.itemAtIndex(1)
         verify(connectedRow !== null && strongRow !== null)
-        const signal = findChild(connectedRow, "topBarNetworkSignal")
+        const signal = findItem(connectedRow, "topBarNetworkSignal")
         verify(signal !== null)
-        verify(String(signal.source).indexOf("good") >= 0)
-        compare(findChild(connectedRow, "topBarNetworkSecurity").visible, true)
-        compare(findChild(strongRow, "topBarNetworkSecurity").visible, false)
+        compare(String(signal.source), "network-wireless-60")
+        compare(findItem(connectedRow, "topBarNetworkSecurity").visible, true)
+        compare(findItem(strongRow, "topBarNetworkSecurity").visible, false)
         keyClick(Qt.Key_Escape)
         tryCompare(networkProvider, "scannerEnabled", false)
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
         tryCompare(networkProvider, "scannerEnabled", true)
-        const scanButton = findChild(view, "topBarWifiScanButton")
+        const scanButton = findItem(view, "topBarWifiScanButton")
         verify(scanButton !== null && scanButton.enabled)
         const callsBefore = networkProvider.scannerCalls
         mouseClick(scanButton)
@@ -415,8 +739,8 @@ TestCase {
         networkProvider.networks = []
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const wifiTile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        const wifiTile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
         compare(networkProvider.scannerEnabled, false)
         networkProvider.devicePresent = true
         tryCompare(networkProvider, "scannerEnabled", true)
@@ -428,9 +752,9 @@ TestCase {
         networkProvider.networks = []
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const wifiTile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
-        mouseClick(findChild(view, "topBarWifiScanButton"))
+        const wifiTile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
+        mouseClick(findItem(view, "topBarWifiScanButton"))
         keyClick(Qt.Key_Escape)
         wait(300)
         compare(networkProvider.scannerEnabled, false)
@@ -442,9 +766,9 @@ TestCase {
         networkProvider.networks = []
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const wifiTile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
-        const empty = findChild(view, "topBarConnectivityEmpty")
+        const wifiTile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
+        const empty = findItem(view, "topBarConnectivityEmpty")
         verify(empty !== null && empty.visible)
         compare(empty.text, "Scanning…")
         networkProvider.scannerEnabled = false
@@ -460,10 +784,10 @@ TestCase {
         ]
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const wifiTile = findChild(view, "topBarWifiSection")
-        const details = findChild(wifiTile, "topBarControlDetails")
-        const sectionHighlight = findChild(wifiTile, "topBarSectionHighlight")
-        const headerHighlight = findChild(wifiTile, "topBarControlDetailsHighlight")
+        const wifiTile = findItem(view, "topBarWifiSection")
+        const details = findItem(wifiTile, "topBarControlDetails")
+        const sectionHighlight = findItem(wifiTile, "topBarSectionHighlight")
+        const headerHighlight = findItem(wifiTile, "topBarControlDetailsHighlight")
         verify(details !== null && sectionHighlight !== null && headerHighlight !== null)
         mouseMove(details, details.width / 2, details.height / 2)
         tryCompare(sectionHighlight, "hovered", true)
@@ -477,11 +801,11 @@ TestCase {
         compare(sectionHighlight.focused, false)
         verify(details.activeFocus, "hover must preserve the keyboard focus")
         mouseClick(details)
-        const list = findChild(view, "topBarConnectivityEntries")
+        const list = findItem(view, "topBarConnectivityEntries")
         tryCompare(list, "count", 2)
         const row = list.itemAtIndex(0)
         verify(row !== null)
-        const rowHighlight = findChild(row, "topBarNetworkRowHighlight")
+        const rowHighlight = findItem(row, "topBarNetworkRowHighlight")
         verify(rowHighlight !== null)
         mouseMove(row, row.width / 2, row.height / 2)
         tryCompare(rowHighlight, "hovered", true)
@@ -499,8 +823,8 @@ TestCase {
         networkProvider.wirelessEnabled = true
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const card = findChild(view, "topBarControlsCard")
-        const tile = findChild(view, data.tileName)
+        const card = findItem(view, "topBarControlsCard")
+        const tile = findItem(view, data.tileName)
         verify(tile !== null)
         mouseClick(tile, 2, 2)
         tryCompare(card, "detailOpen", true)
@@ -519,10 +843,10 @@ TestCase {
         const spy = createTemporaryObject(spyComponent, test)
         spy.target = view
         spy.signalName = "settingsModuleRequested"
-        const card = findChild(view, "topBarControlsCard")
-        const wifiTile = findChild(view, "topBarWifiSection")
+        const card = findItem(view, "topBarControlsCard")
+        const wifiTile = findItem(view, "topBarWifiSection")
         if (data.padding) mouseClick(wifiTile, 2, 2)
-        else mouseClick(findChild(wifiTile, "topBarControlTitle"))
+        else mouseClick(findItem(wifiTile, "topBarControlTitle"))
         compare(spy.count, 1)
         compare(spy.signalArguments[0][0], "network")
         compare(card.detailOpen, false)
@@ -536,12 +860,12 @@ TestCase {
             signalStrength: 0.6, secure: true}]
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
-        const wifiTile = findChild(view, "topBarWifiSection")
-        mouseClick(findChild(wifiTile, "topBarControlTitle"))
-        const list = findChild(view, "topBarConnectivityEntries")
+        const wifiTile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
+        const list = findItem(view, "topBarConnectivityEntries")
         tryCompare(list, "count", 1)
         compare(list.model[0].name, "Saved")
-        compare(findChild(view, "topBarWifiScanButton").visible, false)
+        compare(findItem(view, "topBarWifiScanButton").visible, false)
         compare(networkProvider.scannerEnabled, false)
     }
 
@@ -549,9 +873,9 @@ TestCase {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
         openControls(view)
-        const card = findChild(view, "topBarControlsCard")
-        const tile = findChild(view, "topBarWifiSection")
-        const detailsButton = findChild(tile, "topBarControlDetails")
+        const card = findItem(view, "topBarControlsCard")
+        const tile = findItem(view, "topBarWifiSection")
+        const detailsButton = findItem(tile, "topBarControlDetails")
         verify(card !== null && detailsButton !== null)
         mouseClick(detailsButton)
         verify(card.detailOpen)
@@ -563,15 +887,15 @@ TestCase {
     function test_quickControlsOpenWithSearchElasticity(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        const popup = findChild(view, "topBarQuickControlsPopup")
+        const popup = findItem(view, "topBarQuickControlsPopup")
         verify(popup !== null)
         let peakProgress = 0
         popup.revealProgressChanged.connect(function() {
             peakProgress = Math.max(peakProgress, popup.revealProgress)
         })
         view.openQuickControls()
-        const trigger = findChild(view, "topBarQuickControls")
-        const content = findChild(popup, "topBarPopupContentItem")
+        const trigger = findItem(view, "topBarQuickControls")
+        const content = findItem(popup, "topBarPopupContentItem")
         verify(trigger !== null && content !== null)
         verify(popup.visible, "the card must appear before its reveal finishes")
         verify(content.transform[0].yScale < content.transform[0].xScale)
@@ -580,7 +904,7 @@ TestCase {
         const pivot = content.mapToItem(view, content.transform[0].origin.x, 0)
         const gearCentre = trigger.mapToItem(view, trigger.width / 2, 0)
         fuzzyCompare(pivot.x, gearCentre.x, 1)
-        const wifiSwitch = findChild(findChild(view, "topBarWifiSection"), "topBarWifiSwitch")
+        const wifiSwitch = findItem(findItem(view, "topBarWifiSection"), "topBarWifiSwitch")
         verify(wifiSwitch !== null)
         tryVerify(function() { return wifiSwitch.activeFocus && popup.revealAnimation.running }, 1000,
             "focus must arrive before the elastic reveal settles")
@@ -600,7 +924,7 @@ TestCase {
     function test_quickControlsCloseDuringTheRevealSettlesHidden(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        const popup = findChild(view, "topBarQuickControlsPopup")
+        const popup = findItem(view, "topBarQuickControlsPopup")
         view.openQuickControls()
         tryVerify(function() { return popup.revealProgress > 0 && popup.revealAnimation.running }, 1000,
             "the reveal must be running before the interruption")
@@ -613,8 +937,8 @@ TestCase {
     function test_quickControlsReopensDuringExitAndRestoresFocus(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {width: 680})
-        const popup = findChild(view, "topBarQuickControlsPopup")
-        const gear = findChild(view, "topBarQuickControls")
+        const popup = findItem(view, "topBarQuickControlsPopup")
+        const gear = findItem(view, "topBarQuickControls")
         tryVerify(function() { return gear.width > 0 && gear.x > 100 })
         mouseClick(gear)
         tryCompare(popup, "revealProgress", 1, 2000)
@@ -634,9 +958,9 @@ TestCase {
     function test_switchRoutesInputToTheNewPopupDuringExit(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {width: 680})
-        const popup = findChild(view, "topBarQuickControlsPopup")
-        const menu = findChild(view, "topBarMenuPopup")
-        const menuButton = findChild(view, "punchiMenuButton")
+        const popup = findItem(view, "topBarQuickControlsPopup")
+        const menu = findItem(view, "topBarMenuPopup")
+        const menuButton = findItem(view, "punchiMenuButton")
         view.openQuickControls()
         tryCompare(popup, "revealProgress", 1, 2000)
         mouseClick(menuButton)
@@ -652,8 +976,8 @@ TestCase {
     function test_quickControlsSettlesWhenReducedMotionChanges(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        const popup = findChild(view, "topBarQuickControlsPopup")
-        const content = findChild(popup, "topBarPopupContentItem")
+        const popup = findItem(view, "topBarQuickControlsPopup")
+        const content = findItem(popup, "topBarPopupContentItem")
         view.openQuickControls()
         tryVerify(function() { return popup.revealProgress > 0 && popup.revealAnimation.running }, 1000)
         view.reducedMotion = true
@@ -668,11 +992,11 @@ TestCase {
     function test_quickControlsRevealRespectsReducedMotion(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
-        const popup = findChild(view, "topBarQuickControlsPopup")
+        const popup = findItem(view, "topBarQuickControlsPopup")
         view.openQuickControls()
         // The final transform is already in place: no enter transition ran.
         compare(popup.revealProgress, 1)
-        compare(findChild(popup, "topBarPopupContentItem").opacity, 1.0)
+        compare(findItem(popup, "topBarPopupContentItem").opacity, 1.0)
         tryCompare(popup, "opened", true)
         view.closePopups()
         tryCompare(popup, "visible", false)
@@ -681,7 +1005,7 @@ TestCase {
     function test_menuPopupKeepsItsInstantPresentation(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        const menu = findChild(view, "topBarMenuPopup")
+        const menu = findItem(view, "topBarMenuPopup")
         verify(menu !== null)
         view.openMenu()
         compare(menu.opened, true)
@@ -696,15 +1020,15 @@ TestCase {
         const view = createTemporaryObject(fixture, test)
         openControls(view)
         wait(0)
-        const mediaSection = findChild(view, "topBarMediaSection")
-        const storageSection = findChild(view, "topBarStorageSection")
+        const mediaSection = findItem(view, "topBarMediaSection")
+        const storageSection = findItem(view, "controlCenterTile-storage")
         verify(mediaSection !== null && storageSection !== null)
         compare(mediaSection.visible, false)
         compare(storageSection.visible, true)
         mediaProvider.players = [mediaPlayerA]
         tryCompare(mediaSection, "visible", true)
         storageFake.devices = []
-        tryCompare(storageSection, "visible", false)
+        compare(storageSection.visible, true, "An empty drive list must not remove the storage entry")
     }
     function test_compactCardFitsANarrowWindow(): void {
         resetFakes()
@@ -713,23 +1037,23 @@ TestCase {
         view.height = 640
         openControls(view)
         wait(0)
-        const popup = findChild(view, "topBarQuickControlsPopup")
-        const card = findChild(view, "topBarControlsCard")
+        const popup = findItem(view, "topBarQuickControlsPopup")
+        const card = findItem(view, "topBarControlsCard")
         verify(popup !== null && card !== null)
         verify(popup.width <= view.width - popup.screenMargin * 2)
         verify(popup.x >= popup.screenMargin)
         verify(popup.x + popup.width <= view.width - popup.screenMargin + 1)
         verify(card.width <= popup.width)
-        verify(findChild(view, "topBarConnectivitySection").width <= card.width)
+        verify(findItem(view, "topBarConnectivitySection").width <= card.width)
     }
     function test_controlCenterSizeModesChangeColumnsAndFill(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
         openControls(view)
         wait(0)
-        const card = findChild(view, "topBarControlsCard")
-        const wifi = findChild(view, "topBarWifiSection")
-        const bluetooth = findChild(view, "topBarBluetoothSection")
+        const card = findItem(view, "topBarControlsCard")
+        const wifi = findItem(view, "topBarWifiSection")
+        const bluetooth = findItem(view, "topBarBluetoothSection")
         verify(card !== null && wifi !== null && bluetooth !== null)
         view.controlCenterMode = "small"
         wait(0)
@@ -769,22 +1093,23 @@ TestCase {
         const view = createTemporaryObject(fixture, test)
         openControls(view)
         wait(0)
-        const connectivity = findChild(view, "topBarConnectivitySection")
-        const dnd = findChild(view, "topBarDndSection")
-        const brightness = findChild(view, "topBarBrightnessSection")
-        const volume = findChild(view, "topBarVolumeSection")
+        const connectivity = findItem(view, "topBarConnectivitySection")
+        const dnd = findItem(view, "controlCenterTiles")
+        const brightness = findItem(view, "topBarBrightnessSection")
+        const volume = findItem(view, "topBarVolumeSection")
         verify(connectivity !== null && dnd !== null && brightness !== null && volume !== null)
         verify(connectivity.y < dnd.y)
         verify(dnd.y < brightness.y)
         verify(brightness.y < volume.y)
-        verify(findChild(view, "topBarSettingsLinks") === null,
+        verify(findItem(view, "topBarSettingsLinks") === null,
             "settings links must live beside their control, not in a footer")
         const spy = createTemporaryObject(spyComponent, test)
         spy.target = view
         spy.signalName = "settingsModuleRequested"
-        findChild(view, "topBarWifiSettings").clicked()
-        findChild(view, "topBarVolumeSettings").clicked()
-        findChild(view, "topBarStorageSettings").clicked()
+        findItem(view, "topBarWifiSettings").clicked()
+        findItem(view, "topBarVolumeSettings").clicked()
+        openEntry(view, "storage")
+        findItem(view, "topBarStorageSettings").clicked()
         compare(spy.count, 3)
         compare(spy.signalArguments[0][0], "network")
         compare(spy.signalArguments[1][0], "audio")
@@ -793,9 +1118,9 @@ TestCase {
     function test_doNotDisturbShowsTheEffectiveStateAndDelegatesSettings(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        openControls(view)
+        openEntry(view, "dnd")
         const control = fakeControls.dnd
-        const row = findChild(view, "topBarDoNotDisturbControl")
+        const row = findItem(view, "topBarDoNotDisturbControl")
         verify(row !== null)
         compare(control.available, true)
         compare(control.valid, true)
@@ -817,7 +1142,7 @@ TestCase {
         const spy = createTemporaryObject(spyComponent, test)
         spy.target = view
         spy.signalName = "settingsModuleRequested"
-        findChild(view, "topBarDoNotDisturbSettings").clicked()
+        findItem(view, "topBarDoNotDisturbSettings").clicked()
         compare(spy.count, 1)
         compare(spy.signalArguments[0][0], "notifications")
         notificationProvider.available = false
@@ -830,14 +1155,14 @@ TestCase {
         const view = createTemporaryObject(fixture, test)
         openControls(view)
         const control = fakeControls.media
-        const media = findChild(view, "topBarMediaControl")
+        const media = findItem(view, "topBarMediaControl")
         verify(media !== null)
         compare(media.visible, true)
         compare(control.title, "Track A")
         compare(control.artist, "Artist A")
-        const previous = findChild(view, "topBarMediaPrevious")
-        const playPause = findChild(view, "topBarMediaPlayPause")
-        const next = findChild(view, "topBarMediaNext")
+        const previous = findItem(view, "topBarMediaPrevious")
+        const playPause = findItem(view, "topBarMediaPlayPause")
+        const next = findItem(view, "topBarMediaNext")
         verify(previous !== null && playPause !== null && next !== null)
         compare(previous.enabled, false)
         compare(next.enabled, true)
@@ -872,8 +1197,8 @@ TestCase {
         const view = createTemporaryObject(fixture, test)
         openControls(view)
         const control = fakeControls.brightness
-        const slider = findChild(view, "topBarBrightnessSlider")
-        const value = findChild(view, "topBarBrightnessValue")
+        const slider = findItem(view, "topBarBrightnessSlider")
+        const value = findItem(view, "topBarBrightnessValue")
         verify(slider !== null && value !== null)
         compare(control.hasControl, true)
         compare(control.statusText, "Built-in display")
@@ -911,8 +1236,8 @@ TestCase {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
         openControls(view)
-        const slider = findChild(view, "topBarVolumeSlider")
-        const value = findChild(view, "topBarVolumeValue")
+        const slider = findItem(view, "topBarVolumeSlider")
+        const value = findItem(view, "topBarVolumeValue")
         verify(slider !== null && value !== null)
         compare(slider.value, 40)
         compare(value.text, "40%")
@@ -928,7 +1253,7 @@ TestCase {
         compare(slider.value, 72)
         compare(value.text, "72%")
         // Mute is independent from volume.
-        const mute = findChild(view, "topBarMute")
+        const mute = findItem(view, "topBarMute")
         mute.clicked()
         compare(audioProvider.lastMuted, true)
         compare(audioProvider.volume, 0.72)
@@ -949,15 +1274,15 @@ TestCase {
         bluetoothProvider.powered = true
         const view = createTemporaryObject(fixture, test)
         openControls(view)
-        compare(findChild(view, "topBarWifiSwitch").checked, true)
-        compare(findChild(view, "topBarBluetoothSwitch").checked, true)
+        compare(findItem(view, "topBarWifiSwitch").checked, true)
+        compare(findItem(view, "topBarBluetoothSwitch").checked, true)
     }
     function test_wifiSwitchShowsOnlyTheConfirmedState(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
         openControls(view)
         const control = fakeControls.network
-        const toggle = findChild(view, "topBarWifiSwitch")
+        const toggle = findItem(view, "topBarWifiSwitch")
         verify(toggle !== null)
         compare(toggle.checked, false)
         toggle.checked = true
@@ -983,7 +1308,7 @@ TestCase {
         openControls(view)
         const control = fakeControls.network
         control.confirmationTimer.interval = 80
-        const toggle = findChild(view, "topBarWifiSwitch")
+        const toggle = findItem(view, "topBarWifiSwitch")
         toggle.checked = true
         compare(control.pending, true)
         tryCompare(control, "pending", false, 3000)
@@ -997,11 +1322,11 @@ TestCase {
         const view = createTemporaryObject(fixture, test)
         openControls(view)
         const control = fakeControls.bluetooth
-        const toggle = findChild(view, "topBarBluetoothSwitch")
+        const toggle = findItem(view, "topBarBluetoothSwitch")
         verify(toggle !== null)
         compare(control.adapterCount, 2)
         compare(control.statusText, "Off")
-        const pair = findChild(view, "topBarBluetoothPair")
+        const pair = findItem(view, "topBarBluetoothPair")
         verify(pair !== null)
         compare(pair.visible, false)
         toggle.checked = true
@@ -1026,29 +1351,29 @@ TestCase {
     function test_storageListsEligibleVolumesAndAsksForTheExactOperation(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        openControls(view)
-        const card = findChild(view, "topBarStorageControl")
+        openEntry(view, "storage")
+        const card = findItem(view, "topBarStorageControl")
         verify(card !== null)
         compare(card.devices.length, 1)
         wait(10)
         compare(card.outcomeText, "")
-        const remove = findChild(card, "topBarStorageRemove")
-        const unmount = findChild(card, "topBarStorageUnmount")
+        const remove = findItem(card, "topBarStorageRemove")
+        const unmount = findItem(card, "topBarStorageUnmount")
         verify(remove !== null && unmount !== null)
         compare(remove.enabled, true)
         remove.clicked()
         compare(storageFake.calls[0], "remove:/org/freedesktop/UDisks2/drives/Test")
-        compare(findChild(view, "topBarStorageOutcome").text, "Safe to remove")
+        compare(findItem(view, "topBarStorageOutcome").text, "Safe to remove")
         // Only the mounted volume offers unmounting.
         unmount.clicked()
         compare(storageFake.calls[1], "unmount:/org/freedesktop/UDisks2/block_devices/sdb1")
-        compare(findChild(view, "topBarStorageOutcome").text, "Unmounted")
+        compare(findItem(view, "topBarStorageOutcome").text, "Unmounted")
     }
     function test_storageDisconnectedSurvivesLastDeviceAndClearsOnReopen(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        openControls(view)
-        const card = findChild(view, "topBarStorageControl")
+        openEntry(view, "storage")
+        const card = findItem(view, "topBarStorageControl")
         storageFake.devices = []
         storageFake.lastOperation = "remove"
         storageFake.lastTarget = "/org/freedesktop/UDisks2/drives/Test"
@@ -1056,13 +1381,14 @@ TestCase {
         storageFake.lastError = "disconnected"
         wait(0)
         compare(card.visible, true)
-        compare(findChild(view, "topBarStorageOutcome").text, "Disconnected")
+        compare(findItem(view, "topBarStorageOutcome").text, "Disconnected")
         // Reopening the popup clears the stale result and hides the section.
         view.closePopups()
         view.openQuickControls()
         wait(0)
         compare(storageFake.lastOperation, "")
-        compare(findChild(view, "topBarStorageControl").visible, false)
+        tryVerify(function() { return findItem(view, "topBarStorageControl") === null })
+        verify(findItem(view, "controlCenterTile-storage").visible)
     }
     function test_connectivityUsesOneColumnWhenNarrow(): void {
         resetFakes()
@@ -1070,9 +1396,9 @@ TestCase {
         view.width = 300
         openControls(view)
         wait(0)
-        const card = findChild(view, "topBarControlsCard")
-        const wifi = findChild(view, "topBarWifiSection")
-        const bluetooth = findChild(view, "topBarBluetoothSection")
+        const card = findItem(view, "topBarControlsCard")
+        const wifi = findItem(view, "topBarWifiSection")
+        const bluetooth = findItem(view, "topBarBluetoothSection")
         verify(card !== null && wifi !== null && bluetooth !== null)
         compare(card.connectivityColumns, 1)
         verify(wifi.y < bluetooth.y)
@@ -1098,31 +1424,31 @@ TestCase {
             ejectable: true
         }]
         const view = createTemporaryObject(fixture, test)
-        openControls(view)
-        const card = findChild(view, "topBarStorageControl")
-        const remove = findChild(card, "topBarStorageRemove")
+        openEntry(view, "storage")
+        const card = findItem(view, "topBarStorageControl")
+        const remove = findItem(card, "topBarStorageRemove")
         verify(remove !== null)
         compare(remove.enabled, false)
         // The visible volume is unmounted, so it has no per-volume action.
-        const unmount = findChild(card, "topBarStorageUnmount")
+        const unmount = findItem(card, "topBarStorageUnmount")
         verify(unmount !== null)
         compare(unmount.visible, false)
     }
     function test_storageBusyResultKeepsTheDeviceAndNamesTheFailure(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
-        openControls(view)
-        const card = findChild(view, "topBarStorageControl")
+        openEntry(view, "storage")
+        const card = findItem(view, "topBarStorageControl")
         verify(card !== null)
         storageFake.lastOperation = "remove"
         storageFake.lastTarget = "/org/freedesktop/UDisks2/drives/Test"
         storageFake.lastSuccess = false
         storageFake.lastError = "busy"
-        compare(findChild(view, "topBarStorageOutcome").text, "Busy")
+        compare(findItem(view, "topBarStorageOutcome").text, "Busy")
         storageFake.pending = true
-        compare(findChild(card, "topBarStorageRemove").enabled, false)
-        compare(findChild(card, "topBarStorageUnmount").enabled, false)
+        compare(findItem(card, "topBarStorageRemove").enabled, false)
+        compare(findItem(card, "topBarStorageUnmount").enabled, false)
         // The device stays listed for a later attempt.
-        compare(findChild(card, "topBarStorageDevice") !== null, true)
+        compare(findItem(card, "topBarStorageDevice") !== null, true)
     }
 }

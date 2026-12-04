@@ -97,6 +97,8 @@ Scope {
         function onTopBarMenuButtonShowTextChanged() { root.save() }
         function onTopBarMenuButtonTextChanged() { root.save() }
         function onControlCenterLayoutChanged() { root.save() }
+        function onPanelItemModesChanged() { root.save() }
+        function onPanelShowAllChanged() { root.save() }
         function onControlCenterItemModesChanged() { root.save() }
         function onControlCenterShowAllChanged() { root.save() }
         function onControlCenterModeChanged() { root.save() }

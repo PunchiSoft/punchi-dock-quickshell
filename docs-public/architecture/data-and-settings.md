@@ -201,7 +201,7 @@ not stored in the installed program files. At first start, an existing
 exist; the original file is kept as a backup. If both files exist, the new filename
 takes precedence and neither is overwritten.
 
-The current file format is version 22 and accepts versions 1 to 21 through
+The current file format is version 24 and accepts versions 1 to 23 through
 migration:
 
 | Version | Adds |
@@ -222,6 +222,8 @@ migration:
 | 20 | Per-section control-centre visibility and Show all, preserving exclusions |
 | 21 | Independent compact or split control-centre design; older profiles use compact |
 | 22 | Configurable dock edge distance; fresh profiles reserve space, stored visibility modes remain unchanged |
+| 23 | Reserved for the separate Keep open draft; its boolean preference is retained |
+| 24 | Panel entry placement independent of centre content, with legacy section-mode migration |
 
 Schemas 1 to 6 remain readable, with one-time Trash/Downloads migrations when
 capacity permits. Missing fields in older profiles default to enabled, five

@@ -63,6 +63,7 @@ ShellRoot {
     PunchiNotificationStateAdapter { id: notificationState }
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
+    PunchiClipboardAdapter { id: clipboard }
     PunchiSessionManagementAdapter { id: sessionAdapter }
     PunchiSessionActionService { id: sessionActions; provider: sessionAdapter }
     // The real native KWin action owner the settings window consumes. Only its
@@ -122,11 +123,12 @@ ShellRoot {
         probe.checkMethods(network, "PunchiNetworkAdapter",
             ["setWirelessEnabled", "setScannerEnabled", "isSecure", "securityName"])
         probe.checkProperties(network, "PunchiNetworkAdapter",
-            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName",
+            ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName", "signalStrength", "connecting",
              "networks", "scannerEnabled", "scannerSupported", "devicePresent"])
         probe.checkMethods(bluetooth, "PunchiBluetoothAdapter", ["setPowered"])
         probe.checkProperties(bluetooth, "PunchiBluetoothAdapter",
             ["available", "adapterCount", "adapterName", "powered", "blocked", "devices"])
+        probe.checkMethods(mpris, "PunchiMprisAdapter", ["playbackStatus"])
         probe.checkProperties(mpris, "PunchiMprisAdapter", ["players", "count"])
         probe.checkMethods(notificationState, "PunchiNotificationStateAdapter", ["refresh"])
         probe.checkProperties(notificationState, "PunchiNotificationStateAdapter",
@@ -144,6 +146,8 @@ ShellRoot {
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId",
              "openAbout", "openSystemSettings", "openSystemMonitor"])
+        probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
+        probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
         probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active"])
         if (tools.settingsModuleId("network") !== "kcm_networkmanagement")
             probe.fail("Wi-Fi does not map to kcm_networkmanagement")

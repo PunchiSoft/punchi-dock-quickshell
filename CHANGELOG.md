@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix empty panel balloons by giving their clipping viewport the available width,
+  avoid competing hover highlights and duplicate control-centre tile labels.
+- Add panel and centre access to the running native Klipper popup, without
+  duplicating clipboard ownership or history.
+
+- Correct tray-style panel placement: Always show creates panel indicators,
+  centre-only keeps functions accessible, per-entry balloons share providers,
+  and adaptive tiles replace Utilities navigation.
+
 - Add compact and split control-centre designs with a settings preview,
   adaptive secondary utilities and shared native providers.
 

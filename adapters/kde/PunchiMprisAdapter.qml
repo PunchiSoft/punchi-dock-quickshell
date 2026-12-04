@@ -14,4 +14,12 @@ QtObject {
         return root.active && model && model.values ? model.values : []
     }
     readonly property int count: root.players.length
+    function playbackStatus(player): string {
+        if (!player) return "stopped"
+        switch (player.playbackState) {
+        case MprisPlaybackState.Playing: return "playing"
+        case MprisPlaybackState.Paused: return "paused"
+        default: return "stopped"
+        }
+    }
 }

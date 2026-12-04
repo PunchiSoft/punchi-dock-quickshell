@@ -2,6 +2,7 @@
 import QtQml
 import "PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "PunchiControlCenterItems.js" as PunchiControlCenterItems
+import "PunchiPanelItems.js" as PunchiPanelItems
 import "PunchiClockPresets.js" as PunchiClockPresets
 import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -139,6 +140,12 @@ QtObject {
         if (!PunchiControlCenterGeometry.validLayout(controlCenterLayout))
             controlCenterLayout = defaultProfile.controlCenterLayout
     }
+    property bool controlCenterKeepOpen: defaultProfile.controlCenterKeepOpen
+    property var panelItemModes: ({})
+    onPanelItemModesChanged: {
+        if (!PunchiPanelItems.valid(panelItemModes)) panelItemModes = ({})
+    }
+    property bool panelShowAll: false
     property var controlCenterItemModes: ({})
     onControlCenterItemModesChanged: {
         if (!PunchiControlCenterItems.valid(controlCenterItemModes))
@@ -451,14 +458,14 @@ QtObject {
     }
 
     function snapshot(): var {
-        return {version: 22, downloadsView, containers, dockEdge, edgeMargin, panelMode, screenMode, selectedScreens,
+        return {version: 24, downloadsView, containers, dockEdge, edgeMargin, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
             avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
-            topBarMenuButtonText, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
+            topBarMenuButtonText, controlCenterKeepOpen, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
@@ -479,7 +486,7 @@ QtObject {
         bulkChange = true
         let applied = false
         try {
-            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].indexOf(data.version) < 0) return false
+            if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].indexOf(data.version) < 0) return false
             const hasLegacyDownloadsView = PunchiDockItemIds.validLayout(data.downloadsView)
             const legacyDownloadsView = hasLegacyDownloadsView ? data.downloadsView : downloadsView
             if (PunchiDockItemIds.validContainers(data.containers)) {
@@ -564,6 +571,11 @@ QtObject {
             const controlCenterRange = PunchiDefaultProfile.limits.controlCenterScale
             controlCenterLayout = PunchiControlCenterGeometry.validLayout(data.controlCenterLayout)
                 ? data.controlCenterLayout : defaultProfile.controlCenterLayout
+            controlCenterKeepOpen = data.controlCenterKeepOpen === true
+            panelItemModes = PunchiPanelItems.valid(data.panelItemModes)
+                ? Object.assign({}, data.panelItemModes) : PunchiPanelItems.migrate(data.controlCenterItemModes)
+            panelShowAll = typeof data.panelShowAll === "boolean"
+                ? data.panelShowAll : data.controlCenterShowAll === true
             controlCenterItemModes = PunchiControlCenterItems.valid(data.controlCenterItemModes)
                 ? Object.assign({}, data.controlCenterItemModes) : ({})
             controlCenterShowAll = data.controlCenterShowAll === true

@@ -76,6 +76,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
         adapters/kde/native/profile/distributioninfo.h adapters/kde/native/profile/distributioninfo.cpp
         adapters/kde/native/brightness/screenbrightnesscontrol.h adapters/kde/native/brightness/screenbrightnesscontrol.cpp
+        adapters/kde/native/desktop/clipboardcontrol.h adapters/kde/native/desktop/clipboardcontrol.cpp
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
         adapters/kde/native/storage/storagecontrol.h adapters/kde/native/storage/storagecontrol.cpp
@@ -341,6 +342,11 @@ if(BUILD_TESTING)
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/trash_runtime_test.py)
     set_tests_properties(trash_runtime PROPERTIES TIMEOUT 45)
+    add_test(NAME clipboard_runtime COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/clipboard_runtime_test.py)
+    set_tests_properties(clipboard_runtime PROPERTIES TIMEOUT 45)
     add_test(NAME dnd_state COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -523,6 +529,7 @@ if(BUILD_TESTING)
         profile_file
         storage_control
         dnd_state
+        clipboard_runtime
         topbar_media_runtime
         adapter_contract
         application_media

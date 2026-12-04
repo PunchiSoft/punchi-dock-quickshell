@@ -20,6 +20,10 @@ QtObject {
     }
     readonly property bool available: root.player !== null
     readonly property bool playing: root.available && root.player.isPlaying === true
+    readonly property string playbackStatus: !root.available ? "stopped"
+        : root.provider && typeof root.provider.playbackStatus === "function"
+        ? root.provider.playbackStatus(root.player) : root.playing ? "playing" : "stopped"
+    readonly property string iconName: "media-playback-" + root.playbackStatus
     readonly property string title: root.available
         ? String(root.player.trackTitle || root.player.identity || "") : ""
     readonly property string artist: root.available

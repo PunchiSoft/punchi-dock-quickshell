@@ -225,3 +225,17 @@ Real KWin activation, native cursor appearance, physical hot-plug, fractional
 scaling and full visual quality remain separate session checks; a passing
 offscreen test does not establish them. See
 [Compatibility](../getting-started/compatibility.md) for the validated versions.
+
+
+## Clipboard access
+
+`ClipboardControl` observes `org.kde.klipper` asynchronously and forwards explicit
+activation to `/klipper`, `org.kde.klipper.klipper.showKlipperPopupMenu`.
+`PunchiClipboardAdapter` exposes availability to the shared top-panel services;
+the view emits activation intent. Calls have a two-second timeout, owner changes
+invalidate stale state, and calls never auto-start the service. No clipboard
+contents enter the presentation catalogue. The private Plasma HistoryModel is
+not instantiated: it would load a process-local history and clipboard provider.
+The native Klipper popup owns its contents, geometry and dismissal. A private-bus
+fake verifies dispatch, unavailability, errors and owner recovery; this does not
+prove physical activation or placement in a real session.

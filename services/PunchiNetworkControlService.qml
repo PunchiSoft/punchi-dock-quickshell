@@ -43,6 +43,11 @@ QtObject {
     readonly property bool enabled: root.available
         && root.provider.wirelessEnabled === true
     readonly property bool connected: root.available && root.provider.connected === true
+    readonly property real signalStrength: root.connected && root.provider
+        && Number.isFinite(Number(root.provider.signalStrength))
+        && Number(root.provider.signalStrength) >= 0
+        ? Math.max(0, Math.min(1, Number(root.provider.signalStrength))) : -1
+    readonly property bool connecting: root.available && root.provider.connecting === true
     readonly property string connectionName: root.connected
         ? String(root.provider.connectionName || "") : ""
     readonly property bool actionEnabled: root.available && root.hardwareEnabled && !root.pending
@@ -51,12 +56,14 @@ QtObject {
         if (!root.hardwareEnabled) return qsTr("Radio blocked")
         if (root.pending) return qsTr("Applying")
         if (root.errorCode.length > 0) return qsTr("Not confirmed")
+        if (root.connecting) return qsTr("Connecting")
         if (root.connected)
             return root.connectionName.length > 0 ? root.connectionName : qsTr("Connected")
         return root.enabled ? qsTr("On") : qsTr("Off")
     }
-    readonly property string iconName: root.available && root.enabled
-        ? "network-wireless" : "network-wireless-disconnected"
+    readonly property string iconName: !root.available || !root.hardwareEnabled || !root.enabled
+        ? "network-wireless-off" : root.connected
+        ? root.strengthIcon(root.signalStrength) : "network-wireless-disconnected"
     signal changed()
     readonly property Connections providerChanges: Connections {
         target: root.provider
@@ -121,13 +128,15 @@ QtObject {
         return root.provider && typeof root.provider.securityName === "function"
             ? root.provider.securityName(network) : ""
     }
+    function strengthIcon(value: real): string {
+        if (!Number.isFinite(value) || value < 0) return "network-wireless"
+        const strength = Math.max(0, Math.min(1, value)) * 100
+        const level = strength === 0 ? 0 : strength < 20 ? 20 : strength < 40 ? 40
+            : strength < 60 ? 60 : strength < 80 ? 80 : 100
+        return "network-wireless-" + level
+    }
     function signalIcon(network): string {
-        const strength = network ? Number(network.signalStrength) || 0 : 0
-        if (strength >= 0.75) return "network-wireless-signal-excellent"
-        if (strength >= 0.5) return "network-wireless-signal-good"
-        if (strength >= 0.25) return "network-wireless-signal-ok"
-        if (strength > 0) return "network-wireless-signal-weak"
-        return "network-wireless-signal-none"
+        return root.strengthIcon(network ? Number(network.signalStrength) : -1)
     }
     function networkStatus(network): string {
         if (!network) return ""

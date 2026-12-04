@@ -43,7 +43,7 @@ const launchers = [
 ]
 
 const profile = {
-    version: 22,
+    version: 24,
     downloadsView: "grid",
     dockEdge: "bottom",
     // Distance in logical pixels between the dock and its screen edge. It moves
@@ -102,6 +102,9 @@ const profile = {
     // The control centre opens in Auto; Custom preserves the old numeric
     // percentage and only applies to the 21-unit base width.
     controlCenterLayout: "compact",
+    controlCenterKeepOpen: false,
+    panelItemModes: {},
+    panelShowAll: false,
     controlCenterItemModes: {},
     controlCenterShowAll: false,
     controlCenterMode: "auto",

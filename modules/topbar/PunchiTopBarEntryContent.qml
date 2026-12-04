@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import org.kde.kirigami as Kirigami
+
+// Only one detail is mounted; native provider instances are injected and shared.
+Flickable {
+    id: root
+    property string entryId: ""
+    property var controls: null
+    property bool active: false
+    property real maximumHeight: Kirigami.Units.gridUnit * 24
+    signal backRequested()
+    signal settingsRequested(string module)
+    objectName: "topBarEntryContent"
+    implicitHeight: Math.min(root.maximumHeight, content.implicitHeight)
+    contentWidth: width
+    contentHeight: content.implicitHeight
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    ScrollBar.vertical: ScrollBar {}
+    readonly property var loadedControl: content.item
+    function focusFirst(): void {
+        if (!root.active || !root.enabled) return
+        if (root.loadedControl && typeof root.loadedControl.focusFirst === "function") root.loadedControl.focusFirst()
+        else root.forceActiveFocus(Qt.PopupFocusReason)
+    }
+    Loader {
+        id: content
+        width: root.width
+        active: root.active
+        sourceComponent: {
+            switch (root.entryId) {
+            case "wifi": case "bluetooth": return connectivity
+            case "volume": return audio
+            case "brightness": return brightness
+            case "media": return media
+            case "storage": return storage
+            case "dnd": return dnd
+            default: return null
+            }
+        }
+        onLoaded: Qt.callLater(root.focusFirst)
+    }
+    Component {
+        id: connectivity
+        PunchiTopBarConnectivityDetail {
+            width: content.width
+            implicitHeight: Kirigami.Units.gridUnit * 20
+            bluetooth: root.entryId === "bluetooth"
+            control: root.controls ? (bluetooth ? root.controls.bluetooth : root.controls.network) : null
+            onBackRequested: root.backRequested()
+            onSettingsRequested: root.settingsRequested(bluetooth ? "bluetooth" : "network")
+        }
+    }
+    Component {
+        id: audio
+        PunchiTopBarVolumeControl {
+            control: root.controls ? root.controls.audio : null
+            onSettingsRequested: root.settingsRequested("audio")
+        }
+    }
+    Component {
+        id: brightness
+        PunchiTopBarBrightnessControl { control: root.controls ? root.controls.brightness : null }
+    }
+    Component {
+        id: media
+        PunchiTopBarMediaControl { control: root.controls ? root.controls.media : null; forceVisible: true }
+    }
+    Component {
+        id: storage
+        PunchiTopBarStorageControl {
+            control: root.controls ? root.controls.storage : null
+            forceVisible: true
+            onSettingsRequested: root.settingsRequested("storage")
+        }
+    }
+    Component {
+        id: dnd
+        PunchiTopBarDoNotDisturbControl {
+            control: root.controls ? root.controls.dnd : null
+            onSettingsRequested: root.settingsRequested("notifications")
+        }
+    }
+}

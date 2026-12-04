@@ -34,6 +34,11 @@ ShellRoot {
         function snapshot(): string {
             return JSON.stringify({ready: store.ready, settings: settings.snapshot()})
         }
+        function setPanelMode(): bool {
+            settings.panelItemModes = {wifi: "shown", storage: "hidden"}
+            settings.panelShowAll = true
+            return true
+        }
         function setEdgeMargin(value: int): bool {
             settings.edgeMargin = value
             return true
@@ -127,6 +132,16 @@ ShellRoot {
         state = run_shell(lambda value: value['settings']['edgeMargin'] == 24)
         assert state['settings']['controlCenterLayout'] == 'split', state
 
+        def set_panel_mode():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call', 'store', 'setPanelMode'],
+                           env=env, capture_output=True, text=True, check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['panelItemModes'].get('wifi') == 'shown'
+                          and json.loads(current.read_text()).get('panelShowAll') is True,
+                          action=set_panel_mode)
+        assert state['settings']['edgeMargin'] == 24, state
+        state = run_shell(lambda value: value['settings']['panelItemModes'].get('storage') == 'hidden')
+        assert state['settings']['panelShowAll'] is True, state
+
         legacy.write_text(json.dumps({'version': 11, 'sizePercent': 80, 'dockEdge': 'right'}))
         current.write_text(' ' * (256 * 1024 + 1))
         state = run_shell(lambda value: value['settings']['sizePercent'] == 100)
@@ -152,7 +167,7 @@ ShellRoot {
 
         # A profile from a newer build is kept untouched: this build uses
         # defaults and blocks its own saves so it cannot overwrite the file.
-        newer = json.dumps({'version': 23, 'sizePercent': 125, 'dockEdge': 'left'})
+        newer = json.dumps({'version': 25, 'sizePercent': 125, 'dockEdge': 'left'})
         current.write_text(newer)
         state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
                           action=set_size)

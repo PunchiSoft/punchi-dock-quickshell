@@ -102,7 +102,7 @@ Preferences persist independently of Plasma. Changing settings through Apply or
 Accept persists the user's values, and later starts load them. An explicit startup
 mode can override the saved visibility mode.
 
-The current file format is version 22 and accepts versions 1 to 21 through
+The current file format is version 24 and accepts versions 1 to 23 through
 migration. Version 19 adds the independent clock time and date formats, so a
 profile without them keeps the regional formats. Version 18 added the
 fullscreen-menu presentation, so a profile without it opens in **Normal**. The
@@ -126,19 +126,22 @@ both files exist, the new filename takes precedence and neither is overwritten.
 - [Desktop integration](../features/desktop-integration.md): autostart and the
   owned KWin minimize effect.
 
-## Control centre section visibility
+## Panel entry placement
 
-Settings → Panel → Control centre sections configures Wi-Fi, Bluetooth,
-Do Not Disturb, brightness, volume, media and removable storage independently.
-Automatic retains the existing contextual presentation. Always show reserves the
-section even when no provider or content is available. Never show excludes it.
-Show all reveals every permitted section while preserving exclusions and stored
-modes. Applying updates the existing centre; Cancel discards draft edits.
+Settings → Panel → Panel entries offers Automatic, Always show and Only in control
+centre. These choices place indicators in the panel; they do not disable devices
+or hide their functions from the control centre. Show all promotes entries to
+the available panel space without overwriting stored choices. Apply updates the
+live surfaces; Cancel discards the draft.
+Clipboard uses the same placement choices and opens the running native Klipper
+popup. Its Automatic mode follows service availability; unavailable access is
+disabled.
 
-Profiles store controlCenterItemModes as a bounded map of section IDs to auto,
-shown or disabled, plus controlCenterShowAll as a boolean. Earlier profiles use
-automatic visibility and Show all off. Invalid imported modes or IDs are rejected.
+Profiles store panelItemModes as a bounded map of auto, shown or hidden, plus
+panelShowAll. Older section modes migrate shown/auto directly and disabled to
+hidden (centre-only). The old fields remain readable for profile compatibility.
+Format 24 preserves the Keep open preference from the separate format-23 draft
+as data; the pin UI remains in its separate delivery branch.
 
 The independent controlCenterLayout preset selects compact (default) or split.
-Size and custom scale remain separate. Split adapts to the actual screen width
-without rewriting its preset.
+Size and custom scale remain separate; narrow Split stacks content inline.

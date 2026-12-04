@@ -28,9 +28,10 @@ QtObject {
         if (!root.powered) return qsTr("Off")
         return root.adapterName.length > 0 ? root.adapterName : qsTr("On")
     }
-    readonly property string iconName: root.available
-        ? (root.powered ? "network-bluetooth-activated" : "network-bluetooth-inactive")
-        : "network-bluetooth-inactive"
+    readonly property bool connected: root.devices.some(device => device && device.connected === true)
+    readonly property string iconName: !root.available || !root.powered || root.blocked
+        ? "network-bluetooth-inactive" : root.connected
+        ? "network-bluetooth-activated" : "network-bluetooth"
     signal changed()
     readonly property Connections providerChanges: Connections {
         target: root.provider
