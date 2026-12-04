@@ -9,7 +9,9 @@ Flickable {
     id: root
     property string entryId: ""
     property var controls: null
+    property var audioMixer: null
     property bool active: false
+    property bool reducedMotion: false
     property real maximumHeight: Kirigami.Units.gridUnit * 24
     signal backRequested()
     signal settingsRequested(string module)
@@ -56,8 +58,10 @@ Flickable {
     }
     Component {
         id: audio
-        PunchiTopBarVolumeControl {
-            control: root.controls ? root.controls.audio : null
+        PunchiTopBarAudioDetail {
+            control: root.audioMixer
+            active: root.active
+            onBackRequested: root.backRequested()
             onSettingsRequested: root.settingsRequested("audio")
         }
     }
@@ -67,7 +71,7 @@ Flickable {
     }
     Component {
         id: media
-        PunchiTopBarMediaControl { control: root.controls ? root.controls.media : null; forceVisible: true }
+        PunchiTopBarMediaControl { control: root.controls ? root.controls.media : null; forceVisible: true; reducedMotion: root.reducedMotion }
     }
     Component {
         id: storage

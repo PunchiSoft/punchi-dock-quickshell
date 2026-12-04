@@ -329,6 +329,9 @@ Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.
 **Always show** keeps its indicator in the panel. **Only in control centre**
 removes the panel indicator while keeping the function accessible in the centre.
+Automatic currently avoids duplication for media, Do Not Disturb, storage and
+Clipboard when their indicator actually fits in the panel. Overflow restores
+centre access; Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
 **Show all** promotes entries without overwriting saved modes. Indicators that
 cannot fit remain accessible from the centre; the gear and clock remain usable.
 
@@ -369,3 +372,57 @@ content stacks inline with scrolling. There is no Utilities navigation page.
 Both designs share providers, native settings destinations and reduced motion.
 Wi-Fi scanning belongs to the active connectivity detail and stops on popup
 switch, close or teardown. Escape and explicit trigger close remain available.
+
+
+## Sound detail and volume indicator
+
+The volume panel indicator opens Devices and Applications tabs. Devices lists
+native output and input devices with default selection, independent volume/mute
+and KDE's device options. Applications lists playback and recording streams with
+independent controls and native routing options. Lists use the installed
+plasma-pa models and filters, keep inactive/virtual devices filtered as KDE does,
+and virtualize delegates. Models load only while the sound detail is mounted.
+The compact centre band still controls the default output. Device/application
+switches keep the detail height stable. Empty lists show a status label. Rejected
+volume changes restore the confirmed value, and an ongoing drag cannot transfer
+to a recycled row's new target. An open native options menu keeps its original
+target until dismissed.
+
+The eye action in the compact band and sound detail reads and changes Plasma's
+shared VolumeOsd preference; it controls Plasma's floating volume indicator,
+including multimedia-key changes. It persists in plasmaparc, respects immutable
+configuration and follows notified external changes. Raise maximum volume uses
+Plasma's RaiseMaximumVolume preference and the installed native volume range.
+No preference changes on opening the view. These settings are explicit user
+choices rather than temporary overrides restored on Punchi shutdown.
+
+Component tests use fake devices/streams and isolated preference files. A
+read-only session probe loaded the native models; actual device switching,
+per-application routing, audible feedback and microphone recording need physical
+acceptance. The microphone test/recording button is not implemented in this
+iteration; the native sound settings destination remains accessible.
+
+
+## MPRIS card
+
+Media uses square artwork supplied by the player, a themed fallback, readable
+track/player/artist metadata and a primary Play/Pause control. The native
+capabilities gate transport and seeking. Elapsed time, duration and position use
+MPRIS seconds; unknown duration does not produce a fictitious progress bar.
+Seeking captures the player and track identity, so a change during a drag cannot
+seek the new track accidentally. Only visible consumers of a playing track with
+known duration enable shared one-second position monitoring; hidden cards stop requesting artwork. Reduced motion settles the primary control's shape immediately.
+
+Automatic placement is temporarily exclusive only for media and contextual tiles
+(Do Not Disturb, storage and Clipboard). Their centre destination is omitted while
+the actual indicator is visible; it returns on overflow or relevant state changes.
+Other placement modes keep existing centre access. A split centre does not
+reserve an empty media column when Automatic moves media to the panel. The four
+continuous Wi-Fi/Bluetooth/brightness/volume controls retain their current policy.
+Focus on unaffected controls is preserved when contextual placement changes.
+
+The supplied local demo informs hierarchy and transport emphasis. This iteration
+uses a native progress slider; an animated decorative waveform/equalizer is not
+implemented or presented as audio analysis. Native playback/seek dispatch is
+covered using an owned MPRIS server; physical player and multi-output acceptance
+remain separate from fake-provider visual checks.

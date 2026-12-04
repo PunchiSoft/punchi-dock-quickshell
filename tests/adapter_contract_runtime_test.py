@@ -61,9 +61,12 @@ ShellRoot {
     PunchiBrightnessAdapter { id: brightness }
     PunchiMprisAdapter { id: mpris }
     PunchiNotificationStateAdapter { id: notificationState }
+    PunchiMprisAdapter { id: sessionMedia }
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
     PunchiClipboardAdapter { id: clipboard }
+    PunchiAudioMixerAdapter { id: mixer }
+    PunchiAudioPreferencesAdapter { id: audioPreferences }
     PunchiSessionManagementAdapter { id: sessionAdapter }
     PunchiSessionActionService { id: sessionActions; provider: sessionAdapter }
     // The real native KWin action owner the settings window consumes. Only its
@@ -146,6 +149,11 @@ ShellRoot {
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId",
              "openAbout", "openSystemSettings", "openSystemMonitor"])
+        probe.checkMethods(sessionMedia, "PunchiMprisAdapter", ["playbackStatus", "refreshPosition", "seekTo"])
+        probe.checkMethods(mixer, "PunchiAudioMixerAdapter", ["setVolume", "setMuted", "setDefault", "openOptions"])
+        probe.checkProperties(mixer, "PunchiAudioMixerAdapter", ["active", "available", "outputs", "inputs", "playback", "recording", "normalVolume", "maximumVolume"])
+        probe.checkMethods(audioPreferences, "PunchiAudioPreferencesAdapter", ["setOsdVisible", "setBoostEnabled"])
+        probe.checkProperties(audioPreferences, "PunchiAudioPreferencesAdapter", ["osdVisible", "osdWritable", "boostEnabled", "boostWritable"])
         probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
         probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
         probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active"])

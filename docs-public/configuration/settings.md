@@ -129,8 +129,10 @@ both files exist, the new filename takes precedence and neither is overwritten.
 ## Panel entry placement
 
 Settings → Panel → Panel entries offers Automatic, Always show and Only in control
-centre. These choices place indicators in the panel; they do not disable devices
-or hide their functions from the control centre. Show all promotes entries to
+centre. These choices do not disable devices. Automatic temporarily avoids
+centre duplication for media, Do Not Disturb, storage and Clipboard while the
+corresponding indicator actually fits in the panel; overflow restores access.
+Wi-Fi, Bluetooth, brightness and volume retain their current centre controls. Show all promotes entries to
 the available panel space without overwriting stored choices. Apply updates the
 live surfaces; Cancel discards the draft.
 Clipboard uses the same placement choices and opens the running native Klipper

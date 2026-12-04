@@ -43,3 +43,8 @@ The native edge sensor uses protocol descriptions from KDE
 license notices remain in `adapters/kde/protocols/`. Generated bindings are build
 artifacts. Only a layer-shell argument name is adapted for C++ compilation;
 protocol wire semantics are unchanged.
+
+The audio OSD preference adapter adapts Punchi Dock Remastered's
+`ControlCenterVolumeOsdAdapter` under GPL-2.0-or-later. The audio detail's native
+model and menu contract was checked against Remastered's ControlCenterVolumeAdapter
+and KDE plasma-pa; Punchi uses KDE's installed models without copying their rows.

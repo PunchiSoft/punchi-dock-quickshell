@@ -8,6 +8,7 @@ import "../../components"
 import "../../config"
 import "../../config/PunchiPanelLayers.js" as PunchiPanelLayers
 import "../../adapters/kde"
+import "../../services"
 
 // Quickshell host of the top panel for one screen. The surface is anchored to
 // the top edge, reserves the bar height while the panel is enabled, and keeps
@@ -149,8 +150,19 @@ PanelWindow {
         activationItem: view
     }
     readonly property var discoverActions: applicationLauncher.actions("org.kde.discover.desktop")
+    LazyLoader {
+        id: audioMixerLoader
+        active: view.visible && view.audioDetailActive
+        component: Component {
+            PunchiAudioMixerService {
+                provider: PunchiAudioMixerAdapter { active: true }
+                preferences: root.services ? root.services.audioPreferences : null
+            }
+        }
+    }
     PunchiTopBarView {
         id: view
+        audioMixer: audioMixerLoader.item
         objectName: "topBarView"
         visible: root.barShown
         enabled: root.barShown

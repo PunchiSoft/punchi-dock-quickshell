@@ -19,6 +19,8 @@ Item {
     id: root
     property date now: new Date()
     property var controls: null
+    property var audioMixer: null
+    readonly property bool audioDetailActive: entryPopup.visible && root.entryId === "volume"
     property var recentFiles: null
     property var sessionActions: null
     property var updateNotice: null
@@ -74,7 +76,7 @@ Item {
         Math.max(0, quickControlsPopup.availableBottom - quickControlsPopup.anchorBottomY),
         Kirigami.Units.gridUnit,
         quickControlsPopup.tailHeight + quickControlsPopup.inset * 2,
-        Kirigami.Units.smallSpacing, root.controlCenterLayout,
+        Kirigami.Units.smallSpacing, root.centreOmissions.media ? "compact" : root.controlCenterLayout,
         quickControlsPopup.inset * 2 + Kirigami.Units.largeSpacing)
     readonly property real controlCenterWidth: root.controlCenterSize.popupWidth
     readonly property bool showLabels: root.width >= Kirigami.Units.gridUnit * 32
@@ -178,6 +180,8 @@ Item {
         modes: root.panelItemModes
         showAll: root.panelShowAll
     }
+    readonly property var centreOmissions: PanelItems.centreOmissions(root.panelItemModes,
+        root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))
     readonly property PunchiConnectivityPopupSession scanning: PunchiConnectivityPopupSession {
         network: root.controls ? root.controls.network : null
         requested: (quickControlsPopup.openRequested && controlsCard.detailOpen
@@ -500,6 +504,7 @@ Item {
         PunchiTopBarControlsCard {
             id: controlsCard
             entries: root.panelEntries.entries
+            omittedEntries: root.centreOmissions
             onEntryRequested: function(id, anchor) { root.openEntry(id, anchor) }
             manageNetworkScanning: false
             controls: root.controls
@@ -540,13 +545,15 @@ Item {
         }
 
         alignment: "center"
-        preferredWidth: Kirigami.Units.gridUnit * 21
+        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "volume" ? 25 : 21)
         revealOnOpen: true
         reducedMotion: root.reducedMotion
         PunchiTopBarEntryContent {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             controls: root.controls
+            reducedMotion: root.reducedMotion
+            audioMixer: root.audioMixer
             entryId: root.entryId
             active: entryPopup.visible
             maximumHeight: entryPopup.maximumContentHeight

@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import "../../modules/topbar"
+import "../../services"
+
+TestCase {
+    id: test
+    name: "AudioDetail"
+    when: windowShown
+    width: 900
+    height: 768
+    visible: true
+    QtObject { id: outputA; property int volume: 26214; property bool muted: false }
+    QtObject { id: outputB; property int volume: 65536; property bool muted: false }
+    QtObject { id: inputA; property int volume: 13107; property bool muted: false }
+    QtObject { id: appA; property int volume: 72090; property bool muted: false }
+    ListModel { id: outputs; dynamicRoles: true }
+    ListModel { id: inputs; dynamicRoles: true }
+    ListModel { id: playback; dynamicRoles: true }
+    ListModel { id: recording; dynamicRoles: true }
+    QtObject {
+        id: preferences
+        property bool osdVisible: true
+        property bool osdWritable: true
+        property bool boostEnabled: false
+        property bool boostWritable: true
+        function setOsdVisible(value) { osdVisible=value; return true }
+        function setBoostEnabled(value) { boostEnabled=value; return true }
+    }
+    QtObject {
+        id: provider
+        property bool available: true
+        property var outputs: outputs
+        property var inputs: inputs
+        property var playback: playback
+        property var recording: recording
+        property real normalVolume: 65536
+        property real maximumVolume: 98304
+        property bool acceptWrites: true
+        property var defaultTarget: null
+        property var optionTarget: null
+        function contains(target) { return [outputA,outputB,inputA,appA].indexOf(target)>=0 }
+        function setVolume(target,value) { if (!acceptWrites || !contains(target)) return false;target.volume=value;return true }
+        function setMuted(target,value) { if (!contains(target)) return false;target.muted=value;return true }
+        function setDefault(target) { if (!contains(target)) return false;defaultTarget=target;return true }
+        function openOptions(target,kind,anchor) { if (!contains(target)||!anchor) return false;optionTarget=target;return true }
+    }
+    PunchiAudioMixerService { id: control; provider: provider; preferences: preferences }
+    QtObject {
+        id: compactProvider
+        property bool available: true
+        property bool ready: true
+        property string nodeId: "output-1"
+        property string description: "Output"
+        property real volume: 0.4
+        property bool muted: false
+        function setVolume(value) { volume=value;return true }
+        function setMuted(value) { muted=value;return true }
+    }
+    PunchiAudioControlService { id: compactControl; provider: compactProvider; preferences: preferences }
+    Component { id: compactFixture; PunchiTopBarVolumeControl { width:450;control:compactControl } }
+    Component {
+        id: fixture
+        PunchiTopBarAudioDetail { width:450;height:implicitHeight;control:control;active:true }
+    }
+    function init(): void {
+        outputs.clear();inputs.clear();playback.clear();recording.clear()
+        outputs.append({Description:"Analog output",PulseObject:outputA})
+        outputs.append({Description:"HDMI output",PulseObject:outputB})
+        inputs.append({Description:"Internal microphone",PulseObject:inputA})
+        playback.append({Name:"Browser",PulseObject:appA})
+        outputA.volume=26214;outputA.muted=false
+        outputB.volume=65536;inputA.volume=13107;appA.volume=72090
+        provider.available=true;provider.acceptWrites=true;provider.defaultTarget=null;provider.optionTarget=null
+        preferences.osdVisible=true;preferences.osdWritable=true
+        preferences.boostEnabled=false;preferences.boostWritable=true
+    }
+    function row(view,kind,index): var {
+        const list=findChild(view,"audioObjectList-"+kind)
+        verify(list !== null)
+        let result=null
+        tryVerify(function(){result=list.itemAtIndex(index);return result!==null})
+        return result
+    }
+    function test_devicesAndApplicationsRouteToTheirOwnNativeObjects(): void {
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const first=row(view,0,0)
+        const second=row(view,0,1)
+        const microphone=row(view,1,0)
+        mouseClick(findChild(first,"audioMuteButton"))
+        compare(outputA.muted,true)
+        compare(inputA.muted,false)
+        mouseClick(findChild(second,"audioDefaultButton"))
+        compare(provider.defaultTarget,outputB)
+        mouseClick(findChild(microphone,"audioOptionsButton"))
+        compare(provider.optionTarget,inputA)
+        const slider=findChild(first,"audioObjectVolumeSlider")
+        slider.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Right)
+        compare(outputA.volume,Math.round(41*65536/100))
+        compare(outputB.volume,65536)
+        mouseClick(findChild(view,"audioApplicationsTab"))
+        const application=row(view,2,0)
+        compare(application.percent,110)
+        mouseClick(findChild(application,"audioMuteButton"))
+        compare(appA.muted,true)
+        compare(outputB.muted,false)
+        compare(findChild(view,"audioObjectList-2").count,1)
+    }
+    function test_tabSwitchKeepsDetailGeometryStable(): void {
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const originalHeight=view.height
+        mouseClick(findChild(view,"audioApplicationsTab"))
+        verify(waitForRendering(view))
+        compare(view.height,originalHeight)
+    }
+    function test_osdEyeAndBoostFollowPreferences(): void {
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const eye=findChild(view,"audioOsdToggle")
+        compare(eye.icon.name,"view-visible")
+        mouseClick(eye)
+        compare(preferences.osdVisible,false)
+        compare(eye.icon.name,"view-hidden")
+        preferences.osdVisible=true
+        compare(eye.icon.name,"view-visible")
+        preferences.osdWritable=false
+        verify(!eye.enabled)
+        mouseClick(findChild(view,"audioRaiseMaximumVolume"))
+        compare(preferences.boostEnabled,true)
+        compare(control.maximumPercent,150)
+        preferences.boostWritable=false
+        verify(!findChild(view,"audioRaiseMaximumVolume").enabled)
+    }
+    function test_listsStayVirtualizedAndReleaseOnClose(): void {
+        outputs.clear()
+        for(let index=0;index<1000;index++) outputs.append({Description:"Output "+index,PulseObject:outputA})
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const list=findChild(view,"audioObjectList-0")
+        compare(list.count,1000)
+        verify(list.contentItem.children.length<=32,"Native audio rows must stay bounded by the viewport")
+        list.positionViewAtEnd()
+        row(view,0,999)
+        verify(list.contentItem.children.length<=32)
+        view.active=false
+        tryCompare(list,"count",0)
+    }
+    function test_compactAndDetailShareTheOsdPreference(): void {
+        const compact=createTemporaryObject(compactFixture,test)
+        verify(waitForRendering(compact))
+        const eye=findChild(compact,"topBarVolumeOsd")
+        verify(eye.visible && eye.enabled)
+        mouseClick(eye)
+        compare(preferences.osdVisible,false)
+        const detail=createTemporaryObject(fixture,test)
+        verify(waitForRendering(detail))
+        compare(findChild(detail,"audioOsdToggle").icon.name,"view-hidden")
+        mouseClick(findChild(detail,"audioOsdToggle"))
+        compare(eye.icon.name,"view-visible")
+    }
+    function test_emptyModelsExposeStatusAndRecoverReactively(): void {
+        outputs.clear();inputs.clear();playback.clear()
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const status=findChild(view,"audioEmptyStatus")
+        verify(status.visible)
+        compare(status.text,"No audio devices")
+        mouseClick(findChild(view,"audioApplicationsTab"))
+        compare(status.text,"No audio applications")
+        playback.append({Name:"Browser",PulseObject:appA})
+        row(view,2,0)
+        verify(!status.visible)
+    }
+    function test_rejectedVolumeIntentRestoresConfirmedValue(): void {
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const slider=findChild(row(view,0,0),"audioObjectVolumeSlider")
+        provider.acceptWrites=false
+        slider.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Right)
+        compare(outputA.volume,26214)
+        compare(slider.value,40)
+    }
+    function test_dragDoesNotTransferToARecycledTarget(): void {
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const item=row(view,0,0)
+        const slider=findChild(item,"audioObjectVolumeSlider")
+        mousePress(slider,slider.width/2,slider.height/2)
+        verify(slider.pressed)
+        item.audioObject=inputA
+        mouseMove(slider,slider.width*0.8,slider.height/2)
+        mouseRelease(slider,slider.width*0.8,slider.height/2)
+        compare(inputA.volume,13107)
+        compare(slider.value,20)
+    }
+    function test_invalidAndUnavailableWritesAreRejected(): void {
+        compare(control.setPercent(null,50),false)
+        compare(control.setPercent(outputA,NaN),false)
+        provider.available=false
+        compare(control.setPercent(outputA,50),false)
+        compare(control.setDefault(outputA),false)
+    }
+}

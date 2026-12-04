@@ -145,7 +145,13 @@ ShellRoot {
             view.closePopups()
             return true
         }
-        function setLayout(value: string): bool { settings.controlCenterLayout = value; return true }
+        function setLayout(value: string): bool {
+            // Geometry checks explicitly retain the centre media destination;
+            // live Automatic placement is covered by the component regression.
+            settings.panelItemModes = {media: "hidden"}
+            settings.controlCenterLayout = value
+            return true
+        }
         function openVolumeEntry(): bool {
             const view = shell.viewFor(topBarHost.instances[0])
             if (!view) return false
@@ -218,6 +224,7 @@ ShellRoot {
             return JSON.stringify({available: true,
                 layout: view.controlCenterLayout, split: size.split,
                 entryId: view.entryId,
+                audioMixerAvailable: !!(view.audioMixer && view.audioMixer.available),
                 entryContent: viewport ? {width: viewport.width, height: viewport.height,
                     controlWidth: loaded ? loaded.width : 0, controlHeight: loaded ? loaded.height : 0} : null,
                 anchorName: popup && popup.anchorItem ? popup.anchorItem.objectName : "",
@@ -482,7 +489,8 @@ ShellRoot {
 
                 assert ipc(config, 'openVolumeEntry').returncode == 0
                 entry = control_state_when(lambda c: c.get('popup')
-                    and c.get('entryId') == 'volume' and c.get('anchorName') == 'panelIndicator-volume')
+                    and c.get('entryId') == 'volume' and c.get('anchorName') == 'panelIndicator-volume'
+                    and c.get('audioMixerAvailable') is True)
                 assert entry['popup']['width'] > 0, entry
                 assert entry['entryContent']['width'] > 100, entry
                 assert entry['entryContent']['height'] > 0, entry

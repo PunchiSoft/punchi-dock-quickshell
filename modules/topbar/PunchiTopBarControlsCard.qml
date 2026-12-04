@@ -19,6 +19,7 @@ RowLayout {
     onSplitChanged: if (root.visible && root.Window.active) Qt.callLater(root.focusFirst)
     onLayoutChanged: if (root.visible && root.Window.active) Qt.callLater(root.focusFirst)
     property var entries: []
+    property var omittedEntries: ({})
     signal entryRequested(string id, Item anchor)
     property bool manageNetworkScanning: true
     property var controls: null
@@ -26,7 +27,7 @@ RowLayout {
     property bool showAll: false
     signal panelSettingsRequested()
     function sectionVisible(id: string, relevant: bool): bool {
-        return PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
+        return !root.omittedEntries[id] && PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
     }
     function sectionForced(id: string): bool {
         return PunchiControlCenterItems.forced(root.itemModes, root.showAll, id)
@@ -37,6 +38,11 @@ RowLayout {
             root.resetDetail()
         if (root.visible && root.Window.active) root.focusFirst()
     }
+    function reconcilePlacementFocus(): void {
+        const focused = root.Window.window ? root.Window.window.activeFocusItem : null
+        if (root.visible && root.Window.active && focused && !focused.visible) root.focusFirst()
+    }
+    onOmittedEntriesChanged: Qt.callLater(root.reconcilePlacementFocus)
     onItemModesChanged: Qt.callLater(root.reconcileVisibility)
     onShowAllChanged: Qt.callLater(root.reconcileVisibility)
     property real maximumHeight: Kirigami.Units.gridUnit * 24
@@ -228,6 +234,7 @@ RowLayout {
             PunchiControlCenterTiles {
                 Layout.fillWidth: true
                 entries: root.entries
+                omittedEntries: root.omittedEntries
                 itemModes: root.itemModes
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
             }
@@ -306,6 +313,8 @@ RowLayout {
         ColumnLayout { id: secondaryBody; width: secondary.width }
     }
     PunchiTopBarContextColumn {
+        omittedEntries: root.omittedEntries
+        reducedMotion: root.reducedMotion
         id: context
         parent: root.split ? secondaryBody : body
         Layout.preferredWidth: root.split ? secondary.width : flick.width

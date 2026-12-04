@@ -76,6 +76,8 @@ qt_add_qml_module(punchikde
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
         adapters/kde/native/profile/distributioninfo.h adapters/kde/native/profile/distributioninfo.cpp
         adapters/kde/native/brightness/screenbrightnesscontrol.h adapters/kde/native/brightness/screenbrightnesscontrol.cpp
+        adapters/kde/native/desktop/audiopreferences.h adapters/kde/native/desktop/audiopreferences.cpp
+        adapters/kde/native/desktop/audiomixer.h adapters/kde/native/desktop/audiomixer.cpp
         adapters/kde/native/desktop/clipboardcontrol.h adapters/kde/native/desktop/clipboardcontrol.cpp
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
@@ -292,6 +294,12 @@ if(BUILD_TESTING)
     target_link_libraries(running_state_test PRIVATE Qt6::Test Qt6::Gui Qt6::Qml Qt6::Quick KF6::Service)
     target_link_libraries(running_state_test PRIVATE punchi_task_identity)
     target_compile_definitions(running_state_test PRIVATE PUNCHI_TEST_BACKEND="$<TARGET_FILE:punchi-window-state>")
+    add_executable(audio_mixer_test tests/audio_mixer_test.cpp
+        adapters/kde/native/desktop/audiomixer.h adapters/kde/native/desktop/audiomixer.cpp)
+    target_link_libraries(audio_mixer_test PRIVATE Qt6::Test Qt6::Quick Qt6::Qml)
+    add_test(NAME audio_mixer COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} -- $<TARGET_FILE:audio_mixer_test>)
+    set_tests_properties(audio_mixer PROPERTIES TIMEOUT 45)
     find_program(QMLLINT_EXECUTABLE NAMES qmllint qmllint6
         HINTS /usr/lib64/qt6/bin /usr/lib/qt6/bin REQUIRED)
     find_program(QMLTESTRUNNER_EXECUTABLE NAMES qmltestrunner qmltestrunner6
@@ -342,6 +350,11 @@ if(BUILD_TESTING)
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/trash_runtime_test.py)
     set_tests_properties(trash_runtime PROPERTIES TIMEOUT 45)
+    add_test(NAME audio_preferences_runtime COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/audio_preferences_runtime_test.py)
+    set_tests_properties(audio_preferences_runtime PROPERTIES TIMEOUT 45)
     add_test(NAME clipboard_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -530,6 +543,8 @@ if(BUILD_TESTING)
         storage_control
         dnd_state
         clipboard_runtime
+        audio_preferences_runtime
+        audio_mixer
         topbar_media_runtime
         adapter_contract
         application_media

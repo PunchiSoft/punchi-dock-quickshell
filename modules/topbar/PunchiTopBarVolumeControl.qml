@@ -29,6 +29,16 @@ ColumnLayout {
             color: Kirigami.Theme.textColor
         }
         ToolButton {
+            objectName: "topBarVolumeOsd"
+            readonly property var preferences: root.control ? root.control.preferences : null
+            visible: preferences !== null && preferences !== undefined
+            enabled: !!(preferences && preferences.osdWritable)
+            icon.name: preferences && preferences.osdVisible ? "view-visible" : "view-hidden"
+            Accessible.name: preferences && preferences.osdVisible
+                ? qsTr("Hide Plasma volume indicator") : qsTr("Show Plasma volume indicator")
+            onClicked: if (preferences) preferences.setOsdVisible(!preferences.osdVisible)
+        }
+        ToolButton {
             objectName: "topBarVolumeSettings"
             icon.name: "settings-configure"
             Accessible.name: qsTr("Sound settings")
