@@ -50,6 +50,14 @@ TestCase {
             compare(opt0.Accessible.role, Accessible.RadioButton)
         }
 
+        // Tab stops once per row (at the currently selected option); Right arrow moves within the row.
+        const wifiOpt0 = findByObjectName(card, "controlCenterMode-wifi-option-0")
+        const btOpt0 = findByObjectName(card, "controlCenterMode-bluetooth-option-0")
+        wifiOpt0.forceActiveFocus(Qt.TabFocusReason)
+        verify(wifiOpt0.activeFocus)
+        keyClick(Qt.Key_Tab)
+        verify(btOpt0.activeFocus)
+
         // Keyboard navigation: Right arrow moves within the group and Space selects while keeping focus.
         const energyOpt0 = findByObjectName(card, "controlCenterMode-energy-option-0")
         const energyOpt1 = findByObjectName(card, "controlCenterMode-energy-option-1")
@@ -106,5 +114,8 @@ TestCase {
         verify(waitForRendering(card))
         verify(row.stacked)
         verify(storageGroup.width <= card.width)
+        verify(!preview.effectiveSplit)
+        compare(preview.Accessible.name, "Split design preview (stacked in narrow space)")
+        verify(mediaPane.y >= controlsPane.y + controlsPane.height)
     }
 }

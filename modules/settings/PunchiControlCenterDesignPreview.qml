@@ -10,6 +10,8 @@ import org.kde.kirigami as Kirigami
 Rectangle {
     id: root
     property bool split: false
+    readonly property bool narrowStacked: root.split && root.width > 0 && root.width < Kirigami.Units.gridUnit * 20
+    readonly property bool effectiveSplit: root.split && !root.narrowStacked
 
     objectName: "controlCenterLayoutPreview"
     implicitHeight: previewGrid.implicitHeight + Kirigami.Units.mediumSpacing * 2
@@ -18,7 +20,9 @@ Rectangle {
     border.color: Qt.alpha(Kirigami.Theme.textColor, 0.18)
     radius: Kirigami.Units.cornerRadius
     Accessible.role: Accessible.StaticText
-    Accessible.name: root.split ? qsTr("Split design preview") : qsTr("Compact design preview")
+    Accessible.name: root.narrowStacked
+        ? qsTr("Split design preview (stacked in narrow space)")
+        : (root.split ? qsTr("Split design preview") : qsTr("Compact design preview"))
 
     readonly property color cardColor: Kirigami.Theme.backgroundColor
     readonly property color cardBorder: Qt.alpha(Kirigami.Theme.textColor, 0.14)
@@ -27,7 +31,7 @@ Rectangle {
         id: previewGrid
         anchors.fill: parent
         anchors.margins: Kirigami.Units.mediumSpacing
-        columns: root.split ? 2 : 1
+        columns: root.effectiveSplit ? 2 : 1
         columnSpacing: Kirigami.Units.smallSpacing
         rowSpacing: Kirigami.Units.smallSpacing
 
@@ -165,7 +169,7 @@ Rectangle {
         Rectangle {
             objectName: "designPreviewMediaPane"
             Layout.fillWidth: true
-            Layout.fillHeight: root.split
+            Layout.fillHeight: root.effectiveSplit
             Layout.preferredWidth: 1
             implicitHeight: Kirigami.Units.gridUnit * 3.1
             radius: Kirigami.Units.cornerRadius

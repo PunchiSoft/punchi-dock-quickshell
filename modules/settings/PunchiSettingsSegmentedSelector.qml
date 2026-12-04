@@ -88,7 +88,7 @@ ItemDelegate {
                         ButtonGroup.group: segmentGroup
                         checkable: true
                         checked: segBtn.index === root.currentIndex
-                        focusPolicy: Qt.StrongFocus
+                        focusPolicy: segBtn.checked ? Qt.StrongFocus : Qt.ClickFocus
                         hoverEnabled: true
                         Layout.fillWidth: root.stacked
                         padding: Kirigami.Units.smallSpacing
