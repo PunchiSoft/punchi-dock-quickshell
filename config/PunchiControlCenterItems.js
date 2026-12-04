@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 .pragma library
 
-const ids = ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"]
+const ids = ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage", "energy"]
 const modes = ["auto", "shown", "disabled"]
 
 function valid(value) {

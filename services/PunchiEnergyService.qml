@@ -136,6 +136,77 @@ QtObject {
         && root.provider.inhibitionPending === true
     readonly property string inhibitionError: root.provider !== null
         ? String(root.provider.inhibitionError || "") : ""
+    readonly property var activeExternalInhibitions: {
+        const list = []
+        for (let i = 0; i < root.requestedInhibitions.length; ++i) {
+            const item = root.requestedInhibitions[i]
+            if (!item) continue
+            const appName = String(item.appName || "")
+            const reason = String(item.reason || "")
+            if (root.manuallyInhibited && appName === "punchi-dock-quickshell"
+                && reason === "Manually blocking automatic sleep and screen locking")
+                continue
+            list.push({
+                appName: appName,
+                reason: reason
+            })
+        }
+        return list
+    }
+
+    readonly property bool autoRelevant: root.valid
+        && (root.manuallyInhibited
+            || !root.isInDefaultProfile
+            || (root.hasCumulative
+                && (root.chargeState === "charging" || root.chargeState === "discharging")))
+
+    readonly property string remainingTimeText: {
+        if (root.remainingMsec <= 0) return ""
+        const totalMinutes = Math.round(root.remainingMsec / 60000)
+        if (totalMinutes <= 0) return ""
+        const hours = Math.floor(totalMinutes / 60)
+        const minutes = totalMinutes % 60
+        return hours > 0 ? qsTr("%1h %2m").arg(hours).arg(minutes) : qsTr("%1m").arg(minutes)
+    }
+
+    readonly property string iconName: {
+        if (!root.available || !root.valid) return "speedometer"
+        if (root.hasCumulative) {
+            if (root.chargeState === "fullyCharged")
+                return "battery-full-charged-symbolic"
+            const clamped = root.percentKnown
+                ? Math.max(0, Math.min(100, Math.round(root.percent / 10) * 10))
+                : 100
+            const padded = clamped === 0 ? "000" : (clamped < 100 ? "0" + clamped : "100")
+            return root.chargeState === "charging"
+                ? "battery-" + padded + "-charging-symbolic"
+                : "battery-" + padded + "-symbolic"
+        }
+        if (root.manuallyInhibited)
+            return "system-suspend-inhibited-symbolic"
+        if (root.activeProfile === "power-saver")
+            return "battery-profile-powersave-symbolic"
+        if (root.activeProfile === "performance")
+            return "battery-profile-performance-symbolic"
+        return "speedometer"
+    }
+
+    readonly property string statusText: {
+        if (root.hasCumulative && root.percentKnown) {
+            if (root.chargeState === "charging")
+                return qsTr("%1% · Charging").arg(root.percent)
+            if (root.chargeState === "fullyCharged")
+                return qsTr("%1% · Fully Charged").arg(root.percent)
+            if (root.chargeState === "discharging" && root.remainingTimeText !== "")
+                return qsTr("%1% · %2").arg(root.percent).arg(root.remainingTimeText)
+            return qsTr("%1%").arg(root.percent)
+        }
+        if (root.manuallyInhibited)
+            return qsTr("Sleep and screen locking blocked")
+        if (root.activeProfileValid)
+            return root.activeProfileLabel
+        return ""
+    }
 
     readonly property var batteries: {
         if (!root.batteriesAvailable || !root.isList(root.provider.batteries))

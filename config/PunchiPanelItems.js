@@ -31,7 +31,7 @@ function symbolicIcon(name) {
 // Only contextual controls currently use exclusive Automatic placement.
 function centreOmissions(value, visibleIds) {
     const result = {}
-    for (const id of ["media", "dnd", "storage", "clipboard"])
+    for (const id of ["media", "dnd", "storage", "clipboard", "energy"])
         if (mode(value,id) === "auto" && visibleIds.indexOf(id) >= 0) result[id] = true
     return result
 }

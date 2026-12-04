@@ -20,7 +20,8 @@ PunchiSettingsCard {
         {id: "volume", text: qsTr("Volume")},
         {id: "media", text: qsTr("Media")},
         {id: "storage", text: qsTr("Removable storage")},
-        {id: "clipboard", text: qsTr("Clipboard")}
+        {id: "clipboard", text: qsTr("Clipboard")},
+        {id: "energy", text: qsTr("Power and battery")}
     ]
     PunchiSettingsRow {
         Layout.fillWidth: true

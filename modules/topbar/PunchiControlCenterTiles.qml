@@ -19,7 +19,7 @@ GridLayout {
     columnSpacing: Kirigami.Units.smallSpacing
     rowSpacing: Kirigami.Units.smallSpacing
     Repeater {
-        model: ["dnd", "storage", "clipboard"]
+        model: ["dnd", "storage", "clipboard", "energy"]
         delegate: Button {
             id: tile
             required property string modelData

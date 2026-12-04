@@ -15,6 +15,7 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_device_automounter"),
     QStringLiteral("kcm_solid_actions"),
     QStringLiteral("kcm_notifications"),
+    QStringLiteral("kcm_powerdevilprofilesconfig"),
     QStringLiteral("kcm_about-distro"),
 };
 }

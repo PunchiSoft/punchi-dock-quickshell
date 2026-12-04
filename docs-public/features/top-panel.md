@@ -68,6 +68,19 @@ compact Punchi Menu search. Press the gear during the close to reverse the
 transition. Reduced motion skips the reveal and close animations. The Punchi
 menu and calendar appear without animation.
 
+### Power and battery
+
+The **Power and battery** entry uses KDE PowerDevil and UPower via
+`PunchiEnergyService` and `PunchiEnergyAdapter`. Automatic placement shows the
+panel indicator when sleep or screen locking is manually inhibited, when the active
+power profile differs from the configured default, or when an internal/cumulative
+battery is charging or discharging; otherwise it remains available as a Control
+Centre tile. Middle-clicking the panel indicator toggles the manual sleep and
+screen-locking inhibition lease, and the detail view exposes the advertised power
+profile selector, per-battery charge, health and charge-threshold rows, manual
+inhibition switch with consumption warning, external-monitor lid note, active
+external inhibitions, and a link to **Power Management** (`kcm_powerdevilprofilesconfig`).
+
 ### Clock formats
 
 **Settings → Panel → Clock** chooses the time and date independently. The system
@@ -329,16 +342,17 @@ Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.
 **Always show** keeps its indicator in the panel. **Only in control centre**
 removes the panel indicator while keeping the function accessible in the centre.
-Automatic currently avoids duplication for media, Do Not Disturb, storage and
-Clipboard when their indicator actually fits in the panel. Overflow restores
+Automatic currently avoids duplication for media, Do Not Disturb, storage,
+Clipboard and Power and battery when their indicator actually fits in the panel. Overflow restores
 centre access; Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
 **Show all** promotes entries without overwriting saved modes. Indicators that
 cannot fit remain accessible from the centre; the gear and clock remain usable.
 
-Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media and removable storage
-share the existing native providers. Panel indicators open their own balloon
-anchored to the clicked icon. Centre tiles for Do Not Disturb and storage open
-those same destinations. Brightness and volume retain their direct bands.
+Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media, removable storage
+and Power and battery share the existing native providers. Panel indicators open
+their own balloon anchored to the clicked icon. Centre tiles for Do Not Disturb,
+storage and Power and battery open those same destinations. Brightness and volume
+retain their direct bands.
 Entry balloon viewports fill the available width so loaded controls remain
 visible and clickable. A selected popup suppresses competing panel hover fills;
 keyboard focus keeps its own outline. Centre tiles paint one accessible label.
@@ -421,7 +435,7 @@ seek the new track accidentally. Only visible consumers of a playing track with
 known duration enable shared one-second position monitoring; hidden cards stop requesting artwork. Reduced motion settles the primary control's shape immediately.
 
 Automatic placement is temporarily exclusive only for media and contextual tiles
-(Do Not Disturb, storage and Clipboard). Their centre destination is omitted while
+(Do Not Disturb, storage, Clipboard and Power and battery). Their centre destination is omitted while
 the actual indicator is visible; it returns on overflow or relevant state changes.
 Explicit control-centre overrides (`shown` and `showAll`, unless `disabled`)
 prevail over automatic omissions and retain the split media column when media is

@@ -16,6 +16,7 @@ QtObject {
     readonly property var storage: controls ? controls.storage : null
     readonly property var dnd: controls ? controls.dnd : null
     readonly property var clipboard: controls && controls.clipboard ? controls.clipboard : null
+    readonly property var energy: controls && controls.energy ? controls.energy : null
     readonly property var entries: [
         {id: "wifi", text: qsTr("Wi-Fi"), icon: network ? network.iconName : "network-wireless-disconnected",
             relevant: !!(network && network.devicePresent), status: network ? network.statusText : ""},
@@ -31,6 +32,8 @@ QtObject {
             relevant: !!(media && media.available && media.playbackStatus !== "stopped"), status: media ? media.title : ""},
         {id: "storage", text: qsTr("Removable storage"), icon: "device-notifier",
             relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)), status: ""},
+        {id: "energy", text: qsTr("Power and battery"), icon: energy ? energy.iconName : "speedometer",
+            relevant: !!(energy && energy.autoRelevant), status: energy ? energy.statusText : ""},
         {id: "clipboard", text: qsTr("Clipboard"), icon: "klipper-symbolic",
             relevant: !!(clipboard && clipboard.available), enabled: !!(clipboard && clipboard.available), status: ""}
     ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))

@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add the **Power and battery** top-panel indicator, Control Centre tile fallback,
+  and detail view (`PunchiTopBarEnergyControl`) with advertised power-profile
+  selection, per-battery charge/health/threshold rows, manual sleep and
+  screen-locking inhibition toggle (including panel middle-click), external-monitor
+  lid note, active external inhibitions, and `kcm_powerdevilprofilesconfig`
+  settings launch.
+
 - Connect a KDE PowerDevil and UPower energy/battery adapter and service model
   (`EnergyControl`, `InhibitionLease`, `PunchiEnergyAdapter`, `PunchiEnergyService`)
   exposing announced profile labels, battery state/health, charge thresholds,

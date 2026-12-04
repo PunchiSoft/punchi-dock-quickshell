@@ -23,6 +23,7 @@ QtObject {
         case "audio": return "kcm_pulseaudio"
         case "storage": return "kcm_device_automounter"
         case "notifications": return "kcm_notifications"
+        case "energy": return "kcm_powerdevilprofilesconfig"
         case "about": return "kcm_about-distro"
         }
         return ""
