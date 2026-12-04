@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Show `system-suspend-inhibited-symbolic` on the Power and battery panel
+  indicator and detail switch row whenever manual sleep and screen-locking
+  inhibition is active, including on battery-equipped laptops.
+
 - Add an **Abbreviated day and month** (`named-abbreviated`, e.g. `jue 3 dic`)
   top-panel clock date preset and use it as the intermediate narrow-bar
   fallback for `named-short`.

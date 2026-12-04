@@ -171,6 +171,8 @@ QtObject {
 
     readonly property string iconName: {
         if (!root.available || !root.valid) return "speedometer"
+        if (root.manuallyInhibited)
+            return "system-suspend-inhibited-symbolic"
         if (root.hasCumulative) {
             if (root.chargeState === "fullyCharged")
                 return "battery-full-charged-symbolic"
@@ -182,8 +184,6 @@ QtObject {
                 ? "battery-" + padded + "-charging-symbolic"
                 : "battery-" + padded + "-symbolic"
         }
-        if (root.manuallyInhibited)
-            return "system-suspend-inhibited-symbolic"
         if (root.activeProfile === "power-saver")
             return "battery-profile-powersave-symbolic"
         if (root.activeProfile === "performance")
