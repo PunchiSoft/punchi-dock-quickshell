@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Replace per-entry **Panel entries** `ComboBox` rows with a responsive
+  segmented selector (`PunchiSettingsSegmentedSelector`), add an inline notice
+  while **Show all** is active, and upgrade the **Design** preview to a live
+  Kirigami schematic (`PunchiControlCenterDesignPreview`).
+
 - Render compact Punchi menu shortcut hints as discrete Breeze-themed keycap
   pills joined by `+` (`PunchiShortcutTokens.js`, `PunchiTopBarMenuRow.qml`)
   using symbolic icons for `Meta`/`Sleep` and compact key labels.
