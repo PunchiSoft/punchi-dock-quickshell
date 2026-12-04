@@ -1,26 +1,31 @@
 ---
 name: modification-cycle
-description: Record and implement a feature in small reviewable stages with explicit scope, module ownership, validation, and future decisions on a branch created from updated main. Use when starting a new feature or a multi-commit change.
+description: Implement a feature in small reviewable stages on a branch from updated main, and record only the decisions that are costly to reverse. Use when starting a new feature or a multi-commit change.
 license: GPL-3.0-or-later
 ---
 
 # Feature stages
 
-Read the active stage and related decisions. Preserve the user's request as the
-source of scope; inferred implementation details must not expand the feature.
+Read `docs-private/state.md` first, then at most three records it names; ask the
+owner before opening a fourth or listing a whole record directory. Preserve the
+user's request as the source of scope; inferred implementation details must not
+expand the feature.
 
-Record context, request, included/excluded scope, risks, sequential plan,
-implementation, validation, and next decisions. For substantial later changes,
-use the ignored `docs-private/records/changes/change-YYYY-MM-DD-descriptor.md` with
-`docs-private/records/changes/template.md`. Stage boundaries live in
-`docs-public/roadmap.md`.
+Write a decision record only when the change settles something costly to reverse:
+user-state ownership, a schema migration, a KWin ownership rule, a native API
+workaround, or a release. Use the ignored `docs-private/decisions/NNNN-<slug>.md`
+with `docs-private/decisions/template.md` — Status, Context, Decision,
+Consequences, under 20 lines. Every other change is recorded by its commit message
+and its `## Unreleased` changelog entry; do not restate scope, file lists, the plan
+or the diff. Stage boundaries live in `docs-public/roadmap.md`.
 
 Start from `requirements-capture` when the scope or the acceptance criteria are
 not already explicit in the request.
 
 Proceed with already authorized work; ask only for missing decisions that affect
 the result. Apply domain skills when their implementation stage begins.
-Validate after editing, without running a full suite merely to open a record.
+Validate after editing, without running a full suite merely to write a decision
+record.
 When the change adds or edits a service → adapter call, run the `testing`
 skill's synthetic adapter contract probe before other checks. Close only the
 completed scope and distinguish implementation from pending runtime or user
@@ -32,7 +37,7 @@ validation. No legacy plasmoid gate is implied by this workflow.
 flowchart TD
     A["Request"] --> B{"Scope and criteria explicit?"}
     B -->|"no"| C["requirements-capture"]
-    B -->|"yes"| D["Record scope, risks and evidence"]
+    B -->|"yes"| D["Decide whether the change warrants a decision record"]
     C --> D
     D --> E["Reference gate before editing"]
     E --> F["branch-baseline"]
@@ -66,8 +71,8 @@ branch: it verifies local `main` against `origin/main`, proves the new branch
 starts from `main`, and requires a stated reason for the exceptional sub-branch.
 The name is `feat/<descriptor>`, or `fix/<descriptor>`, `docs/<descriptor>` or
 `chore/<descriptor>` when the change is a correction, documentation-only or
-repository-only. Do not reuse a branch that was already merged, and record the
-branch name in the change note.
+repository-only. Do not reuse a branch that was already merged, and name the branch
+in the decision record or the commit body.
 
 "Commit and push" approves the implemented work on that branch and, per
 `commit-push-versioning` and `pr-delivery`, publishes it with its delivery pull

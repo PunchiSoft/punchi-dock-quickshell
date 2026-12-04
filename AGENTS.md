@@ -142,8 +142,8 @@ explicit request.
 
 `commit-push-versioning` owns a requested commit or push and the confirmation that
 the change matches the request; `pr-delivery` owns the pull request and leaves merge
-and cleanup to the user. Record scope and evidence before changing code, apply
-domain skills as their stages begin, and do not start with a full suite.
+and cleanup to the user. Scope and evidence live in the commit and the pull request;
+apply domain skills as their stages begin and do not start with a full suite.
 
 Treat paths, desktop entries, URLs, JSON and external metadata as untrusted:
 argument-based process APIs, explicit errors, bounded work, cancellation. No
@@ -186,11 +186,21 @@ user started stays untouched.
 
 Published living docs live in `docs-public/` as indexed sections, `README.md` is the
 landing page, and a behavior change updates the page that owns it. `docs-private/`
-is the unpublished record root (`reference/`, `stages/`, `records/`,
-`records/assets/`); a published page never links into it, and `project_foundation`
-checks the indexes and that rule. SDK trees, build output, credentials and local
-diagnostics stay ignored. Durable architecture changes reach `CHANGELOG.md` and the
-local record, and no private evidence goes in tracked files (`documentation`).
+is the unpublished record root (`reference/`, `stages/`, `records/`, `decisions/`);
+a published page never links into it, and `project_foundation` checks the indexes
+and that rule. SDK trees, build output, credentials and local diagnostics stay
+ignored, and no private evidence goes in tracked files (`documentation`).
+
+A change is not a document. Write a decision record only when the change settles
+something costly to reverse: user-state ownership, a schema migration, a KWin
+ownership rule, a native API workaround, or a release. Shape in `modification-cycle`;
+every other change is recorded by its commit message and its `## Unreleased`
+changelog entry. Records are history, never the current state.
+
+Reading is bounded: start from `docs-private/state.md`, then open at most three
+records it names. Never list a record directory in full; search with `grep -l` or
+`ls -t | head -5`. Needing more than that, or a whole record directory, is a stop:
+ask the owner before reading on.
 
 GitHub-ready files do not authorize a remote, commit, push, tag or release, and
 testing never restarts or terminates Plasma.
