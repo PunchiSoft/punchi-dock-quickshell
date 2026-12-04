@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Preserve visible control-centre keyboard focus during automatic Split-to-Compact
+  transitions, let explicit `shown` and `showAll` overrides win over automatic
+  panel omissions, and enforce automatic panel omissions in the live top-panel
+  host.
+
 - Add a square-artwork MPRIS card with capability-gated transport, real track
   position and guarded seeking. Automatic contextual controls use one visible
   location, returning to the centre when their panel indicator cannot fit.

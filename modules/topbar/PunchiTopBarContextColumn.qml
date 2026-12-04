@@ -19,8 +19,9 @@ ColumnLayout {
                 id: mediaSection
                 objectName: "topBarMediaSection"
                 Layout.fillWidth: true
-                visible: !root.omittedEntries.media && PunchiControlCenterItems.visible(root.itemModes, root.showAll, "media", root.controls !== null
-                    && root.controls.media !== null && root.controls.media.available === true)
+                visible: (media.forceVisible || !root.omittedEntries.media)
+                    && PunchiControlCenterItems.visible(root.itemModes, root.showAll, "media", root.controls !== null
+                        && root.controls.media !== null && root.controls.media.available === true)
                 PunchiTopBarMediaControl {
                     id: media
                     reducedMotion: root.reducedMotion

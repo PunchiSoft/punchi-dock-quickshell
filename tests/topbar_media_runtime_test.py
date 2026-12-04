@@ -57,7 +57,8 @@ ShellRoot {
                 playerName: media.playerName, title: media.title,
                 artist: media.artist, playing: media.playing,
                 canPrevious: media.canPrevious, canNext: media.canNext,
-                canPlayPause: media.canPlayPause, canSeek: media.canSeek})
+                canPlayPause: media.canPlayPause, canSeek: media.canSeek,
+                position: media.position})
         }
         function command(value: string): bool { return media.dispatch(value) }
         function samplePosition(): bool { return mpris.refreshPosition(media.player) }
@@ -89,10 +90,19 @@ ShellRoot {
                 assert state['playing'] is True, state
                 assert state['canNext'] is True, state
                 assert state['canSeek'] is True, state
+                assert state['position'] == 0, state
                 assert ipc(config,'samplePosition').stdout.strip() == 'true'
                 assert ipc(config, 'command', 'next').stdout.strip() == 'true'
                 assert ipc(config, 'seek').stdout.strip() == 'true'
                 assert ipc(config, 'rejectStaleSeek').stdout.strip() == 'true'
+                deadline = time.monotonic() + 3
+                while time.monotonic() < deadline:
+                    assert ipc(config, 'samplePosition').stdout.strip() == 'true'
+                    state = json.loads(ipc(config, 'state').stdout)
+                    if state['position'] >= 90:
+                        break
+                    time.sleep(0.03)
+                assert state['position'] >= 90, state
                 assert ipc(config, 'command', 'previous').stdout.strip() == 'true'
                 deadline = time.monotonic()+3
                 while time.monotonic()<deadline:

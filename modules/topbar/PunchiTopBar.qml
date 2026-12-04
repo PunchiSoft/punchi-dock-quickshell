@@ -193,7 +193,7 @@ PanelWindow {
         panelItemModes: root.settings ? root.settings.panelItemModes : ({})
         panelShowAll: root.settings ? root.settings.panelShowAll : false
         controlCenterItemModes: ({})
-        controlCenterShowAll: true
+        controlCenterShowAll: false
         controlCenterMode: root.settings ? root.settings.controlCenterMode : "auto"
         controlCenterCustom: root.settings ? root.settings.controlCenterCustom : false
         controlCenterScale: root.settings ? root.settings.controlCenterScale : 100

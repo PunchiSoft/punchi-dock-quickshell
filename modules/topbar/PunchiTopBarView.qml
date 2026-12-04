@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../config"
 import "../../services"
 import "../../config/PunchiPanelItems.js" as PanelItems
+import "../../config/PunchiControlCenterItems.js" as ControlCenterItems
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../config/PunchiMotion.js" as PunchiMotion
 
@@ -76,7 +77,10 @@ Item {
         Math.max(0, quickControlsPopup.availableBottom - quickControlsPopup.anchorBottomY),
         Kirigami.Units.gridUnit,
         quickControlsPopup.tailHeight + quickControlsPopup.inset * 2,
-        Kirigami.Units.smallSpacing, root.centreOmissions.media ? "compact" : root.controlCenterLayout,
+        Kirigami.Units.smallSpacing,
+        (root.centreOmissions.media
+                && !ControlCenterItems.forced(root.controlCenterItemModes, root.controlCenterShowAll, "media"))
+            ? "compact" : root.controlCenterLayout,
         quickControlsPopup.inset * 2 + Kirigami.Units.largeSpacing)
     readonly property real controlCenterWidth: root.controlCenterSize.popupWidth
     readonly property bool showLabels: root.width >= Kirigami.Units.gridUnit * 32

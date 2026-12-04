@@ -11,6 +11,7 @@ GridLayout {
     property var entries: []
     property var omittedEntries: ({})
     property var itemModes: ({})
+    property bool showAll: false
     signal entryRequested(string id, Item anchor)
     objectName: "controlCenterTiles"
     columns: Math.max(1, Math.floor((width + columnSpacing)
@@ -24,7 +25,9 @@ GridLayout {
             required property string modelData
             readonly property var entry: root.entries.find(item => item.id === tile.modelData)
             objectName: "controlCenterTile-" + modelData
-            visible: !root.omittedEntries[modelData] && LegacyItems.visible(root.itemModes, false, modelData, true)
+            visible: (LegacyItems.forced(root.itemModes, root.showAll, modelData)
+                    || !root.omittedEntries[modelData])
+                && LegacyItems.visible(root.itemModes, root.showAll, modelData, true)
             enabled: !entry || entry.enabled !== false
             Layout.fillWidth: true
             Layout.minimumWidth: 0
