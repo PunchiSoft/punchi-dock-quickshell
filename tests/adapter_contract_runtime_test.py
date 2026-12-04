@@ -59,6 +59,8 @@ ShellRoot {
     PunchiBluetoothAdapter { id: bluetooth }
     PunchiStorageAdapter { id: storage }
     PunchiBrightnessAdapter { id: brightness }
+    PunchiEnergyAdapter { id: energy }
+    PunchiEnergyService { id: energyService; provider: energy }
     PunchiMprisAdapter { id: mpris }
     PunchiNotificationStateAdapter { id: notificationState }
     PunchiMprisAdapter { id: sessionMedia }
@@ -140,6 +142,41 @@ ShellRoot {
         probe.checkProperties(brightness, "PunchiBrightnessAdapter",
             ["available", "displays", "pending", "lastTarget", "lastPercent",
              "lastSuccess", "lastError"])
+        probe.checkMethods(energy, "PunchiEnergyAdapter",
+            ["refresh", "setProfile", "setManualInhibition"])
+        probe.checkProperties(energy, "PunchiEnergyAdapter",
+            ["available", "powerDevilAvailable", "upowerAvailable",
+             "powerProfilesDaemonAvailable", "powerProfilesAvailable",
+             "batteriesValid", "powerProfileValid", "lastError",
+             "profileChoices", "currentProfile", "configuredProfile",
+             "performanceInhibitedReason", "performanceDegradedReason",
+             "profileHolds", "tlpInstalled", "profilePending", "profileError",
+             "batteries", "hasBatteries",
+             "hasInternalBatteries", "hasCumulative", "percent",
+             "percentKnown", "pluggedIn", "chargeState", "healthPercent",
+             "healthKnown", "remainingMsec", "chargeStartThreshold",
+             "chargeStopThreshold", "conservationModeEnabled",
+             "lidPresent", "triggersLidAction", "inhibitsLidAction",
+             "hasAnyInhibition", "requestedInhibitions",
+             "manualInhibitionAvailable", "manuallyInhibited",
+             "inhibitionPending", "inhibitionError"])
+        probe.checkMethods(energyService, "PunchiEnergyService",
+            ["refresh", "setProfile", "setManualInhibition"])
+        probe.checkProperties(energyService, "PunchiEnergyService",
+            ["available", "powerProfilesAvailable", "batteriesAvailable",
+             "valid", "profiles", "activeProfile", "activeProfileValid",
+             "activeProfileLabel", "defaultProfile", "isInDefaultProfile",
+             "profilePending", "profileError",
+             "hasBatteries", "hasInternalBatteries", "hasCumulative",
+             "pluggedIn", "percent", "percentKnown", "percentText",
+             "chargeState", "chargeStateLabel", "healthPercent",
+             "healthKnown", "healthText", "remainingMsec",
+             "chargeStartThreshold", "chargeStopThreshold",
+             "hasChargeLimit", "conservationModeEnabled", "lidPresent",
+             "inhibitsLidAction", "hasAnyInhibition",
+             "requestedInhibitions", "batteries",
+             "manualInhibitionAvailable", "manuallyInhibited",
+             "inhibitionPending", "inhibitionError"])
         probe.checkMethods(storage, "PunchiStorageAdapter",
             ["refresh", "clearResult", "unmountVolume", "removeDrive"])
         if (typeof storage.clearResult === "function")

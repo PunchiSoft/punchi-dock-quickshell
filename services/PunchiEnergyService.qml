@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQml
+
+// Read-only Energy and battery model backed by KDE PowerDevil and UPower.
+// Unknown profiles, missing battery health and absent providers stay explicitly
+// unavailable rather than being filled with placeholder values.
+QtObject {
+    id: root
+    property var provider: null
+
+    readonly property bool available: root.provider !== null
+        && root.provider.available === true
+    readonly property bool powerDevilAvailable: root.provider !== null
+        && root.provider.powerDevilAvailable === true
+    readonly property bool upowerAvailable: root.provider !== null
+        && root.provider.upowerAvailable === true
+    readonly property bool powerProfilesDaemonAvailable: root.provider !== null
+        && root.provider.powerProfilesDaemonAvailable === true
+    readonly property bool powerProfilesAvailable: root.provider !== null
+        && root.provider.powerProfilesAvailable === true
+    readonly property bool batteriesAvailable: root.provider !== null
+        && root.provider.upowerAvailable === true
+        && root.provider.batteriesValid === true
+    readonly property bool valid: root.batteriesAvailable || root.powerProfilesAvailable
+    readonly property string lastError: root.provider !== null
+        ? String(root.provider.lastError || "") : ""
+
+    readonly property bool tlpInstalled: root.provider !== null
+        && root.provider.tlpInstalled === true
+    readonly property string performanceInhibitedReason: root.powerProfilesAvailable
+        ? String(root.provider.performanceInhibitedReason || "") : ""
+    readonly property string performanceDegradedReason: root.powerProfilesAvailable
+        ? String(root.provider.performanceDegradedReason || "") : ""
+    readonly property var profileHolds: root.powerProfilesAvailable
+        && root.isList(root.provider.profileHolds) ? root.provider.profileHolds : []
+    readonly property bool profilePending: root.powerProfilesAvailable
+        && root.provider.profilePending === true
+    readonly property string profileError: root.provider !== null
+        ? String(root.provider.profileError || "") : ""
+
+    readonly property var profiles: {
+        if (!root.powerProfilesAvailable || !root.isList(root.provider.profileChoices))
+            return []
+        const list = []
+        const choices = root.provider.profileChoices
+        for (let i = 0; i < choices.length; ++i) {
+            const id = String(choices[i] || "")
+            if (!id) continue
+            const known = root.isKnownProfile(id)
+            list.push({
+                id: id,
+                known: known,
+                label: known ? root.profileLabel(id) : qsTr("Unavailable"),
+                inhibited: id === "performance" && root.performanceInhibitedReason !== ""
+            })
+        }
+        return list
+    }
+
+    readonly property string activeProfile: {
+        if (!root.powerProfilesAvailable) return ""
+        const current = String(root.provider.currentProfile || "")
+        if (!root.isKnownProfile(current)) return ""
+        for (const item of root.profiles) {
+            if (item.id === current) return current
+        }
+        return ""
+    }
+    readonly property bool activeProfileValid: root.activeProfile !== ""
+    readonly property string activeProfileLabel: root.activeProfileValid
+        ? root.profileLabel(root.activeProfile) : qsTr("Unavailable")
+
+    readonly property string configuredProfile: root.powerProfilesAvailable
+        ? String(root.provider.configuredProfile || "") : ""
+    readonly property string defaultProfile: root.isKnownProfile(root.configuredProfile)
+        ? root.configuredProfile : "balanced"
+    readonly property bool isInDefaultProfile: !root.activeProfileValid
+        || root.activeProfile === root.defaultProfile
+
+    readonly property bool hasBatteries: root.batteriesAvailable
+        && root.provider.hasBatteries === true
+    readonly property bool hasInternalBatteries: root.batteriesAvailable
+        && root.provider.hasInternalBatteries === true
+    readonly property bool hasCumulative: root.batteriesAvailable
+        && root.provider.hasCumulative === true
+    readonly property bool pluggedIn: root.batteriesAvailable
+        ? root.provider.pluggedIn === true : false
+    readonly property bool percentKnown: root.batteriesAvailable && root.hasCumulative
+        && root.provider.percentKnown === true && Number(root.provider.percent) >= 0
+    readonly property int percent: root.percentKnown ? Number(root.provider.percent) : -1
+    readonly property string percentText: root.percentKnown
+        ? qsTr("%1%").arg(root.percent) : qsTr("Unavailable")
+
+    readonly property string chargeState: {
+        if (!root.batteriesAvailable || !root.hasCumulative) return "unknown"
+        const raw = String(root.provider.chargeState || "unknown")
+        if (raw === "charging" || raw === "discharging"
+            || raw === "fullyCharged" || raw === "notCharging") {
+            return raw
+        }
+        return "unknown"
+    }
+    readonly property string chargeStateLabel: root.chargeStateText(root.chargeState)
+
+    readonly property bool healthKnown: root.batteriesAvailable && root.hasCumulative
+        && root.provider.healthKnown === true && Number(root.provider.healthPercent) > 0
+    readonly property int healthPercent: root.healthKnown
+        ? Number(root.provider.healthPercent) : -1
+    readonly property string healthText: root.healthKnown
+        ? qsTr("%1%").arg(root.healthPercent) : qsTr("Unavailable")
+
+    readonly property real remainingMsec: root.batteriesAvailable && root.hasCumulative
+        ? Number(root.provider.remainingMsec) : -1
+    readonly property int chargeStartThreshold: root.provider !== null
+        ? Number(root.provider.chargeStartThreshold) : -1
+    readonly property int chargeStopThreshold: root.provider !== null
+        ? Number(root.provider.chargeStopThreshold) : -1
+    readonly property bool hasChargeLimit: root.chargeStopThreshold > 0
+        && root.chargeStopThreshold < 100
+    readonly property bool conservationModeEnabled: root.provider !== null
+        && root.provider.conservationModeEnabled === true
+
+    readonly property bool lidPresent: root.available && root.provider.lidPresent === true
+    readonly property bool inhibitsLidAction: root.powerDevilAvailable
+        && root.provider.inhibitsLidAction === true
+    readonly property bool hasAnyInhibition: root.powerDevilAvailable
+        && root.provider.hasAnyInhibition === true
+    readonly property var requestedInhibitions: root.powerDevilAvailable
+        && root.isList(root.provider.requestedInhibitions)
+        ? root.provider.requestedInhibitions : []
+    readonly property bool manualInhibitionAvailable: root.provider !== null
+        && root.provider.manualInhibitionAvailable === true
+    readonly property bool manuallyInhibited: root.manualInhibitionAvailable
+        && root.provider.manuallyInhibited === true
+    readonly property bool inhibitionPending: root.provider !== null
+        && root.provider.inhibitionPending === true
+    readonly property string inhibitionError: root.provider !== null
+        ? String(root.provider.inhibitionError || "") : ""
+
+    readonly property var batteries: {
+        if (!root.batteriesAvailable || !root.isList(root.provider.batteries))
+            return []
+        const rawList = root.provider.batteries
+        let primaryCount = 0
+        for (let i = 0; i < rawList.length; ++i) {
+            const item = rawList[i]
+            if (item && item.isPrimary === true) ++primaryCount
+        }
+        let primaryIndex = 0
+        const projected = []
+        for (let i = 0; i < rawList.length; ++i) {
+            const item = rawList[i]
+            if (!item) continue
+            const isPrimary = item.isPrimary === true
+            const powerSupply = item.powerSupply === true
+            let displayName = ""
+            if (isPrimary && powerSupply) {
+                ++primaryIndex
+                displayName = primaryCount > 1
+                    ? qsTr("Battery %1").arg(primaryIndex)
+                    : qsTr("Battery")
+            } else {
+                const vendor = String(item.vendor || "").trim()
+                const model = String(item.model || "").trim()
+                if (vendor && model) displayName = vendor + " " + model
+                else if (model) displayName = model
+                else if (vendor) displayName = vendor
+                else displayName = qsTr("Battery")
+            }
+            const pKnown = item.percentKnown === true && Number(item.percent) >= 0
+            const pVal = pKnown ? Number(item.percent) : -1
+            const hKnown = item.healthKnown === true && Number(item.healthPercent) > 0
+            const hVal = hKnown ? Number(item.healthPercent) : -1
+            const rawState = String(item.chargeState || "unknown")
+            const state = (rawState === "charging" || rawState === "discharging"
+                || rawState === "fullyCharged" || rawState === "notCharging")
+                ? rawState : "unknown"
+            projected.push({
+                path: String(item.path || ""),
+                name: displayName,
+                type: String(item.type || "unknown"),
+                isPrimary: isPrimary,
+                present: item.present === true,
+                powerSupply: powerSupply,
+                percent: pVal,
+                percentKnown: pKnown,
+                percentText: pKnown ? qsTr("%1%").arg(pVal) : qsTr("Unavailable"),
+                healthPercent: hVal,
+                healthKnown: hKnown,
+                healthText: hKnown ? qsTr("%1%").arg(hVal) : qsTr("Unavailable"),
+                chargeState: state,
+                chargeStateLabel: root.chargeStateText(state)
+            })
+        }
+        return projected
+    }
+
+    function isList(value): bool {
+        return value !== null && value !== undefined
+            && typeof value !== "string" && typeof value.length === "number"
+    }
+
+    function isKnownProfile(profileId: string): bool {
+        return profileId === "power-saver" || profileId === "balanced"
+            || profileId === "performance"
+    }
+
+    function profileLabel(profileId: string): string {
+        if (profileId === "power-saver") return qsTr("Power Save")
+        if (profileId === "balanced") return qsTr("Balanced")
+        if (profileId === "performance") return qsTr("Performance")
+        return qsTr("Unavailable")
+    }
+
+    function chargeStateText(state: string): string {
+        if (state === "charging") return qsTr("Charging")
+        if (state === "discharging") return qsTr("Discharging")
+        if (state === "fullyCharged") return qsTr("Fully Charged")
+        if (state === "notCharging") return qsTr("Not Charging")
+        return qsTr("Unavailable")
+    }
+
+    function refresh(): void {
+        if (root.provider && typeof root.provider.refresh === "function")
+            root.provider.refresh()
+    }
+
+    function setProfile(profileId: string): bool {
+        if (!root.powerProfilesAvailable || root.profilePending) return false
+        if (!root.isKnownProfile(profileId)) return false
+        if (profileId === "performance" && root.performanceInhibitedReason !== "")
+            return false
+        let advertised = false
+        for (const item of root.profiles) {
+            if (item && item.id === profileId) {
+                advertised = true
+                break
+            }
+        }
+        if (!advertised) return false
+        if (typeof root.provider.setProfile !== "function") return false
+        return root.provider.setProfile(profileId)
+    }
+
+    function setManualInhibition(inhibited: bool): bool {
+        if (!root.manualInhibitionAvailable || root.inhibitionPending) return false
+        if (typeof root.provider.setManualInhibition !== "function") return false
+        return root.provider.setManualInhibition(
+            inhibited, qsTr("Manually blocking automatic sleep and screen locking"))
+    }
+}

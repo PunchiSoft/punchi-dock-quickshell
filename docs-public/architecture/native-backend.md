@@ -262,3 +262,22 @@ Kiosk immutability. Preference writes are tested only in owned temporary XDG
 configuration. The existing compact PipeWire control remains independent of the
 optional plasma-pa detail, so a missing private module does not remove default
 output control.
+
+## Energy and battery model
+
+`EnergyControl` (`Punchi.Kde`) reads KDE PowerDevil (`org.kde.Solid.PowerManagement`,
+`Actions.PowerProfile`, `Actions.HandleButtonEvents`, `PolicyAgent` and
+`org.freedesktop.PowerManagement`) on the session bus alongside `org.freedesktop.UPower`
+and `org.freedesktop.UPower.PowerProfiles` on the system bus. It never auto-starts
+providers, discards replies from earlier owners or read generations, and enumerates
+physical UPower battery devices directly because UPower's `DisplayDevice` omits
+per-battery `Capacity` health. Profile selection (`Actions.PowerProfile.setProfile`)
+requires an advertised choice and waits for native `currentProfile` read-back before
+confirming. Manual inhibition uses `InhibitionLease` to hold paired cookies on
+`org.freedesktop.PowerManagement.Inhibit` (sleep) and `org.freedesktop.ScreenSaver`
+(screen locking), rolling back partial failures and releasing only Punchi-owned
+cookies on explicit disable, provider loss or adapter teardown without disturbing
+external inhibitors. `PunchiEnergyAdapter` exposes that boundary to
+`PunchiEnergyService`, which maps announced profile labels, applies PowerDevil/UPower
+charge-stop threshold normalization and keeps missing health or unknown profiles
+explicitly unavailable.
