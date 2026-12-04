@@ -136,4 +136,115 @@ TestCase {
         provider.players=[]
         compare(control.available,false)
     }
+    function test_waveFollowsRealProgressAndStopsWhenNotVisible(): void {
+        const card=createTemporaryObject(fixture,test,{reducedMotion:false})
+        verify(waitForRendering(card))
+        const track=findChild(card,"topBarMediaProgressTrack")
+        const animation=findChild(card,"topBarMediaWaveAnimation")
+        verify(animation !== null)
+        compare(track.fraction,0.25)
+        verify(track.waveActive)
+        verify(animation.running)
+        player.position=90
+        compare(track.fraction,0.5)
+        player.isPlaying=false
+        verify(!track.waveActive)
+        verify(!animation.running)
+        player.isPlaying=true
+        card.reducedMotion=true
+        verify(!track.waveActive)
+        card.reducedMotion=false
+        verify(track.waveActive)
+        verify(animation.running)
+        card.visible=false
+        verify(!track.waveActive)
+        verify(!animation.running)
+        card.visible=true
+        verify(track.waveActive)
+        verify(animation.running)
+        player.lengthSupported=false
+        verify(!track.waveActive)
+    }
+    Component { id: trackFixture; PunchiTopBarMediaProgressTrack { width:300;height:8 } }
+    function test_waveGeometryIsBoundedAndProgressIsFinite(): void {
+        const track=createTemporaryObject(trackFixture,test,{position:0.5,playing:true})
+        verify(waitForRendering(track))
+        const points=track.wavePoints
+        verify(points.length <= 513)
+        track.position=0.75
+        compare(track.wavePoints,points)
+        track.position=NaN
+        compare(track.fraction,0)
+        verify(!track.waveActive)
+        track.position=2
+        compare(track.fraction,1)
+        track.width=100000
+        verify(track.wavePoints.length <= 513)
+        track.width=0
+        verify(!track.waveActive)
+    }
+    Component {
+        id: entryFixture
+        PunchiTopBarEntryContent {
+            width:380
+            entryId:"media"
+            active:true
+            controls: ({media:control})
+        }
+    }
+    function test_entryLifecycleReleasesWaveAndPositionObserver(): void {
+        const entry=createTemporaryObject(entryFixture,test)
+        verify(waitForRendering(entry))
+        let card=null
+        tryVerify(function() { card=entry.loadedControl; return card !== null },2000,
+            "The media entry must load its card")
+        compare(control.positionOwners.length,1)
+        verify(findChild(card,"topBarMediaProgressTrack").waveActive)
+        entry.visible=false
+        verify(!findChild(card,"topBarMediaWaveAnimation").running)
+        compare(control.positionOwners.length,0)
+        verify(!control.positionSampling.running)
+        entry.visible=true
+        verify(findChild(card,"topBarMediaWaveAnimation").running)
+        compare(control.positionOwners.length,1)
+        entry.active=false
+        tryCompare(entry,"loadedControl",null,2000)
+        compare(control.positionOwners.length,0)
+        verify(!control.positionSampling.running)
+        entry.active=true
+        tryVerify(function() { card=entry.loadedControl; return card !== null },2000,
+            "Reopening the media entry must create a current card")
+        compare(control.positionOwners.length,1)
+        verify(findChild(card,"topBarMediaWaveAnimation").running)
+    }
+
+    function test_wavePaintsChangingElapsedTrackPixels(): void {
+        player.position=90
+        const card=createTemporaryObject(fixture,test,{reducedMotion:false})
+        verify(waitForRendering(card))
+        const slider=findChild(card,"topBarMediaProgress")
+        const track=findChild(card,"topBarMediaProgressTrack")
+        verify(track.waveActive)
+        const before=grabImage(card)
+        const origin=track.mapToItem(card,0,0)
+        const sx=before.width/card.width
+        const sy=before.height/card.height
+        const thumbRadius=slider.handle ? slider.handle.width/2 : 0
+        const left=Math.max(0,Math.floor(origin.x*sx))
+        const top=Math.max(0,Math.floor(origin.y*sy))
+        const right=Math.min(before.width,
+            Math.floor((origin.x+track.width*track.fraction-thumbRadius-track.height)*sx))
+        const bottom=Math.min(before.height,Math.ceil((origin.y+track.height)*sy))
+        verify(right > left && bottom > top)
+        // Exclude the thumb and transport: only elapsed-track pixels prove motion.
+        tryVerify(function() {
+            const after=grabImage(card)
+            for(let y=top;y<bottom;y++) for(let x=left;x<right;x++) {
+                if(before.red(x,y)!==after.red(x,y) || before.green(x,y)!==after.green(x,y)
+                    || before.blue(x,y)!==after.blue(x,y)) return true
+            }
+            return false
+        },2000,"The playing wave must change rendered elapsed-track pixels")
+    }
+
 }

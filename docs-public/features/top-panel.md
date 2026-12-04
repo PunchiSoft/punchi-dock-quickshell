@@ -430,10 +430,13 @@ reserve an empty media column when Automatic moves media to the panel. The four
 continuous Wi-Fi/Bluetooth/brightness/volume controls retain their current policy.
 Focus on unaffected controls is preserved when contextual placement changes.
 
-The supplied local demo informs hierarchy and transport emphasis. This iteration
-uses a native progress slider; an animated decorative waveform/equalizer is not
-implemented or presented as audio analysis. Native playback/seek dispatch is
-covered using an owned MPRIS server; physical player and multi-output acceptance
+The supplied local demo informs hierarchy and transport emphasis. The native
+progress slider retains its handle, keyboard input and guarded seeking. Its
+elapsed portion displays a decorative traveling wave while playing; paused,
+hidden and reduced-motion cards stop that animation. The remaining track stays
+flat. This wave is not a spectrum or audio analysis. One render-thread translation
+moves bounded static geometry, without per-frame provider calls. Native
+playback/seek dispatch is covered using an owned MPRIS server; physical player and multi-output acceptance
 remain separate from fake-provider visual checks.
 
 ## Keep open

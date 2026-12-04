@@ -134,6 +134,18 @@ Pane {
                 enabled: !!(root.control && root.control.canSeek)
                 Kirigami.StyleHints.tickMarkStepSize: -1
                 Accessible.name: qsTr("Track position")
+                background: PunchiTopBarMediaProgressTrack {
+                    objectName: "topBarMediaProgressTrack"
+                    x: progress.leftPadding + (progress.handle ? progress.handle.width / 2 : 0)
+                    y: progress.topPadding + (progress.availableHeight - height) / 2
+                    width: Math.max(0, progress.availableWidth - (progress.handle ? progress.handle.width : 0))
+                    height: implicitHeight
+                    position: progress.position
+                    mirrored: progress.mirrored
+                    playing: !!(root.control && root.control.playing)
+                    reducedMotion: root.reducedMotion
+                    activeColor: progress.enabled ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+                }
                 property var gesturePlayer: null
                 property var gestureTrack: null
                 property real gesturePosition: 0
