@@ -90,6 +90,10 @@ def main():
             (root / 'runtime' / 'wayland-test').symlink_to(socket)
             env['WAYLAND_DISPLAY'] = 'wayland-test'
             env['QT_QPA_PLATFORM'] = 'wayland'
+            for pipewire_name in ('pipewire-0', 'pipewire-0-manager'):
+                pipewire_socket = Path(runtime) / pipewire_name
+                if pipewire_socket.is_socket():
+                    (root / 'runtime' / pipewire_name).symlink_to(pipewire_socket)
         else:
             env['QT_QPA_PLATFORM'] = 'offscreen'
             # A caller that runs CTest from inside a Wayland session still has

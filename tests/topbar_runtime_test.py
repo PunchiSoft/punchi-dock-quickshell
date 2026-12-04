@@ -61,6 +61,35 @@ ShellRoot {
     PunchiMenuController { id: menuController }
     PunchiTopBarServices { id: topBarServices; settings: settings }
     QtObject {
+        id: absentMediaProvider
+        readonly property var players: []
+        readonly property int count: 0
+        function playbackStatus(player): string { return "stopped" }
+    }
+    QtObject {
+        id: playingMediaProvider
+        readonly property var playerObj: QtObject {
+            readonly property string identity: "Controlled Test Player"
+            readonly property string desktopEntry: "test-player"
+            readonly property string trackTitle: "Controlled Track"
+            readonly property string trackArtist: "Test Artist"
+            readonly property string trackAlbum: ""
+            readonly property string trackArtUrl: ""
+            readonly property bool isPlaying: true
+            readonly property bool canControl: true
+            readonly property bool canPlay: true
+            readonly property bool canPause: true
+            readonly property bool canGoNext: false
+            readonly property bool canGoPrevious: false
+            readonly property bool canSeek: false
+            readonly property real length: 0
+            readonly property real position: 0
+        }
+        readonly property var players: [playerObj]
+        readonly property int count: 1
+        function playbackStatus(player): string { return player ? "playing" : "stopped" }
+    }
+    QtObject {
         id: desktopFixture
         property bool available: true
         property string activeDesktop: "work"
@@ -195,6 +224,15 @@ ShellRoot {
         function resetSections(): bool {
             settings.panelItemModes = ({})
             settings.panelShowAll = false
+            return true
+        }
+        function setMediaFixture(mode: string): bool {
+            if (mode === "absent")
+                topBarServices.media.provider = absentMediaProvider
+            else if (mode === "playing")
+                topBarServices.media.provider = playingMediaProvider
+            else
+                topBarServices.media.provider = Qt.binding(() => topBarServices.mediaProvider)
             return true
         }
         function setClock(timeFormat: string, dateFormat: string): bool {
@@ -512,11 +550,17 @@ ShellRoot {
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))
 
+                assert ipc(config, 'setMediaFixture', 'absent').returncode == 0
                 assert ipc(config, 'setSections').returncode == 0
                 assert ipc(config, 'openControls').returncode == 0
                 sections = control_state_when(lambda c: c.get('popup')
                     and c.get('wifiVisible') is True and c.get('mediaVisible') is False)
+                assert ipc(config, 'setMediaFixture', 'playing').returncode == 0
+                sections_playing = control_state_when(lambda c: c.get('popup')
+                    and c.get('wifiVisible') is True and c.get('mediaVisible') is True)
+                assert sections_playing['mediaVisible'] is True, sections_playing
                 print('Panel placement preserves centre functions on KWin')
+                assert ipc(config, 'setMediaFixture', 'live').returncode == 0
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))
                 assert ipc(config, 'resetSections').returncode == 0
