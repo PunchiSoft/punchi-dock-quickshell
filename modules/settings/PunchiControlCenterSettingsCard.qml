@@ -23,6 +23,11 @@ PunchiSettingsCard {
         {id: "clipboard", text: qsTr("Clipboard")},
         {id: "energy", text: qsTr("Power and battery")}
     ]
+    readonly property var modeLabels: [
+        qsTr("Automatic"),
+        qsTr("Always show"),
+        qsTr("Only in control centre")
+    ]
     PunchiSettingsRow {
         Layout.fillWidth: true
         text: qsTr("Design")
@@ -30,49 +35,18 @@ PunchiSettingsCard {
             objectName: "controlCenterLayout"
             Accessible.name: qsTr("Control centre design")
             model: [qsTr("A · Compact"), qsTr("B · Split")]
-            currentIndex: root.settings.controlCenterLayout === "split" ? 1 : 0
+            currentIndex: root.settings && root.settings.controlCenterLayout === "split" ? 1 : 0
             onActivated: function(index) {
-                root.settings.controlCenterLayout = index === 1 ? "split" : "compact"
+                if (root.settings)
+                    root.settings.controlCenterLayout = index === 1 ? "split" : "compact"
             }
         }
     }
-    Rectangle {
-        objectName: "controlCenterLayoutPreview"
+    PunchiControlCenterDesignPreview {
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.largeSpacing
         Layout.rightMargin: Kirigami.Units.largeSpacing
-        implicitHeight: Kirigami.Units.gridUnit * 4
-        color: Kirigami.Theme.backgroundColor
-        border.color: Kirigami.Theme.disabledTextColor
-        radius: Kirigami.Units.cornerRadius
-        Accessible.role: Accessible.StaticText
-        Accessible.name: root.settings.controlCenterLayout === "split"
-            ? qsTr("Split design preview") : qsTr("Compact design preview")
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            Label {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                text: qsTr("Controls")
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
-            Rectangle {
-                visible: root.settings.controlCenterLayout === "split"
-                Layout.preferredWidth: 1
-                Layout.fillHeight: true
-                color: Kirigami.Theme.disabledTextColor
-            }
-            Label {
-                visible: root.settings.controlCenterLayout === "split"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                text: qsTr("Context")
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
-        }
+        split: !!(root.settings && root.settings.controlCenterLayout === "split")
     }
     PunchiSettingsRow {
         Layout.fillWidth: true
@@ -80,28 +54,52 @@ PunchiSettingsCard {
         Switch {
             objectName: "controlCenterShowAll"
             Accessible.name: qsTr("Show all panel entries")
-            checked: root.settings.panelShowAll
-            onToggled: root.settings.panelShowAll = checked
+            checked: !!(root.settings && root.settings.panelShowAll)
+            onToggled: if (root.settings) root.settings.panelShowAll = checked
+        }
+    }
+    Rectangle {
+        objectName: "controlCenterShowAllNotice"
+        visible: !!(root.settings && root.settings.panelShowAll)
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        implicitHeight: showAllNoticeLabel.implicitHeight + Kirigami.Units.smallSpacing * 2
+        radius: Kirigami.Units.cornerRadius
+        color: Qt.alpha(Kirigami.Theme.neutralTextColor, 0.12)
+        border.width: 1
+        border.color: Qt.alpha(Kirigami.Theme.neutralTextColor, 0.35)
+        Label {
+            id: showAllNoticeLabel
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            text: qsTr("Show all is overriding individual placement in the panel. Saved options below are preserved.")
+            wrapMode: Text.WordWrap
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.textColor
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
         }
     }
     Repeater {
         model: root.entries
-        delegate: PunchiSettingsRow {
+        delegate: PunchiSettingsSegmentedSelector {
             id: row
             required property var modelData
+            required property int index
             Layout.fillWidth: true
             text: row.modelData.text
-            ComboBox {
-                objectName: "controlCenterMode-" + row.modelData.id
-                Accessible.name: row.modelData.text
-                model: [qsTr("Automatic"), qsTr("Always show"), qsTr("Only in control centre")]
-                currentIndex: PunchiPanelItems.modes.indexOf(
-                    PunchiPanelItems.mode(root.settings.panelItemModes, row.modelData.id))
-                onActivated: function(index) {
-                    const modes = Object.assign({}, root.settings.panelItemModes)
-                    modes[row.modelData.id] = PunchiPanelItems.modes[index]
-                    root.settings.panelItemModes = modes
-                }
+            controlObjectName: "controlCenterMode-" + row.modelData.id
+            options: root.modeLabels
+            mutedOverride: !!(root.settings && root.settings.panelShowAll)
+            showSeparator: row.index + 1 < root.entries.length
+            currentIndex: PunchiPanelItems.modes.indexOf(
+                PunchiPanelItems.mode(root.settings ? root.settings.panelItemModes : ({}), row.modelData.id))
+            onActivated: function(index) {
+                if (!root.settings) return
+                const modes = Object.assign({}, root.settings.panelItemModes)
+                modes[row.modelData.id] = PunchiPanelItems.modes[index]
+                root.settings.panelItemModes = modes
             }
         }
     }

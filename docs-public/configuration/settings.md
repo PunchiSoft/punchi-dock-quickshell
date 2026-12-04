@@ -145,5 +145,11 @@ hidden (centre-only). The old fields remain readable for profile compatibility.
 Format 24 preserves the Keep open preference (`controlCenterKeepOpen`)
 controlled from the control-centre header.
 
-The independent controlCenterLayout preset selects compact (default) or split.
-Size and custom scale remain separate; narrow Split stacks content inline.
+The independent controlCenterLayout preset selects compact (default) or split,
+with a live schematic preview using the active Kirigami palette. Size and custom
+scale remain separate; narrow Split stacks content inline.
+
+In **Panel entries**, each entry exposes a responsive segmented selector
+(**Automatic**, **Always show**, **Only in control centre**) that stacks below its
+label in narrow windows. Enabling **Show all** displays an inline notice and
+temporarily overrides panel placement while keeping individual selections editable.
