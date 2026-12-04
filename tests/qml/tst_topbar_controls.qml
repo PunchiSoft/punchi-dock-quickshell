@@ -665,6 +665,62 @@ TestCase {
         tryCompare(tile,"visible",false)
         tryVerify(function(){const item=view.Window.window.activeFocusItem;return item && item.visible},2000)
     }
+    function test_splitToCompactAutomaticPlacementPreservesFocus(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true, controlCenterLayout: "split"
+        })
+        openControls(view)
+        verify(view.controlCenterSize.split)
+        const slider = findItem(view, "topBarVolumeSlider")
+        slider.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(slider, "activeFocus", true)
+        mediaProvider.players = [mediaPlayerA]
+        tryCompare(view.controlCenterSize, "split", false)
+        verify(waitForRendering(view))
+        verify(slider.activeFocus, "Automatic Split-to-Compact transition must not steal focus from a visible control")
+        mediaProvider.players = []
+        tryCompare(view.controlCenterSize, "split", true)
+        verify(waitForRendering(view))
+        verify(slider.activeFocus, "Automatic Compact-to-Split transition must not steal focus from a visible control")
+    }
+    function test_controlCenterShownAndShowAllOverrideCentreOmissions(): void {
+        resetFakes()
+        mediaProvider.players = [mediaPlayerA]
+        notificationProvider.inhibited = true
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true, controlCenterLayout: "split"
+        })
+        openControls(view)
+        const mediaSection = findItem(view, "topBarMediaSection")
+        const dndTile = findItem(view, "controlCenterTile-dnd")
+        const storageTile = findItem(view, "controlCenterTile-storage")
+        const clipboardTile = findItem(view, "controlCenterTile-clipboard")
+        verify(!mediaSection.visible && !dndTile.visible && !storageTile.visible && !clipboardTile.visible)
+        compare(view.controlCenterSize.split, false)
+        view.controlCenterItemModes = {media: "shown", dnd: "shown"}
+        tryCompare(mediaSection, "visible", true)
+        tryCompare(dndTile, "visible", true)
+        compare(view.controlCenterSize.split, true)
+        compare(storageTile.visible, false)
+        compare(clipboardTile.visible, false)
+        view.controlCenterItemModes = ({})
+        tryCompare(mediaSection, "visible", false)
+        tryCompare(dndTile, "visible", false)
+        compare(view.controlCenterSize.split, false)
+        view.controlCenterShowAll = true
+        tryCompare(mediaSection, "visible", true)
+        tryCompare(dndTile, "visible", true)
+        tryCompare(storageTile, "visible", true)
+        tryCompare(clipboardTile, "visible", true)
+        compare(view.controlCenterSize.split, true)
+        view.controlCenterItemModes = {media: "disabled", dnd: "disabled"}
+        tryCompare(mediaSection, "visible", false)
+        tryCompare(dndTile, "visible", false)
+        compare(view.controlCenterSize.split, false)
+        compare(storageTile.visible, true)
+        compare(clipboardTile.visible, true)
+    }
     function test_panelOverflowKeepsClockAndTilesReachable(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true, width: 380,

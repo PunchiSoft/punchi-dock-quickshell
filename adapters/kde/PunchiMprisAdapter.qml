@@ -14,6 +14,8 @@ QtObject {
         return root.active && model && model.values ? model.values : []
     }
     readonly property int count: root.players.length
+    // Emit Quickshell's MPRIS positionChanged() signal on demand so bound consumers
+    // re-read player.position during bounded 1-second active playback sampling.
     function refreshPosition(player): bool {
         if (!root.active || !player || player.positionSupported !== true) return false
         player.positionChanged()

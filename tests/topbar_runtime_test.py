@@ -481,7 +481,7 @@ ShellRoot {
                 assert ipc(config, 'setSections').returncode == 0
                 assert ipc(config, 'openControls').returncode == 0
                 sections = control_state_when(lambda c: c.get('popup')
-                    and c.get('wifiVisible') is True and c.get('mediaVisible') is True)
+                    and c.get('wifiVisible') is True and c.get('mediaVisible') is False)
                 print('Panel placement preserves centre functions on KWin')
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))

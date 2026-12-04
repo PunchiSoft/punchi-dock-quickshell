@@ -416,7 +416,9 @@ known duration enable shared one-second position monitoring; hidden cards stop r
 Automatic placement is temporarily exclusive only for media and contextual tiles
 (Do Not Disturb, storage and Clipboard). Their centre destination is omitted while
 the actual indicator is visible; it returns on overflow or relevant state changes.
-Other placement modes keep existing centre access. A split centre does not
+Explicit control-centre overrides (`shown` and `showAll`, unless `disabled`)
+prevail over automatic omissions and retain the split media column when media is
+forced. Other placement modes keep existing centre access. A split centre does not
 reserve an empty media column when Automatic moves media to the panel. The four
 continuous Wi-Fi/Bluetooth/brightness/volume controls retain their current policy.
 Focus on unaffected controls is preserved when contextual placement changes.

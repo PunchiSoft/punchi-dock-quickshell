@@ -16,8 +16,8 @@ RowLayout {
     property string layout: "compact"
     property bool split: false
     property real primaryWidth: Kirigami.Units.gridUnit * 21
-    onSplitChanged: if (root.visible && root.Window.active) Qt.callLater(root.focusFirst)
-    onLayoutChanged: if (root.visible && root.Window.active) Qt.callLater(root.focusFirst)
+    onSplitChanged: Qt.callLater(root.reconcilePlacementFocus)
+    onLayoutChanged: Qt.callLater(root.reconcilePlacementFocus)
     property var entries: []
     property var omittedEntries: ({})
     signal entryRequested(string id, Item anchor)
@@ -27,7 +27,8 @@ RowLayout {
     property bool showAll: false
     signal panelSettingsRequested()
     function sectionVisible(id: string, relevant: bool): bool {
-        return !root.omittedEntries[id] && PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
+        return PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
+            && (root.sectionForced(id) || !root.omittedEntries[id])
     }
     function sectionForced(id: string): bool {
         return PunchiControlCenterItems.forced(root.itemModes, root.showAll, id)
@@ -40,7 +41,8 @@ RowLayout {
     }
     function reconcilePlacementFocus(): void {
         const focused = root.Window.window ? root.Window.window.activeFocusItem : null
-        if (root.visible && root.Window.active && focused && !focused.visible) root.focusFirst()
+        if (root.visible && root.enabled && root.Window.active && (!focused || !focused.visible))
+            root.focusFirst()
     }
     onOmittedEntriesChanged: Qt.callLater(root.reconcilePlacementFocus)
     onItemModesChanged: Qt.callLater(root.reconcileVisibility)
@@ -236,6 +238,7 @@ RowLayout {
                 entries: root.entries
                 omittedEntries: root.omittedEntries
                 itemModes: root.itemModes
+                showAll: root.showAll
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
             }
             PunchiTopBarSection {
