@@ -423,7 +423,7 @@ Item {
         objectName: "topBarMenuPopup"
         parent: root
         anchorItem: punchiButton
-        preferredWidth: Kirigami.Units.gridUnit * 16
+        preferredWidth: Kirigami.Units.gridUnit * 17
         readonly property real rightRoom: menuPopup.windowWidth - menuPopup.screenMargin
             - menuPopup.primaryScreenX - menuPopup.primaryWidth
         readonly property real leftRoom: menuPopup.primaryScreenX - menuPopup.screenMargin
