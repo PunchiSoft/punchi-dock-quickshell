@@ -29,6 +29,15 @@ QtObject {
         return pattern + (digits === 2 ? " yy" : " yyyy")
     }
 
+    function abbreviatedNamedPattern(pattern): string {
+        return pattern
+            .replace(/dddd/g, "ddd")
+            .replace(/MMMM/g, "MMM")
+            .replace(/,?\s*y+\s*/g, "")
+            .replace(/\s{2,}/g, " ")
+            .replace(/^[\s,]+|[\s,]+$/g, "")
+    }
+
     function timeText(date, locale, preset): string {
         if (preset === PunchiClockPresets.time24Seconds)
             return root.pad2(date.getHours()) + ":" + root.pad2(date.getMinutes())
@@ -52,6 +61,12 @@ QtObject {
                 return date.toLocaleDateString(locale, "dd/MM/yyyy")
             return date.toLocaleDateString(locale,
                 root.withYearDigits(locale.dateFormat(Locale.ShortFormat), 4))
+        }
+        if (preset === PunchiClockPresets.dateNamedAbbreviated) {
+            if (root.isSpanish(locale))
+                return date.toLocaleDateString(locale, "ddd d MMM").replace(/\./g, "")
+            return date.toLocaleDateString(locale,
+                root.abbreviatedNamedPattern(locale.dateFormat(Locale.LongFormat)))
         }
         if (preset === PunchiClockPresets.dateNamedShort) {
             if (root.isSpanish(locale))

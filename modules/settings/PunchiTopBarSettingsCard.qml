@@ -49,6 +49,7 @@ PunchiSettingsCard {
         {value: "system", text: qsTr("System short format")},
         {value: "numeric-short", text: qsTr("Numeric, two-digit year")},
         {value: "numeric-long", text: qsTr("Numeric, four-digit year")},
+        {value: "named-abbreviated", text: qsTr("Abbreviated day and month")},
         {value: "named-short", text: qsTr("Day and month names, two-digit year")},
         {value: "named-long", text: qsTr("Day and month names, four-digit year")},
         {value: "hidden", text: qsTr("Hidden")}

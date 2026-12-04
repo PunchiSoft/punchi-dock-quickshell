@@ -99,6 +99,7 @@ the current desktop locale.
 | System short format | `03-12-26`, according to the locale |
 | Numeric, two-digit year | `03/12/26` |
 | Numeric, four-digit year | `03/12/2026` |
+| Abbreviated day and month | `jue 3 dic` |
 | Day and month names, two-digit year | `jueves 03 de diciembre 26` |
 | Day and month names, four-digit year | `jueves 03 de diciembre de 2026` |
 | Hidden | Only the time is shown |
@@ -108,7 +109,8 @@ examples above. The separator appears only when the clock shows both parts. The
 clock uses the shared `SystemClock` and switches to second precision only while
 the seconds format is selected. When the full date does not fit after the
 permanent bar actions, the clock uses the brief form (named long to named short,
-named short to numeric short, numeric long to numeric short) and then time only;
+named short to abbreviated day and month, abbreviated day and month to numeric
+short, numeric long to numeric short) and then time only;
 the stored preference does not change. Existing regional defaults keep time only
 on narrow bars. The tooltip keeps the full selected timestamp when a date is
 selected; a hidden date keeps the full regional timestamp available in the tooltip.

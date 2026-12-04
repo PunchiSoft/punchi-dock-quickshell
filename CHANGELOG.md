@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add an **Abbreviated day and month** (`named-abbreviated`, e.g. `jue 3 dic`)
+  top-panel clock date preset and use it as the intermediate narrow-bar
+  fallback for `named-short`.
+
 - Display passive, right-aligned KDE global shortcut hints in the top-panel
   compact Punchi menu via read-only `KGlobalAccel` lookup (`GlobalShortcutHints`,
   `PunchiGlobalShortcutHintsAdapter`), keeping unassigned hints hidden and row
