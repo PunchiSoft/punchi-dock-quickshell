@@ -1,6 +1,6 @@
 ---
 name: commit-push-versioning
-description: Prepare an authorized commit and push, decide whether the work prepares a release, review the exact staged content, and hand the branch to pr-delivery. Use when the user asks to commit, push, or both.
+description: Prepare an approved commit or push. Use when the user requests Git publication or a release.
 license: GPL-3.0-or-later
 ---
 

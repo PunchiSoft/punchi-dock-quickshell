@@ -1,6 +1,6 @@
 ---
 name: quickshell-development
-description: Develop Quickshell QML modules or diagnose their editor setup using version-matched guidance, installed metadata, and the reload lifecycle, keeping KDE integration in domain adapters. Use when writing Quickshell-specific QML or when the editor and the runtime disagree.
+description: Check Quickshell APIs and reload behavior. Use when changing shell types or diagnosing editor/runtime gaps.
 license: GPL-3.0-or-later
 ---
 

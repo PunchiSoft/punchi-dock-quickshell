@@ -1,6 +1,6 @@
 ---
 name: preflight-security-review
-description: Review authorized scope, untrusted inputs, side effects, secrets, and public artifacts before modifying or publishing the standalone desktop shell. Use when a change reads external data, launches a process, writes user state, or precedes a push or publication.
+description: Review input, side effects and secrets. Use when launching processes, writing state or publishing.
 license: GPL-3.0-or-later
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: publication-review
-description: Audit repository content, history, identity, documentation, and GitHub settings before changing visibility or creating a public mirror. Use when a repository might become public or a clean history might be published.
+description: Audit public exposure and history. Use when changing visibility or creating a public mirror.
 license: GPL-3.0-or-later
 ---
 

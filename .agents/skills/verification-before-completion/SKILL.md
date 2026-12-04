@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Decide whether the collected evidence is enough to declare a change finished, and report what remains unverified. Use when a task looks complete, before claiming success, closing a review, or opening a pull request.
+description: Audit evidence and remaining risks. Use when separately asked whether work is ready for delivery.
 license: GPL-3.0-or-later
 ---
 

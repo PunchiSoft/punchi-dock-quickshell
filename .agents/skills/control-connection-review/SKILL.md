@@ -1,6 +1,6 @@
 ---
 name: control-connection-review
-description: Trace QML interaction and settings through the services and KDE adapters to an observable effect and reactive UI update. Use when a control appears wired but does nothing, a setting does not persist, or a claim of working behavior needs proof.
+description: Trace intent to observable KDE state. Use when a control or setting has no effect.
 license: GPL-3.0-or-later
 ---
 

@@ -1,6 +1,6 @@
 # Cost classification and duration contract
 
-Operational detail for `animation-performance`.
+Optional frame-cost detail for `animations`.
 
 ## Cost matrix
 

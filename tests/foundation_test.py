@@ -4,9 +4,11 @@
 
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 NAME_PATTERN = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
-DESCRIPTION_LIMIT = 300
+DESCRIPTION_LIMIT = 140
 SKILL_LINE_LIMIT = 500
 CATALOG_ROW = re.compile(r'^\| \[([a-z0-9-]+)\]\(([a-z0-9-]+)/SKILL\.md\)', re.M)
 REFERENCE_TARGET = re.compile(r'(\.\./)?references/[\w./-]+\.md')
@@ -92,6 +94,8 @@ def main():
             resolved = (path.parent / target.split('#', 1)[0]).resolve()
             assert resolved.is_relative_to(root) and resolved.exists(), f'Broken link: {path}: {target}'
             links += 1
+    subprocess.run([sys.executable, str(root / 'scripts-dev/audit-agent-context.py'), '--check'],
+                   check=True)
     print(f'Foundation: {len(skills)} skills, trigger clauses, budgets and {links} local links passed.')
     return 0
 

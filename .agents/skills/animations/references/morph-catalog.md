@@ -1,6 +1,6 @@
 # Morph pattern catalogue
 
-Detail for `morph-transition`. Patterns are ordered by cost; use the first one
+Optional morph detail for `animations`. Patterns are ordered by cost; use the first one
 that keeps the spatial relation. All mechanisms are expressed for Qt Quick, not
 copied from the web or from another shell.
 

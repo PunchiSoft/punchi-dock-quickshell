@@ -1,6 +1,6 @@
 ---
 name: localization
-description: Prepare English UI source strings and verify standalone Qt or KI18n translation setup, extraction, catalogs, and packaging. Use when adding or changing a runtime string, a translation catalog, or a language claim.
+description: Check translated runtime strings and catalogs. Use when UI text or supported languages change.
 license: GPL-3.0-or-later
 ---
 

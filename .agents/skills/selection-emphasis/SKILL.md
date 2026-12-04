@@ -1,6 +1,6 @@
 ---
 name: selection-emphasis
-description: Prevent competing selection and hover fills in QML lists, sidebars, and delegates while preserving keyboard focus and the active Plasma or Kirigami theme. Use when a list, grid, tab, or sidebar shows a current item that also reacts to the pointer.
+description: Separate selection, focus and hover. Use when a current list, tab or grid item competes with pointer emphasis.
 license: GPL-3.0-or-later
 ---
 

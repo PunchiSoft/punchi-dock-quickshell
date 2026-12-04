@@ -1,6 +1,6 @@
 ---
 name: requirements-capture
-description: Turn a request into explicit scope, acceptance criteria, out-of-scope items, and risks before any code changes. Use when a request is ambiguous, spans several surfaces, or when a new feature, review, or delivery branch starts.
+description: Define scope and acceptance. Use when the request leaves behavior or important constraints unclear.
 license: GPL-3.0-or-later
 ---
 

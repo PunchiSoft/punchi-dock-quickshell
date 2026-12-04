@@ -1,6 +1,6 @@
 ---
 name: notice-copy-approval
-description: Propose explanatory runtime notices and end-user manual notes for explicit wording and emphasis approval before implementation. Use when a change would show a warning, tooltip, help text, cause, or recovery message to the user.
+description: Approve explanatory wording before implementation. Use when adding runtime notices, tooltips or help.
 license: GPL-3.0-or-later
 ---
 
