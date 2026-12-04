@@ -520,7 +520,7 @@ TestCase {
         return [
             {tag:"wifi",id:"wifi",control:"topBarConnectivityDetail"},
             {tag:"bluetooth",id:"bluetooth",control:"topBarConnectivityDetail"},
-            {tag:"brightness",id:"brightness",control:"topBarBrightnessControl"},
+            {tag:"brightness",id:"brightness",control:"topBarBrightnessDetail"},
             {tag:"volume",id:"volume",control:"topBarAudioDetail"},
             {tag:"media",id:"media",control:"topBarMediaControl"},
             {tag:"dnd",id:"dnd",control:"topBarDoNotDisturbControl"},

@@ -16,6 +16,8 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_solid_actions"),
     QStringLiteral("kcm_notifications"),
     QStringLiteral("kcm_powerdevilprofilesconfig"),
+    QStringLiteral("kcm_nightlight"),
+    QStringLiteral("kcm_lookandfeel"),
     QStringLiteral("kcm_about-distro"),
 };
 }

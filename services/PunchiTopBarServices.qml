@@ -36,6 +36,9 @@ QtObject {
     readonly property var bluetoothProvider: bluetoothLoader.item
     readonly property var storageProvider: storageLoader.item
     readonly property var energyProvider: energyLoader.item
+    readonly property var nightLight: nightLightLoader.item
+    readonly property var keyboardBrightness: keyboardBrightnessLoader.item
+    readonly property var themeMode: themeModeLoader.item
     readonly property PunchiKdeToolAdapter tools: PunchiKdeToolAdapter {
         active: root.active
     }
@@ -146,6 +149,24 @@ QtObject {
         active: root.active
         component: Component {
             PunchiGlobalShortcutHintsAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader nightLightLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiNightLightAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader keyboardBrightnessLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiKeyboardBrightnessAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader themeModeLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiThemeModeAdapter { active: true }
         }
     }
 }
