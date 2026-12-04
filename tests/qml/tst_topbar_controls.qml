@@ -495,7 +495,7 @@ TestCase {
         spy.target = view
         spy.signalName = "clipboardRequested"
         const button = findItem(view,"panelIndicator-clipboard")
-        compare(button.iconName,"edit-paste-symbolic")
+        compare(button.iconName,"klipper-symbolic")
         mouseClick(button)
         compare(spy.count,1)
         compare(findItem(view,"topBarEntryPopup").openRequested,false)

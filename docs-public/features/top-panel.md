@@ -360,7 +360,11 @@ distinct; reading strength never changes the radio. Bluetooth distinguishes an
 inactive adapter, an operational radio and connected devices. All panel icons
 use native symbolic theme names and Kirigami palette colors, with live color
 bindings rather than embedded light/dark artwork. The storage entry uses KDE's
-generic device-notifier-symbolic indicator. Media uses playback status icons
+generic device-notifier-symbolic indicator. Clipboard uses `klipper-symbolic`,
+matching Plasma's runtime tray icon rather than the generic Paste action. It keeps
+the shared icon size and native theme/palette resolution; intrinsic glyph margins
+are not normalized by enlarging or shrinking individual indicators.
+Media uses playback status icons
 (playing, paused or stopped), keeping them distinct from the Play/Pause actions.
 
 ## Compact and split designs

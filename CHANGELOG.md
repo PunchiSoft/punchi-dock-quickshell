@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Match Plasma's `klipper-symbolic` clipboard indicator, preserving native glyph
+  margins and palette recoloring without changing the shared panel icon size.
+
 - Enforce shared motion profiles across production QML/JavaScript while retaining
   the exact native easing envelopes and elastic parameters of existing references.
 
