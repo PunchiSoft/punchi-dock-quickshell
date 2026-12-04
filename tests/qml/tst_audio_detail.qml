@@ -41,11 +41,44 @@ TestCase {
         property bool acceptWrites: true
         property var defaultTarget: null
         property var optionTarget: null
+        property bool micTestAvailable: true
+        property var micTestTarget: null
+        property bool micTestRecording: false
+        property bool micTestPlaying: false
+        property bool micTestHasRecording: false
+        property real micTestLevel: 0
+        property string micTestError: ""
+        property int micClearCount: 0
         function contains(target) { return [outputA,outputB,inputA,appA].indexOf(target)>=0 }
         function setVolume(target,value) { if (!acceptWrites || !contains(target)) return false;target.volume=value;return true }
         function setMuted(target,value) { if (!contains(target)) return false;target.muted=value;return true }
         function setDefault(target) { if (!contains(target)) return false;defaultTarget=target;return true }
         function openOptions(target,kind,anchor) { if (!contains(target)||!anchor) return false;optionTarget=target;return true }
+        function startMicTest(target) {
+            if (!micTestAvailable || target !== inputA) return false
+            micTestTarget = target; micTestPlaying = false; micTestRecording = true; micTestHasRecording = false; micTestError = ""
+            return true
+        }
+        function stopMicTest() {
+            if (!micTestRecording) return false
+            micTestRecording = false; micTestHasRecording = true
+            return true
+        }
+        function playMicTest() {
+            if (!micTestHasRecording || micTestRecording) return false
+            micTestPlaying = true
+            return true
+        }
+        function stopMicTestPlayback() {
+            if (!micTestPlaying) return false
+            micTestPlaying = false
+            return true
+        }
+        function clearMicTest() {
+            micClearCount++
+            micTestTarget = null; micTestRecording = false; micTestPlaying = false; micTestHasRecording = false; micTestLevel = 0; micTestError = ""
+            return true
+        }
     }
     PunchiAudioMixerService { id: control; provider: provider; preferences: preferences }
     QtObject {
@@ -74,6 +107,9 @@ TestCase {
         outputA.volume=26214;outputA.muted=false
         outputB.volume=65536;inputA.volume=13107;appA.volume=72090
         provider.available=true;provider.acceptWrites=true;provider.defaultTarget=null;provider.optionTarget=null
+        provider.micTestAvailable=true;provider.micTestTarget=null;provider.micTestRecording=false
+        provider.micTestPlaying=false;provider.micTestHasRecording=false;provider.micTestLevel=0;provider.micTestError=""
+        provider.micClearCount=0
         preferences.osdVisible=true;preferences.osdWritable=true
         preferences.boostEnabled=false;preferences.boostWritable=true
     }
@@ -240,6 +276,59 @@ TestCase {
         row(view,0,0)
         compare(tabs.y,tabY)
         compare(boost.y,boostY)
+    }
+    function test_microphoneTestLifecycleAndCleanup(): void {
+        const view = createTemporaryObject(fixture, test)
+        verify(waitForRendering(view))
+        const panel = findChild(view, "audioMicTestPanel")
+        verify(panel !== null)
+        verify(!panel.visible, "Microphone test strip stays hidden until explicitly activated")
+        const outputRow = row(view, 0, 0)
+        const outputMicButton = findChild(outputRow, "audioMicTestButton")
+        verify(outputMicButton === null || !outputMicButton.visible, "Output rows never expose a microphone test button")
+        const inputRow = row(view, 1, 0)
+        const micButton = findChild(inputRow, "audioMicTestButton")
+        verify(micButton !== null && micButton.visible)
+        mouseClick(micButton)
+        verify(provider.micTestRecording)
+        compare(provider.micTestTarget, inputA)
+        verify(panel.visible)
+        verify(waitForRendering(view))
+        provider.micTestLevel = 0.72
+        const levelBar = findChild(view, "audioMicTestLevel")
+        compare(levelBar.value, 0.72)
+        const playButton = findChild(view, "audioMicTestPlayButton")
+        verify(!playButton.enabled)
+        const recordButton = findChild(view, "audioMicTestRecordButton")
+        tryVerify(() => recordButton.visible && recordButton.width > 0 && recordButton.height > 0)
+        mouseClick(recordButton)
+        verify(!provider.micTestRecording)
+        verify(provider.micTestHasRecording)
+        verify(playButton.enabled)
+        tryVerify(() => playButton.visible && playButton.width > 0 && playButton.height > 0)
+        mouseClick(playButton)
+        verify(provider.micTestPlaying)
+        mouseClick(playButton)
+        verify(!provider.micTestPlaying)
+        provider.micTestError = "Synthetic mic failure"
+        const errorLabel = findChild(view, "audioMicTestErrorLabel")
+        verify(errorLabel.visible)
+        compare(errorLabel.text, "Synthetic mic failure")
+        // Switching tabs or deactivating the view releases any owned mic test state.
+        const clearsBeforeTab = provider.micClearCount
+        mouseClick(findChild(view, "audioApplicationsTab"))
+        verify(provider.micClearCount > clearsBeforeTab)
+        verify(!panel.visible)
+        mouseClick(findChild(view, "audioDevicesTab"))
+        verify(waitForRendering(view))
+        const restartedMicButton = findChild(row(view, 1, 0), "audioMicTestButton")
+        verify(restartedMicButton !== null && restartedMicButton.visible)
+        mouseClick(restartedMicButton)
+        verify(provider.micTestRecording)
+        const clearsBeforeDeactivate = provider.micClearCount
+        view.active = false
+        verify(provider.micClearCount > clearsBeforeDeactivate)
+        verify(!provider.micTestRecording)
     }
 
 }

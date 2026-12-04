@@ -250,10 +250,15 @@ without suppressing diagnostics or copying rows. Missing runtime types expose a
 capability error. Writes validate membership in a current native model and reject
 nonfinite/out-of-range values; native menus remain KDE-owned. Option requests
 must match the exact device/stream model, cannot retarget an open menu, and must
-successfully assign every native property before opening. A fake native-model
-test covers these contracts without invoking a real device action. The top-bar host
-loads the mixer only during the sound-detail lifecycle and releases its menu and
-models on teardown.
+successfully assign every native property before opening. When available in
+`org.kde.plasma.private.volume`, AudioMixer also wraps `MicrophoneTest` as an
+optional input-device capability: starting a test validates membership in the
+native input model, exposes live level/state/errors, and stops/clears/releases
+recording and playback streams if the device disappears, tabs switch or the
+mixer clears. A fake native-model and fake microphone-test suite covers these
+contracts without invoking real device actions or hardware capture. The top-bar
+host loads the mixer only during the sound-detail lifecycle and releases its
+menu, test streams and models on teardown.
 
 AudioPreferences adapts Remastered's KConfig boundary for plasmaparc. Only explicit
 user actions write General/VolumeOsd or General/RaiseMaximumVolume with KConfig

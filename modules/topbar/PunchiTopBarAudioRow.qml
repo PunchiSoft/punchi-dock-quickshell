@@ -47,6 +47,25 @@ ColumnLayout {
             elide: Text.ElideRight
         }
         ToolButton {
+            objectName: "audioMicTestButton"
+            readonly property bool activeTarget: !!(root.control && root.control.micTestTarget === root.audioObject)
+            visible: root.kind === 1 && !!(root.control && root.control.micTestAvailable)
+            checkable: true
+            checked: activeTarget
+            icon.name: activeTarget && root.control && root.control.micTestRecording
+                ? "media-playback-stop" : "audio-input-microphone-symbolic"
+            Accessible.name: activeTarget && root.control && root.control.micTestRecording
+                ? qsTr("Stop testing %1").arg(root.label)
+                : qsTr("Test %1").arg(root.label)
+            onClicked: {
+                if (root.control) {
+                    if (activeTarget && root.control.micTestRecording) root.control.stopMicTest()
+                    else root.control.startMicTest(root.audioObject)
+                }
+                checked = Qt.binding(() => activeTarget)
+            }
+        }
+        ToolButton {
             objectName: "audioOptionsButton"
             icon.name: "overflow-menu"
             Accessible.name: qsTr("Options for %1").arg(root.label)

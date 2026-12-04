@@ -382,9 +382,14 @@ the running Klipper service's native popup, retaining KDE's history, image
 previews, search and actions. KDE controls this popup's position and dismissal;
 it is not embedded in a Punchi balloon. Automatic shows the indicator while
 Klipper is available; centre-only keeps the tile. Unavailable access is disabled.
-Punchi does not read, copy or log clipboard history, start a clipboard manager,
-or change clipboard settings. Native popup placement and physical activation
-still require session acceptance.
+
+**Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
+through the local D-Bus session. Klipper retains ownership of clipboard access,
+history and settings. Punchi's Klipper integration does not read, copy, store or
+log clipboard contents. It collects no telemetry, makes no network requests and
+sends no clipboard data to external services. Native popup placement and physical
+activation still require session acceptance.
+
 Notifications are distinct from Do Not Disturb: Punchi currently reads Plasma's
 inhibition state, and does not claim access to active notification rows/history.
 
@@ -434,14 +439,16 @@ No preference changes on opening the view. These settings are explicit user
 choices rather than temporary overrides restored on Punchi shutdown.
 
 Component tests use fake devices/streams and isolated preference files. A
-read-only session probe loaded the native models; actual device switching,
-per-application routing, audible feedback and microphone recording need physical
-acceptance. Empty and unavailable tabs keep the tab bar and maximum-volume
-control in place,
-with a centered status in the reserved content area; provider recovery restores
-the native lists reactively. The microphone test/recording button is not
-implemented in this
-iteration; the native sound settings destination remains accessible.
+read-only session probe loaded the native models and `MicrophoneTest`; actual
+device switching, per-application routing, audible feedback and live hardware
+microphone capture/playback need physical acceptance. Empty and unavailable tabs
+keep the tab bar and maximum-volume control in place, with a centered status in
+the reserved content area; provider recovery restores the native lists
+reactively. Input device rows expose an explicit microphone test action that
+reveals an inline level bar alongside Record/Stop, Play/Stop and Clear controls;
+switching tabs, removing the tested device, deactivating the sound detail or
+closing the panel stops and releases any active recording or playback streams,
+while the native sound settings destination remains accessible.
 
 
 ## MPRIS card

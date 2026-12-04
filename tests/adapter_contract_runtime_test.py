@@ -193,8 +193,14 @@ ShellRoot {
             ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId",
              "openAbout", "openSystemSettings", "openSystemMonitor"])
         probe.checkMethods(sessionMedia, "PunchiMprisAdapter", ["playbackStatus", "refreshPosition", "seekTo"])
-        probe.checkMethods(mixer, "PunchiAudioMixerAdapter", ["setVolume", "setMuted", "setDefault", "openOptions"])
-        probe.checkProperties(mixer, "PunchiAudioMixerAdapter", ["active", "available", "outputs", "inputs", "playback", "recording", "normalVolume", "maximumVolume"])
+        probe.checkMethods(mixer, "PunchiAudioMixerAdapter",
+            ["setVolume", "setMuted", "setDefault", "openOptions",
+             "startMicTest", "stopMicTest", "playMicTest", "stopMicTestPlayback", "clearMicTest"])
+        probe.checkProperties(mixer, "PunchiAudioMixerAdapter",
+            ["active", "available", "outputs", "inputs", "playback", "recording",
+             "normalVolume", "maximumVolume",
+             "micTestAvailable", "micTestTarget", "micTestRecording",
+             "micTestPlaying", "micTestHasRecording", "micTestLevel", "micTestError"])
         probe.checkMethods(audioPreferences, "PunchiAudioPreferencesAdapter", ["setOsdVisible", "setBoostEnabled"])
         probe.checkProperties(audioPreferences, "PunchiAudioPreferencesAdapter", ["osdVisible", "osdWritable", "boostEnabled", "boostWritable"])
         probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
