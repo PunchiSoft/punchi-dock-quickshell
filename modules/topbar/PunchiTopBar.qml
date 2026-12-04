@@ -149,7 +149,6 @@ PanelWindow {
         id: applicationLauncher
         activationItem: view
     }
-    readonly property var discoverActions: applicationLauncher.actions("org.kde.discover.desktop")
     LazyLoader {
         id: audioMixerLoader
         active: view.visible && view.audioDetailActive
@@ -177,7 +176,7 @@ PanelWindow {
         recentFiles: root.services ? root.services.recentFiles : null
         sessionActions: root.services ? root.services.sessionActions : null
         updateNotice: root.services ? root.services.updateNotice : null
-        discoverActions: root.discoverActions
+        userDisplayName: root.services && root.services.userProfile ? root.services.userProfile.displayName : ""
         visibilityMode: root.visibilityMode
         floatingMode: root.settings ? root.settings.topBarFloating : "panel"
         opacityMode: root.settings ? root.settings.topBarOpacity : "opaque"
@@ -204,10 +203,6 @@ PanelWindow {
         workArea: root.workArea
         reducedMotion: root.settings.effectiveReducedMotion
         screenName: root.screenKey
-        onApplicationsRequested: {
-            if (root.menuController && root.screenKey.length > 0)
-                root.menuController.toggle(root.screenKey)
-        }
         onDockSettingsRequested: root.settingsRequested()
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()
@@ -220,10 +215,6 @@ PanelWindow {
         onDiscoverRequested: {
             if (!applicationLauncher.launch("org.kde.discover.desktop"))
                 console.warn("Punchi Dock Quickshell: Discover launch rejected")
-        }
-        onDiscoverUpdatesRequested: {
-            if (!applicationLauncher.launchAction("org.kde.discover.desktop", "Updates"))
-                console.warn("Punchi Dock Quickshell: Discover Updates action rejected")
         }
         onSystemMonitorRequested: if (root.services) root.services.openSystemMonitor()
         onRecentFileRequested: function(resource) {

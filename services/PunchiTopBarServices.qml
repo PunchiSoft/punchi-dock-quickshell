@@ -39,6 +39,7 @@ QtObject {
     readonly property PunchiKdeToolAdapter tools: PunchiKdeToolAdapter {
         active: root.active
     }
+    readonly property PunchiUserProfile userProfile: PunchiUserProfile {}
     // The session provider imports org.kde.kworkspace, which is a separate QML
     // module in some installations. Loading it from a source keeps a missing
     // module a warning instead of a configuration failure: the panel loses its

@@ -8,8 +8,8 @@ rest of the settings window, without restarting Punchi.
 ```text
 [Punchi]                                  [Search] [Quick controls] [Clock]
     └─ About, System Settings, Discover,           └─ Wi-Fi, Bluetooth, DND
-       Applications, Dock settings, Recent,           brightness, volume,
-       Monitor, Suspend/Restart/Shutdown,             media, storage
+       Recent, Monitor, Dock settings,                brightness, volume,
+       Suspend/Restart/Shutdown,                      media, storage, energy
        Lock/Log out
                                                           └─ Calendar
 ```
@@ -52,7 +52,7 @@ container or registers a second session service.
 
 | Control | Behavior |
 | --- | --- |
-| **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Applications** (the fullscreen PunchiMenu), **Dock Settings…**, **Recent Files**, **System Monitor…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out…** |
+| **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name) |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
 | **Quick controls** | A compact card with Wi-Fi, Bluetooth and Do Not Disturb first; brightness and volume as full-width bands; the current MPRIS player and removable storage only when their providers have content. KDE settings links sit beside the control they configure |
 | **Clock** | Time and date from the system locale and time zone, with configurable formats and a monthly calendar that starts on the current month and offers Previous, Next and Today |
@@ -337,6 +337,11 @@ session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
 - [Desktop integration](desktop-integration.md): coexistence with Plasma.
 
 ## Panel entries and centre access
+
+The top-panel system-tray / quick-controls module uses KDE's native
+[`plasma-workspace`](https://invent.kde.org/plasma/plasma-workspace) repository
+as a design and capability reference (specifically and only for this module),
+while keeping Plasma's own tray, panels, notifications and polkit untouched.
 
 Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.

@@ -15,7 +15,7 @@ ColumnLayout {
     property var recent: null
     property var session: null
     property var updateNotice: null
-    property var discoverActions: []
+    property string userDisplayName: ""
     property bool recentOpen: false
     property real maximumHeight: 0
     property real primaryContentWidth: width
@@ -30,7 +30,6 @@ ColumnLayout {
         : Qt.rect(0, 0, 0, 0)
     Layout.fillWidth: true
     spacing: 0
-    signal applicationsRequested()
     signal dockSettingsRequested()
     signal aboutRequested()
     signal systemSettingsRequested()
@@ -38,18 +37,6 @@ ColumnLayout {
     signal systemMonitorRequested()
     signal sessionActionRequested(string action)
     signal recentFileRequested(string resource)
-    signal discoverUpdatesRequested()
-    readonly property bool discoverUpdatesAvailable: {
-        for (const action of root.discoverActions || [])
-            if (action && action.actionId === "Updates") return true
-        return false
-    }
-    readonly property string discoverUpdatesLabel: {
-        for (const action of root.discoverActions || [])
-            if (action && action.actionId === "Updates")
-                return String(action.name || qsTr("See Available Updates"))
-        return qsTr("See Available Updates")
-    }
     readonly property bool updateTarget: root.updateNotice !== null
         && root.updateNotice.available === true && root.updateNotice.enabled === true
         && root.updateNotice.targetDesktopId === "org.kde.discover"
@@ -65,7 +52,7 @@ ColumnLayout {
         if (root.recentOpen) {
             if (recentBack) recentBack.forceActiveFocus(Qt.PopupFocusReason)
         } else {
-            applications.forceActiveFocus(Qt.PopupFocusReason)
+            aboutRow.forceActiveFocus(Qt.PopupFocusReason)
         }
     }
     function openRecent(): void {
@@ -115,6 +102,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 0
         ItemDelegate {
+            id: aboutRow
             objectName: "topBarAbout"
             Layout.fillWidth: true
             text: qsTr("About This Computer…")
@@ -122,6 +110,7 @@ ColumnLayout {
             Accessible.name: text
             onClicked: root.aboutRequested()
         }
+        MenuSeparator { Layout.fillWidth: true }
         ItemDelegate {
             objectName: "topBarSystemSettings"
             Layout.fillWidth: true
@@ -167,33 +156,6 @@ ColumnLayout {
                 }
             }
         }
-        ItemDelegate {
-            objectName: "topBarDiscoverUpdates"
-            Layout.fillWidth: true
-            visible: root.discoverUpdatesAvailable
-            enabled: root.discoverUpdatesAvailable
-            text: root.discoverUpdatesLabel
-            icon.name: "system-software-update"
-            Accessible.name: text
-            onClicked: root.discoverUpdatesRequested()
-        }
-        ItemDelegate {
-            id: applications
-            objectName: "topBarApplications"
-            Layout.fillWidth: true
-            text: qsTr("Applications")
-            icon.name: "view-grid"
-            Accessible.name: text
-            onClicked: root.applicationsRequested()
-        }
-        ItemDelegate {
-            objectName: "topBarDockSettings"
-            Layout.fillWidth: true
-            text: qsTr("Dock Settings…")
-            icon.name: "preferences-system"
-            Accessible.name: text
-            onClicked: root.dockSettingsRequested()
-        }
         MenuSeparator { Layout.fillWidth: true }
         ItemDelegate {
             id: recentItems
@@ -229,6 +191,14 @@ ColumnLayout {
             icon.name: "utilities-system-monitor"
             Accessible.name: text
             onClicked: root.systemMonitorRequested()
+        }
+        ItemDelegate {
+            objectName: "topBarDockSettings"
+            Layout.fillWidth: true
+            text: qsTr("Dock Settings…")
+            icon.name: "preferences-system"
+            Accessible.name: text
+            onClicked: root.dockSettingsRequested()
         }
         MenuSeparator { Layout.fillWidth: true }
         ItemDelegate {
@@ -269,13 +239,36 @@ ColumnLayout {
             onClicked: root.sessionActionRequested("lock")
         }
         ItemDelegate {
+            id: logoutRow
             objectName: "topBarLogout"
             Layout.fillWidth: true
-            text: qsTr("Log Out…")
+            text: root.userDisplayName.length > 0
+                ? qsTr("Log Out %1…").arg(root.userDisplayName)
+                : qsTr("Log Out…")
             icon.name: "system-log-out"
             Accessible.name: text
             enabled: root.session !== null && root.session.canLogout === true
             onClicked: root.sessionActionRequested("logout")
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+                Kirigami.Icon {
+                    source: logoutRow.icon.name
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    Layout.alignment: Qt.AlignVCenter
+                    Accessible.ignored: true
+                }
+                Label {
+                    objectName: "topBarLogoutLabel"
+                    text: logoutRow.text
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignVCenter
+                    color: logoutRow.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                }
+            }
         }
     }
         }

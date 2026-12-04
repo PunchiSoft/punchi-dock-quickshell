@@ -227,8 +227,11 @@ remains responsible for all changes, validation and published content.
 
 The base of this project is [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
 the Plasma applet whose dock, item model, motion and interaction this port
-rebuilds with desktop integration for KDE/KWin. See [NOTICE.md](NOTICE.md)
-for reused code, assets and attribution.
+rebuilds with desktop integration for KDE/KWin. Separately, KDE's native
+[`plasma-workspace`](https://invent.kde.org/plasma/plasma-workspace) repository
+was used as a design and capability reference specifically for the top-panel
+system-tray / quick-controls module (and only for that module). See
+[NOTICE.md](NOTICE.md) for reused code, assets and attribution.
 
 ## License
 

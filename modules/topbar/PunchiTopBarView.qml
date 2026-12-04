@@ -25,7 +25,7 @@ Item {
     property var recentFiles: null
     property var sessionActions: null
     property var updateNotice: null
-    property var discoverActions: []
+    property string userDisplayName: ""
     property string visibilityMode: "reserve"
     property string floatingMode: "panel"
     property string opacityMode: "opaque"
@@ -152,7 +152,6 @@ Item {
     }
     implicitWidth: root.width
     implicitHeight: root.barHeight
-    signal applicationsRequested()
     signal dockSettingsRequested()
     signal krunnerRequested()
     signal settingsModuleRequested(string module)
@@ -161,7 +160,6 @@ Item {
     signal aboutRequested()
     signal systemSettingsRequested()
     signal discoverRequested()
-    signal discoverUpdatesRequested()
     signal systemMonitorRequested()
     signal recentFileRequested(string resource)
     signal sessionActionRequested(string action)
@@ -444,11 +442,7 @@ Item {
             recent: root.recentFiles
             session: root.sessionActions
             updateNotice: root.updateNotice
-            discoverActions: root.discoverActions
-            onApplicationsRequested: {
-                root.closePopups()
-                root.applicationsRequested()
-            }
+            userDisplayName: root.userDisplayName
             onDockSettingsRequested: {
                 root.closePopups()
                 root.dockSettingsRequested()
@@ -456,7 +450,6 @@ Item {
             onAboutRequested: { root.closePopups(); root.aboutRequested() }
             onSystemSettingsRequested: { root.closePopups(); root.systemSettingsRequested() }
             onDiscoverRequested: { root.closePopups(); root.discoverRequested() }
-            onDiscoverUpdatesRequested: { root.closePopups(); root.discoverUpdatesRequested() }
             onSystemMonitorRequested: { root.closePopups(); root.systemMonitorRequested() }
             onRecentFileRequested: function(resource) {
                 root.closePopups()
