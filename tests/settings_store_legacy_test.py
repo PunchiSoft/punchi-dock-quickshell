@@ -112,7 +112,8 @@ ShellRoot {
         # migrates to Custom while loading, with its percentage intact.
         current.write_text(json.dumps({'version': 17, 'controlCenterScale': 120}))
         state = run_shell(lambda value: value['settings']['controlCenterCustom'] is True
-                          and value['settings']['controlCenterScale'] == 120)
+                          and value['settings']['controlCenterScale'] == 120
+                          and json.loads(current.read_text()).get('controlCenterMode') == 'medium')
         assert state['settings']['controlCenterMode'] == 'medium', state
         assert state['settings']['controlCenterCustom'] is True, state
         migrated = json.loads(current.read_text())
