@@ -31,7 +31,7 @@ QtObject {
             relevant: !!(media && media.available && media.playbackStatus !== "stopped"), status: media ? media.title : ""},
         {id: "storage", text: qsTr("Removable storage"), icon: "device-notifier",
             relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)), status: ""},
-        {id: "clipboard", text: qsTr("Clipboard"), icon: "edit-paste",
+        {id: "clipboard", text: qsTr("Clipboard"), icon: "klipper-symbolic",
             relevant: !!(clipboard && clipboard.available), enabled: !!(clipboard && clipboard.available), status: ""}
     ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))
     readonly property var panelEntries: root.entries.filter(
