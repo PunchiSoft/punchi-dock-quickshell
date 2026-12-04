@@ -193,6 +193,7 @@ PanelWindow {
                 root.menuController.toggle(root.screenKey)
         }
         onDockSettingsRequested: root.settingsRequested()
+        onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()
         onBluetoothPairingRequested: if (root.services) root.services.launchBluetoothWizard()
         onSettingsModuleRequested: function(module) {

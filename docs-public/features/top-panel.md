@@ -336,6 +336,18 @@ Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media and removable storag
 share the existing native providers. Panel indicators open their own balloon
 anchored to the clicked icon. Centre tiles for Do Not Disturb and storage open
 those same destinations. Brightness and volume retain their direct bands.
+Entry balloon viewports fill the available width so loaded controls remain
+visible and clickable. A selected popup suppresses competing panel hover fills;
+keyboard focus keeps its own outline. Centre tiles paint one accessible label.
+
+Clipboard has a configurable panel indicator and a centre tile. It delegates to
+the running Klipper service's native popup, retaining KDE's history, image
+previews, search and actions. KDE controls this popup's position and dismissal;
+it is not embedded in a Punchi balloon. Automatic shows the indicator while
+Klipper is available; centre-only keeps the tile. Unavailable access is disabled.
+Punchi does not read, copy or log clipboard history, start a clipboard manager,
+or change clipboard settings. Native popup placement and physical activation
+still require session acceptance.
 Notifications are distinct from Do Not Disturb: Punchi currently reads Plasma's
 inhibition state, and does not claim access to active notification rows/history.
 

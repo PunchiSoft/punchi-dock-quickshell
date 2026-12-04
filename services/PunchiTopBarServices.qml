@@ -71,6 +71,9 @@ QtObject {
     readonly property PunchiBluetoothControlService bluetooth: PunchiBluetoothControlService {
         provider: root.bluetoothProvider
     }
+    readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
+        active: root.active
+    }
     readonly property var storage: root.storageProvider
     function launchKRunner(): bool { return root.tools.launchKRunner() }
     function launchBluetoothWizard(): bool { return root.tools.launchBluetoothWizard() }

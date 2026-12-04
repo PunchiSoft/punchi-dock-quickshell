@@ -63,6 +63,7 @@ ShellRoot {
     PunchiNotificationStateAdapter { id: notificationState }
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
+    PunchiClipboardAdapter { id: clipboard }
     PunchiSessionManagementAdapter { id: sessionAdapter }
     PunchiSessionActionService { id: sessionActions; provider: sessionAdapter }
     // The real native KWin action owner the settings window consumes. Only its
@@ -145,6 +146,8 @@ ShellRoot {
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId",
              "openAbout", "openSystemSettings", "openSystemMonitor"])
+        probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
+        probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
         probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active"])
         if (tools.settingsModuleId("network") !== "kcm_networkmanagement")
             probe.fail("Wi-Fi does not map to kcm_networkmanagement")

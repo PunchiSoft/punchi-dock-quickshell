@@ -2,7 +2,7 @@
 .pragma library
 .import "PunchiControlCenterItems.js" as LegacyItems
 
-const ids = LegacyItems.ids
+const ids = LegacyItems.ids.concat(["clipboard"])
 const modes = ["auto", "shown", "hidden"]
 
 function valid(value) {

@@ -133,6 +133,9 @@ centre. These choices place indicators in the panel; they do not disable devices
 or hide their functions from the control centre. Show all promotes entries to
 the available panel space without overwriting stored choices. Apply updates the
 live surfaces; Cancel discards the draft.
+Clipboard uses the same placement choices and opens the running native Klipper
+popup. Its Automatic mode follows service availability; unavailable access is
+disabled.
 
 Profiles store panelItemModes as a bounded map of auto, shown or hidden, plus
 panelShowAll. Older section modes migrate shown/auto directly and disabled to

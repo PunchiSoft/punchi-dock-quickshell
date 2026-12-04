@@ -181,6 +181,10 @@ TestCase {
         function refresh() {}
     }
     QtObject {
+        id: clipboardFake
+        property bool available: true
+    }
+    QtObject {
         id: fakeControls
         property var dnd: PunchiDoNotDisturbService { provider: notificationProvider }
         property var media: PunchiMediaControlService { provider: mediaProvider }
@@ -189,6 +193,7 @@ TestCase {
         property var network: PunchiNetworkControlService { provider: networkProvider }
         property var bluetooth: PunchiBluetoothControlService { provider: bluetoothProvider }
         property var storage: storageFake
+        property var clipboard: clipboardFake
     }
     Component { id: spyComponent; SignalSpy {} }
     Component {
@@ -436,6 +441,133 @@ TestCase {
                 "Each panel icon must react to its theme palette")
             compare(icon.color, button.contentColor)
         }
+    }
+
+    function test_clipboardRoutesToKlipperWithoutMountingAnEmptyBalloon(): void {
+        resetFakes()
+        clipboardFake.available = true
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})
+        verify(waitForRendering(view))
+        const spy = createTemporaryObject(spyComponent,test)
+        spy.target = view
+        spy.signalName = "clipboardRequested"
+        const button = findItem(view,"panelIndicator-clipboard")
+        compare(button.iconName,"edit-paste-symbolic")
+        mouseClick(button)
+        compare(spy.count,1)
+        compare(findItem(view,"topBarEntryPopup").openRequested,false)
+        view.panelShowAll = false
+        view.panelItemModes = {clipboard:"hidden"}
+        openControls(view)
+        compare(button.visible,false)
+        const tile = findItem(view,"controlCenterTile-clipboard")
+        verify(tile.visible && tile.enabled)
+        mouseClick(tile)
+        compare(spy.count,2)
+        tryCompare(view,"popupOpen",false)
+        clipboardFake.available = false
+        view.panelItemModes = {clipboard:"shown"}
+        verify(waitForRendering(view))
+        verify(button.visible && !button.enabled)
+        openControls(view)
+        verify(tile.visible && !tile.enabled)
+        clipboardFake.available = true
+    }
+    function test_entryBalloonsGiveTheirLoadedControlsVisibleGeometry_data(): var {
+        return [
+            {tag:"wifi",id:"wifi",control:"topBarConnectivityDetail"},
+            {tag:"bluetooth",id:"bluetooth",control:"topBarConnectivityDetail"},
+            {tag:"brightness",id:"brightness",control:"topBarBrightnessControl"},
+            {tag:"volume",id:"volume",control:"topBarVolumeControl"},
+            {tag:"media",id:"media",control:"topBarMediaControl"},
+            {tag:"dnd",id:"dnd",control:"topBarDoNotDisturbControl"},
+            {tag:"storage",id:"storage",control:"topBarStorageControl"}
+        ]
+    }
+    function test_entryBalloonsGiveTheirLoadedControlsVisibleGeometry(data): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})
+        verify(waitForRendering(view))
+        const button = findItem(view,"panelIndicator-" + data.id)
+        mouseClick(button)
+        const popup = findItem(view,"topBarEntryPopup")
+        tryCompare(popup,"opened",true)
+        verify(waitForRendering(view))
+        const viewport = findItem(view,"topBarEntryContent")
+        const control = viewport.loadedControl
+        verify(control !== null)
+        compare(control.objectName,data.control)
+        verify(viewport.width > 100 && viewport.height > 0,"The clipping viewport must have usable geometry")
+        fuzzyCompare(viewport.width,popup.width-popup.inset*2,1)
+        verify(control.visible && control.width > 100 && control.height > 0)
+        verify(control.width <= viewport.width + 1)
+        if (data.id === "dnd") {
+            const settings = findItem(control,"topBarDoNotDisturbSettings")
+            const spy = createTemporaryObject(spyComponent,test)
+            spy.target = view
+            spy.signalName = "settingsModuleRequested"
+            mouseClick(settings)
+            compare(spy.count,1,"A real pointer click must reach the visible control")
+        }
+    }
+    function test_centreTilesHaveOneVisualLabelAndAnAccessibleName(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true})
+        openControls(view)
+        for (const id of ["dnd","storage","clipboard"]) {
+            const tile = findItem(view,"controlCenterTile-" + id)
+            compare(tile.text, "", "The native style must not paint a second button label")
+            verify(tile.label.length > 0)
+            compare(tile.Accessible.name,tile.label)
+        }
+    }
+    function test_repeatedPanelClicksReleaseTransientEmphasis(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})
+        verify(waitForRendering(view))
+        const names = ["panelIndicator-wifi","panelIndicator-brightness","panelIndicator-volume",
+            "panelIndicator-media","topBarSearch"]
+        for (const name of names) {
+            mouseClick(findItem(view,name))
+            verify(waitForRendering(view))
+            compare(names.filter(id=>findItem(view,id).selected).length <= 1,true)
+        }
+        tryCompare(view,"popupOpen",false)
+        mouseMove(view,view.width/2,view.height*0.75)
+        verify(waitForRendering(view))
+        for (const name of names) {
+            const button = findItem(view,name)
+            verify(!button.pressed && !button.selected && !button.hoverEmphasis)
+            compare(button.background.color.a,0)
+        }
+    }
+
+    function test_panelHoverHasOneOwnerAndDoesNotCompeteWithSelection(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion:true, panelShowAll:true})
+        verify(waitForRendering(view))
+        const volume = findItem(view,"panelIndicator-volume")
+        const brightness = findItem(view,"panelIndicator-brightness")
+        mouseClick(volume)
+        tryCompare(findItem(view,"topBarEntryPopup"),"opened",true)
+        mouseMove(brightness,brightness.width/2,brightness.height/2)
+        verify(waitForRendering(view))
+        verify(volume.selected)
+        compare(brightness.hoverEmphasis,false)
+        compare(brightness.background.color.a,0)
+        view.closePopups()
+        tryCompare(findItem(view,"topBarEntryPopup"),"visible",false)
+        // Hover moves between controls independently of the popup selection.
+        mouseMove(brightness,brightness.width/2,brightness.height/2)
+        verify(waitForRendering(view))
+        verify(brightness.hoverEmphasis)
+        verify(!volume.hoverEmphasis)
+        mouseMove(view,view.width/2,view.height*0.75)
+        verify(waitForRendering(view))
+        compare(brightness.hoverEmphasis,false)
+        compare(volume.hoverEmphasis,false)
+        compare(brightness.background.color.a,0)
+        compare(volume.background.color.a,0)
     }
 
     function test_panelPlacementLeavesTilesAndSharesNativeState(): void {

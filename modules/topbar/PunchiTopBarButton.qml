@@ -24,6 +24,9 @@ AbstractButton {
     property bool motionEnabled: true
     readonly property bool focusVisible: root.activeFocus && root.Window.active
     property bool selected: false
+    property bool selectionActive: root.selected
+    property bool pointerHovered: root.hovered
+    readonly property bool hoverEmphasis: root.pointerHovered && !root.selectionActive
     readonly property color contentColor: root.enabled
         ? (root.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor)
         : Kirigami.Theme.disabledTextColor
@@ -76,7 +79,7 @@ AbstractButton {
         radius: Kirigami.Units.cornerRadius * 2
         color: root.pressed ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
             : root.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
-            : root.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+            : root.hoverEmphasis ? Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
             : "transparent"
         border.width: root.focusVisible ? Math.max(1, Kirigami.Units.smallSpacing / 4) : 0
         border.color: Kirigami.Theme.highlightColor

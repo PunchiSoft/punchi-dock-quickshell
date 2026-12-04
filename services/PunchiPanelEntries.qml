@@ -15,6 +15,7 @@ QtObject {
     readonly property var media: controls ? controls.media : null
     readonly property var storage: controls ? controls.storage : null
     readonly property var dnd: controls ? controls.dnd : null
+    readonly property var clipboard: controls && controls.clipboard ? controls.clipboard : null
     readonly property var entries: [
         {id: "wifi", text: qsTr("Wi-Fi"), icon: network ? network.iconName : "network-wireless-disconnected",
             relevant: !!(network && network.devicePresent), status: network ? network.statusText : ""},
@@ -29,7 +30,9 @@ QtObject {
         {id: "media", text: qsTr("Media"), icon: media ? media.iconName : "media-playback-stopped",
             relevant: !!(media && media.available && media.playbackStatus !== "stopped"), status: media ? media.title : ""},
         {id: "storage", text: qsTr("Removable storage"), icon: "device-notifier",
-            relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)), status: ""}
+            relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)), status: ""},
+        {id: "clipboard", text: qsTr("Clipboard"), icon: "edit-paste",
+            relevant: !!(clipboard && clipboard.available), enabled: !!(clipboard && clipboard.available), status: ""}
     ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))
     readonly property var panelEntries: root.entries.filter(
         entry => PanelItems.inPanel(root.modes, root.showAll, entry.id, entry.relevant))

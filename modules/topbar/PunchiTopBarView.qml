@@ -147,6 +147,7 @@ Item {
     signal dockSettingsRequested()
     signal krunnerRequested()
     signal settingsModuleRequested(string module)
+    signal clipboardRequested()
     signal bluetoothPairingRequested()
     signal aboutRequested()
     signal systemSettingsRequested()
@@ -189,8 +190,24 @@ Item {
         - clockButton.leftPadding - clockButton.rightPadding - barRow.spacing * 5),
         root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
     TextMetrics { id: minimumClockMetrics; text: root.clockTimeOnlyText; font: Kirigami.Theme.defaultFont }
+    function pointerOver(button: Item): bool {
+        if (!barPointer.hovered || !button.visible || !button.enabled) return false
+        // Keep this binding reactive when layout moves beneath a stationary pointer.
+        const position = barPointer.point.position
+        const tracked = button.x + button.y + button.width + button.height
+            + indicatorStrip.x + indicatorStrip.y + barRow.x + barRow.y + barRow.width + barRow.height
+        return button.contains(button.mapFromItem(barSurface,
+            position.x + tracked * 0, position.y))
+    }
     function openEntry(id: string, anchor: Item): void {
         if (PanelItems.ids.indexOf(id) < 0) return
+        if (id === "clipboard") {
+            if (root.controls && root.controls.clipboard && root.controls.clipboard.available) {
+                root.closePopups()
+                root.clipboardRequested()
+            }
+            return
+        }
         if (entryPopup.openRequested && root.entryId === id && entryPopup.anchorItem === anchor) {
             entryPopup.close()
             return
@@ -268,6 +285,7 @@ Item {
         border.width: attached ? 0 : 1
         border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
             Kirigami.Theme.textColor.b, 0.12)
+        HoverHandler { id: barPointer }
         RowLayout {
             id: barRow
             anchors.fill: parent
@@ -276,6 +294,8 @@ Item {
             spacing: Kirigami.Units.smallSpacing
             PunchiTopBarButton {
                 id: punchiButton
+                pointerHovered: root.pointerOver(punchiButton)
+                selectionActive: root.popupOpen
                 objectName: "punchiMenuButton"
                 iconName: root.effectiveMenuButtonIcon
                 fallbackIconName: "start-here-kde"
@@ -283,7 +303,7 @@ Item {
                 showLabel: root.showLabels && root.menuButtonShowText
                 maximumLabelWidth: root.menuButtonMaximumLabelWidth
                 iconSize: root.effectiveIconSize
-                selected: menuPopup.visible
+                selected: menuPopup.openRequested
                 accessibleName: qsTr("Punchi menu")
                 motionEnabled: !root.reducedMotion
                 onClicked: root.toggleMenu()
@@ -298,6 +318,8 @@ Item {
                     model: PanelItems.ids
                     delegate: PunchiTopBarButton {
                         id: indicator
+                        pointerHovered: root.pointerOver(indicator)
+                        selectionActive: root.popupOpen
                         required property int index
                         required property string modelData
                         readonly property var entry: root.panelEntries.entries[index]
@@ -305,6 +327,7 @@ Item {
                             item => item.id === indicator.modelData)
                         objectName: "panelIndicator-" + modelData
                         visible: panelIndex >= 0 && panelIndex < root.indicatorCapacity
+                        enabled: entry.enabled !== false
                         iconName: entry.icon
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
                         accessibleName: entry.text
@@ -326,6 +349,8 @@ Item {
             }
             PunchiTopBarButton {
                 id: searchButton
+                pointerHovered: root.pointerOver(searchButton)
+                selectionActive: root.popupOpen
                 objectName: "topBarSearch"
                 iconName: "search"
                 text: qsTr("Search")
@@ -340,6 +365,8 @@ Item {
             }
             PunchiTopBarButton {
                 id: quickControlsButton
+                pointerHovered: root.pointerOver(quickControlsButton)
+                selectionActive: root.popupOpen
                 objectName: "topBarQuickControls"
                 iconName: "settings-configure"
                 text: qsTr("Quick controls")
@@ -352,6 +379,8 @@ Item {
             }
             PunchiTopBarButton {
                 id: clockButton
+                pointerHovered: root.pointerOver(clockButton)
+                selectionActive: root.popupOpen
                 objectName: "topBarClock"
                 text: root.clockText
                 showLabel: true
@@ -360,11 +389,11 @@ Item {
                 Layout.preferredWidth: Math.min(root.clockAvailableTextWidth,
                     stableClockMetrics.advanceWidth)
                     + clockButton.leftPadding + clockButton.rightPadding
-                selected: calendarPopup.visible
+                selected: calendarPopup.openRequested
                 accessibleName: root.clockAccessibleName
                 motionEnabled: !root.reducedMotion
                 onClicked: root.toggleCalendar()
-                ToolTip.visible: clockButton.hovered
+                ToolTip.visible: clockButton.hoverEmphasis
                 ToolTip.delay: Kirigami.Units.toolTipDelay
                 ToolTip.text: root.clockDateFormat === "hidden"
                     ? root.clockAccessibleName : root.clockFullText
@@ -515,6 +544,8 @@ Item {
         revealOnOpen: true
         reducedMotion: root.reducedMotion
         PunchiTopBarEntryContent {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
             controls: root.controls
             entryId: root.entryId
             active: entryPopup.visible

@@ -17,19 +17,20 @@ GridLayout {
     columnSpacing: Kirigami.Units.smallSpacing
     rowSpacing: Kirigami.Units.smallSpacing
     Repeater {
-        model: ["dnd", "storage"]
+        model: ["dnd", "storage", "clipboard"]
         delegate: Button {
             id: tile
             required property string modelData
             readonly property var entry: root.entries.find(item => item.id === tile.modelData)
             objectName: "controlCenterTile-" + modelData
             visible: LegacyItems.visible(root.itemModes, false, modelData, true)
+            enabled: !entry || entry.enabled !== false
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.preferredWidth: Kirigami.Units.gridUnit * 5
             Layout.preferredHeight: Kirigami.Units.gridUnit * 4
-            text: entry ? entry.text : ""
-            Accessible.name: text
+            readonly property string label: entry ? entry.text : ""
+            Accessible.name: label
             onClicked: root.entryRequested(modelData, tile)
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
@@ -41,7 +42,7 @@ GridLayout {
                     Accessible.ignored: true
                 }
                 Label {
-                    text: tile.text
+                    text: tile.label
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
