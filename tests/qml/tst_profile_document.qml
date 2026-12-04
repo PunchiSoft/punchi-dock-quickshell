@@ -19,6 +19,13 @@ TestCase {
         compare(PunchiProfileDocument.utf8ByteLength(ascii), ascii.length)
     }
 
+    function test_keepOpenRejectsNonBooleanValues() {
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            controlCenterKeepOpen: "true"})).reason, "invalid-field")
+        verify(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            controlCenterKeepOpen: true})).ok)
+    }
+
     function test_first_run_profile_is_a_valid_document() {
         const defaults = PunchiDefaultProfile.fresh()
         compare(defaults.version, 24)

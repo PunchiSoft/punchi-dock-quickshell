@@ -142,8 +142,8 @@ disabled.
 Profiles store panelItemModes as a bounded map of auto, shown or hidden, plus
 panelShowAll. Older section modes migrate shown/auto directly and disabled to
 hidden (centre-only). The old fields remain readable for profile compatibility.
-Format 24 preserves the Keep open preference from the separate format-23 draft
-as data; the pin UI remains in its separate delivery branch.
+Format 24 preserves the Keep open preference (`controlCenterKeepOpen`)
+controlled from the control-centre header.
 
 The independent controlCenterLayout preset selects compact (default) or split.
 Size and custom scale remain separate; narrow Split stacks content inline.

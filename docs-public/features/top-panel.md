@@ -373,7 +373,6 @@ Both designs share providers, native settings destinations and reduced motion.
 Wi-Fi scanning belongs to the active connectivity detail and stops on popup
 switch, close or teardown. Escape and explicit trigger close remain available.
 
-
 ## Sound detail and volume indicator
 
 The volume panel indicator opens Devices and Applications tabs. Devices lists
@@ -428,3 +427,12 @@ uses a native progress slider; an animated decorative waveform/equalizer is not
 implemented or presented as audio analysis. Native playback/seek dispatch is
 covered using an owned MPRIS server; physical player and multi-output acceptance
 remain separate from fake-provider visual checks.
+
+## Keep open
+
+The control-centre header offers **Keep open** in both designs. It is off by
+default and persists independently of the layout. When enabled, outside presses
+and activation of another window leave the centre open. Escape within the centre,
+the gear button and switching to another panel popup still close it. Menu and
+calendar retain their usual outside-click and deactivation policy. Turning Keep
+open off while another window is active closes the centre without reclaiming focus.

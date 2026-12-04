@@ -217,6 +217,18 @@ TestCase {
         restored.menuShortcut = "x".repeat(257)
         compare(restored.menuShortcut, "")
     }
+    function test_controlCentreKeepOpenPersistsAndDefaultsOff() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        compare(settings.controlCenterKeepOpen, false)
+        settings.controlCenterKeepOpen = true
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(settings.snapshot()))
+        compare(restored.controlCenterKeepOpen, true)
+        verify(restored.restore({version: 22, controlCenterLayout: "split"}))
+        compare(restored.controlCenterKeepOpen, false)
+        compare(restored.controlCenterLayout, "split")
+    }
+
     function test_controlCentreDesignPersistsAndOlderProfilesUseCompact() {
         const settings = createTemporaryObject(settingsFixture, test)
         settings.controlCenterLayout = "split"

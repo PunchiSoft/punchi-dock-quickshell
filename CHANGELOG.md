@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a persistent Keep open header toggle for both control-centre designs,
+  preserving explicit close actions and nonexclusive keyboard focus.
+
 - Preserve visible control-centre keyboard focus during automatic Split-to-Compact
   transitions, let explicit `shown` and `showAll` overrides win over automatic
   panel omissions, and enforce automatic panel omissions in the live top-panel

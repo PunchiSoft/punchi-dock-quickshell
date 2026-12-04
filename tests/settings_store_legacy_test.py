@@ -39,6 +39,10 @@ ShellRoot {
             settings.panelShowAll = true
             return true
         }
+        function setKeepOpen(value: bool): bool {
+            settings.controlCenterKeepOpen = value
+            return true
+        }
         function setEdgeMargin(value: int): bool {
             settings.edgeMargin = value
             return true
@@ -141,6 +145,18 @@ ShellRoot {
         assert state['settings']['edgeMargin'] == 24, state
         state = run_shell(lambda value: value['settings']['panelItemModes'].get('storage') == 'hidden')
         assert state['settings']['panelShowAll'] is True, state
+
+        def set_keep_open():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'setKeepOpen', 'true'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['controlCenterKeepOpen'] is True
+                          and json.loads(current.read_text()).get('controlCenterKeepOpen') is True,
+                          action=set_keep_open)
+        assert state['settings']['edgeMargin'] == 24, state
+        state = run_shell(lambda value: value['settings']['controlCenterKeepOpen'] is True)
+        assert state['settings']['controlCenterLayout'] == 'split', state
 
         legacy.write_text(json.dumps({'version': 11, 'sizePercent': 80, 'dockEdge': 'right'}))
         current.write_text(' ' * (256 * 1024 + 1))

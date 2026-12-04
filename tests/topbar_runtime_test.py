@@ -34,6 +34,8 @@ def main():
         (config / 'shell.qml').write_text(pragmas + '''
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
+import QtTest
 import Quickshell
 import Quickshell.Io
 import org.kde.kirigami as Kirigami
@@ -43,6 +45,19 @@ import "modules/topbar"
 ShellRoot {
     id: shell
     PunchiShellSettings { id: settings }
+    readonly property TestEvent inputEvents: TestEvent {}
+    FloatingWindow {
+        id: inputTarget
+        visible: false
+        implicitWidth: 300
+        implicitHeight: 100
+        title: "Punchi owned input probe"
+        TextField {
+            id: targetEditor
+            anchors.fill: parent
+        }
+    }
+
     PunchiMenuController { id: menuController }
     PunchiTopBarServices { id: topBarServices; settings: settings }
     QtObject {
@@ -159,6 +174,18 @@ ShellRoot {
             view.openEntry("volume", shell.namedItem(view, "panelIndicator-volume"))
             return true
         }
+        function pin(value: bool): bool { settings.controlCenterKeepOpen = value; return true }
+        function showInputTarget(): bool {
+            targetEditor.text = ""
+            inputTarget.visible = true
+            Qt.callLater(function() { inputTarget.contentItem.Window.window.requestActivate() })
+            return true
+        }
+        function typeInInputTarget(): bool {
+            return shell.inputEvents.mouseClick(targetEditor, 20, 20, Qt.LeftButton, Qt.NoModifier, -1)
+                && shell.inputEvents.keyClick(Qt.Key_X, Qt.NoModifier, -1)
+        }
+        function hideInputTarget(): bool { inputTarget.visible = false; return true }
 
         function setSections(): bool {
             settings.panelItemModes = {wifi: "hidden", media: "shown"}
@@ -228,6 +255,10 @@ ShellRoot {
                 entryContent: viewport ? {width: viewport.width, height: viewport.height,
                     controlWidth: loaded ? loaded.width : 0, controlHeight: loaded ? loaded.height : 0} : null,
                 anchorName: popup && popup.anchorItem ? popup.anchorItem.objectName : "",
+                keepOpen: view.controlCenterKeepOpen,
+                inputTargetActive: inputTarget.contentItem.Window.active,
+                inputTargetText: targetEditor.text,
+                barActive: bar.contentItem.Window.active,
                 primaryWidth: size.primaryWidth,
                 wifiVisible: wifi ? wifi.visible : null,
                 mediaVisible: media ? media.visible : null,
@@ -236,6 +267,8 @@ ShellRoot {
                 width: view.controlCenterWidth,
                 workArea: {x: view.workArea.x, y: view.workArea.y,
                     width: view.workArea.width, height: view.workArea.height},
+                headerHeight: shell.namedItem(popup ? popup.contentItem : null, "controlCenterHeader")
+                    ? shell.namedItem(popup.contentItem, "controlCenterHeader").implicitHeight + Kirigami.Units.smallSpacing : 0,
                 size: {mode: size.mode, resolvedMode: size.resolvedMode,
                     popupWidth: size.popupWidth, maximumContentHeight: size.maximumContentHeight,
                     fillHeight: size.fillHeight, singleColumn: size.singleColumn},
@@ -458,7 +491,8 @@ ShellRoot {
                         assert abs(state['popup']['height']
                                    - (state['popup']['maximumContentHeight']
                                       + state['popup']['tailHeight']
-                                      + state['popup']['inset'] * 2)) <= 2, state
+                                      + state['popup']['inset'] * 2
+                                      + state['headerHeight'])) <= 2, state
                     print(f"Control centre {mode}: {state['popup']['width']}x"
                           f"{state['popup']['height']} at y={state['popup']['y']} "
                           f"(anchor {state['popup']['anchorBottomY']}, "
@@ -511,6 +545,26 @@ ShellRoot {
                 print('Split control centre mounted inside KWin usable bounds')
                 assert ipc(config, 'closeControls').returncode == 0
                 control_state_when(lambda c: not c.get('popup'))
+                assert ipc(config, 'setLayout', 'compact').returncode == 0
+
+                # Native KWin activation is observed separately from the QtTest
+                # client events. Physical compositor pointer routing stays manual.
+                for design in ('compact', 'split'):
+                    assert ipc(config, 'setLayout', design).returncode == 0
+                    assert ipc(config, 'pin', 'true').returncode == 0
+                    assert ipc(config, 'openControls').returncode == 0
+                    control_state_when(lambda c: c.get('popup') and c.get('keepOpen'))
+                    assert ipc(config, 'showInputTarget').returncode == 0
+                    transferred = control_state_when(lambda c: c.get('inputTargetActive')
+                                                     and c.get('popup'))
+                    assert transferred['barActive'] is False, transferred
+                    assert ipc(config, 'typeInInputTarget').returncode == 0
+                    typed = control_state_when(lambda c: c.get('inputTargetText') == 'x')
+                    assert typed['popup'] is not None, typed
+                    assert ipc(config, 'pin', 'false').returncode == 0
+                    control_state_when(lambda c: not c.get('popup'))
+                    assert ipc(config, 'hideInputTarget').returncode == 0
+                    print(f'Keep open {design}: KWin focus transfer and client input passed')
                 assert ipc(config, 'setLayout', 'compact').returncode == 0
 
                 # Clock formats drive the shared SystemClock precision and the
