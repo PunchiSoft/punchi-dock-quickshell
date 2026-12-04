@@ -183,12 +183,31 @@ TestCase {
             && findChild(menu, "topBarLock").y < findChild(menu, "topBarLogout").y)
         const logout = findChild(menu, "topBarLogout")
         const logoutLabel = findChild(menu, "topBarLogoutLabel")
+        const logoutShortcut = findChild(menu, "topBarLogoutShortcut")
+        const lockShortcut = findChild(menu, "topBarLockShortcut")
+        const monitorShortcut = findChild(menu, "topBarSystemMonitorShortcut")
+        verify(logoutShortcut !== null && !logoutShortcut.visible)
+        verify(lockShortcut !== null && !lockShortcut.visible)
+        verify(monitorShortcut !== null && !monitorShortcut.visible)
+        menu.shortcutHints = {
+            systemMonitor: "Ctrl+Esc",
+            lock: "Meta+L",
+            logout: "Ctrl+Alt+Del"
+        }
+        waitForRendering(menu)
+        compare(monitorShortcut.text, "Ctrl+Esc")
+        verify(monitorShortcut.visible)
+        compare(lockShortcut.text, "Meta+L")
+        verify(lockShortcut.visible)
+        compare(logoutShortcut.text, "Ctrl+Alt+Del")
+        verify(logoutShortcut.visible)
         compare(logout.text, "Log Out…")
         menu.userDisplayName = "Ada"
         compare(logout.text, "Log Out Ada…")
         menu.userDisplayName = "Cristian Alejandro Munoz With A Very Long Display Name"
         waitForRendering(menu)
         verify(logoutLabel !== null && logoutLabel.truncated)
+        verify(logoutLabel.x + logoutLabel.width <= logoutShortcut.x)
         verify(logout.width <= menu.primaryContentWidth)
         const spy = createTemporaryObject(spyComponent, test)
         spy.target = menu

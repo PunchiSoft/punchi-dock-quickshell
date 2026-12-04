@@ -177,6 +177,7 @@ PanelWindow {
         sessionActions: root.services ? root.services.sessionActions : null
         updateNotice: root.services ? root.services.updateNotice : null
         userDisplayName: root.services && root.services.userProfile ? root.services.userProfile.displayName : ""
+        shortcutHints: root.services && root.services.shortcutHints ? root.services.shortcutHints : null
         visibilityMode: root.visibilityMode
         floatingMode: root.settings ? root.settings.topBarFloating : "panel"
         opacityMode: root.settings ? root.settings.topBarOpacity : "opaque"

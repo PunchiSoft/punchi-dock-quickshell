@@ -26,6 +26,7 @@ Item {
     property var sessionActions: null
     property var updateNotice: null
     property string userDisplayName: ""
+    property var shortcutHints: null
     property string visibilityMode: "reserve"
     property string floatingMode: "panel"
     property string opacityMode: "opaque"
@@ -232,6 +233,8 @@ Item {
     }
     function openMenu(): void {
         root.preparePopupSwitch(menuPopup)
+        if (root.shortcutHints && typeof root.shortcutHints.refresh === "function")
+            root.shortcutHints.refresh()
         menuContent.resetRecent()
         menuPopup.open()
     }
@@ -443,6 +446,7 @@ Item {
             session: root.sessionActions
             updateNotice: root.updateNotice
             userDisplayName: root.userDisplayName
+            shortcutHints: root.shortcutHints
             onDockSettingsRequested: {
                 root.closePopups()
                 root.dockSettingsRequested()

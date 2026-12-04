@@ -40,6 +40,7 @@ QtObject {
         active: root.active
     }
     readonly property PunchiUserProfile userProfile: PunchiUserProfile {}
+    readonly property var shortcutHints: shortcutHintsLoader.item
     // The session provider imports org.kde.kworkspace, which is a separate QML
     // module in some installations. Loading it from a source keeps a missing
     // module a warning instead of a configuration failure: the panel loses its
@@ -139,6 +140,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiEnergyAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader shortcutHintsLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiGlobalShortcutHintsAdapter { active: true }
         }
     }
 }

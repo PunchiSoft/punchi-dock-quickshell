@@ -71,6 +71,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/windows/autohideedge.h adapters/kde/native/windows/autohideedge.cpp
         adapters/kde/native/windows/screeninfo.h adapters/kde/native/windows/screeninfo.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.h adapters/kde/native/shortcuts/menushortcutcontroller.cpp
+        adapters/kde/native/shortcuts/globalshortcuthints.h adapters/kde/native/shortcuts/globalshortcuthints.cpp
         adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp
         adapters/kde/native/windows/kwintilingeditor.h adapters/kde/native/windows/kwintilingeditor.cpp
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
@@ -221,6 +222,15 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:menu_shortcut_controller_test>)
     set_tests_properties(menu_shortcut_controller PROPERTIES TIMEOUT 45)
+    add_executable(global_shortcut_hints_test tests/global_shortcut_hints_test.cpp
+        adapters/kde/native/shortcuts/globalshortcuthints.cpp)
+    target_include_directories(global_shortcut_hints_test PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(global_shortcut_hints_test PRIVATE
+        Qt6::Test Qt6::Gui Qt6::Qml KF6::GlobalAccel)
+    add_test(NAME global_shortcut_hints COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:global_shortcut_hints_test>)
+    set_tests_properties(global_shortcut_hints PROPERTIES TIMEOUT 45)
     add_test(NAME task_identity COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -580,6 +590,7 @@ if(BUILD_TESTING)
         kwin_minimize_effect
         kwin_tiling_editor
         menu_shortcut_controller
+        global_shortcut_hints
         window_models
         running_state
         recent_documents
