@@ -1,6 +1,6 @@
 ---
 name: qml-ui-creation
-description: Implement modular Quickshell windows and Qt-only views with native KDE styling, explicit inputs, intent signals, and reactive state. Use when adding a window, a panel, a popup, or a reusable QML control.
+description: Build modular Qt-only views and thin hosts. Use when adding QML surfaces or interactive controls.
 license: GPL-3.0-or-later
 ---
 

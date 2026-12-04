@@ -1,71 +1,60 @@
 # Skill catalog
 
-All skills supplement [AGENTS.md](../../AGENTS.md). Adapted workflows originate
-from Punchi Dock Rust; the movement, audit, cost, and material skills come from
-the Punchi Dock Remastered motion pack, adapted to Quickshell and KDE Plasma/KWin;
-Quickshell-specific workflows are new.
+Skills are independent entry points, not a dependency graph. Read AGENTS.md once;
+load a skill only when the current task matches its trigger. A cross-reference is
+not an instruction to recursively load another skill or all its references.
 
-## Skill map
+## Routing
 
-```mermaid
-flowchart TD
-    Req["requirements-capture"] --> Mod["modification-cycle"]
-    Mod --> Base["branch-baseline"]
-    Mod --> QML["QML and layout<br/>qml-ui-creation, screen-geometry, selection-emphasis, accessibility"]
-    Mod --> Motion["Motion<br/>animations, fluid-motion, motion-design, animation-performance, motion-review, morph-transition, surface-effects"]
-    Mod --> Platform["Platform<br/>kde-integration, qt-kde-reference, quickshell-development, localization"]
-    QML --> Review["code-review"]
-    Motion --> Review
-    Platform --> Review
-    Review --> Verify["verification-before-completion"]
-    Verify --> Commit["commit-push-versioning"]
-    Commit --> PR["pr-delivery"]
-    Safety["preflight-security-review, publication-review, safe-removal-review"] -.-> Mod
-    Meta["documentation, skill-authoring"] -.-> Verify
-```
+- A motion change uses `animations`; a read-only motion audit uses `motion-review`.
+- Existing-surface animation edits do not automatically need architecture, layout,
+  accessibility, localization or API research. Load them only for a changed boundary,
+  geometry, input path, runtime string or unfamiliar symbol, respectively.
+- A named verification task uses `testing`. A separate readiness audit may use
+  `verification-before-completion`; do not run both procedures for the same evidence.
+- Read one specialist reference for its stated condition. If a second is necessary,
+  identify the unresolved decision first. Reuse text already read in this task.
 
-| Skill | Purpose | Use when | Depends on |
-|---|---|---|---|
-| [accessibility](accessibility/SKILL.md) | Keyboard path, names, focus continuity, scaling | an interactive surface or an accessibility claim is added or reviewed | `qml-ui-creation` |
-| [animation-performance](animation-performance/SKILL.md) | Per-frame cost, cost classes, delegate and effect limits | a visual change may affect frame cost | `fluid-motion` |
-| [animations](animations/SKILL.md) | Motion policy, classification, durations, easing | a transition is added or judged | `fluid-motion`, `animation-performance` |
-| [architecture](architecture/SKILL.md) | Ownership, boundaries, dependency direction | a service, module, primitive or adapter is added | `kde-integration` |
-| [branch-baseline](branch-baseline/SKILL.md) | Branch base verification and the justified sub-branch | a change starts, a branch is created or switched, or the current base is in doubt | `modification-cycle` |
-| [code-review](code-review/SKILL.md) | Diff review with blocking and non-blocking findings | a change is about to be committed or opened | `control-connection-review`, `testing` |
-| [commit-push-versioning](commit-push-versioning/SKILL.md) | Delivery version, staged content, hand-off | the user asks to commit or push | `code-review`, `pr-delivery` |
-| [control-connection-review](control-connection-review/SKILL.md) | Intent-to-effect tracing through services and adapters | a control looks wired but has no effect | `kde-integration` |
-| [documentation](documentation/SKILL.md) | README landing, published docs tree, changelog, local record, attribution | public documentation or a support claim changes | - |
-| [fluid-motion](fluid-motion/SKILL.md) | Qt Quick mechanism, continuity, reversibility | one concrete animation is written or corrected | `accessibility` |
-| [kde-integration](kde-integration/SKILL.md) | Native-first KDE and KWin behavior | a change touches KWin, Plasma or KDE Frameworks | `qt-kde-reference` |
-| [localization](localization/SKILL.md) | `qsTr` source strings and catalog verification | a runtime string or a language claim changes | `notice-copy-approval` |
-| [modification-cycle](modification-cycle/SKILL.md) | Staged feature delivery on a branch from `main` | a feature or multi-commit change starts | `requirements-capture`, `documentation` |
-| [morph-transition](morph-transition/SKILL.md) | One surface becomes another: level choice, origin, interruption | a control opens a surface and its silhouette must transform | `animations`, `fluid-motion` |
-| [motion-design](motion-design/SKILL.md) | Interaction policy and animation resolved together | input behaviour and motion must be fixed together | `animations`, `fluid-motion` |
-| [motion-review](motion-review/SKILL.md) | Read-only motion audit with the MOTION catalog | existing motion is reviewed | `animations` |
-| [notice-copy-approval](notice-copy-approval/SKILL.md) | Wording and emphasis approval before copy ships | a notice, tooltip or help text would reach the user | - |
-| [performance-budget](performance-budget/SKILL.md) | Load budgets, virtualized delegates, worst-case measurement | a view, delegate, model or data source is added or changed, or a surface lags with many items | `qml-ui-creation`, `testing` |
-| [pr-delivery](pr-delivery/SKILL.md) | Pull request body, validation evidence, close | the user asks to open, update or check a pull request | `code-review`, `verification-before-completion` |
-| [preflight-security-review](preflight-security-review/SKILL.md) | Untrusted input, side effects, secrets, publication | a change reads external data, launches or publishes | `safe-removal-review` |
-| [publication-review](publication-review/SKILL.md) | Repository content, history and settings audit | visibility changes or a public mirror is created | `preflight-security-review` |
-| [qml-ui-creation](qml-ui-creation/SKILL.md) | Modular windows, Qt-only views, native styling | a window, panel, popup or control is added | `accessibility`, `selection-emphasis` |
-| [qt-kde-reference](qt-kde-reference/SKILL.md) | API and version evidence for Qt, KDE and Quickshell | a symbol is new, unfamiliar or version-sensitive | - |
-| [quickshell-development](quickshell-development/SKILL.md) | Quickshell modules, editor setup, reload lifecycle | Quickshell-specific QML is written or diagnosed | `qt-kde-reference` |
-| [requirements-capture](requirements-capture/SKILL.md) | Scope, acceptance criteria, out-of-scope, risks | a request is ambiguous or a change starts | - |
-| [review-cycle](review-cycle/SKILL.md) | Regression diagnosis with confirmed findings | a behavior that used to work fails | `control-connection-review`, `testing` |
-| [safe-removal-review](safe-removal-review/SKILL.md) | Deletion, overwrite, batch moves, retirement | material would be deleted, moved or rewritten | - |
-| [screen-geometry](screen-geometry/SKILL.md) | Logical space, reference scale, whole grids, KDE units | a surface clips at some resolution, a grid must adapt, or spacing/DPR/availableGeometry is in doubt | `qt-kde-reference` |
-| [selection-emphasis](selection-emphasis/SKILL.md) | One primary emphasis for selection and hover | a list, grid, tab or sidebar shows a current item | `accessibility` |
-| [skill-authoring](skill-authoring/SKILL.md) | Create, revise and validate skills | a skill is added or never activates | `documentation` |
-| [surface-effects](surface-effects/SKILL.md) | Material and finish levels, lowest cost first | a surface needs depth, glass, blur or a shader | `animation-performance` |
-| [testing](testing/SKILL.md) | Test selection, isolation, real-session evidence | a test is added, a bug is reproduced, evidence is chosen | - |
-| [verification-before-completion](verification-before-completion/SKILL.md) | Evidence sufficiency before claiming done | a task looks complete | `testing` |
+## Catalog
 
-## Shared references
+| Skill | Trigger |
+|---|---|
+| [accessibility](accessibility/SKILL.md) | Check focus, keyboard and accessible names. Use when interactive controls or accessibility behavior change. |
+| [animations](animations/SKILL.md) | Implement coherent Qt Quick motion. Use when changing animation, hover, morphs, elasticity or visual effects. |
+| [architecture](architecture/SKILL.md) | Check module ownership and dependencies. Use when adding a service, adapter or shared component. |
+| [branch-baseline](branch-baseline/SKILL.md) | Verify an updated main base. Use when creating or switching a work branch. |
+| [code-review](code-review/SKILL.md) | Review an exact diff for defects. Use when asked to review changes or prepare delivery. |
+| [commit-push-versioning](commit-push-versioning/SKILL.md) | Prepare an approved commit or push. Use when the user requests Git publication or a release. |
+| [control-connection-review](control-connection-review/SKILL.md) | Trace intent to observable KDE state. Use when a control or setting has no effect. |
+| [documentation](documentation/SKILL.md) | Maintain published English docs and honest claims. Use when documentation or attribution changes. |
+| [kde-integration](kde-integration/SKILL.md) | Choose supported native KDE mechanisms. Use when integrating KWin, Plasma or KDE Frameworks. |
+| [localization](localization/SKILL.md) | Check translated runtime strings and catalogs. Use when UI text or supported languages change. |
+| [modification-cycle](modification-cycle/SKILL.md) | Stage scoped implementation. Use when a new feature or multi-commit change starts. |
+| [motion-review](motion-review/SKILL.md) | Audit motion without editing code. Use when asked to investigate inconsistent animation or frame cost. |
+| [notice-copy-approval](notice-copy-approval/SKILL.md) | Approve explanatory wording before implementation. Use when adding runtime notices, tooltips or help. |
+| [performance-budget](performance-budget/SKILL.md) | Bound model and delegate work. Use when collections grow, views lag or a data source changes. |
+| [pr-delivery](pr-delivery/SKILL.md) | Deliver an approved pull request. Use when asked to open, update or check a PR. |
+| [preflight-security-review](preflight-security-review/SKILL.md) | Review input, side effects and secrets. Use when launching processes, writing state or publishing. |
+| [publication-review](publication-review/SKILL.md) | Audit public exposure and history. Use when changing visibility or creating a public mirror. |
+| [qml-ui-creation](qml-ui-creation/SKILL.md) | Build modular Qt-only views and thin hosts. Use when adding QML surfaces or interactive controls. |
+| [qt-kde-reference](qt-kde-reference/SKILL.md) | Verify installed Qt/KDE APIs and versions. Use when a symbol is unfamiliar or version-sensitive. |
+| [quickshell-development](quickshell-development/SKILL.md) | Check Quickshell APIs and reload behavior. Use when changing shell types or diagnosing editor/runtime gaps. |
+| [requirements-capture](requirements-capture/SKILL.md) | Define scope and acceptance. Use when the request leaves behavior or important constraints unclear. |
+| [review-cycle](review-cycle/SKILL.md) | Diagnose reported regressions. Use when previous behavior fails or an earlier fix did not hold. |
+| [safe-removal-review](safe-removal-review/SKILL.md) | Inventory and back up deletion targets. Use when deleting, moving or overwriting user or source material. |
+| [screen-geometry](screen-geometry/SKILL.md) | Calculate available logical space and scaling. Use when a layout clips or grid geometry must change. |
+| [selection-emphasis](selection-emphasis/SKILL.md) | Separate selection, focus and hover. Use when a current list, tab or grid item competes with pointer emphasis. |
+| [skill-authoring](skill-authoring/SKILL.md) | Optimize skill triggers and context budgets. Use when adding, auditing or revising agent instructions. |
+| [testing](testing/SKILL.md) | Choose scoped checks and verify teardown. Use when testing changed behavior or reproducing a bug. |
+| [verification-before-completion](verification-before-completion/SKILL.md) | Audit evidence and remaining risks. Use when separately asked whether work is ready for delivery. |
 
-- [Motion doctrine](references/motion-doctrine.md): the movement rules shared by
-  `fluid-motion`, `animations`, `animation-performance` and `surface-effects`.
-  Skills link it as `../references/motion-doctrine.md`; it has no owning skill so
-  that no skill depends on another skill's directory.
+## Optional motion detail
+
+The `animations/references/` directory holds curves, magnification, morphs,
+material levels, frame cost and input coordination. Its routing table names when
+each is needed. `motion-review/references/` contains finding categories. None is
+preloaded by the catalog. The former five motion skills were folded into these
+references; historical file links were repaired without rewriting their decisions.
 
 ## Reuse and attribution
 
@@ -89,11 +78,9 @@ stay in place.
 
 ## Conventions
 
-- `description` states what the skill does and when it applies, in imperative
-  voice, and includes a `Use when` clause.
-- Body under 500 lines, procedure first, then gotchas, then validation.
-- Human-readable detail goes to `references/`; executable policy stays in the
-  body.
-- Every entry appears here and is verified by `tests/foundation_test.py`.
-- Activation is measured with the query set in
-  [trigger evals](../../tests/skills-trigger-evals.md), never assumed.
+- Descriptions include `Use when` and stay below 140 characters (target: 120).
+- The foundation check enforces measured budgets and valid links. It does not prove
+  model activation, instruction compliance or visual correctness.
+- Use [trigger evals](../../tests/skills-trigger-evals.md) for fresh-session activation.
+- Measure text with `python3 scripts-dev/audit-agent-context.py --check` from the
+  repository root. Character/4 values are estimates, never actual billed tokens.

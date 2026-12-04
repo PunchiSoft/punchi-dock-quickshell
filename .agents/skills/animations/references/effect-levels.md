@@ -1,6 +1,6 @@
 # Effect levels and admission criteria
 
-Detail for `surface-effects`.
+Optional material detail for `animations`.
 
 ## Level 1 - simulated material
 

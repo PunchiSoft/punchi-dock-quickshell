@@ -1,6 +1,6 @@
 ---
 name: pr-delivery
-description: Open, verify, and close the delivery pull request for an approved branch, with a commit-derived title, a structured English body, real validation evidence, and rebase-only conflict handling. Use when the user asks to open, publish, update, or check a pull request.
+description: Deliver an approved pull request. Use when asked to open, update or check a PR.
 license: GPL-3.0-or-later
 ---
 

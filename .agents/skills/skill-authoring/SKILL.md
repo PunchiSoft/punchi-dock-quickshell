@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: Create, revise, and validate repository skills so they trigger on the right requests and stay within the context budget. Use when adding a skill, fixing a skill that never activates, or auditing the catalog in .agents/skills.
+description: Optimize skill triggers and context budgets. Use when adding, auditing or revising agent instructions.
 license: GPL-3.0-or-later
 ---
 
@@ -41,8 +41,9 @@ flowchart TD
    necessary. Material shared by several skills lives in
    `.agents/skills/references/`.
 6. Add the skill to the catalog, then run the foundation test.
-7. Compare behavior with and without the skill on one real prompt. If nothing
-   changes, delete the skill or move the rule into `AGENTS.md`.
+7. Compare activation/behavior on the scoped trigger queries in a fresh chat.
+   Static budgets do not prove behavior; report unavailable session evidence.
+   Never move an ineffective rule into always-loaded AGENTS merely to keep it.
 
 ## Structure
 
@@ -54,8 +55,9 @@ flowchart TD
 
 ## Budget
 
-- Description: under 300 characters, one sentence of what and one of when.
-- Body: under 500 lines, ideally under 150, procedure first.
+- Description: under 140 characters (target: 120), with a precise `Use when` trigger.
+- Body: under 500 lines and the character budget checked by `audit-agent-context.py`;
+  procedure first. Core motion and testing have tighter measured limits.
 - References: one level inside the skill or in the shared folder.
 - Bundle a script only when the same logic is rebuilt on every run; a command
   copied from `docs-public/development.md` stays a command.

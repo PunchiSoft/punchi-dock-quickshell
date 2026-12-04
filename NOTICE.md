@@ -22,7 +22,7 @@ web-animation-design skill (<https://github.com/vercel-labs/open-agents>, MIT
 License, Copyright (c) 2026 Vercel, Inc.). The values are expressed for Qt Quick;
 no web implementation is copied.
 
-The `morph-transition` skill and its pattern catalogue adapt concepts, not source
+The consolidated `animations` skill and its morph reference catalogue adapt concepts, not source
 code, from the Material Design 3 container transform
 (<https://m3.material.io/styles/motion/transitions/transition-patterns>), the
 `container-transform` skill in soilmass/motion-design-agent (MIT License,

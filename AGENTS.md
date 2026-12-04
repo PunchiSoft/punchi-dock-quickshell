@@ -6,13 +6,9 @@ This file is canonical for this repository. Scoped instructions may supplement i
 Skills in `.agents/skills/` carry the procedure; this file states what must stay
 true. User instructions take precedence.
 
-Punchi Dock Quickshell is a modular desktop interface built with Quickshell and QML
-for KDE Plasma/KWin, primarily on Wayland. The current stage is a dock with
-configured desktop-entry launchers, a continuous magnification wave, two-hop
-activation feedback, an update badge on Discover read from PackageKit, fwupd and
-Flatpak, and an optional top panel with a Punchi menu, KRunner, clock/calendar and
-system quick controls. A native Qt/KDE QML module provides application launching
-and the UDisks2 boundary. Rust remains optional.
+Punchi Dock Quickshell is a modular QML desktop interface hosted by Quickshell for
+KDE Plasma 6/KWin on Wayland. Its native Qt/KDE module owns integration;
+Rust is optional. Product scope and current capabilities live in README.md.
 
 ## Safe coexistence — current operating contract
 
@@ -66,9 +62,7 @@ interfaces explicit and small.
 
 ## Component naming
 
-A QML type's name is its file name and each layer directory is flat, so the prefix
-is the namespace: it states whose concept the type is before what the type does. A
-name that states only a function is ambiguous once a second surface performs it.
+File names define QML types. Prefixes express ownership; each layer directory is flat.
 
 - Every QML type under `components/`, `config/`, `services/`, `modules/` and
   `adapters/` starts with `Punchi`.
@@ -96,9 +90,9 @@ duplicate mirrors of Qt/KDE rows. Settings update existing surfaces through bind
 without a restart, and asynchronous data uses reactive Qt models once a real
 provider exists.
 
-Accessibility, motion and material decisions belong to `accessibility`,
-`selection-emphasis`, `animations`, `fluid-motion`, `animation-performance` and
-`surface-effects`: no animation engine built from timers or per-frame service/FFI
+Use `animations` for motion/material changes and `motion-review` for read-only
+audits. Load accessibility, selection and layout skills only when their own
+triggers occur: no animation engine built from timers or per-frame service/FFI
 calls, magnification bounded and continuous in one coordinate space, and a closing
 fade finished before the surface hides.
 
@@ -143,7 +137,9 @@ explicit request.
 `commit-push-versioning` owns a requested commit or push and the confirmation that
 the change matches the request; `pr-delivery` owns the pull request and leaves merge
 and cleanup to the user. Scope and evidence live in the commit and the pull request;
-apply domain skills as their stages begin and do not start with a full suite.
+load only the domain skill triggered by the current stage; cross-references do
+not recursively activate skills. Reuse instructions already read. Do not start
+with a full suite.
 
 Treat paths, desktop entries, URLs, JSON and external metadata as untrusted:
 argument-based process APIs, explicit errors, bounded work, cancellation. No

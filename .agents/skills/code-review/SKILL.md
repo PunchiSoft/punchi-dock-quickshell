@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review the change before it ships, reading the exact diff and classifying each finding as blocking or non-blocking against the project's domain rules. Use when a change is about to be committed or opened as a pull request, or when the user asks for a review of their own work.
+description: Review an exact diff for defects. Use when asked to review changes or prepare delivery.
 license: GPL-3.0-or-later
 ---
 

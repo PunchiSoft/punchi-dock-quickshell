@@ -257,6 +257,14 @@ them where a failure warns instead of failing the pipeline.
 `project_foundation` also guards the outbound reuse terms: every `SKILL.md` keeps
 its `license` field and the skill catalog keeps its `Reuse and attribution`
 section, so a copy of a skill always carries the notice it depends on.
+It also runs `python3 scripts-dev/audit-agent-context.py --check`: descriptions
+have a 140-character ceiling, core skills have explicit body limits, and aggregate
+instruction/flow budgets reject growth. The catalog routes by task trigger; its
+references are optional and are not recursive dependencies. For a reproducible
+comparison, use `--revision <commit> --json` and compare with `--json` for the
+working tree. The tool reports exact character counts and labels character/4 token
+estimates; it does not measure model activation, actual session consumption or
+motion correctness. Motion behavior still requires interaction and visual evidence.
 
 CMake builds `Punchi.Kde` under the build tree's `qml` directory and configures
 the validation graph. The start script adds that directory to QML_IMPORT_PATH.

@@ -1,8 +1,7 @@
 # Shared motion doctrine
 
-Common reference for `fluid-motion`, `surface-effects`, `animation-performance`,
-and `motion-review`. It does not replace `AGENTS.md` or the `animations` policy,
-which decide **what** moves; this document governs **how** decided motion behaves.
+Optional background for `animations` and `motion-review`. The consolidated skill
+owns implementation policy; load this document only for a disputed design principle.
 
 ## Shared principles
 

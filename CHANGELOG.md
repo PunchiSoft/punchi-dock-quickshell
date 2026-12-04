@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Consolidate motion guidance into two skill entry points, remove recursive catalog
+  dependencies and enforce reproducible instruction-context budgets.
+
 - Add a persistent Keep open header toggle for both control-centre designs,
   preserving explicit close actions and nonexclusive keyboard focus.
 

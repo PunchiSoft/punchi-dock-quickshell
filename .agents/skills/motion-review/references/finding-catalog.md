@@ -13,8 +13,8 @@ recommendation line to justify each one.
 - Symptom: motion feels rigid, mechanical, or too elastic.
 - Cause: `Easing.Linear` in state transitions, or `OutBack`/`OutElastic` as a
   default.
-- Recommendation: `Out*` on entry, `In*` on exit, `InOut*` between equivalent
-  states; elastic only with justification.
+- Recommendation: `PunchiMotion.enter` on entry, `exit` on closing and `move` between
+  equivalent states; approved elastic profiles keep their shared parameters.
 
 ### MOTION-03 - Animation restarts from zero
 - Symptom: changing the target mid-animation returns to the start or jumps.
@@ -27,7 +27,7 @@ recommendation line to justify each one.
 - Symptom: the cursor crosses several elements and each one changes abruptly.
 - Cause: per-element `hovered ? x : y` on continuous input.
 - Recommendation: a continuous function of pointer distance with radius and
-  normalization; see `../../fluid-motion/references/dock-magnification.md`.
+  normalization; see `../../animations/references/dock-magnification.md`.
 
 ### MOTION-05 - Excessive bounce
 - Symptom: visible oscillation after arrival, or a jelly feel.
@@ -55,7 +55,7 @@ recommendation line to justify each one.
 - Symptom: fluency drops with blur, shadows, masks, or offscreen layers.
 - Cause: large surface, many instances, or animated effect properties.
 - Recommendation: reduce surface, reuse the effect, or drop a level; see
-  `../../surface-effects/SKILL.md`.
+  `../../animations/references/effect-levels.md`.
 
 ### MOTION-10 - Unnecessary shader
 - Symptom: high cost for a finish another level achieves.
@@ -138,11 +138,12 @@ recommendation line to justify each one.
 - Recommendation: reserve morphing for a shared object or context; otherwise fade
   through or fade.
 
-### MOTION-22 - Morph implemented as a clipped or relaid subtree
+### MOTION-22 - Morph with measured clipping or relayout cost
 - Symptom: the transition stutters, the content squashes, or the whole surface
   repaints.
-- Cause: clipping a full-size content subtree, or animating the content's
-  `width`, `height` or `Layout.*` to follow the surface.
+- Cause: measured clipping/layer cost, or animating the content's
+  `width`, `height` or `Layout.*` to follow the surface. A clip flag alone does
+  not establish the rendering cost; inspect the actual subtree and effects.
 - Recommendation: morph a childless surface at its animated geometry; keep the
   content at final size and reveal it with opacity.
 

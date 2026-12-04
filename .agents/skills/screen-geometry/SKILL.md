@@ -1,6 +1,6 @@
 ---
 name: screen-geometry
-description: Calculate available logical space, reference scale, grid rows and KDE units before a QML layout is written. Use when a surface clips at some resolution, a grid must adapt, or spacing, DPR or availableGeometry is in doubt.
+description: Calculate available logical space and scaling. Use when a layout clips or grid geometry must change.
 license: GPL-3.0-or-later
 metadata:
   source: Owner-provided KDE screen geometry model, verified against Qt, KDE and Quickshell documentation

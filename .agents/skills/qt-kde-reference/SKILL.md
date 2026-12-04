@@ -1,6 +1,6 @@
 ---
 name: qt-kde-reference
-description: Verify Qt, Kirigami, KDE, compositor, and native adapter API behavior and version availability, including Plasma capabilities. Use when a symbol, signal, or property is new, unfamiliar, or version-sensitive and must be confirmed before relying on it.
+description: Verify installed Qt/KDE APIs and versions. Use when a symbol is unfamiliar or version-sensitive.
 license: GPL-3.0-or-later
 ---
 

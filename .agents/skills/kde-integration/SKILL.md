@@ -1,6 +1,6 @@
 ---
 name: kde-integration
-description: Prefer native KDE and KWin mechanisms, adapt shell services to their APIs, and verify capabilities without disrupting the active Plasma session. Use when a change touches KWin, Plasma services, KDE Frameworks, or a substitute for native behavior.
+description: Choose supported native KDE mechanisms. Use when integrating KWin, Plasma or KDE Frameworks.
 license: GPL-3.0-or-later
 ---
 

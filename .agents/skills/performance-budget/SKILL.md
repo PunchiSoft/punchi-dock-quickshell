@@ -1,13 +1,13 @@
 ---
 name: performance-budget
-description: Set and verify a load budget for QML models, views and delegates: bound delegate creation, virtualize large collections, and measure open, scroll and search cost. Use when adding or changing a view, delegate, model or data source, or when a surface lags with many items.
+description: Bound model and delegate work. Use when collections grow, views lag or a data source changes.
 license: GPL-3.0-or-later
 ---
 # Performance budget
 
 Load is a requirement, not a later optimization. A surface is accepted only when
 its object count and interaction cost are bounded by what the viewport shows, not
-by how much data the user owns. `animation-performance` owns the per-frame cost
+by how much data the user owns. `animations` owns the per-frame cost
 of one effect; this skill owns how many objects exist at all and how an
 interaction scales with the data.
 
@@ -93,7 +93,7 @@ flowchart TD
 
 ## Coordination
 
-- `animation-performance`: classify the motion each delegate still performs.
+- `animations`: classify the motion each delegate still performs.
 - `qml-ui-creation`: where the view lives and which surface owns it.
 - `architecture`: a native model belongs in `adapters/`, derived state in
   `services/`, and the view stays a view.

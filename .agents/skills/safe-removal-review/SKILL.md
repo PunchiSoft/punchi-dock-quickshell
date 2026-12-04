@@ -1,6 +1,6 @@
 ---
 name: safe-removal-review
-description: Plan safe deletion, unrecoverable overwrite, batch moves, and feature retirement with exact paths and consumer checks. Use when files, directories, settings, or a whole feature would be deleted, moved, or rewritten.
+description: Inventory and back up deletion targets. Use when deleting, moving or overwriting user or source material.
 license: GPL-3.0-or-later
 ---
 

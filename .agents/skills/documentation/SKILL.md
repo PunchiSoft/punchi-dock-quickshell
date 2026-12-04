@@ -1,6 +1,6 @@
 ---
 name: documentation
-description: Maintain the English README landing page, the published docs-public tree, the local record, attribution and honest status claims. Use when changing public documentation, the changelog, an index, or a statement about what the project supports.
+description: Maintain published English docs and honest claims. Use when documentation or attribution changes.
 license: GPL-3.0-or-later
 ---
 

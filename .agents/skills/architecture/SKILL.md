@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Define modular Quickshell feature boundaries, services, shared QML components, and KDE adapter dependencies. Use when a change adds a service, a module, a shared component or an adapter, or when reviewing dependency direction.
+description: Check module ownership and dependencies. Use when adding a service, adapter or shared component.
 license: GPL-3.0-or-later
 ---
 

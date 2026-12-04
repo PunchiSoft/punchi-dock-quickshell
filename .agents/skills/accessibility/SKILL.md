@@ -1,6 +1,6 @@
 ---
 name: accessibility
-description: Implement or audit QML keyboard navigation, accessible names, focus continuity, scaling, and reduced motion in dock views. Use when adding or reviewing an interactive surface, a focus path, or an accessibility claim.
+description: Check focus, keyboard and accessible names. Use when interactive controls or accessibility behavior change.
 license: GPL-3.0-or-later
 ---
 
