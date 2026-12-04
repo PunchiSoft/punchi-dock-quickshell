@@ -467,6 +467,9 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/tests/window_capability_test.py)
     add_test(NAME project_foundation COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/foundation_test.py)
+    add_test(NAME motion_contract COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/motion_test.py)
+    set_tests_properties(motion_contract PROPERTIES TIMEOUT 45)
     add_test(NAME architecture_contract COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/architecture_test.py)
     add_test(NAME component_naming COMMAND ${Python3_EXECUTABLE}
@@ -527,6 +530,7 @@ if(BUILD_TESTING)
         placement_runtime
     )
     set(PUNCHI_UNIT_TESTS
+        motion_contract
         test_timing_contract
         flaky_quarantine
         folder_contents

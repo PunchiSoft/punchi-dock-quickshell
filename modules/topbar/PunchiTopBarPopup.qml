@@ -147,7 +147,7 @@ Popup {
         to: 1
         // Use the search island's rebound with a shorter popup duration.
         duration: Kirigami.Units.longDuration * 1.6
-        easing.type: Easing.OutElastic
+        easing.type: PunchiMotion.referenceOutElastic
         easing.amplitude: PunchiMotion.expansionElasticAmplitude
         easing.period: PunchiMotion.expansionElasticPeriod
     }

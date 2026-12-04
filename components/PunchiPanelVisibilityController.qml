@@ -54,7 +54,7 @@ QtObject {
             // InCubic close spent the first part of the slide nearly stationary
             // and then snapped. Only an opted-in entry may pass the resting
             // position and settle back.
-            easing.type: root.entrySettle && !root.closing ? Easing.OutBack
+            easing.type: root.entrySettle && !root.closing ? PunchiMotion.referenceOutBack
                 : Easing.BezierSpline
             easing.overshoot: root.entrySettleOvershoot
             easing.bezierCurve: PunchiMotion.drawer

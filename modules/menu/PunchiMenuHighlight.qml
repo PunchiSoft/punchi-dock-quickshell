@@ -47,14 +47,14 @@ Rectangle {
         enabled: root.motionEnabled
         NumberAnimation {
             duration: 175
-            easing.type: Easing.OutCubic
+            easing.type: PunchiMotion.referenceOutCubic
         }
     }
     Behavior on hopPressScale {
         enabled: root.motionEnabled
         NumberAnimation {
             duration: 95
-            easing.type: Easing.OutQuad
+            easing.type: PunchiMotion.referenceOutQuad
         }
     }
 
@@ -69,21 +69,21 @@ Rectangle {
                 property: "hopOffset"
                 to: -root.hopLift
                 duration: 110
-                easing.type: Easing.OutQuad
+                easing.type: PunchiMotion.referenceOutQuad
             }
             NumberAnimation {
                 target: root
                 property: "hopStretchX"
                 to: 0.940
                 duration: 110
-                easing.type: Easing.OutQuad
+                easing.type: PunchiMotion.referenceOutQuad
             }
             NumberAnimation {
                 target: root
                 property: "hopStretchY"
                 to: 1.090
                 duration: 110
-                easing.type: Easing.OutQuad
+                easing.type: PunchiMotion.referenceOutQuad
             }
         }
         ParallelAnimation {
@@ -92,21 +92,21 @@ Rectangle {
                 property: "hopOffset"
                 to: 0.0
                 duration: 115
-                easing.type: Easing.InQuad
+                easing.type: PunchiMotion.referenceInQuad
             }
             NumberAnimation {
                 target: root
                 property: "hopStretchX"
                 to: 1.045
                 duration: 115
-                easing.type: Easing.InQuad
+                easing.type: PunchiMotion.referenceInQuad
             }
             NumberAnimation {
                 target: root
                 property: "hopStretchY"
                 to: 0.960
                 duration: 115
-                easing.type: Easing.InQuad
+                easing.type: PunchiMotion.referenceInQuad
             }
         }
         ParallelAnimation {
@@ -115,14 +115,14 @@ Rectangle {
                 property: "hopStretchX"
                 to: 1.0
                 duration: 170
-                easing.type: Easing.OutCubic
+                easing.type: PunchiMotion.referenceOutCubic
             }
             NumberAnimation {
                 target: root
                 property: "hopStretchY"
                 to: 1.0
                 duration: 170
-                easing.type: Easing.OutCubic
+                easing.type: PunchiMotion.referenceOutCubic
             }
         }
         onRunningChanged: root.syncHopTransition()
@@ -134,21 +134,21 @@ Rectangle {
             property: "hopOffset"
             to: 0.0
             duration: 150
-            easing.type: Easing.OutCubic
+            easing.type: PunchiMotion.referenceOutCubic
         }
         NumberAnimation {
             target: root
             property: "hopStretchX"
             to: 1.0
             duration: 150
-            easing.type: Easing.OutCubic
+            easing.type: PunchiMotion.referenceOutCubic
         }
         NumberAnimation {
             target: root
             property: "hopStretchY"
             to: 1.0
             duration: 150
-            easing.type: Easing.OutCubic
+            easing.type: PunchiMotion.referenceOutCubic
         }
         onRunningChanged: root.syncHopTransition()
     }

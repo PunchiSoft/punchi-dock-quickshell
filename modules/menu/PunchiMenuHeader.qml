@@ -269,7 +269,7 @@ Item {
                     enabled: root.motionEnabled
                     NumberAnimation {
                         duration: 360
-                        easing.type: Easing.OutCubic
+                        easing.type: PunchiMotion.referenceOutCubic
                     }
                 }
 
@@ -305,7 +305,7 @@ Item {
                         enabled: root.motionEnabled
                         NumberAnimation {
                             duration: 680
-                            easing.type: Easing.OutElastic
+                            easing.type: PunchiMotion.referenceOutElastic
                             easing.amplitude: PunchiMotion.expansionElasticAmplitude
                             easing.period: PunchiMotion.expansionElasticPeriod
                         }
@@ -330,7 +330,7 @@ Item {
                             enabled: root.motionEnabled
                             NumberAnimation {
                                 duration: Kirigami.Units.shortDuration
-                                easing.type: Easing.OutCubic
+                                easing.type: PunchiMotion.referenceOutCubic
                             }
                         }
                     }
@@ -405,7 +405,7 @@ Item {
                                 }
                                 NumberAnimation {
                                     duration: Kirigami.Units.shortDuration
-                                    easing.type: Easing.OutCubic
+                                    easing.type: PunchiMotion.referenceOutCubic
                                 }
                             }
                         }
@@ -490,9 +490,9 @@ Item {
                         enabled: root.motionEnabled
                         NumberAnimation {
                             duration: 540
-                            easing.type: Easing.OutElastic
-                            easing.amplitude: 0.75
-                            easing.period: 0.45
+                            easing.type: PunchiMotion.referenceOutElastic
+                            easing.amplitude: PunchiMotion.capsuleElasticAmplitude
+                            easing.period: PunchiMotion.capsuleElasticPeriod
                         }
                     }
                     Behavior on opacity {
@@ -503,7 +503,7 @@ Item {
                         enabled: root.motionEnabled
                         NumberAnimation {
                             duration: 240
-                            easing.type: Easing.OutCubic
+                            easing.type: PunchiMotion.referenceOutCubic
                         }
                     }
                 }

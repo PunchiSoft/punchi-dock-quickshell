@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
+import "../config/PunchiMotion.js" as PunchiMotion
 
 // Keeps the entry geometry fixed while allowing a long name to be read.
 Item {
@@ -74,7 +75,7 @@ Item {
                 enabled: root.motionEnabled
                 NumberAnimation {
                     duration: Kirigami.Units.veryShortDuration
-                    easing.type: Easing.OutQuad
+                    easing.type: PunchiMotion.referenceOutQuad
                 }
             }
         }
@@ -102,14 +103,14 @@ Item {
                 SmoothedAnimation {
                     velocity: Math.max(1, Kirigami.Units.gridUnit * 0.65 * 1000
                         / Math.max(1, Kirigami.Units.longDuration))
-                    easing.type: Easing.InOutQuad
+                    easing.type: PunchiMotion.referenceInOutQuad
                 }
             }
             Behavior on opacity {
                 enabled: root.motionEnabled
                 NumberAnimation {
                     duration: Kirigami.Units.veryShortDuration
-                    easing.type: Easing.OutQuad
+                    easing.type: PunchiMotion.referenceOutQuad
                 }
             }
         }

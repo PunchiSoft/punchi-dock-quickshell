@@ -2,6 +2,7 @@
 import QtQml
 import QtQuick
 import org.kde.kirigami as Kirigami
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 QtObject {
     id: root
@@ -33,21 +34,21 @@ QtObject {
     readonly property ParallelAnimation entry: ParallelAnimation {
         NumberAnimation {
             target: root; property: "surfaceScale"; to: 1
-            duration: root.duration; easing.type: Easing.OutBack; easing.overshoot: 1.1
+            duration: root.duration; easing.type: PunchiMotion.referenceOutBack; easing.overshoot: 1.1
         }
         NumberAnimation {
             target: root; property: "surfaceOpacity"; to: 1
-            duration: root.duration; easing.type: Easing.OutCubic
+            duration: root.duration; easing.type: PunchiMotion.referenceOutCubic
         }
     }
     readonly property ParallelAnimation exit: ParallelAnimation {
         NumberAnimation {
             target: root; property: "surfaceScale"; to: 0.9
-            duration: root.duration; easing.type: Easing.InCubic
+            duration: root.duration; easing.type: PunchiMotion.referenceInCubic
         }
         NumberAnimation {
             target: root; property: "surfaceOpacity"; to: 0
-            duration: root.duration; easing.type: Easing.InCubic
+            duration: root.duration; easing.type: PunchiMotion.referenceInCubic
         }
         onFinished: if (!root.requested) root.present = false
     }

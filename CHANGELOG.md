@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Enforce shared motion profiles across production QML/JavaScript while retaining
+  the exact native easing envelopes and elastic parameters of existing references.
+
 - Consolidate motion guidance into two skill entry points, remove recursive catalog
   dependencies and enforce reproducible instruction-context budgets.
 
