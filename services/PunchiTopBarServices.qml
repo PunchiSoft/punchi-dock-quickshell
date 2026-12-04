@@ -35,6 +35,7 @@ QtObject {
     readonly property var networkProvider: networkLoader.item
     readonly property var bluetoothProvider: bluetoothLoader.item
     readonly property var storageProvider: storageLoader.item
+    readonly property var energyProvider: energyLoader.item
     readonly property PunchiKdeToolAdapter tools: PunchiKdeToolAdapter {
         active: root.active
     }
@@ -72,6 +73,9 @@ QtObject {
     }
     readonly property PunchiBluetoothControlService bluetooth: PunchiBluetoothControlService {
         provider: root.bluetoothProvider
+    }
+    readonly property PunchiEnergyService energy: PunchiEnergyService {
+        provider: root.energyProvider
     }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
@@ -128,6 +132,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiStorageAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader energyLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiEnergyAdapter { active: true }
         }
     }
 }

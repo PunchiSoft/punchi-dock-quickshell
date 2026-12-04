@@ -81,6 +81,9 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/clipboardcontrol.h adapters/kde/native/desktop/clipboardcontrol.cpp
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
+        adapters/kde/native/power/energycontrol.h adapters/kde/native/power/energycontrol.cpp
+        adapters/kde/native/power/energyparser.h adapters/kde/native/power/energyparser.cpp
+        adapters/kde/native/power/inhibitionlease.h adapters/kde/native/power/inhibitionlease.cpp
         adapters/kde/native/storage/storagecontrol.h adapters/kde/native/storage/storagecontrol.cpp
         adapters/kde/native/storage/storageparser.h adapters/kde/native/storage/storageparser.cpp)
 target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
@@ -100,6 +103,7 @@ set(PUNCHI_NATIVE_INCLUDE_DIRS
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/desktop
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/files
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/notifications
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/power
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/profile
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/shortcuts
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/storage
@@ -287,6 +291,15 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:storage_control_test>)
     set_tests_properties(storage_control PROPERTIES TIMEOUT 45)
+    add_executable(energy_control_test tests/energy_control_test.cpp
+        adapters/kde/native/power/energyparser.cpp)
+    target_include_directories(energy_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(energy_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
+    add_test(NAME energy_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:energy_control_test>)
+    set_tests_properties(energy_control PROPERTIES TIMEOUT 45)
     add_executable(running_state_test tests/running_state_test.cpp adapters/kde/native/applications/runningapplications.cpp
         adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp
         adapters/kde/native/windows/thumbnailimageprovider.cpp)
@@ -365,6 +378,11 @@ if(BUILD_TESTING)
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/dnd_state_test.py)
     set_tests_properties(dnd_state PROPERTIES TIMEOUT 45)
+    add_test(NAME energy_state COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/energy_state_test.py)
+    set_tests_properties(energy_state PROPERTIES TIMEOUT 45)
     add_test(NAME topbar_media_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -459,6 +477,10 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --session --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/brightness_runtime_test.py)
     set_tests_properties(brightness_runtime PROPERTIES TIMEOUT 60)
+    add_test(NAME energy_runtime COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --session --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/energy_runtime_test.py)
+    set_tests_properties(energy_runtime PROPERTIES TIMEOUT 60)
     add_test(NAME topbar_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --session --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/topbar_runtime_test.py)
@@ -545,7 +567,9 @@ if(BUILD_TESTING)
         autohide_edge
         profile_file
         storage_control
+        energy_control
         dnd_state
+        energy_state
         clipboard_runtime
         audio_preferences_runtime
         audio_mixer
@@ -581,6 +605,7 @@ if(BUILD_TESTING)
         settings_reload
         topbar_runtime
         brightness_runtime
+        energy_runtime
         dnd_runtime
     )
     set_tests_properties(${PUNCHI_QML_TESTS} PROPERTIES LABELS qml)

@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Connect a KDE PowerDevil and UPower energy/battery adapter and service model
+  (`EnergyControl`, `InhibitionLease`, `PunchiEnergyAdapter`, `PunchiEnergyService`)
+  exposing announced profile labels, battery state/health, charge thresholds,
+  lid-policy status, read-back-confirmed profile writes and dual Punchi-owned
+  sleep/screen-lock inhibition leases.
+
 - Add a decorative MPRIS progress wave while playing, retaining the native seek
   slider and stopping decorative motion for hidden, paused or reduced-motion cards.
 

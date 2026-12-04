@@ -16,6 +16,7 @@ owns a capability contract and reports its unsupported case instead of faking it
 | `PunchiDecorationButtonProvider` | window-decoration button paths and sizes |
 | `PunchiDesktopApplicationAdapter` | launch an application through KService and activation |
 | `PunchiDistributionInfo` | distribution name and logo |
+| `PunchiEnergyAdapter` | read-only PowerDevil and UPower energy, battery and profile state |
 | `PunchiFilePlacesAdapter` | KIO places for the container surfaces |
 | `PunchiIconThemeAdapter` | KDE icon theme lookup and refresh |
 | `PunchiKdeToolAdapter` | KRunner and KDE settings module dispatch |
@@ -44,6 +45,7 @@ sets, so no header reaches another group with a `../` chain.
 | `brightness/` | `ScreenBrightnessControl` |
 | `desktop/` | `KdeToolLauncher` |
 | `notifications/` | `NotificationStateControl` |
+| `power/` | `EnergyControl` |
 | `profile/` | `ProfileFile` |
 | `shortcuts/` | `MenuShortcutController` |
 | `storage/` | `StorageControl` |

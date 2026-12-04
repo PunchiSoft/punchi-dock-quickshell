@@ -21,4 +21,8 @@ whether the settings switch allows it; the query itself never installs, refreshe
 caches or requests authorization. The target is resolved from the catalog against
 a short list of update front-ends (Discover first), so the service follows the
 pinned launcher instead of assuming a distribution. Full discovery and user pinning remain
-future work.
+future work. `PunchiEnergyService` projects energy profile labels, per-battery and
+cumulative charge state, health, charge thresholds, external-monitor lid policy,
+effective PowerDevil inhibition states, read-back-confirmed profile selection and
+Punchi-owned dual sleep/screen-lock inhibition leases from `PunchiEnergyAdapter`,
+keeping missing health or unknown profiles explicitly unavailable.
