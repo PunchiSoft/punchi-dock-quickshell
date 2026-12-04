@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 .pragma library
+.import QtQuick 6.0 as Quick
 
 // Shared UI curves for the surfaces that opt into the strong ease-out profile.
 // A CSS cubic-bezier() becomes six numbers for Qt Quick:
@@ -33,3 +34,20 @@ const ease = [0.25, 0.1, 0.25, 1, 1, 1]
 // OutElastic parameters shared by the compact search island and quick controls.
 const expansionElasticAmplitude = 0.85
 const expansionElasticPeriod = 0.45
+
+// Native envelopes retained for the existing reference motion. These are exact
+// Qt enum values, not approximated bezier replacements: centralization must not
+// change the two-hop, marquee, minimize reaction or approved elastic openings.
+const referenceOutQuad = Quick.Easing.OutQuad
+const referenceInQuad = Quick.Easing.InQuad
+const referenceOutCubic = Quick.Easing.OutCubic
+const referenceInCubic = Quick.Easing.InCubic
+const referenceInOutQuad = Quick.Easing.InOutQuad
+const referenceInOutCubic = Quick.Easing.InOutCubic
+const referenceOutBack = Quick.Easing.OutBack
+const referenceOutElastic = Quick.Easing.OutElastic
+
+// The session capsule's existing expansion has a different amplitude from the
+// search island. Keep both reference envelopes explicit rather than retuning it.
+const capsuleElasticAmplitude = 0.75
+const capsuleElasticPeriod = 0.45

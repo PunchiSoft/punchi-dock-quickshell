@@ -69,7 +69,7 @@ Rectangle {
             enabled: root.motionEnabled
             NumberAnimation {
                 duration: Kirigami.Units.shortDuration
-                easing.type: Easing.OutCubic
+                easing.type: PunchiMotion.referenceOutCubic
             }
         }
 

@@ -3,6 +3,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 import "../../config"
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 QtObject {
     id: root
@@ -32,7 +33,7 @@ QtObject {
         enabled: !root.reducedMotion
         NumberAnimation {
             duration: root.active ? root.enterDuration : root.leaveDuration
-            easing.type: root.active ? Easing.OutCubic : Easing.InQuad
+            easing.type: root.active ? PunchiMotion.referenceOutCubic : PunchiMotion.referenceInQuad
         }
     }
 

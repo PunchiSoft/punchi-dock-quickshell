@@ -2,6 +2,7 @@
 // Minimize reaction adapted from Punchi Dock Remastered's MinimizeItemReaction.
 import QtQuick
 import org.kde.kirigami as Kirigami
+import "../config/PunchiMotion.js" as PunchiMotion
 
 Item {
     id: root
@@ -59,21 +60,21 @@ Item {
             property: "displacement"
             to: root.bounceAmplitude
             duration: Math.round(Kirigami.Units.longDuration * 0.7)
-            easing.type: Easing.OutCubic
+            easing.type: PunchiMotion.referenceOutCubic
         }
         NumberAnimation {
             target: root
             property: "displacement"
             to: -root.bounceAmplitude * 0.24
             duration: Math.round(Kirigami.Units.longDuration * 0.85)
-            easing.type: Easing.InOutCubic
+            easing.type: PunchiMotion.referenceInOutCubic
         }
         NumberAnimation {
             target: root
             property: "displacement"
             to: 0
             duration: Math.round(Kirigami.Units.longDuration * 0.75)
-            easing.type: Easing.OutBack
+            easing.type: PunchiMotion.referenceOutBack
         }
     }
 
@@ -88,21 +89,21 @@ Item {
             property: "displacement"
             to: root.rippleAmplitude
             duration: Math.round(Kirigami.Units.shortDuration * 0.75)
-            easing.type: Easing.OutCubic
+            easing.type: PunchiMotion.referenceOutCubic
         }
         NumberAnimation {
             target: root
             property: "displacement"
             to: -root.rippleAmplitude * 0.45
             duration: Kirigami.Units.shortDuration
-            easing.type: Easing.InOutCubic
+            easing.type: PunchiMotion.referenceInOutCubic
         }
         NumberAnimation {
             target: root
             property: "displacement"
             to: 0
             duration: Kirigami.Units.longDuration
-            easing.type: Easing.OutBack
+            easing.type: PunchiMotion.referenceOutBack
         }
     }
 }

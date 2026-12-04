@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import org.kde.kirigami as Kirigami
+import "../config/PunchiMotion.js" as PunchiMotion
 
 // Counter attached to a launcher icon. It is a child of the tile so the existing
 // magnification scale and translate move it with the icon instead of leaving it
@@ -54,7 +55,7 @@ Item {
         enabled: root.motionEnabled
         NumberAnimation {
             duration: root.shown ? Kirigami.Units.shortDuration : Kirigami.Units.veryShortDuration
-            easing.type: root.shown ? Easing.OutCubic : Easing.InCubic
+            easing.type: root.shown ? PunchiMotion.referenceOutCubic : PunchiMotion.referenceInCubic
         }
     }
 
@@ -111,11 +112,11 @@ Item {
         id: pulse
         NumberAnimation {
             target: halo; property: "scale"; from: 1; to: root.haloScale
-            duration: Kirigami.Units.shortDuration; easing.type: Easing.OutQuad
+            duration: Kirigami.Units.shortDuration; easing.type: PunchiMotion.referenceOutQuad
         }
         NumberAnimation {
             target: halo; property: "opacity"; from: 0.5; to: 0
-            duration: Kirigami.Units.shortDuration; easing.type: Easing.InQuad
+            duration: Kirigami.Units.shortDuration; easing.type: PunchiMotion.referenceInQuad
         }
     }
 

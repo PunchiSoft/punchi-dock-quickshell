@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Reused from Punchi Dock Remastered.
 import QtQuick
+import "../config/PunchiMotion.js" as PunchiMotion
 
 Item {
     id: root
@@ -39,28 +40,28 @@ Item {
             property: "progress"
             to: 1
             duration: Math.round(root.duration * 1.4)
-            easing.type: Easing.OutQuad
+            easing.type: PunchiMotion.referenceOutQuad
         }
         NumberAnimation {
             target: root
             property: "progress"
             to: 0
             duration: Math.round(root.duration * 1.2)
-            easing.type: Easing.InQuad
+            easing.type: PunchiMotion.referenceInQuad
         }
         NumberAnimation {
             target: root
             property: "progress"
             to: root.secondaryHopEnabled ? 0.8 : 0
             duration: root.secondaryHopEnabled ? Math.round(root.duration * 1.25) : 0
-            easing.type: Easing.OutQuad
+            easing.type: PunchiMotion.referenceOutQuad
         }
         NumberAnimation {
             target: root
             property: "progress"
             to: 0
             duration: root.secondaryHopEnabled ? Math.round(root.duration * 1.15) : 0
-            easing.type: Easing.InQuad
+            easing.type: PunchiMotion.referenceInQuad
         }
     }
 
@@ -69,6 +70,6 @@ Item {
         target: root
         property: "progress"
         to: 0
-        easing.type: Easing.OutCubic
+        easing.type: PunchiMotion.referenceOutCubic
     }
 }

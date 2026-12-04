@@ -265,6 +265,14 @@ comparison, use `--revision <commit> --json` and compare with `--json` for the
 working tree. The tool reports exact character counts and labels character/4 token
 estimates; it does not measure model activation, actual session consumption or
 motion correctness. Motion behavior still requires interaction and visual evidence.
+The `motion_contract` test rejects local native easing types, inline bezier arrays
+and literal amplitude/period parameters, including grouped QML syntax. Bezier
+bindings must select a shared token directly or through a simple conditional;
+local alternatives and transformations of shared arrays are rejected. Native
+reference envelopes live in `config/PunchiMotion.js` alongside shared bezier
+curves; centralization retains their exact Qt types and existing amplitudes.
+This is a static declaration check, not a full JavaScript analysis or proof of
+visual consistency or measured fluidity.
 
 CMake builds `Punchi.Kde` under the build tree's `qml` directory and configures
 the validation graph. The start script adds that directory to QML_IMPORT_PATH.
