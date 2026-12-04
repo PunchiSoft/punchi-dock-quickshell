@@ -97,14 +97,20 @@ TestCase {
         const controlsPane = findByObjectName(card, "designPreviewControlsPane")
         const mediaPane = findByObjectName(card, "designPreviewMediaPane")
         const preview = findByObjectName(card, "controlCenterLayoutPreview")
-        verify(controlsPane !== null && mediaPane !== null && preview !== null)
+        const surface = findByObjectName(card, "controlCenterPreviewSurface")
+        verify(controlsPane !== null && mediaPane !== null && preview !== null && surface !== null)
         compare(preview.Accessible.name, "Compact design preview")
         verify(mediaPane.y >= controlsPane.y + controlsPane.height)
+        // Compact preview stays naturally proportioned and centered rather than stretching across wide settings panes.
+        verify(surface.width < preview.width)
+        const compactSurfaceWidth = surface.width
 
         settings.controlCenterLayout = "split"
         verify(waitForRendering(card))
         compare(preview.Accessible.name, "Split design preview")
         verify(mediaPane.x >= controlsPane.x + controlsPane.width)
+        verify(surface.width > compactSurfaceWidth)
+        verify(surface.width <= preview.width)
 
         const storageGroup = findByObjectName(card, "controlCenterMode-storage")
         const row = storageGroup.parent.parent
@@ -117,5 +123,6 @@ TestCase {
         verify(!preview.effectiveSplit)
         compare(preview.Accessible.name, "Split design preview (stacked in narrow space)")
         verify(mediaPane.y >= controlsPane.y + controlsPane.height)
+        verify(surface.width <= preview.width)
     }
 }
