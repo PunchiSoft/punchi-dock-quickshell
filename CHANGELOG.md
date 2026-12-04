@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep the sound-detail tabs and footer anchored when a device/application list
+  is empty or unavailable, with a centered status that recovers with native data.
+
 - Match Plasma's `klipper-symbolic` clipboard indicator, preserving native glyph
   margins and palette recoloring without changing the shared panel icon size.
 

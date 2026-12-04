@@ -402,7 +402,11 @@ choices rather than temporary overrides restored on Punchi shutdown.
 Component tests use fake devices/streams and isolated preference files. A
 read-only session probe loaded the native models; actual device switching,
 per-application routing, audible feedback and microphone recording need physical
-acceptance. The microphone test/recording button is not implemented in this
+acceptance. Empty and unavailable tabs keep the tab bar and maximum-volume
+control in place,
+with a centered status in the reserved content area; provider recovery restores
+the native lists reactively. The microphone test/recording button is not
+implemented in this
 iteration; the native sound settings destination remains accessible.
 
 

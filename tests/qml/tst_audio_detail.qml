@@ -111,12 +111,19 @@ TestCase {
         compare(findChild(view,"audioObjectList-2").count,1)
     }
     function test_tabSwitchKeepsDetailGeometryStable(): void {
+        playback.clear()
         const view=createTemporaryObject(fixture,test)
         verify(waitForRendering(view))
+        const tabs=findChild(view,"audioDetailTabs")
+        const boost=findChild(view,"audioRaiseMaximumVolume")
         const originalHeight=view.height
+        const tabsY=tabs.y
+        const boostY=boost.y
         mouseClick(findChild(view,"audioApplicationsTab"))
         verify(waitForRendering(view))
         compare(view.height,originalHeight)
+        compare(tabs.y,tabsY,"Switching to an empty Applications tab must keep TabBar anchored at the top")
+        compare(boost.y,boostY,"Switching to an empty Applications tab must keep Raise maximum volume anchored at the bottom")
     }
     function test_osdEyeAndBoostFollowPreferences(): void {
         const view=createTemporaryObject(fixture,test)
@@ -167,11 +174,16 @@ TestCase {
         outputs.clear();inputs.clear();playback.clear()
         const view=createTemporaryObject(fixture,test)
         verify(waitForRendering(view))
+        const content=findChild(view,"audioDetailContent")
         const status=findChild(view,"audioEmptyStatus")
         verify(status.visible)
-        compare(status.text,"No audio devices")
+        compare(status.icon.name,"edit-none")
+        compare(status.text,"No output or input devices found")
+        fuzzyCompare(status.y + status.height / 2, content.height / 2, 2)
         mouseClick(findChild(view,"audioApplicationsTab"))
-        compare(status.text,"No audio applications")
+        verify(waitForRendering(view))
+        compare(status.text,"No applications playing or recording audio")
+        fuzzyCompare(status.y + status.height / 2, content.height / 2, 2)
         playback.append({Name:"Browser",PulseObject:appA})
         row(view,2,0)
         verify(!status.visible)
@@ -206,4 +218,28 @@ TestCase {
         compare(control.setPercent(outputA,50),false)
         compare(control.setDefault(outputA),false)
     }
+    function test_unavailableProviderKeepsGeometryAndRecovers(): void {
+        const view=createTemporaryObject(fixture,test)
+        verify(waitForRendering(view))
+        const tabs=findChild(view,"audioDetailTabs")
+        const boost=findChild(view,"audioRaiseMaximumVolume")
+        const unavailable=findChild(view,"audioUnavailableStatus")
+        const empty=findChild(view,"audioEmptyStatus")
+        const tabY=tabs.y
+        const boostY=boost.y
+        provider.available=false
+        verify(waitForRendering(view))
+        verify(unavailable.visible)
+        verify(!empty.visible)
+        compare(tabs.y,tabY)
+        compare(boost.y,boostY)
+        provider.available=true
+        verify(waitForRendering(view))
+        verify(!unavailable.visible)
+        verify(!empty.visible)
+        row(view,0,0)
+        compare(tabs.y,tabY)
+        compare(boost.y,boostY)
+    }
+
 }
