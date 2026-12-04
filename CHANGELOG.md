@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a decorative MPRIS progress wave while playing, retaining the native seek
+  slider and stopping decorative motion for hidden, paused or reduced-motion cards.
+
 - Keep the sound-detail tabs and footer anchored when a device/application list
   is empty or unavailable, with a centered status that recovers with native data.
 
