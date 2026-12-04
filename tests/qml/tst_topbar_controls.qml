@@ -823,7 +823,7 @@ TestCase {
         tryCompare(networkProvider, "scannerEnabled", true)
         view.controlCenterItemModes = {wifi: "disabled", bluetooth: "disabled",
             dnd: "disabled", brightness: "disabled", volume: "disabled",
-            media: "disabled", storage: "disabled"}
+            media: "disabled", storage: "disabled", energy: "disabled"}
         tryCompare(networkProvider, "scannerEnabled", false)
         const card = findItem(view, "topBarControlsCard")
         compare(card.detailOpen, false)

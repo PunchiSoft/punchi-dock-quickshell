@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import "../../services"
+import "../../modules/topbar"
+import "../../config/PunchiPanelItems.js" as PanelItems
+
+TestCase {
+    id: test
+    name: "EnergyControl"
+    visible: true
+    width: 480
+    height: 640
+    when: windowShown
+
+    Component {
+        id: providerComponent
+        QtObject {
+            property bool available: true
+            property bool powerDevilAvailable: true
+            property bool upowerAvailable: true
+            property bool powerProfilesDaemonAvailable: true
+            property bool powerProfilesAvailable: true
+            property bool batteriesValid: true
+            property bool powerProfileValid: true
+            property string lastError: ""
+
+            property var profileChoices: ["power-saver", "balanced", "performance"]
+            property string currentProfile: "balanced"
+            property string configuredProfile: "balanced"
+            property string performanceInhibitedReason: ""
+            property string performanceDegradedReason: ""
+            property var profileHolds: []
+            property bool tlpInstalled: false
+            property bool profilePending: false
+            property string profileError: ""
+
+            property var batteries: [{
+                path: "/org/freedesktop/UPower/devices/battery_BAT0",
+                type: "battery",
+                isPrimary: true,
+                present: true,
+                powerSupply: true,
+                vendor: "Test",
+                model: "Cell",
+                percent: 76,
+                percentKnown: true,
+                chargeState: "discharging",
+                healthPercent: -1,
+                healthKnown: false
+            }]
+            property bool hasBatteries: true
+            property bool hasInternalBatteries: true
+            property bool hasCumulative: true
+            property int percent: 76
+            property bool percentKnown: true
+            property bool pluggedIn: false
+            property string chargeState: "discharging"
+            property int healthPercent: -1
+            property bool healthKnown: false
+            property real remainingMsec: 5400000
+            property int chargeStartThreshold: 75
+            property int chargeStopThreshold: 80
+            property bool conservationModeEnabled: false
+
+            property bool lidPresent: true
+            property bool triggersLidAction: false
+            property bool inhibitsLidAction: false
+            property bool hasAnyInhibition: false
+            property var requestedInhibitions: []
+            property bool manualInhibitionAvailable: true
+            property bool manuallyInhibited: false
+            property bool inhibitionPending: false
+            property string inhibitionError: ""
+
+            property string requestedProfile: ""
+            property int profileCalls: 0
+            property bool requestedManualInhibition: false
+            property string requestedInhibitionReason: ""
+            property int inhibitionCalls: 0
+
+            function refresh(): void {}
+            function setProfile(profileId: string): bool {
+                profileCalls++
+                requestedProfile = profileId
+                currentProfile = profileId
+                return true
+            }
+            function setManualInhibition(inhibited: bool, reason: string): bool {
+                inhibitionCalls++
+                requestedManualInhibition = inhibited
+                requestedInhibitionReason = reason
+                manuallyInhibited = inhibited
+                return true
+            }
+        }
+    }
+
+    Component {
+        id: serviceComponent
+        PunchiEnergyService {}
+    }
+
+    Component {
+        id: controlComponent
+        PunchiTopBarEnergyControl {
+            width: 360
+        }
+    }
+
+    Component {
+        id: tilesComponent
+        PunchiControlCenterTiles {
+            width: 360
+        }
+    }
+
+    Component {
+        id: buttonComponent
+        PunchiTopBarButton {
+            text: "Power and battery"
+            iconName: "speedometer"
+            showLabel: false
+        }
+    }
+
+    function findByObjectName(item, name) {
+        if (!item) return null
+        if (item.objectName === name) return item
+        const kids = item.children || []
+        for (let i = 0; i < kids.length; ++i) {
+            const match = findByObjectName(kids[i], name)
+            if (match) return match
+        }
+        return null
+    }
+
+    function test_profilesBatteryAndApprovedNotices(): void {
+        const provider = createTemporaryObject(providerComponent, test)
+        const service = createTemporaryObject(serviceComponent, test, { provider: provider })
+        const control = createTemporaryObject(controlComponent, test, { control: service })
+        waitForRendering(control)
+
+        compare(service.iconName, "battery-080-symbolic")
+        compare(service.statusText, "76% · 1h 30m")
+        verify(service.autoRelevant)
+
+        const balancedBtn = findByObjectName(control, "energyProfileButton-balanced")
+        const perfBtn = findByObjectName(control, "energyProfileButton-performance")
+        verify(balancedBtn !== null && balancedBtn.checked)
+        verify(perfBtn !== null && perfBtn.enabled)
+
+        mouseClick(perfBtn)
+        compare(provider.profileCalls, 1)
+        compare(provider.requestedProfile, "performance")
+        verify(perfBtn.checked)
+
+        provider.performanceInhibitedReason = "lap-detected"
+        const perfBtnAfter = findByObjectName(control, "energyProfileButton-performance")
+        verify(perfBtnAfter !== null && !perfBtnAfter.enabled)
+        const inhibitedLabel = findByObjectName(control, "energyPerformanceInhibitedLabel")
+        verify(inhibitedLabel.visible)
+
+        const healthLabel = findByObjectName(control, "energyBatteryHealth-0")
+        compare(healthLabel.text, "Health: Unavailable")
+        const limitLabel = findByObjectName(control, "energyChargeLimitLabel")
+        verify(limitLabel.visible)
+        compare(limitLabel.text, "Charging limited between 75% and 80%.")
+
+        const manualSwitch = findByObjectName(control, "energyManualInhibitionSwitch")
+        const warningLabel = findByObjectName(control, "energyManualInhibitionWarning")
+        verify(!warningLabel.visible)
+        mouseClick(manualSwitch)
+        compare(provider.inhibitionCalls, 1)
+        compare(provider.requestedManualInhibition, true)
+        verify(warningLabel.visible)
+        compare(warningLabel.text, "This will result in higher energy consumption.")
+
+        const lidNote = findByObjectName(control, "energyLidInhibitionNote")
+        verify(!lidNote.visible)
+        provider.inhibitsLidAction = true
+        verify(lidNote.visible)
+        compare(lidNote.text, "Your laptop is configured not to sleep when closing the lid while an external monitor is connected.")
+    }
+
+    function test_desktopNoBatteryAndExternalInhibitions(): void {
+        const provider = createTemporaryObject(providerComponent, test, {
+            batteries: [],
+            hasBatteries: false,
+            hasInternalBatteries: false,
+            hasCumulative: false,
+            percent: -1,
+            percentKnown: false,
+            chargeState: "unknown",
+            requestedInhibitions: [
+                { appName: "punchi-dock-quickshell", reason: "Manually blocking automatic sleep and screen locking" },
+                { appName: "Firefox", reason: "Playing video" }
+            ],
+            manuallyInhibited: true
+        })
+        const service = createTemporaryObject(serviceComponent, test, { provider: provider })
+        const control = createTemporaryObject(controlComponent, test, { control: service })
+        waitForRendering(control)
+
+        compare(service.iconName, "system-suspend-inhibited-symbolic")
+        compare(service.activeExternalInhibitions.length, 1)
+        compare(service.activeExternalInhibitions[0].appName, "Firefox")
+
+        const batteriesSection = findByObjectName(control, "energyBatteriesSection")
+        verify(!batteriesSection.visible)
+
+        provider.manuallyInhibited = false
+        provider.currentProfile = "power-saver"
+        compare(service.iconName, "battery-profile-powersave-symbolic")
+        verify(service.autoRelevant)
+
+        provider.currentProfile = "balanced"
+        verify(!service.autoRelevant)
+    }
+
+    function test_unavailableStateAndFocusNavigation(): void {
+        const provider = createTemporaryObject(providerComponent, test, {
+            available: false,
+            powerDevilAvailable: false,
+            upowerAvailable: false,
+            powerProfilesAvailable: false,
+            batteriesValid: false
+        })
+        const service = createTemporaryObject(serviceComponent, test, { provider: provider })
+        const control = createTemporaryObject(controlComponent, test, { control: service })
+        waitForRendering(control)
+
+        const unavailableLabel = findByObjectName(control, "energyUnavailableLabel")
+        verify(unavailableLabel.visible)
+        compare(unavailableLabel.text, "Unavailable")
+
+        let backCount = 0
+        let settingsCount = 0
+        control.backRequested.connect(() => { backCount++ })
+        control.settingsRequested.connect(() => { settingsCount++ })
+
+        control.focusFirst()
+        const backBtn = findByObjectName(control, "energyDetailBack")
+        verify(backBtn.activeFocus)
+        mouseClick(backBtn)
+        compare(backCount, 1)
+
+        const settingsBtn = findByObjectName(control, "energyDetailSettings")
+        mouseClick(settingsBtn)
+        compare(settingsCount, 1)
+    }
+
+    function test_controlCenterTileFallbackAndMiddleClick(): void {
+        const modes = { energy: "auto" }
+        const omittedWhenRelevant = PanelItems.centreOmissions(modes, ["energy"])
+        verify(omittedWhenRelevant.energy === true)
+
+        const omittedWhenIdle = PanelItems.centreOmissions(modes, [])
+        verify(!omittedWhenIdle.energy)
+
+        const tiles = createTemporaryObject(tilesComponent, test, {
+            entries: [{ id: "energy", text: "Power and battery", icon: "speedometer", status: "Balanced" }],
+            omittedEntries: omittedWhenIdle,
+            itemModes: modes
+        })
+        waitForRendering(tiles)
+        const energyTile = findByObjectName(tiles, "controlCenterTile-energy")
+        verify(energyTile !== null && energyTile.visible)
+
+        const btn = createTemporaryObject(buttonComponent, test)
+        waitForRendering(btn)
+        let middleCount = 0
+        btn.middleClicked.connect(() => { middleCount++ })
+        mouseClick(btn, btn.width / 2, btn.height / 2, Qt.MiddleButton)
+        compare(middleCount, 1)
+    }
+}

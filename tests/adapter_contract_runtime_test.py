@@ -176,7 +176,9 @@ ShellRoot {
              "inhibitsLidAction", "hasAnyInhibition",
              "requestedInhibitions", "batteries",
              "manualInhibitionAvailable", "manuallyInhibited",
-             "inhibitionPending", "inhibitionError"])
+             "inhibitionPending", "inhibitionError",
+             "activeExternalInhibitions", "autoRelevant",
+             "remainingTimeText", "iconName", "statusText"])
         probe.checkMethods(storage, "PunchiStorageAdapter",
             ["refresh", "clearResult", "unmountVolume", "removeDrive"])
         if (typeof storage.clearResult === "function")
@@ -202,6 +204,10 @@ ShellRoot {
             probe.fail("KdeToolLauncher does not allow kcm_networkmanagement")
         if (!tools.launcher.settingsModuleSupported("kcm_bluetooth"))
             probe.fail("KdeToolLauncher does not allow kcm_bluetooth")
+        if (tools.settingsModuleId("energy") !== "kcm_powerdevilprofilesconfig")
+            probe.fail("PunchiKdeToolAdapter.settingsModuleId(energy) is not kcm_powerdevilprofilesconfig")
+        if (!tools.launcher.settingsModuleSupported("kcm_powerdevilprofilesconfig"))
+            probe.fail("KdeToolLauncher does not allow kcm_powerdevilprofilesconfig")
         if (tools.settingsModuleId("about") !== "kcm_about-distro")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(about) is not the About KCM")
         if (!tools.launcher.settingsModuleSupported("kcm_about-distro"))

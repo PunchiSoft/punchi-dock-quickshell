@@ -40,6 +40,7 @@ Flickable {
             case "media": return media
             case "storage": return storage
             case "dnd": return dnd
+            case "energy": return energy
             default: return null
             }
         }
@@ -86,6 +87,14 @@ Flickable {
         PunchiTopBarDoNotDisturbControl {
             control: root.controls ? root.controls.dnd : null
             onSettingsRequested: root.settingsRequested("notifications")
+        }
+    }
+    Component {
+        id: energy
+        PunchiTopBarEnergyControl {
+            control: root.controls ? root.controls.energy : null
+            onBackRequested: root.backRequested()
+            onSettingsRequested: root.settingsRequested("energy")
         }
     }
 }

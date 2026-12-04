@@ -22,6 +22,8 @@ AbstractButton {
     property real maximumLabelWidth: Number.POSITIVE_INFINITY
     property int iconSize: Kirigami.Units.iconSizes.smallMedium
     property bool motionEnabled: true
+    property string toolTipText: ""
+    signal middleClicked()
     readonly property bool focusVisible: root.activeFocus && root.Window.active
     property bool selected: false
     property bool selectionActive: root.selected
@@ -47,6 +49,12 @@ AbstractButton {
     Accessible.name: root.accessibleName.length > 0 ? root.accessibleName : root.text
     Accessible.role: Accessible.Button
     Accessible.onPressAction: root.clicked()
+    ToolTip.visible: root.pointerHovered && root.toolTipText.length > 0
+    ToolTip.text: root.toolTipText
+    TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        onTapped: root.middleClicked()
+    }
     contentItem: RowLayout {
         id: contentRow
         spacing: Kirigami.Units.smallSpacing

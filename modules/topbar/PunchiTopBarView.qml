@@ -333,7 +333,8 @@ Item {
                         selectionActive: root.popupOpen
                         required property int index
                         required property string modelData
-                        readonly property var entry: root.panelEntries.entries[index]
+                        readonly property var entry: root.panelEntries.entries.find(
+                            item => item.id === indicator.modelData)
                         readonly property int panelIndex: root.panelEntries.panelEntries.findIndex(
                             item => item.id === indicator.modelData)
                         objectName: "panelIndicator-" + modelData
@@ -343,11 +344,16 @@ Item {
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
                         accessibleName: entry.text
                         text: entry.text
+                        toolTipText: entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
                         showLabel: false
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
                         selected: entryPopup.openRequested && root.entryId === modelData
                         onClicked: root.openEntry(modelData, indicator)
+                        onMiddleClicked: {
+                            if (modelData === "energy" && root.controls && root.controls.energy)
+                                root.controls.energy.setManualInhibition(!root.controls.energy.manuallyInhibited)
+                        }
                         onVisibleChanged: {
                             if (!visible && entryPopup.anchorItem === indicator && entryPopup.openRequested) {
                                 entryPopup.suppressFocusRestore = true
