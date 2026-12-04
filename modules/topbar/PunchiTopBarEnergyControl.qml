@@ -256,6 +256,15 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             visible: !!(root.control && root.control.manualInhibitionAvailable)
+            Kirigami.Icon {
+                objectName: "energyManualInhibitionIcon"
+                source: root.control && root.control.manuallyInhibited
+                    ? "system-suspend-inhibited-symbolic"
+                    : "system-suspend-uninhibited-symbolic"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                Accessible.ignored: true
+            }
             Label {
                 text: qsTr("Manually block sleep and screen locking")
                 wrapMode: Text.WordWrap

@@ -168,11 +168,16 @@ TestCase {
         compare(limitLabel.text, "Charging limited between 75% and 80%.")
 
         const manualSwitch = findByObjectName(control, "energyManualInhibitionSwitch")
+        const manualIcon = findByObjectName(control, "energyManualInhibitionIcon")
         const warningLabel = findByObjectName(control, "energyManualInhibitionWarning")
+        verify(manualIcon !== null)
+        compare(manualIcon.source, "system-suspend-uninhibited-symbolic")
         verify(!warningLabel.visible)
         mouseClick(manualSwitch)
         compare(provider.inhibitionCalls, 1)
         compare(provider.requestedManualInhibition, true)
+        compare(service.iconName, "system-suspend-inhibited-symbolic")
+        compare(manualIcon.source, "system-suspend-inhibited-symbolic")
         verify(warningLabel.visible)
         compare(warningLabel.text, "This will result in higher energy consumption.")
 
