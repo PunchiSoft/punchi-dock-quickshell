@@ -9,6 +9,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Document local Klipper access and clipboard privacy.
+
 - Replace per-entry **Panel entries** `ComboBox` rows with a responsive
   segmented selector (`PunchiSettingsSegmentedSelector`), add an inline notice
   while **Show all** is active, and upgrade the **Design** preview to a live

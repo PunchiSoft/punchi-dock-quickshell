@@ -382,9 +382,14 @@ the running Klipper service's native popup, retaining KDE's history, image
 previews, search and actions. KDE controls this popup's position and dismissal;
 it is not embedded in a Punchi balloon. Automatic shows the indicator while
 Klipper is available; centre-only keeps the tile. Unavailable access is disabled.
-Punchi does not read, copy or log clipboard history, start a clipboard manager,
-or change clipboard settings. Native popup placement and physical activation
-still require session acceptance.
+
+**Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
+through the local D-Bus session. Klipper retains ownership of clipboard access,
+history and settings. Punchi's Klipper integration does not read, copy, store or
+log clipboard contents. It collects no telemetry, makes no network requests and
+sends no clipboard data to external services. Native popup placement and physical
+activation still require session acceptance.
+
 Notifications are distinct from Do Not Disturb: Punchi currently reads Plasma's
 inhibition state, and does not claim access to active notification rows/history.
 
