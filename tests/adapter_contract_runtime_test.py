@@ -66,6 +66,7 @@ ShellRoot {
     PunchiMprisAdapter { id: sessionMedia }
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
+    PunchiGlobalShortcutHintsAdapter { id: shortcutHints }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -196,6 +197,9 @@ ShellRoot {
         probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
         probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
         probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active"])
+        probe.checkMethods(shortcutHints, "PunchiGlobalShortcutHintsAdapter", ["refresh"])
+        probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
+            ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout"])
         if (tools.settingsModuleId("network") !== "kcm_networkmanagement")
             probe.fail("Wi-Fi does not map to kcm_networkmanagement")
         if (tools.settingsModuleId("bluetooth") !== "kcm_bluetooth")

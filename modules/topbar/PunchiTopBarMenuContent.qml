@@ -16,6 +16,7 @@ ColumnLayout {
     property var session: null
     property var updateNotice: null
     property string userDisplayName: ""
+    property var shortcutHints: null
     property bool recentOpen: false
     property real maximumHeight: 0
     property real primaryContentWidth: width
@@ -184,12 +185,13 @@ ColumnLayout {
                 Accessible.ignored: true
             }
         }
-        ItemDelegate {
+        PunchiTopBarMenuRow {
             objectName: "topBarSystemMonitor"
-            Layout.fillWidth: true
             text: qsTr("System Monitor…")
             icon.name: "utilities-system-monitor"
-            Accessible.name: text
+            shortcutObjectName: "topBarSystemMonitorShortcut"
+            shortcutText: root.shortcutHints && root.shortcutHints.systemMonitor
+                ? String(root.shortcutHints.systemMonitor) : ""
             onClicked: root.systemMonitorRequested()
         }
         ItemDelegate {
@@ -201,74 +203,59 @@ ColumnLayout {
             onClicked: root.dockSettingsRequested()
         }
         MenuSeparator { Layout.fillWidth: true }
-        ItemDelegate {
+        PunchiTopBarMenuRow {
             objectName: "topBarSuspend"
-            Layout.fillWidth: true
             text: qsTr("Suspend")
             icon.name: "system-suspend"
-            Accessible.name: text
             enabled: root.session !== null && root.session.canSuspend === true
+            shortcutObjectName: "topBarSuspendShortcut"
+            shortcutText: root.shortcutHints && root.shortcutHints.suspend
+                ? String(root.shortcutHints.suspend) : ""
             onClicked: root.sessionActionRequested("suspend")
         }
-        ItemDelegate {
+        PunchiTopBarMenuRow {
             objectName: "topBarRestart"
-            Layout.fillWidth: true
             text: qsTr("Restart…")
             icon.name: "system-reboot"
-            Accessible.name: text
             enabled: root.session !== null && root.session.canReboot === true
+            shortcutObjectName: "topBarRestartShortcut"
+            shortcutText: root.shortcutHints && root.shortcutHints.restart
+                ? String(root.shortcutHints.restart) : ""
             onClicked: root.sessionActionRequested("reboot")
         }
-        ItemDelegate {
+        PunchiTopBarMenuRow {
             objectName: "topBarShutdown"
-            Layout.fillWidth: true
             text: qsTr("Shut Down…")
             icon.name: "system-shutdown"
-            Accessible.name: text
             enabled: root.session !== null && root.session.canShutdown === true
+            shortcutObjectName: "topBarShutdownShortcut"
+            shortcutText: root.shortcutHints && root.shortcutHints.shutdown
+                ? String(root.shortcutHints.shutdown) : ""
             onClicked: root.sessionActionRequested("shutdown")
         }
         MenuSeparator { Layout.fillWidth: true }
-        ItemDelegate {
+        PunchiTopBarMenuRow {
             objectName: "topBarLock"
-            Layout.fillWidth: true
             text: qsTr("Lock Screen")
             icon.name: "system-lock-screen"
-            Accessible.name: text
             enabled: root.session !== null && root.session.canLock === true
+            shortcutObjectName: "topBarLockShortcut"
+            shortcutText: root.shortcutHints && root.shortcutHints.lock
+                ? String(root.shortcutHints.lock) : ""
             onClicked: root.sessionActionRequested("lock")
         }
-        ItemDelegate {
-            id: logoutRow
+        PunchiTopBarMenuRow {
             objectName: "topBarLogout"
-            Layout.fillWidth: true
+            labelObjectName: "topBarLogoutLabel"
+            shortcutObjectName: "topBarLogoutShortcut"
             text: root.userDisplayName.length > 0
                 ? qsTr("Log Out %1…").arg(root.userDisplayName)
                 : qsTr("Log Out…")
             icon.name: "system-log-out"
-            Accessible.name: text
             enabled: root.session !== null && root.session.canLogout === true
+            shortcutText: root.shortcutHints && root.shortcutHints.logout
+                ? String(root.shortcutHints.logout) : ""
             onClicked: root.sessionActionRequested("logout")
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.smallSpacing
-                Kirigami.Icon {
-                    source: logoutRow.icon.name
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    Layout.alignment: Qt.AlignVCenter
-                    Accessible.ignored: true
-                }
-                Label {
-                    objectName: "topBarLogoutLabel"
-                    text: logoutRow.text
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    Layout.alignment: Qt.AlignVCenter
-                    color: logoutRow.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
-                }
-            }
         }
     }
         }

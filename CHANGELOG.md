@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Display passive, right-aligned KDE global shortcut hints in the top-panel
+  compact Punchi menu via read-only `KGlobalAccel` lookup (`GlobalShortcutHints`,
+  `PunchiGlobalShortcutHintsAdapter`), keeping unassigned hints hidden and row
+  labels elided.
+
 - Streamline the top-panel compact Punchi menu by removing the redundant
   available-updates and Applications rows, moving **Dock Settings…** below
   **System Monitor…**, and showing an elided **Log Out &lt;user&gt;…** label
