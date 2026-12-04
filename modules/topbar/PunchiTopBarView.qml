@@ -19,6 +19,8 @@ Item {
     id: root
     property date now: new Date()
     property var controls: null
+    property var audioMixer: null
+    readonly property bool audioDetailActive: entryPopup.visible && root.entryId === "volume"
     property var recentFiles: null
     property var sessionActions: null
     property var updateNotice: null
@@ -540,13 +542,14 @@ Item {
         }
 
         alignment: "center"
-        preferredWidth: Kirigami.Units.gridUnit * 21
+        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "volume" ? 25 : 21)
         revealOnOpen: true
         reducedMotion: root.reducedMotion
         PunchiTopBarEntryContent {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             controls: root.controls
+            audioMixer: root.audioMixer
             entryId: root.entryId
             active: entryPopup.visible
             maximumHeight: entryPopup.maximumContentHeight

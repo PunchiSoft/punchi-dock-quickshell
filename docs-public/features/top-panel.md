@@ -369,3 +369,32 @@ content stacks inline with scrolling. There is no Utilities navigation page.
 Both designs share providers, native settings destinations and reduced motion.
 Wi-Fi scanning belongs to the active connectivity detail and stops on popup
 switch, close or teardown. Escape and explicit trigger close remain available.
+
+
+## Sound detail and volume indicator
+
+The volume panel indicator opens Devices and Applications tabs. Devices lists
+native output and input devices with default selection, independent volume/mute
+and KDE's device options. Applications lists playback and recording streams with
+independent controls and native routing options. Lists use the installed
+plasma-pa models and filters, keep inactive/virtual devices filtered as KDE does,
+and virtualize delegates. Models load only while the sound detail is mounted.
+The compact centre band still controls the default output. Device/application
+switches keep the detail height stable. Empty lists show a status label. Rejected
+volume changes restore the confirmed value, and an ongoing drag cannot transfer
+to a recycled row's new target. An open native options menu keeps its original
+target until dismissed.
+
+The eye action in the compact band and sound detail reads and changes Plasma's
+shared VolumeOsd preference; it controls Plasma's floating volume indicator,
+including multimedia-key changes. It persists in plasmaparc, respects immutable
+configuration and follows notified external changes. Raise maximum volume uses
+Plasma's RaiseMaximumVolume preference and the installed native volume range.
+No preference changes on opening the view. These settings are explicit user
+choices rather than temporary overrides restored on Punchi shutdown.
+
+Component tests use fake devices/streams and isolated preference files. A
+read-only session probe loaded the native models; actual device switching,
+per-application routing, audible feedback and microphone recording need physical
+acceptance. The microphone test/recording button is not implemented in this
+iteration; the native sound settings destination remains accessible.

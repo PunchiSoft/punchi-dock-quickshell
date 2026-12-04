@@ -62,8 +62,10 @@ QtObject {
     readonly property PunchiBrightnessControlService brightness: PunchiBrightnessControlService {
         provider: root.brightnessProvider
     }
+    readonly property PunchiAudioPreferencesAdapter audioPreferences: PunchiAudioPreferencesAdapter {}
     readonly property PunchiAudioControlService audio: PunchiAudioControlService {
         provider: root.audioProvider
+        preferences: root.audioPreferences
     }
     readonly property PunchiNetworkControlService network: PunchiNetworkControlService {
         provider: root.networkProvider

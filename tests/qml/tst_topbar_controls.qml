@@ -478,7 +478,7 @@ TestCase {
             {tag:"wifi",id:"wifi",control:"topBarConnectivityDetail"},
             {tag:"bluetooth",id:"bluetooth",control:"topBarConnectivityDetail"},
             {tag:"brightness",id:"brightness",control:"topBarBrightnessControl"},
-            {tag:"volume",id:"volume",control:"topBarVolumeControl"},
+            {tag:"volume",id:"volume",control:"topBarAudioDetail"},
             {tag:"media",id:"media",control:"topBarMediaControl"},
             {tag:"dnd",id:"dnd",control:"topBarDoNotDisturbControl"},
             {tag:"storage",id:"storage",control:"topBarStorageControl"}

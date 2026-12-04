@@ -239,3 +239,26 @@ not instantiated: it would load a process-local history and clipboard provider.
 The native Klipper popup owns its contents, geometry and dismissal. A private-bus
 fake verifies dispatch, unavailability, errors and owner recovery; this does not
 prove physical activation or placement in a real session.
+
+
+## Native audio detail
+
+AudioMixer loads optional plasma-pa runtime types using QQmlComponent's module
+loader and returns the actual native filtered models to the audio service. This
+isolates private model exports missing from installed QML tooling metadata,
+without suppressing diagnostics or copying rows. Missing runtime types expose a
+capability error. Writes validate membership in a current native model and reject
+nonfinite/out-of-range values; native menus remain KDE-owned. Option requests
+must match the exact device/stream model, cannot retarget an open menu, and must
+successfully assign every native property before opening. A fake native-model
+test covers these contracts without invoking a real device action. The top-bar host
+loads the mixer only during the sound-detail lifecycle and releases its menu and
+models on teardown.
+
+AudioPreferences adapts Remastered's KConfig boundary for plasmaparc. Only explicit
+user actions write General/VolumeOsd or General/RaiseMaximumVolume with KConfig
+notification; other keys remain intact. It observes external changes and respects
+Kiosk immutability. Preference writes are tested only in owned temporary XDG
+configuration. The existing compact PipeWire control remains independent of the
+optional plasma-pa detail, so a missing private module does not remove default
+output control.

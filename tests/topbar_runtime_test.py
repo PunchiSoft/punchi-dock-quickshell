@@ -218,6 +218,7 @@ ShellRoot {
             return JSON.stringify({available: true,
                 layout: view.controlCenterLayout, split: size.split,
                 entryId: view.entryId,
+                audioMixerAvailable: !!(view.audioMixer && view.audioMixer.available),
                 entryContent: viewport ? {width: viewport.width, height: viewport.height,
                     controlWidth: loaded ? loaded.width : 0, controlHeight: loaded ? loaded.height : 0} : null,
                 anchorName: popup && popup.anchorItem ? popup.anchorItem.objectName : "",
@@ -482,7 +483,8 @@ ShellRoot {
 
                 assert ipc(config, 'openVolumeEntry').returncode == 0
                 entry = control_state_when(lambda c: c.get('popup')
-                    and c.get('entryId') == 'volume' and c.get('anchorName') == 'panelIndicator-volume')
+                    and c.get('entryId') == 'volume' and c.get('anchorName') == 'panelIndicator-volume'
+                    and c.get('audioMixerAvailable') is True)
                 assert entry['popup']['width'] > 0, entry
                 assert entry['entryContent']['width'] > 100, entry
                 assert entry['entryContent']['height'] > 0, entry

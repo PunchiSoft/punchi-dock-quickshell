@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a dedicated sound detail with native KDE device/application models,
+  per-object volume and mute, default-device selection and native option menus.
+  Keep tab geometry stable, restore rejected slider values, prevent stale drag
+  transfers and validate native menu destinations before opening.
+- Restore the volume-indicator eye action from Remastered using Plasma's shared
+  OSD preference, plus the native maximum-volume preference.
+
 - Fix empty panel balloons by giving their clipping viewport the available width,
   avoid competing hover highlights and duplicate control-centre tile labels.
 - Add panel and centre access to the running native Klipper popup, without

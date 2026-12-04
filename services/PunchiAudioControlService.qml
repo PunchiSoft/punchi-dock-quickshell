@@ -8,6 +8,7 @@ import QtQml
 QtObject {
     id: root
     property var provider: null
+    property var preferences: null
     property bool gestureActive: false
     property string gestureNodeId: ""
     property bool gestureStale: false
@@ -24,7 +25,7 @@ QtObject {
     // raises the ceiling plasma-pa configured; it only mirrors a boost that is
     // already there, and keeps it stable while the pointer drags.
     property int providedCeiling: 100
-    readonly property int maximumPercent: Math.max(100, root.providedCeiling)
+    readonly property int maximumPercent: Math.max(root.preferences && root.preferences.boostEnabled ? 150 : 100, root.providedCeiling)
     readonly property string iconName: root.muted ? "audio-volume-muted"
         : root.percent <= 0 ? "audio-volume-muted"
         : root.percent < 34 ? "audio-volume-low"
