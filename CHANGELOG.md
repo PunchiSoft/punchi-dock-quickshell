@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Expand **Brightness and Color** with per-display sliders, PowerDevil keyboard
+  backlight control (`KeyboardBrightnessControl`), KWin Night Light status,
+  pause/resume and `kcm_nightlight` launch, plus an extra **Dark mode**
+  LookAndFeel toggle (`ThemeModeControl`, `kcm_lookandfeel`) in the Control Centre.
+
 - Show `system-suspend-inhibited-symbolic` on the Power and battery panel
   indicator and detail switch row whenever manual sleep and screen-locking
   inhibition is active, including on battery-equipped laptops.

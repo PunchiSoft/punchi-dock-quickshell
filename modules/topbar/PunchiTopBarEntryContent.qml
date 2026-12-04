@@ -68,7 +68,13 @@ Flickable {
     }
     Component {
         id: brightness
-        PunchiTopBarBrightnessControl { control: root.controls ? root.controls.brightness : null }
+        PunchiTopBarBrightnessDetail {
+            brightness: root.controls ? root.controls.brightness : null
+            keyboardBrightness: root.controls ? root.controls.keyboardBrightness : null
+            nightLight: root.controls ? root.controls.nightLight : null
+            onBackRequested: root.backRequested()
+            onSettingsRequested: root.settingsRequested("nightlight")
+        }
     }
     Component {
         id: media

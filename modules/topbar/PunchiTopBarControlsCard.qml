@@ -242,6 +242,16 @@ RowLayout {
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
             }
             PunchiTopBarSection {
+                objectName: "topBarThemeSection"
+                visible: !!(root.controls && root.controls.themeMode && root.controls.themeMode.available)
+                Layout.fillWidth: true
+                PunchiTopBarThemeControl {
+                    Layout.fillWidth: true
+                    control: root.controls ? root.controls.themeMode : null
+                    onSettingsRequested: root.settingsRequested("theme")
+                }
+            }
+            PunchiTopBarSection {
                 objectName: "topBarBrightnessSection"
                 visible: root.sectionVisible("brightness", true)
                 id: brightnessSection

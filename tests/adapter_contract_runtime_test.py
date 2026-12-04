@@ -67,6 +67,9 @@ ShellRoot {
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
     PunchiGlobalShortcutHintsAdapter { id: shortcutHints }
+    PunchiNightLightAdapter { id: nightLight }
+    PunchiKeyboardBrightnessAdapter { id: keyboardBrightness }
+    PunchiThemeModeAdapter { id: themeMode }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -200,6 +203,23 @@ ShellRoot {
         probe.checkMethods(shortcutHints, "PunchiGlobalShortcutHintsAdapter", ["refresh"])
         probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
             ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout"])
+        probe.checkMethods(nightLight, "PunchiNightLightAdapter", ["refresh", "setInhibited"])
+        probe.checkProperties(nightLight, "PunchiNightLightAdapter",
+            ["active", "available", "enabled", "running", "inhibited", "currentTemperature", "targetTemperature"])
+        probe.checkMethods(keyboardBrightness, "PunchiKeyboardBrightnessAdapter", ["refresh", "setPercent"])
+        probe.checkProperties(keyboardBrightness, "PunchiKeyboardBrightnessAdapter",
+            ["active", "available", "brightness", "maxBrightness", "percent"])
+        probe.checkMethods(themeMode, "PunchiThemeModeAdapter", ["refresh", "toggle"])
+        probe.checkProperties(themeMode, "PunchiThemeModeAdapter",
+            ["active", "available", "darkMode", "pending", "currentPackage", "lightPackage", "darkPackage", "targetPackage", "lastError"])
+        if (tools.settingsModuleId("nightlight") !== "kcm_nightlight")
+            probe.fail("PunchiKdeToolAdapter.settingsModuleId(nightlight) is not kcm_nightlight")
+        if (!tools.launcher.settingsModuleSupported("kcm_nightlight"))
+            probe.fail("KdeToolLauncher does not allow kcm_nightlight")
+        if (tools.settingsModuleId("theme") !== "kcm_lookandfeel")
+            probe.fail("PunchiKdeToolAdapter.settingsModuleId(theme) is not kcm_lookandfeel")
+        if (!tools.launcher.settingsModuleSupported("kcm_lookandfeel"))
+            probe.fail("KdeToolLauncher does not allow kcm_lookandfeel")
         if (tools.settingsModuleId("network") !== "kcm_networkmanagement")
             probe.fail("Wi-Fi does not map to kcm_networkmanagement")
         if (tools.settingsModuleId("bluetooth") !== "kcm_bluetooth")

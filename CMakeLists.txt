@@ -77,10 +77,13 @@ qt_add_qml_module(punchikde
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
         adapters/kde/native/profile/distributioninfo.h adapters/kde/native/profile/distributioninfo.cpp
         adapters/kde/native/brightness/screenbrightnesscontrol.h adapters/kde/native/brightness/screenbrightnesscontrol.cpp
+        adapters/kde/native/brightness/keyboardbrightnesscontrol.h adapters/kde/native/brightness/keyboardbrightnesscontrol.cpp
+        adapters/kde/native/brightness/nightlightcontrol.h adapters/kde/native/brightness/nightlightcontrol.cpp
         adapters/kde/native/desktop/audiopreferences.h adapters/kde/native/desktop/audiopreferences.cpp
         adapters/kde/native/desktop/audiomixer.h adapters/kde/native/desktop/audiomixer.cpp
         adapters/kde/native/desktop/clipboardcontrol.h adapters/kde/native/desktop/clipboardcontrol.cpp
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
+        adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
         adapters/kde/native/power/energycontrol.h adapters/kde/native/power/energycontrol.cpp
         adapters/kde/native/power/energyparser.h adapters/kde/native/power/energyparser.cpp

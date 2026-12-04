@@ -12,6 +12,8 @@ QtObject {
     readonly property var bluetooth: controls ? controls.bluetooth : null
     readonly property var audio: controls ? controls.audio : null
     readonly property var brightness: controls ? controls.brightness : null
+    readonly property var keyboardBrightness: controls && controls.keyboardBrightness ? controls.keyboardBrightness : null
+    readonly property var nightLight: controls && controls.nightLight ? controls.nightLight : null
     readonly property var media: controls ? controls.media : null
     readonly property var storage: controls ? controls.storage : null
     readonly property var dnd: controls ? controls.dnd : null
@@ -24,8 +26,12 @@ QtObject {
             relevant: !!(bluetooth && bluetooth.available && bluetooth.powered && !bluetooth.blocked), status: bluetooth ? bluetooth.statusText : ""},
         {id: "dnd", text: qsTr("Do Not Disturb"), icon: "notifications-disabled",
             relevant: !!(dnd && dnd.active), status: dnd ? dnd.statusText : ""},
-        {id: "brightness", text: qsTr("Brightness"), icon: "brightness-high",
-            relevant: !!(brightness && brightness.hasControl), status: brightness ? brightness.label : ""},
+        {id: "brightness", text: qsTr("Brightness and Color"),
+            icon: nightLight && nightLight.running ? "redshift-status-on-symbolic" : "brightness-high",
+            relevant: !!(brightness && brightness.hasControl)
+                || !!(keyboardBrightness && keyboardBrightness.available)
+                || !!(nightLight && nightLight.available),
+            status: brightness ? brightness.label : ""},
         {id: "volume", text: qsTr("Volume"), icon: audio ? audio.iconName : "audio-volume-muted",
             relevant: !!(audio && audio.ready), status: audio ? audio.description : ""},
         {id: "media", text: qsTr("Media"), icon: media ? media.iconName : "media-playback-stopped",
