@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Streamline the top-panel compact Punchi menu by removing the redundant
+  available-updates and Applications rows, moving **Dock Settings…** below
+  **System Monitor…**, and showing an elided **Log Out &lt;user&gt;…** label
+  from `PunchiUserProfile`.
+
 - Add the **Power and battery** top-panel indicator, Control Centre tile fallback,
   and detail view (`PunchiTopBarEnergyControl`) with advertised power-profile
   selection, per-battery charge/health/threshold rows, manual sleep and

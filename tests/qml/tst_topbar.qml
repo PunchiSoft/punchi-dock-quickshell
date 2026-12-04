@@ -398,19 +398,19 @@ TestCase {
             tryCompare(clock, "activeFocus", true)
         }
     }
-    function test_menuPopupOpensAndRequestsTheFullscreenMenu(): void {
+    function test_menuPopupOpensAndDispatchesCompactAction(): void {
         const view = createTemporaryObject(fixture, test)
         const menuPopup = findChild(view, "topBarMenuPopup")
         verify(menuPopup !== null)
         const spy = createTemporaryObject(spyComponent, test)
         spy.target = view
-        spy.signalName = "applicationsRequested"
+        spy.signalName = "aboutRequested"
         view.openMenu()
         tryCompare(menuPopup, "visible", true)
-        const applications = findChild(view, "topBarApplications")
-        verify(applications !== null)
-        compare(applications.Accessible.name, "Applications")
-        applications.clicked()
+        const about = findChild(view, "topBarAbout")
+        verify(about !== null)
+        compare(about.Accessible.name, "About This Computer…")
+        about.clicked()
         compare(spy.count, 1)
         tryCompare(menuPopup, "visible", false)
     }

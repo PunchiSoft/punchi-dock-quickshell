@@ -38,10 +38,6 @@ TestCase {
         property bool updating: false
     }
     QtObject {
-        id: discoverActions
-        property var items: [{actionId: "Updates", name: "See Available Updates", icon: "system-software-update"}]
-    }
-    QtObject {
         id: recentModel
         property bool available: true
         readonly property int count: documents.count
@@ -61,7 +57,6 @@ TestCase {
         menu.recent = recentModel
         menu.session = sessionService
         menu.updateNotice = updateNotice
-        menu.discoverActions = discoverActions.items
         return menu
     }
 
@@ -71,7 +66,6 @@ TestCase {
         updateNotice.count = 3
         updateNotice.securityCount = 1
         updateNotice.updating = false
-        discoverActions.items = [{actionId: "Updates", name: "See Available Updates"}]
         const menu = buildMenu()
         const discover = findChild(menu, "topBarDiscover")
         const badge = findChild(discover, "launcher-update-badge")
@@ -79,15 +73,8 @@ TestCase {
         compare(discover.Accessible.name, "Discover, 3 updates, including security updates")
         compare(badge.count, 3)
         compare(badge.securityCount, 1)
-        const updates = findChild(menu, "topBarDiscoverUpdates")
-        verify(updates !== null)
-        compare(menu.discoverUpdatesAvailable, true)
-        compare(updates.enabled, true)
-        const spy = createTemporaryObject(spyComponent, test)
-        spy.target = menu
-        spy.signalName = "discoverUpdatesRequested"
-        updates.clicked()
-        compare(spy.count, 1)
+        verify(findChild(menu, "topBarDiscoverUpdates") === null)
+        verify(findChild(menu, "topBarApplications") === null)
         updateNotice.updating = true
         compare(discover.Accessible.name, "Discover, Installing updates")
         compare(badge.applying, true)
@@ -101,11 +88,6 @@ TestCase {
         updateNotice.enabled = true
         updateNotice.available = false
         compare(discover.Accessible.name, "Discover")
-        // Updates missing keeps the ordinary Discover access available.
-        discoverActions.items = []
-        menu.discoverActions = []
-        compare(menu.discoverUpdatesAvailable, false)
-        compare(updates.enabled, false)
         const discoverSpy = createTemporaryObject(spyComponent, test)
         discoverSpy.target = menu
         discoverSpy.signalName = "discoverRequested"
@@ -187,18 +169,27 @@ TestCase {
         const about = findChild(menu, "topBarAbout")
         const systemSettings = findChild(menu, "topBarSystemSettings")
         const discover = findChild(menu, "topBarDiscover")
-        const applications = findChild(menu, "topBarApplications")
-        const dockSettings = findChild(menu, "topBarDockSettings")
+        const recentItems = findChild(menu, "topBarRecentItems")
         const systemMonitor = findChild(menu, "topBarSystemMonitor")
+        const dockSettings = findChild(menu, "topBarDockSettings")
         verify(about !== null && systemSettings !== null && discover !== null
-            && applications !== null && dockSettings !== null && systemMonitor !== null)
+            && recentItems !== null && systemMonitor !== null && dockSettings !== null)
         verify(about.y < systemSettings.y && systemSettings.y < discover.y
-            && discover.y < applications.y && applications.y < dockSettings.y)
-        verify(findChild(menu, "topBarRecentItems").y < systemMonitor.y)
+            && discover.y < recentItems.y && recentItems.y < systemMonitor.y
+            && systemMonitor.y < dockSettings.y)
         verify(findChild(menu, "topBarSuspend").y < findChild(menu, "topBarRestart").y
             && findChild(menu, "topBarRestart").y < findChild(menu, "topBarShutdown").y)
         verify(findChild(menu, "topBarShutdown").y < findChild(menu, "topBarLock").y
             && findChild(menu, "topBarLock").y < findChild(menu, "topBarLogout").y)
+        const logout = findChild(menu, "topBarLogout")
+        const logoutLabel = findChild(menu, "topBarLogoutLabel")
+        compare(logout.text, "Log Out…")
+        menu.userDisplayName = "Ada"
+        compare(logout.text, "Log Out Ada…")
+        menu.userDisplayName = "Cristian Alejandro Munoz With A Very Long Display Name"
+        waitForRendering(menu)
+        verify(logoutLabel !== null && logoutLabel.truncated)
+        verify(logout.width <= menu.primaryContentWidth)
         const spy = createTemporaryObject(spyComponent, test)
         spy.target = menu
         spy.signalName = "aboutRequested"
