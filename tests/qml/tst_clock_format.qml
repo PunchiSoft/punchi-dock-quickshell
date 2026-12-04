@@ -34,6 +34,8 @@ TestCase {
             sampleDate.toLocaleDateString(spanish, Locale.ShortFormat))
         compare(format.dateText(sampleDate, spanish, "numeric-short"), "03/12/26")
         compare(format.dateText(sampleDate, spanish, "numeric-long"), "03/12/2026")
+        compare(format.dateText(sampleDate, spanish, "named-abbreviated"),
+            "jue 3 dic")
         compare(format.dateText(sampleDate, spanish, "named-short"),
             "jueves 03 de diciembre 26")
         compare(format.dateText(sampleDate, spanish, "named-long"),
@@ -44,6 +46,8 @@ TestCase {
     function test_otherLocalesKeepTheirOwnOrderAndNames(): void {
         compare(format.dateText(sampleDate, english, "numeric-short"), "12/3/26")
         compare(format.dateText(sampleDate, english, "numeric-long"), "12/3/2026")
+        compare(format.dateText(sampleDate, english, "named-abbreviated"),
+            "Thu, Dec 3")
         compare(format.dateText(sampleDate, english, "named-short"),
             "Thursday, December 3, 26")
         compare(format.dateText(sampleDate, english, "named-long"),
@@ -68,6 +72,14 @@ TestCase {
         compare(named.brief, "09:08:07  ·  jueves 03 de diciembre 26")
         compare(named.timeOnly, "09:08:07")
         compare(named.hasDate, true)
+
+        const namedShort = format.clockVariants(sampleDate, spanish, "24h", "named-short")
+        compare(namedShort.full, "09:08  ·  jueves 03 de diciembre 26")
+        compare(namedShort.brief, "09:08  ·  jue 3 dic")
+
+        const namedAbbrev = format.clockVariants(sampleDate, spanish, "24h", "named-abbreviated")
+        compare(namedAbbrev.full, "09:08  ·  jue 3 dic")
+        compare(namedAbbrev.brief, "09:08  ·  03/12/26")
 
         const numericLong = format.clockVariants(sampleDate, spanish, "24h", "numeric-long")
         compare(numericLong.full, "09:08  ·  03/12/2026")

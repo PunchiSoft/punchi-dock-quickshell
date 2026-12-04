@@ -13,12 +13,13 @@ const dateSystem = "system"
 const dateNumericShort = "numeric-short"
 const dateNumericLong = "numeric-long"
 const dateNamedShort = "named-short"
+const dateNamedAbbreviated = "named-abbreviated"
 const dateNamedLong = "named-long"
 const dateHidden = "hidden"
 
 const timePresets = [timeSystem, time24, time24Seconds]
 const datePresets = [dateSystem, dateNumericShort, dateNumericLong,
-    dateNamedShort, dateNamedLong, dateHidden]
+    dateNamedAbbreviated, dateNamedShort, dateNamedLong, dateHidden]
 
 function validTimePreset(value) {
     return typeof value === "string" && timePresets.indexOf(value) >= 0
@@ -42,7 +43,8 @@ function hasDate(datePreset) {
 // form. A form that is already the shortest one falls directly to time only.
 function briefDatePreset(datePreset) {
     if (datePreset === dateNamedLong) return dateNamedShort
-    if (datePreset === dateNamedShort) return dateNumericShort
+    if (datePreset === dateNamedShort) return dateNamedAbbreviated
+    if (datePreset === dateNamedAbbreviated) return dateNumericShort
     if (datePreset === dateNumericLong) return dateNumericShort
     return ""
 }

@@ -641,7 +641,7 @@ TestCase {
         compare(time.currentIndex, 0)
         compare(date.currentIndex, 0)
         time.activated(2)
-        date.activated(4)
+        date.activated(5)
         compare(view.settings.topBarClockTimeFormat, "24h-seconds")
         compare(view.settings.topBarClockDateFormat, "named-long")
         const sample = new Date(2026, 11, 3, 9, 8, 7)
@@ -664,10 +664,10 @@ TestCase {
         const date2 = control(window, "topBarClockDateFormat")
         const preview2 = control(window, "topBarClockPreview")
         compare(time2.currentIndex, 2)
-        compare(date2.currentIndex, 4)
+        compare(date2.currentIndex, 5)
         compare(preview2.text, preview.text)
         // Hiding the date removes it from the preview but keeps the time.
-        date2.activated(5)
+        date2.activated(6)
         compare(reopened.settings.topBarClockDateFormat, "hidden")
         compare(preview2.text, "Preview: " + clockFormat.timeText(sample, Qt.locale(),
             "24h-seconds"))
