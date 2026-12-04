@@ -264,3 +264,11 @@ a profile.
 entry takes effect at the next Plasma sign-in, and an entry owned by another tool is
 never overwritten or deleted. The switch is unavailable during a trial run, whose
 profile Plasma never loads.
+
+
+Contextual Automatic placement is derived from the actual bounded indicator slice
+and the saved panel modes. Only media, DND, storage and Clipboard currently use
+this rule. No duplicate persisted visibility map or profile version is added.
+The media service shares a bounded observer registry and one-second position
+sampling among visible cards. The KDE MPRIS adapter owns the actual position
+signal/seek calls; the view captures the player/track token and emits intent.

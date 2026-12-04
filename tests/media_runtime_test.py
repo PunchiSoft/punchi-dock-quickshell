@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 
-def player_fixture(ready, capture, name, desktop, status="Playing"):
+def player_fixture(ready, capture, name, desktop, status="Playing", seekable=False):
     import dbus
     import dbus.service
     from dbus.mainloop.glib import DBusGMainLoop
@@ -28,6 +28,7 @@ def player_fixture(ready, capture, name, desktop, status="Playing"):
             self.desktop = desktop
             self.status = status
             self.next_enabled = True
+            self.position = 0
             super().__init__(self.owner, '/org/mpris/MediaPlayer2')
 
         def properties(self, interface):
@@ -38,12 +39,13 @@ def player_fixture(ready, capture, name, desktop, status="Playing"):
                         'SupportedMimeTypes': dbus.Array([], signature='s')}
             return {'PlaybackStatus': self.status, 'CanControl': True,
                     'CanGoPrevious': True, 'CanGoNext': self.next_enabled,
-                    'CanPlay': True, 'CanPause': True, 'CanSeek': False,
-                    'Position': dbus.Int64(0), 'Rate': 1.0, 'MinimumRate': 1.0, 'MaximumRate': 1.0,
+                    'CanPlay': True, 'CanPause': True, 'CanSeek': seekable,
+                    'Position': dbus.Int64(self.position), 'Rate': 1.0, 'MinimumRate': 1.0, 'MaximumRate': 1.0,
                     'Volume': 0.5, 'Shuffle': False, 'LoopStatus': 'None',
                     'Metadata': dbus.Dictionary({'xesam:title': 'Owned track',
                         'xesam:artist': dbus.Array(['Owned artist'], signature='s'),
-                        'mpris:trackid': dbus.ObjectPath('/owned/track')}, signature='sv')}
+                        'mpris:trackid': dbus.ObjectPath('/owned/track'),
+                        **({'mpris:length': dbus.Int64(180000000)} if seekable else {})}, signature='sv')}
 
         @dbus.service.method('org.freedesktop.DBus.Properties', in_signature='s', out_signature='a{sv}')
         def GetAll(self, interface):
@@ -60,6 +62,17 @@ def player_fixture(ready, capture, name, desktop, status="Playing"):
         def record(self, command):
             with open(capture, 'a') as output:
                 output.write(self.desktop + ':' + command + '\n')
+
+        @dbus.service.signal(player_interface, signature='x')
+        def Seeked(self, position):
+            pass
+
+        @dbus.service.method(player_interface, in_signature='ox')
+        def SetPosition(self, track, position):
+            if seekable and str(track) == '/owned/track':
+                self.position = int(position)
+                self.record('SetPosition:' + str(self.position))
+                self.Seeked(position)
 
         @dbus.service.method(player_interface)
         def PlayPause(self):

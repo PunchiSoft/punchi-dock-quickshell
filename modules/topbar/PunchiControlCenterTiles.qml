@@ -9,6 +9,7 @@ import "../../config/PunchiControlCenterItems.js" as LegacyItems
 GridLayout {
     id: root
     property var entries: []
+    property var omittedEntries: ({})
     property var itemModes: ({})
     signal entryRequested(string id, Item anchor)
     objectName: "controlCenterTiles"
@@ -23,7 +24,7 @@ GridLayout {
             required property string modelData
             readonly property var entry: root.entries.find(item => item.id === tile.modelData)
             objectName: "controlCenterTile-" + modelData
-            visible: LegacyItems.visible(root.itemModes, false, modelData, true)
+            visible: !root.omittedEntries[modelData] && LegacyItems.visible(root.itemModes, false, modelData, true)
             enabled: !entry || entry.enabled !== false
             Layout.fillWidth: true
             Layout.minimumWidth: 0

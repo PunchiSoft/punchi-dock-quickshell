@@ -329,6 +329,9 @@ Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.
 **Always show** keeps its indicator in the panel. **Only in control centre**
 removes the panel indicator while keeping the function accessible in the centre.
+Automatic currently avoids duplication for media, Do Not Disturb, storage and
+Clipboard when their indicator actually fits in the panel. Overflow restores
+centre access; Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
 **Show all** promotes entries without overwriting saved modes. Indicators that
 cannot fit remain accessible from the centre; the gear and clock remain usable.
 
@@ -398,3 +401,28 @@ read-only session probe loaded the native models; actual device switching,
 per-application routing, audible feedback and microphone recording need physical
 acceptance. The microphone test/recording button is not implemented in this
 iteration; the native sound settings destination remains accessible.
+
+
+## MPRIS card
+
+Media uses square artwork supplied by the player, a themed fallback, readable
+track/player/artist metadata and a primary Play/Pause control. The native
+capabilities gate transport and seeking. Elapsed time, duration and position use
+MPRIS seconds; unknown duration does not produce a fictitious progress bar.
+Seeking captures the player and track identity, so a change during a drag cannot
+seek the new track accidentally. Only visible consumers of a playing track with
+known duration enable shared one-second position monitoring; hidden cards stop requesting artwork. Reduced motion settles the primary control's shape immediately.
+
+Automatic placement is temporarily exclusive only for media and contextual tiles
+(Do Not Disturb, storage and Clipboard). Their centre destination is omitted while
+the actual indicator is visible; it returns on overflow or relevant state changes.
+Other placement modes keep existing centre access. A split centre does not
+reserve an empty media column when Automatic moves media to the panel. The four
+continuous Wi-Fi/Bluetooth/brightness/volume controls retain their current policy.
+Focus on unaffected controls is preserved when contextual placement changes.
+
+The supplied local demo informs hierarchy and transport emphasis. This iteration
+uses a native progress slider; an animated decorative waveform/equalizer is not
+implemented or presented as audio analysis. Native playback/seek dispatch is
+covered using an owned MPRIS server; physical player and multi-output acceptance
+remain separate from fake-provider visual checks.

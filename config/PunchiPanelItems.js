@@ -27,3 +27,11 @@ function capacity(width, buttonWidth, spacing) {
 function symbolicIcon(name) {
     return name.endsWith("-symbolic") ? name : name + "-symbolic"
 }
+
+// Only contextual controls currently use exclusive Automatic placement.
+function centreOmissions(value, visibleIds) {
+    const result = {}
+    for (const id of ["media", "dnd", "storage", "clipboard"])
+        if (mode(value,id) === "auto" && visibleIds.indexOf(id) >= 0) result[id] = true
+    return result
+}

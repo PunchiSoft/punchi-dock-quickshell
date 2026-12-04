@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a square-artwork MPRIS card with capability-gated transport, real track
+  position and guarded seeking. Automatic contextual controls use one visible
+  location, returning to the centre when their panel indicator cannot fit.
+
 - Add a dedicated sound detail with native KDE device/application models,
   per-object volume and mute, default-device selection and native option menus.
   Keep tab geometry stable, restore rejected slider values, prevent stale drag

@@ -145,7 +145,13 @@ ShellRoot {
             view.closePopups()
             return true
         }
-        function setLayout(value: string): bool { settings.controlCenterLayout = value; return true }
+        function setLayout(value: string): bool {
+            // Geometry checks explicitly retain the centre media destination;
+            // live Automatic placement is covered by the component regression.
+            settings.panelItemModes = {media: "hidden"}
+            settings.controlCenterLayout = value
+            return true
+        }
         function openVolumeEntry(): bool {
             const view = shell.viewFor(topBarHost.instances[0])
             if (!view) return false

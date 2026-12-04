@@ -38,6 +38,14 @@ TestCase {
         compare(Items.symbolicIcon("device-notifier"), "device-notifier-symbolic")
         compare(Items.symbolicIcon("device-notifier-symbolic"), "device-notifier-symbolic")
     }
+    function test_exclusiveAutoAppliesOnlyToVisibleContextualEntries() {
+        const result=Items.centreOmissions({},Items.ids)
+        for(const id of ["media","dnd","storage","clipboard"]) verify(result[id])
+        for(const id of ["wifi","bluetooth","brightness","volume"]) verify(!result[id])
+        compare(Object.keys(Items.centreOmissions({},[])).length,0)
+        verify(!Items.centreOmissions({media:"shown"},["media"]).media)
+        verify(!Items.centreOmissions({media:"hidden"},["media"]).media)
+    }
     function test_boundedCapacity() {
         compare(Items.capacity(39, 32, 8), 0)
         compare(Items.capacity(40, 32, 8), 1)

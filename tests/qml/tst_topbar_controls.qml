@@ -232,6 +232,8 @@ TestCase {
         verify(waitForRendering(view))
     }
     function openEntry(view, id): void {
+        // Operation/focus tests explicitly exercise the centre-only destination.
+        view.panelItemModes = Object.assign({},view.panelItemModes,{[id]:"hidden"})
         openControls(view)
         const tile = findItem(view, "controlCenterTile-" + id)
         verify(tile !== null && tile.visible)
@@ -341,6 +343,7 @@ TestCase {
         const view = createTemporaryObject(fixture, test, {
             reducedMotion: true, controlCenterLayout: "split"
         })
+        view.panelItemModes = {storage:"hidden",media:"hidden"}
         openControls(view)
         verify(view.controlCenterSize.split)
         const secondary = findItem(view, "controlCenterSecondary")
@@ -617,6 +620,51 @@ TestCase {
         compare(findItem(view, "topBarQuickControlsPopup").openRequested, false)
     }
 
+    function test_automaticContextualControlsHaveOneVisibleLocation(): void {
+        resetFakes()
+        mediaProvider.players=[mediaPlayerA]
+        notificationProvider.inhibited=true
+        const view=createTemporaryObject(fixture,test,{reducedMotion:true,controlCenterLayout:"split"})
+        openControls(view)
+        verify(!view.controlCenterSize.split,"Automatic placement must not leave an empty media column")
+        const targets={media:"topBarMediaSection",dnd:"controlCenterTile-dnd",storage:"controlCenterTile-storage",clipboard:"controlCenterTile-clipboard"}
+        for(const id of Object.keys(targets)) {
+            verify(findItem(view,"panelIndicator-"+id).visible)
+            verify(!findItem(view,targets[id]).visible)
+        }
+        for(const id of ["topBarWifiSection","topBarBrightnessSection","topBarVolumeSection"])
+            verify(findItem(view,id).visible)
+        view.width=380
+        verify(waitForRendering(view))
+        let overflow=0
+        for(const id of Object.keys(targets)) {
+            const inPanel=findItem(view,"panelIndicator-"+id).visible
+            compare(findItem(view,targets[id]).visible,!inPanel)
+            if(!inPanel) overflow++
+        }
+        verify(overflow>0)
+        view.width=1280
+        view.panelItemModes={media:"shown",storage:"hidden",dnd:"shown",clipboard:"hidden"}
+        verify(waitForRendering(view))
+        for(const id of Object.keys(targets)) verify(findItem(view,targets[id]).visible)
+    }
+    function test_dynamicPlacementPreservesVisibleFocus(): void {
+        resetFakes()
+        const view=createTemporaryObject(fixture,test,{reducedMotion:true})
+        openControls(view)
+        const slider=findItem(view,"topBarVolumeSlider")
+        slider.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(slider,"activeFocus",true)
+        mediaProvider.players=[mediaPlayerA]
+        verify(waitForRendering(view))
+        verify(slider.activeFocus,"A contextual change must not steal unaffected focus")
+        const tile=findItem(view,"controlCenterTile-dnd")
+        tile.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(tile,"activeFocus",true)
+        notificationProvider.inhibited=true
+        tryCompare(tile,"visible",false)
+        tryVerify(function(){const item=view.Window.window.activeFocusItem;return item && item.visible},2000)
+    }
     function test_panelOverflowKeepsClockAndTilesReachable(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true, width: 380,
@@ -653,6 +701,7 @@ TestCase {
     function test_sectionModesAndShowAll(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        view.panelItemModes = {storage:"hidden",media:"hidden"}
         openControls(view)
         compare(findItem(view, "topBarMediaSection").visible, false)
         view.controlCenterItemModes = {media: "shown", wifi: "disabled"}
@@ -1018,6 +1067,7 @@ TestCase {
     function test_mediaAndStorageSectionsFollowTheirContent(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
+        view.panelItemModes = {storage:"hidden",media:"hidden"}
         openControls(view)
         wait(0)
         const mediaSection = findItem(view, "topBarMediaSection")
@@ -1091,6 +1141,7 @@ TestCase {
     function test_compactGroupsKeepSettingsNextToTheirControl(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)
+        view.panelItemModes = {storage:"hidden"}
         openControls(view)
         wait(0)
         const connectivity = findItem(view, "topBarConnectivitySection")
@@ -1153,6 +1204,7 @@ TestCase {
         resetFakes()
         mediaProvider.players = [mediaPlayerA, mediaPlayerB]
         const view = createTemporaryObject(fixture, test)
+        view.panelItemModes = {media:"hidden"}
         openControls(view)
         const control = fakeControls.media
         const media = findItem(view, "topBarMediaControl")

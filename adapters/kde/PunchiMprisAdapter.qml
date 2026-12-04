@@ -14,6 +14,17 @@ QtObject {
         return root.active && model && model.values ? model.values : []
     }
     readonly property int count: root.players.length
+    function refreshPosition(player): bool {
+        if (!root.active || !player || player.positionSupported !== true) return false
+        player.positionChanged()
+        return true
+    }
+    function seekTo(player, seconds: real): bool {
+        if (!root.active || root.players.indexOf(player) < 0 || !player.canSeek || player.canControl === false
+            || !player.positionSupported || !Number.isFinite(seconds)) return false
+        player.position = seconds
+        return true
+    }
     function playbackStatus(player): string {
         if (!player) return "stopped"
         switch (player.playbackState) {

@@ -61,6 +61,7 @@ ShellRoot {
     PunchiBrightnessAdapter { id: brightness }
     PunchiMprisAdapter { id: mpris }
     PunchiNotificationStateAdapter { id: notificationState }
+    PunchiMprisAdapter { id: sessionMedia }
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
     PunchiClipboardAdapter { id: clipboard }
@@ -148,6 +149,7 @@ ShellRoot {
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId",
              "openAbout", "openSystemSettings", "openSystemMonitor"])
+        probe.checkMethods(sessionMedia, "PunchiMprisAdapter", ["playbackStatus", "refreshPosition", "seekTo"])
         probe.checkMethods(mixer, "PunchiAudioMixerAdapter", ["setVolume", "setMuted", "setDefault", "openOptions"])
         probe.checkProperties(mixer, "PunchiAudioMixerAdapter", ["active", "available", "outputs", "inputs", "playback", "recording", "normalVolume", "maximumVolume"])
         probe.checkMethods(audioPreferences, "PunchiAudioPreferencesAdapter", ["setOsdVisible", "setBoostEnabled"])

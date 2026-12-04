@@ -30,7 +30,7 @@ def main():
                 ('org.mpris.MediaPlayer2.punchiPaused', 'punchi-paused-media', 'Paused')]:
             ready = multiprocessing.Event()
             fixture = multiprocessing.Process(
-                target=player_fixture, args=(ready, str(capture), name, desktop, status))
+                target=player_fixture, args=(ready, str(capture), name, desktop, status, status == "Playing"))
             fixtures.append(fixture)
             readiness.append(ready)
             fixture.start()
@@ -57,9 +57,12 @@ ShellRoot {
                 playerName: media.playerName, title: media.title,
                 artist: media.artist, playing: media.playing,
                 canPrevious: media.canPrevious, canNext: media.canNext,
-                canPlayPause: media.canPlayPause})
+                canPlayPause: media.canPlayPause, canSeek: media.canSeek})
         }
         function command(value: string): bool { return media.dispatch(value) }
+        function samplePosition(): bool { return mpris.refreshPosition(media.player) }
+        function seek(): bool { return media.seekTo(media.player,media.trackKey,90) }
+        function rejectStaleSeek(): bool { return !media.seekTo(media.player,"stale",60) }
     }
 }
 ''')
@@ -85,17 +88,29 @@ ShellRoot {
                 assert state['playerName'] == 'punchi-playing-media', state
                 assert state['playing'] is True, state
                 assert state['canNext'] is True, state
+                assert state['canSeek'] is True, state
+                assert ipc(config,'samplePosition').stdout.strip() == 'true'
                 assert ipc(config, 'command', 'next').stdout.strip() == 'true'
+                assert ipc(config, 'seek').stdout.strip() == 'true'
+                assert ipc(config, 'rejectStaleSeek').stdout.strip() == 'true'
                 assert ipc(config, 'command', 'previous').stdout.strip() == 'true'
+                deadline = time.monotonic()+3
+                while time.monotonic()<deadline:
+                    state = json.loads(ipc(config,'state').stdout)
+                    if not state['canSeek']: break
+                    time.sleep(0.03)
+                assert state['canSeek'] is False, state
+                assert ipc(config,'seek').stdout.strip() == 'false'
                 deadline = time.monotonic() + 3
                 lines = []
                 while time.monotonic() < deadline:
                     if capture.exists():
                         lines = capture.read_text().splitlines()
-                        if len(lines) >= 2:
+                        if len(lines) >= 3:
                             break
                     time.sleep(0.03)
-                assert lines == ['punchi-playing-media:Next', 'punchi-playing-media:Previous'], lines
+                assert lines == ['punchi-playing-media:Next', 'punchi-playing-media:SetPosition:90000000',
+                    'punchi-playing-media:Previous'], lines
                 print('Top-panel MPRIS: playing-player selection and announced commands passed.')
             finally:
                 process.terminate()
@@ -104,6 +119,8 @@ ShellRoot {
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+                output = process.stdout.read()
+                assert not any(token in output for token in ('WARN', 'Warning:', 'ERROR', 'Error:')), output
         finally:
             for fixture in fixtures:
                 fixture.terminate()
