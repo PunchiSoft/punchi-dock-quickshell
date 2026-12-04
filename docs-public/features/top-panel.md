@@ -439,14 +439,16 @@ No preference changes on opening the view. These settings are explicit user
 choices rather than temporary overrides restored on Punchi shutdown.
 
 Component tests use fake devices/streams and isolated preference files. A
-read-only session probe loaded the native models; actual device switching,
-per-application routing, audible feedback and microphone recording need physical
-acceptance. Empty and unavailable tabs keep the tab bar and maximum-volume
-control in place,
-with a centered status in the reserved content area; provider recovery restores
-the native lists reactively. The microphone test/recording button is not
-implemented in this
-iteration; the native sound settings destination remains accessible.
+read-only session probe loaded the native models and `MicrophoneTest`; actual
+device switching, per-application routing, audible feedback and live hardware
+microphone capture/playback need physical acceptance. Empty and unavailable tabs
+keep the tab bar and maximum-volume control in place, with a centered status in
+the reserved content area; provider recovery restores the native lists
+reactively. Input device rows expose an explicit microphone test action that
+reveals an inline level bar alongside Record/Stop, Play/Stop and Clear controls;
+switching tabs, removing the tested device, deactivating the sound detail or
+closing the panel stops and releases any active recording or playback streams,
+while the native sound settings destination remains accessible.
 
 
 ## MPRIS card

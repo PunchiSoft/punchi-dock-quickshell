@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add explicit input-device microphone test controls (`MicrophoneTest` in
+  `AudioMixer`, `PunchiAudioMixerService`, `PunchiTopBarAudioRow` and
+  `PunchiTopBarAudioDetail`) with live level meter, record/playback/clear actions
+  and automatic stream teardown on tab switch, device removal or close.
+
 - Document local Klipper access and clipboard privacy.
 
 - Replace per-entry **Panel entries** `ComboBox` rows with a responsive

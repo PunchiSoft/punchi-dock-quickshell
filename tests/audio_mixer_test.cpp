@@ -55,6 +55,47 @@ class ReadOnlyAudioMenu : public AudioMenu
 public:
     QObject *pulseObject() const { return target; }
 };
+class FakeMicrophoneTest : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QObject *source READ source WRITE setSource NOTIFY sourceChanged)
+    Q_PROPERTY(double volumeLevel READ volumeLevel NOTIFY volumeLevelChanged)
+    Q_PROPERTY(bool hasRecording READ hasRecording NOTIFY hasRecordingChanged)
+    Q_PROPERTY(bool playing READ playing NOTIFY playingChanged)
+    Q_PROPERTY(bool recording READ recording NOTIFY recordingChanged)
+public:
+    QObject *m_source = nullptr;
+    double m_volumeLevel = 0.0;
+    bool m_hasRecording = false;
+    bool m_playing = false;
+    bool m_recording = false;
+    int starts = 0, stops = 0, plays = 0, stopPlays = 0, clears = 0, cleanups = 0;
+    QObject *source() const { return m_source; }
+    void setSource(QObject *source) {
+        if (m_source == source) return;
+        m_source = source;
+        emit sourceChanged();
+    }
+    double volumeLevel() const { return m_volumeLevel; }
+    bool hasRecording() const { return m_hasRecording; }
+    bool playing() const { return m_playing; }
+    bool recording() const { return m_recording; }
+    Q_INVOKABLE void startRecording() { ++starts; m_playing = false; m_recording = true; m_hasRecording = false; emit recordingChanged(); }
+    Q_INVOKABLE void stopRecording() { ++stops; if (m_recording) { m_recording = false; m_hasRecording = true; emit recordingChanged(); emit hasRecordingChanged(); emit recordingFinished(); } }
+    Q_INVOKABLE void playRecording() { ++plays; m_playing = true; emit playingChanged(); }
+    Q_INVOKABLE void stopPlaying() { ++stopPlays; if (m_playing) { m_playing = false; emit playingChanged(); emit playbackFinished(); } }
+    Q_INVOKABLE void clearRecording() { ++clears; m_hasRecording = false; emit hasRecordingChanged(); }
+    Q_INVOKABLE void cleanupStreams() { ++cleanups; m_recording = false; m_playing = false; }
+signals:
+    void volumeLevelChanged();
+    void sourceChanged();
+    void hasRecordingChanged();
+    void showErrorMessage(const QString &message);
+    void recordingFinished();
+    void playbackFinished();
+    void playingChanged();
+    void recordingChanged();
+};
 class AudioMixerTest : public QObject
 {
     Q_OBJECT
@@ -107,6 +148,60 @@ private slots:
         ReadOnlyAudioMenu menu;QObject cards, anchor;
         mixer.m_menu=&menu;mixer.m_cards=&cards;
         QVERIFY(!mixer.openOptions(&output,0,&anchor));QCOMPARE(menu.opens,0);
+    }
+    void micTestTargetsOnlyInputsAndCleansUpStreams() {
+        AudioTarget output, input, otherInput, foreign;
+        AudioModel outputs(&output), inputs(&input), playback, recording;
+        AudioMixer mixer;
+        configure(mixer, outputs, inputs, playback, recording);
+        FakeMicrophoneTest mic;
+        mixer.attachInputsModel(&inputs);
+        mixer.attachMicTest(&mic);
+        QVERIFY(mixer.micTestAvailable());
+        // Output or foreign objects are rejected as microphone test sources.
+        QVERIFY(!mixer.startMicTest(&output));
+        QVERIFY(!mixer.startMicTest(&foreign));
+        QCOMPARE(mic.starts, 0);
+        // Starting on a valid input target forwards source + starts capture.
+        QVERIFY(mixer.startMicTest(&input));
+        QCOMPARE(mic.source(), &input);
+        QCOMPARE(mixer.micTestTarget(), &input);
+        QCOMPARE(mic.starts, 1);
+        QVERIFY(mixer.micTestRecording());
+        mic.m_volumeLevel = 0.65;
+        emit mic.volumeLevelChanged();
+        QCOMPARE(mixer.micTestLevel(), 0.65);
+        // Stopping records sample and allows playback.
+        QVERIFY(mixer.stopMicTest());
+        QVERIFY(!mixer.micTestRecording());
+        QVERIFY(mixer.micTestHasRecording());
+        QVERIFY(mixer.playMicTest());
+        QCOMPARE(mic.plays, 1);
+        QVERIFY(mixer.micTestPlaying());
+        QVERIFY(mixer.stopMicTestPlayback());
+        QVERIFY(!mixer.micTestPlaying());
+        // Error signal surfaces cleanly until cleared.
+        emit mic.showErrorMessage(QStringLiteral("Failed to create stream"));
+        QCOMPARE(mixer.micTestError(), QStringLiteral("Failed to create stream"));
+        // Removing active input model target clears owned capture streams.
+        QVERIFY(mixer.startMicTest(&input));
+        inputs.clear();
+        QCOMPARE(mixer.micTestTarget(), nullptr);
+        QCOMPARE(mic.source(), nullptr);
+        QVERIFY(!mixer.micTestRecording());
+        QVERIFY(!mixer.micTestHasRecording());
+        QCOMPARE(mixer.micTestError(), QString());
+        QVERIFY(mic.cleanups >= 1);
+        // Disabling mixer also tears down owned streams cleanly.
+        AudioModel inputs2(&otherInput);
+        configure(mixer, outputs, inputs2, playback, recording);
+        mixer.attachInputsModel(&inputs2);
+        mixer.attachMicTest(&mic);
+        QVERIFY(mixer.startMicTest(&otherInput));
+        const int beforeClearCleanups = mic.cleanups;
+        mixer.clear();
+        QVERIFY(mic.cleanups > beforeClearCleanups);
+        QVERIFY(!mixer.micTestAvailable());
     }
 };
 QTEST_GUILESS_MAIN(AudioMixerTest)

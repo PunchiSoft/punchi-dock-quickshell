@@ -14,7 +14,12 @@ Item {
     signal settingsRequested()
     objectName: "topBarAudioDetail"
     implicitHeight: Kirigami.Units.gridUnit * 24
+    function clearMicTestState(): void {
+        if (root.control && typeof root.control.clearMicTest === "function") root.control.clearMicTest()
+    }
     function focusFirst(): void { back.forceActiveFocus(Qt.PopupFocusReason) }
+    onActiveChanged: if (!root.active) root.clearMicTestState()
+    Component.onDestruction: root.clearMicTestState()
     ColumnLayout {
         anchors.fill: parent
         spacing: Kirigami.Units.smallSpacing
@@ -43,11 +48,12 @@ Item {
                 onClicked: root.settingsRequested()
             }
         }
-        TabBar {
+            TabBar {
             id: tabs
             objectName: "audioDetailTabs"
             implicitWidth: 0
             Layout.fillWidth: true
+            onCurrentIndexChanged: if (currentIndex !== 0) root.clearMicTestState()
             TabButton { width: tabs.availableWidth/2; objectName: "audioDevicesTab"; text: qsTr("Devices") }
             TabButton { width: tabs.availableWidth/2; objectName: "audioApplicationsTab"; text: qsTr("Applications") }
         }
@@ -113,6 +119,93 @@ Item {
                     kind: tabs.currentIndex === 0 ? 1 : 3
                     model: root.active && root.control ? (kind === 1 ? root.control.inputs : root.control.recording) : null
                     Accessible.name: kind === 1 ? qsTr("Input devices") : qsTr("Recording applications")
+                }
+                ColumnLayout {
+                    id: micTestPanel
+                    objectName: "audioMicTestPanel"
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    visible: tabs.currentIndex === 0 && inputList.count > 0 && !!(root.control
+                        && root.control.micTestAvailable
+                        && (root.control.micTestTarget || root.control.micTestRecording
+                            || root.control.micTestPlaying || root.control.micTestHasRecording
+                            || (root.control.micTestError && root.control.micTestError !== "")))
+                    Kirigami.Separator { Layout.fillWidth: true }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        Kirigami.Icon {
+                            source: "audio-input-microphone-symbolic"
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Layout.preferredWidth
+                            Accessible.ignored: true
+                        }
+                        Label {
+                            text: qsTr("Microphone test")
+                            font.bold: true
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
+                        }
+                        ToolButton {
+                            objectName: "audioMicTestRecordButton"
+                            icon.name: root.control && root.control.micTestRecording
+                                ? "media-playback-stop" : "media-record"
+                            text: root.control && root.control.micTestRecording ? qsTr("Stop") : qsTr("Record")
+                            display: ToolButton.TextBesideIcon
+                            enabled: !!(root.control && (root.control.micTestRecording || root.control.micTestTarget))
+                            Accessible.name: root.control && root.control.micTestRecording
+                                ? qsTr("Stop microphone recording") : qsTr("Record microphone sample")
+                            onClicked: {
+                                if (!root.control) return
+                                if (root.control.micTestRecording) root.control.stopMicTest()
+                                else if (root.control.micTestTarget) root.control.startMicTest(root.control.micTestTarget)
+                            }
+                        }
+                        ToolButton {
+                            objectName: "audioMicTestPlayButton"
+                            icon.name: root.control && root.control.micTestPlaying
+                                ? "media-playback-stop" : "media-playback-start"
+                            text: root.control && root.control.micTestPlaying ? qsTr("Stop") : qsTr("Play")
+                            display: ToolButton.TextBesideIcon
+                            enabled: !!(root.control && !root.control.micTestRecording
+                                && (root.control.micTestPlaying || root.control.micTestHasRecording))
+                            Accessible.name: root.control && root.control.micTestPlaying
+                                ? qsTr("Stop sample playback") : qsTr("Play recorded sample")
+                            onClicked: {
+                                if (!root.control) return
+                                if (root.control.micTestPlaying) root.control.stopMicTestPlayback()
+                                else root.control.playMicTest()
+                            }
+                        }
+                        ToolButton {
+                            objectName: "audioMicTestClearButton"
+                            icon.name: "edit-clear"
+                            Accessible.name: qsTr("Close microphone test")
+                            onClicked: {
+                                const hadKeyboardFocus = visualFocus
+                                root.clearMicTestState()
+                                if (hadKeyboardFocus) Qt.callLater(() => back.forceActiveFocus(Qt.TabFocusReason))
+                            }
+                        }
+                    }
+                    ProgressBar {
+                        objectName: "audioMicTestLevel"
+                        Layout.fillWidth: true
+                        from: 0
+                        to: 1
+                        value: root.control ? root.control.micTestLevel : 0
+                        Accessible.name: qsTr("Microphone input level")
+                    }
+                    Label {
+                        objectName: "audioMicTestErrorLabel"
+                        visible: !!(root.control && root.control.micTestError && root.control.micTestError !== "")
+                        text: root.control ? root.control.micTestError : ""
+                        textFormat: Text.PlainText
+                        color: Kirigami.Theme.negativeTextColor
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
                 }
             }
         }
