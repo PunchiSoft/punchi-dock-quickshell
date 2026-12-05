@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep the bottom dock's default inter-icon spacing on both sides of an open
+  window preview by scaling out the proximity wave as the preview expands and
+  measuring neighbour displacement from the resting icon footprint.
+
 - Respect `Kirigami.Units.toolTipDelay` on top-panel indicator tooltips and
   cancel them whenever any Punchi popup is open or closing.
 

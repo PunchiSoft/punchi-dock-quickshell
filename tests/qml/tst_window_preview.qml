@@ -408,4 +408,62 @@ TestCase {
         compare(view.previewState, "idle")
         compare(view.previewIndex, -1)
     }
+
+    function iconLeft(item) {
+        return item.iconTopCenter.x - item.iconSize * item.visualIconScale / 2
+    }
+
+    function iconRight(item) {
+        return item.iconTopCenter.x + item.iconSize * item.visualIconScale / 2
+    }
+
+    function test_openPreviewPreservesDefaultIconSpacingWithMagnification() {
+        const view = createView()
+        const kate = hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const leftNeighbor = tile(view, view.entries.get(kate.index - 1).appId)
+        const rightNeighbor = tile(view, view.entries.get(kate.index + 1).appId)
+        const expectedGap = view.itemSize - view.iconSize + view.itemSpacing
+
+        tryCompare(view, "previewProgress", 1)
+        tryVerify(function() {
+            return Math.abs(leftNeighbor.visualIconScale - 1) < 0.001
+                && Math.abs(rightNeighbor.visualIconScale - 1) < 0.001
+        })
+        fuzzyCompare(leftNeighbor.axisOffset, 0, 0.001)
+        fuzzyCompare(rightNeighbor.axisOffset, 0, 0.001)
+        fuzzyCompare(view.previewFrame.x - iconRight(leftNeighbor), expectedGap, 0.001)
+        fuzzyCompare(iconLeft(rightNeighbor) - (view.previewFrame.x + view.previewFrame.width),
+            expectedGap, 0.001)
+
+        // Intermediate progress keeps both neighbours clear of the growing card.
+        view.previewState = "closing"
+        view.previewProgress = 0.5
+        wait(16)
+        verify(iconRight(leftNeighbor) <= view.previewFrame.x + 0.001)
+        verify(view.previewFrame.x + view.previewFrame.width <= iconLeft(rightNeighbor) + 0.001)
+    }
+
+    function test_openPreviewWithoutMagnificationMatchesRestingIconSpacing() {
+        const view = createView()
+        view.magnificationEnabled = false
+        view.reducedMotion = true
+        const kate = hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const leftNeighbor = tile(view, view.entries.get(kate.index - 1).appId)
+        const rightNeighbor = tile(view, view.entries.get(kate.index + 1).appId)
+        const expectedGap = view.itemSize - view.iconSize + view.itemSpacing
+        fuzzyCompare(view.previewFrame.x - iconRight(leftNeighbor), expectedGap, 0.001)
+        fuzzyCompare(iconLeft(rightNeighbor) - (view.previewFrame.x + view.previewFrame.width),
+            expectedGap, 0.001)
+
+        // Clamping the target frame against the screen edge keeps the same gaps.
+        mouseMove(test, 890, 480)
+        tryCompare(view, "previewState", "idle")
+        view.previewAvailableFrame = Qt.rect(0, 0, 420, 500)
+        const okular = hoverTile(view, "okular")
+        tryCompare(view, "previewState", "open")
+        const leftOfOkular = tile(view, view.entries.get(okular.index - 1).appId)
+        fuzzyCompare(view.previewFrame.x - iconRight(leftOfOkular), expectedGap, 0.001)
+    }
 }

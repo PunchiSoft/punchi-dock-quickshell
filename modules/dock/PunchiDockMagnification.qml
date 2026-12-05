@@ -21,6 +21,10 @@ QtObject {
     property int enterDuration: Kirigami.Units.longDuration
     property int leaveDuration: Kirigami.Units.shortDuration
     property real progress: active && enabled ? 1 : 0
+    // Callers can smoothly attenuate the live wave (e.g. while an in-dock window
+    // preview expands) without changing `maximumShift` or dock edge reserves.
+    property real weight: 1
+    readonly property real effectiveProgress: root.progress * Math.max(0, Math.min(1, root.weight))
     readonly property bool validGeometry: Number.isFinite(itemPitch) && itemPitch > 0
         && Number.isFinite(iconSize) && iconSize > 0 && Number.isFinite(itemSize) && itemSize > 0
     readonly property real amplitude: Number.isFinite(maximumScale) ? Math.max(0, maximumScale - 1) : 0
@@ -38,7 +42,7 @@ QtObject {
     }
 
     function scaleAt(centerX: real, index: int): real {
-        if (!root.enabled || root.progress <= 0 || !Number.isFinite(root.pointerX)
+        if (!root.enabled || root.effectiveProgress <= 0 || !Number.isFinite(root.pointerX)
                 || !root.validGeometry)
             return 1
         if (root.reducedMotion)
@@ -48,7 +52,7 @@ QtObject {
         if (distance >= root.radius)
             return 1
         const influence = 0.5 * (1 + Math.cos(Math.PI * distance / root.radius))
-        return 1 + root.amplitude * influence * root.progress
+        return 1 + root.amplitude * influence * root.effectiveProgress
     }
 
     // Sum compact cosine samples to the left in constant time. Endpoint samples
@@ -65,17 +69,17 @@ QtObject {
     }
 
     function shiftAt(centerX: real): real {
-        if (!root.enabled || root.reducedMotion || root.progress <= 0
+        if (!root.enabled || root.reducedMotion || root.effectiveProgress <= 0
                 || !Number.isFinite(root.pointerX) || !root.validGeometry)
             return 0
         const signedDistance = centerX - root.pointerX
         if (signedDistance === 0) return 0
         if (Math.abs(signedDistance) >= root.radius)
-            return (signedDistance < 0 ? -1 : 1) * root.maximumShift * root.progress
+            return (signedDistance < 0 ? -1 : 1) * root.maximumShift * root.effectiveProgress
         const distance = signedDistance / root.itemPitch
         // For adjacent cells, the shift difference equals half their combined
         // growth. Original gaps survive at every cursor position and zoom level.
-        return root.separationSize * root.amplitude * root.progress * 0.5
+        return root.separationSize * root.amplitude * root.effectiveProgress * 0.5
             * (root.leftInfluenceSum(distance) - root.leftInfluenceSum(-distance))
     }
 }
