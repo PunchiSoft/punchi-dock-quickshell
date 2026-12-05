@@ -441,4 +441,42 @@ TestCase {
         mouseClick(button)
         compare(closed, 1)
     }
+
+    function test_compactGlyphsUseMaskTintingAndElevatedIslands() {
+        const header = createTemporaryObject(compactFixture, test)
+        verify(header !== null)
+
+        const searchGlyph = findChild(header, "menuCompactSearchGlyph")
+        verify(searchGlyph !== null)
+        compare(searchGlyph.isMask, true)
+
+        const split = findChild(header, "menuCompactSplit")
+        verify(split !== null && split.contentItem !== null)
+        compare(split.contentItem.isMask, true)
+
+        for (const action of ["suspend", "reboot", "shutdown", "logout"]) {
+            const button = findChild(header, "menuSession" + action)
+            verify(button !== null && button.contentItem !== null)
+            compare(button.contentItem.isMask, true)
+        }
+
+        const searchIsland = findChild(header, "menuCompactSearchIsland")
+        const searchOutline = findChild(header, "menuCompactSearchSurfaceOutline")
+        const sessionIsland = findChild(header, "menuSessionIsland")
+        const sessionOutline = findChild(header, "menuSessionSurfaceOutline")
+        verify(searchIsland !== null && searchOutline !== null)
+        verify(sessionIsland !== null && sessionOutline !== null)
+
+        // Resting capsules show a subtle surface outline while keeping border.width === 0
+        // reserved for keyboard focus.
+        compare(searchIsland.border.width, 0)
+        compare(searchOutline.visible, true)
+        compare(sessionIsland.border.width, 0)
+        compare(sessionOutline.visible, true)
+
+        // Merged search uses the focus border and hides the resting outline.
+        header.focusSearch()
+        compare(searchIsland.border.width, 1)
+        compare(searchOutline.visible, false)
+    }
 }

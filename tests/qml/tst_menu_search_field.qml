@@ -63,4 +63,21 @@ TestCase {
         verify(clear !== null)
         compare(clear.visible, false)
     }
+
+    function test_searchAndClearGlyphsUseMaskTintingAndRestingOutline() {
+        const field = createTemporaryObject(fixture, test)
+        verify(field !== null)
+        field.text = "kate"
+        const searchGlyph = findChild(field, "menuSearchGlyph")
+        const clearGlyph = findChild(field, "menuSearchClearGlyph")
+        const background = findChild(field, "menuSearchFieldBackground")
+        verify(searchGlyph !== null)
+        verify(clearGlyph !== null)
+        verify(background !== null)
+        compare(searchGlyph.isMask, true)
+        compare(clearGlyph.isMask, true)
+        compare(background.border.width, 1)
+        field.frameless = true
+        compare(background.border.width, 0)
+    }
 }

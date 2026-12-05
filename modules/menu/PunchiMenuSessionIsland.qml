@@ -44,11 +44,22 @@ Rectangle {
     implicitWidth: root.capsuleWidth
     implicitHeight: root.controlSize
     radius: height / 2
-    // Same material and frame as the search island.
-    color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.76)
+    // Same elevated material and focus frame as the search island.
+    color: Qt.alpha(Qt.tint(Kirigami.Theme.backgroundColor,
+        Qt.alpha(Kirigami.Theme.textColor, 0.14)), 0.88)
     // The frame only marks keyboard focus, never a pointer hover.
     border.width: root.highlighted ? 1 : 0
     border.color: Kirigami.Theme.focusColor
+    Rectangle {
+        objectName: "menuSessionSurfaceOutline"
+        anchors.fill: parent
+        radius: parent.radius
+        color: "transparent"
+        border.width: 1
+        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.20)
+        visible: root.border.width === 0
+        Accessible.ignored: true
+    }
     Behavior on color {
         enabled: root.motionEnabled
         ColorAnimation {
@@ -106,9 +117,12 @@ Rectangle {
                 }
                 contentItem: Kirigami.Icon {
                     source: button.modelData.icon
-                    // The session glyphs keep the same size as the search glyph.
+                    // The session glyphs keep the same size as the search glyph
+                    // and stay masked so icon themes with hardcoded fills follow
+                    // the active palette in light and dark modes.
                     implicitWidth: Kirigami.Units.iconSizes.small
                     implicitHeight: Kirigami.Units.iconSizes.small
+                    isMask: true
                     color: Kirigami.Theme.textColor
                     opacity: button.enabled ? 1.0 : 0.6
                     Accessible.ignored: true

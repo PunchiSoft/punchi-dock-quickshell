@@ -22,9 +22,11 @@ Controls.TextField {
     property bool showIcon: true
 
     readonly property bool frameActive: root.activeFocus || root.hovered
+    readonly property color restingSurfaceColor: Qt.alpha(
+        Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.14)), 0.88)
     readonly property color frameColor: root.frameActive
-        ? Qt.alpha(Kirigami.Theme.highlightColor, 0.24)
-        : Qt.alpha(Kirigami.Theme.textColor, 0.10)
+        ? Qt.alpha(Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, 0.24)), 0.92)
+        : root.restingSurfaceColor
 
     signal cleared()
 
@@ -36,12 +38,15 @@ Controls.TextField {
     verticalAlignment: TextInput.AlignVCenter
     font: Kirigami.Theme.defaultFont
     color: Kirigami.Theme.textColor
-    placeholderTextColor: Kirigami.Theme.disabledTextColor
+    placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.65)
     background: Rectangle {
+        objectName: "menuSearchFieldBackground"
         radius: root.frameless ? 0 : height / 2
         color: root.frameless ? "transparent" : root.frameColor
-        border.width: root.frameless || !root.activeFocus ? 0 : 1
-        border.color: Kirigami.Theme.highlightColor
+        border.width: root.frameless ? 0 : 1
+        border.color: root.activeFocus
+            ? Kirigami.Theme.focusColor
+            : Qt.alpha(Kirigami.Theme.textColor, 0.20)
         Behavior on color {
             enabled: root.motionEnabled && !root.frameless
             ColorAnimation {
@@ -52,6 +57,7 @@ Controls.TextField {
         }
     }
     Kirigami.Icon {
+        objectName: "menuSearchGlyph"
         anchors.left: parent.left
         anchors.leftMargin: Kirigami.Units.smallSpacing
         anchors.verticalCenter: parent.verticalCenter
@@ -60,6 +66,7 @@ Controls.TextField {
         height: Kirigami.Units.iconSizes.small
         roundToIconSize: true
         source: "system-search-symbolic"
+        isMask: true
         color: Kirigami.Theme.textColor
         Accessible.ignored: true
     }
@@ -77,9 +84,16 @@ Controls.TextField {
         // name; the glyph carries the affordance.
         padding: 0
         display: Controls.AbstractButton.IconOnly
-        icon.name: "edit-clear-symbolic"
-        icon.width: Kirigami.Units.iconSizes.small
-        icon.height: Kirigami.Units.iconSizes.small
+        contentItem: Kirigami.Icon {
+            objectName: "menuSearchClearGlyph"
+            anchors.centerIn: parent
+            implicitWidth: Kirigami.Units.iconSizes.small
+            implicitHeight: Kirigami.Units.iconSizes.small
+            source: "edit-clear-symbolic"
+            isMask: true
+            color: Kirigami.Theme.textColor
+            Accessible.ignored: true
+        }
         visible: root.text.length > 0
         text: qsTr("Clear search")
         Accessible.name: qsTr("Clear search")
