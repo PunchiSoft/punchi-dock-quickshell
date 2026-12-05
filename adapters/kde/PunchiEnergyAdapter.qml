@@ -53,6 +53,7 @@ QtObject {
     readonly property var requestedInhibitions: root.control.requestedInhibitions
     readonly property bool manualInhibitionAvailable: root.control.manualInhibitionAvailable
     readonly property bool manuallyInhibited: root.control.manuallyInhibited
+    readonly property string manualInhibitionApplicationId: root.control.manualInhibitionApplicationId
     readonly property bool inhibitionPending: root.control.inhibitionPending
     readonly property string inhibitionError: root.control.inhibitionError
 

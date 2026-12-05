@@ -70,6 +70,7 @@ TestCase {
             property var requestedInhibitions: []
             property bool manualInhibitionAvailable: true
             property bool manuallyInhibited: false
+            property string manualInhibitionApplicationId: ""
             property bool inhibitionPending: false
             property string inhibitionError: ""
 
@@ -198,23 +199,49 @@ TestCase {
             percentKnown: false,
             chargeState: "unknown",
             requestedInhibitions: [
-                { appName: "punchi-dock-quickshell", reason: "Manually blocking automatic sleep and screen locking" },
-                { appName: "Firefox", reason: "Playing video" }
+                { what: "sleep", who: "org.quickshell", why: "Bloqueando suspensión manualmente", mode: "block", active: true, allowed: true },
+                { what: "idle", who: "org.quickshell", why: "Bloqueando suspensión manualmente", mode: "block", active: true, allowed: true },
+                { what: "sleep", who: "Firefox", why: "Playing video", mode: "block", active: true, allowed: true },
+                { what: "idle", who: "Okular", why: "Presentation mode", mode: "block", active: true, allowed: true },
+                { what: "sleep", who: "InactiveApp", why: "Should be ignored", mode: "block", active: false, allowed: true }
             ],
-            manuallyInhibited: true
+            manuallyInhibited: true,
+            manualInhibitionApplicationId: "org.quickshell"
         })
         const service = createTemporaryObject(serviceComponent, test, { provider: provider })
         const control = createTemporaryObject(controlComponent, test, { control: service })
         waitForRendering(control)
 
         compare(service.iconName, "system-suspend-inhibited-symbolic")
-        compare(service.activeExternalInhibitions.length, 1)
+        // Own sleep+idle entries matched by verified ownership (not reason text)
+        // and inactive entry filtered out; only Firefox (sleep) + Okular (screen) remain.
+        compare(service.activeExternalInhibitions.length, 2)
         compare(service.activeExternalInhibitions[0].appName, "Firefox")
+        compare(service.activeExternalInhibitions[0].what, "sleep")
+        compare(service.activeExternalInhibitions[1].appName, "Okular")
+        compare(service.activeExternalInhibitions[1].what, "screen")
+
+        const repeater = findByObjectName(control, "energyExternalInhibitionsRepeater")
+        verify(repeater !== null)
+        compare(repeater.count, 2)
+        compare(repeater.itemAt(0).text, "Firefox is blocking sleep: Playing video")
+        compare(repeater.itemAt(1).text, "Okular is blocking screen locking: Presentation mode")
+        const warningLabel = findByObjectName(control, "energyManualInhibitionWarning")
+        verify(warningLabel.visible)
 
         const batteriesSection = findByObjectName(control, "energyBatteriesSection")
         verify(!batteriesSection.visible)
 
+        // Release Punchi's manual inhibition while external inhibition remains.
+        provider.requestedInhibitions = [
+            { what: "sleep", who: "Firefox", why: "Playing video", mode: "block", active: true, allowed: true }
+        ]
         provider.manuallyInhibited = false
+        provider.manualInhibitionApplicationId = ""
+        compare(service.activeExternalInhibitions.length, 1)
+        compare(repeater.count, 1)
+        compare(repeater.itemAt(0).text, "Firefox is blocking sleep: Playing video")
+
         provider.currentProfile = "power-saver"
         compare(service.iconName, "battery-profile-powersave-symbolic")
         verify(service.autoRelevant)

@@ -163,6 +163,7 @@ ShellRoot {
              "lidPresent", "triggersLidAction", "inhibitsLidAction",
              "hasAnyInhibition", "requestedInhibitions",
              "manualInhibitionAvailable", "manuallyInhibited",
+             "manualInhibitionApplicationId",
              "inhibitionPending", "inhibitionError"])
         probe.checkMethods(energyService, "PunchiEnergyService",
             ["refresh", "setProfile", "setManualInhibition"])
@@ -180,6 +181,7 @@ ShellRoot {
              "inhibitsLidAction", "hasAnyInhibition",
              "requestedInhibitions", "batteries",
              "manualInhibitionAvailable", "manuallyInhibited",
+             "manualInhibitionApplicationId",
              "inhibitionPending", "inhibitionError",
              "activeExternalInhibitions", "autoRelevant",
              "remainingTimeText", "iconName", "statusText"])

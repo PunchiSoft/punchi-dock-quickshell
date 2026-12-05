@@ -66,6 +66,7 @@ class EnergyControl : public QObject
     Q_PROPERTY(QVariantList requestedInhibitions READ requestedInhibitions NOTIFY stateChanged)
     Q_PROPERTY(bool manualInhibitionAvailable READ manualInhibitionAvailable NOTIFY stateChanged)
     Q_PROPERTY(bool manuallyInhibited READ manuallyInhibited NOTIFY stateChanged)
+    Q_PROPERTY(QString manualInhibitionApplicationId READ manualInhibitionApplicationId NOTIFY stateChanged)
     Q_PROPERTY(bool inhibitionPending READ inhibitionPending NOTIFY stateChanged)
     Q_PROPERTY(QString inhibitionError READ inhibitionError NOTIFY stateChanged)
 
@@ -116,6 +117,7 @@ public:
     QVariantList requestedInhibitions() const { return m_requestedInhibitions; }
     bool manualInhibitionAvailable() const { return m_inhibitionLease.available(); }
     bool manuallyInhibited() const { return m_inhibitionLease.active(); }
+    QString manualInhibitionApplicationId() const { return m_inhibitionLease.applicationId(); }
     bool inhibitionPending() const { return m_inhibitionLease.pending(); }
     QString inhibitionError() const { return m_inhibitionLease.lastError(); }
 

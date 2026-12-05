@@ -26,6 +26,7 @@ public:
     bool available() const;
     bool active() const;
     bool pending() const { return m_pending; }
+    QString applicationId() const { return active() ? m_activeApplicationId : QString(); }
     QString lastError() const { return m_lastError; }
 
     bool setInhibited(bool inhibit, const QString &reason = QString());
@@ -53,6 +54,7 @@ private:
     QString m_screenOwner;
     QString m_sleepCookieOwner;
     QString m_screenCookieOwner;
+    QString m_activeApplicationId;
     std::optional<uint> m_sleepCookie;
     std::optional<uint> m_screenCookie;
 

@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Deduplicate PowerDevil manual inhibition notices in **Power and battery** by
+  matching Punchi's paired sleep and screen-lock leases via verified caller
+  ownership instead of translated English reason strings, reading PowerDevil's
+  `what`/`who`/`why`/`active` fields directly and distinguishing sleep from
+  screen-lock external warnings.
+
 - Preserve existing KDE Night Light schedules when toggling on, keep Night
   Light switch/status paused when an external resume is rejected, and group the
   Night Light intensity slider and settings action cleanly across On, Off,

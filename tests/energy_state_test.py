@@ -199,6 +199,10 @@ class _PolicyAgent(dbus.service.Object):
             return dbus.Array(self.p.requested_inhibitions, signature='(ssssu)')
         raise dbus.exceptions.DBusException('Unknown property')
 
+    @dbus.service.signal(PROPS_IFACE, signature='sa{sv}as')
+    def PropertiesChanged(self, iface, changed, invalidated):
+        pass
+
 
 class _FdoPower(dbus.service.Object):
     def __init__(self, owner, parent):
@@ -474,8 +478,10 @@ ShellRoot {
                 hasAnyInhibition: service.hasAnyInhibition,
                 manualInhibitionAvailable: service.manualInhibitionAvailable,
                 manuallyInhibited: service.manuallyInhibited,
+                manualInhibitionApplicationId: service.manualInhibitionApplicationId,
                 inhibitionPending: service.inhibitionPending,
                 inhibitionError: service.inhibitionError,
+                activeExternalInhibitions: service.activeExternalInhibitions,
                 popupOpen: popupOpen
             })
         }
@@ -621,6 +627,22 @@ ShellRoot {
                                  and s['manuallyInhibited'] is True)
                 assert len(pd.sleep_cookies) == 2 and 999 in pd.sleep_cookies, pd.sleep_cookies
                 assert len(ss.cookies) == 1, ss.cookies
+                assert state['manualInhibitionApplicationId'], state
+
+                own_app_id = state['manualInhibitionApplicationId']
+                pd.requested_inhibitions = [
+                    ('sleep', own_app_id, 'Bloqueo manual traducido', 'block', dbus.UInt32(0x3)),
+                    ('idle', own_app_id, 'Bloqueo manual traducido', 'block', dbus.UInt32(0x1)),
+                    ('sleep', 'org.mozilla.firefox', 'Playing video', 'block', dbus.UInt32(0x3)),
+                    ('idle', 'org.kde.okular', 'Presentation mode', 'block', dbus.UInt32(0x1)),
+                    ('sleep', 'vlc', 'Inactive standby request', 'block', dbus.UInt32(0x2)),
+                ]
+                pd.policy.PropertiesChanged(POLICY_AGENT_IFACE, {}, ['RequestedInhibitions'])
+                state = wait_for(shell, lambda s: len(s['activeExternalInhibitions']) == 2)
+                assert state['activeExternalInhibitions'] == [
+                    {'appName': 'org.mozilla.firefox', 'reason': 'Playing video', 'what': 'sleep'},
+                    {'appName': 'org.kde.okular', 'reason': 'Presentation mode', 'what': 'screen'},
+                ], state['activeExternalInhibitions']
 
                 subprocess.run(
                     ['qs', 'ipc', '--path', str(shell), 'call', 'energy', 'setPopupOpen', 'false'],
@@ -633,10 +655,20 @@ ShellRoot {
                     ['qs', 'ipc', '--path', str(shell), 'call', 'energy', 'setManualInhibition', 'false'],
                     capture_output=True, text=True, timeout=3)
                 assert res.returncode == 0 and res.stdout.strip() == 'true', res.stdout
+                pd.requested_inhibitions = [
+                    ('sleep', 'org.mozilla.firefox', 'Playing video', 'block', dbus.UInt32(0x3)),
+                    ('idle', 'org.kde.okular', 'Presentation mode', 'block', dbus.UInt32(0x1)),
+                    ('sleep', 'vlc', 'Inactive standby request', 'block', dbus.UInt32(0x2)),
+                ]
+                pd.policy.PropertiesChanged(POLICY_AGENT_IFACE, {}, ['RequestedInhibitions'])
                 state = wait_for(shell, lambda s: not s['inhibitionPending']
                                  and not s['manuallyInhibited'])
                 assert list(pd.sleep_cookies.keys()) == [999], pd.sleep_cookies
                 assert ss.cookies == {}, ss.cookies
+                assert state['activeExternalInhibitions'] == [
+                    {'appName': 'org.mozilla.firefox', 'reason': 'Playing video', 'what': 'sleep'},
+                    {'appName': 'org.kde.okular', 'reason': 'Presentation mode', 'what': 'screen'},
+                ], state['activeExternalInhibitions']
 
                 # ScreenSaver loss releases surviving sleep cookie; recovery restores availability.
                 res = subprocess.run(

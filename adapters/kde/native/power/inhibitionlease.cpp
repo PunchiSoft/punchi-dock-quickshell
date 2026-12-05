@@ -123,6 +123,7 @@ void InhibitionLease::releaseHeldSync()
     m_screenCookie.reset();
     m_sleepCookieOwner.clear();
     m_screenCookieOwner.clear();
+    m_activeApplicationId.clear();
 }
 
 void InhibitionLease::cancelInFlightAndRollback(const QString &error)
@@ -175,7 +176,7 @@ bool InhibitionLease::setInhibited(bool inhibit, const QString &reason)
         const QString appId = callerApplicationId();
         const QString safeReason = boundedReason(reason);
 
-        auto finalizeAcquire = [this, gen, st]() {
+        auto finalizeAcquire = [this, gen, st, appId]() {
             if (!st->sleepDone || !st->screenDone) return;
             if (!m_monitoring || gen != m_opGeneration) {
                 if (st->sleepOk && m_powerOwner == st->sleepOwner) {
@@ -195,6 +196,7 @@ bool InhibitionLease::setInhibited(bool inhibit, const QString &reason)
                 m_screenCookie = st->screenCookie;
                 m_sleepCookieOwner = st->sleepOwner;
                 m_screenCookieOwner = st->screenOwner;
+                m_activeApplicationId = appId;
                 m_pending = false;
                 m_lastError.clear();
                 emit stateChanged();
@@ -213,6 +215,7 @@ bool InhibitionLease::setInhibited(bool inhibit, const QString &reason)
             m_screenCookie.reset();
             m_sleepCookieOwner.clear();
             m_screenCookieOwner.clear();
+            m_activeApplicationId.clear();
             m_pending = false;
             m_lastError = st->errorName.isEmpty()
                 ? QStringLiteral("unavailable")
@@ -309,6 +312,8 @@ bool InhibitionLease::setInhibited(bool inhibit, const QString &reason)
         if (!m_monitoring || gen != m_opGeneration) return;
         m_pending = false;
         const bool ok = !m_sleepCookie.has_value() && !m_screenCookie.has_value();
+        if (ok)
+            m_activeApplicationId.clear();
         m_lastError = ok ? QString()
             : (st->errorName.isEmpty() ? QStringLiteral("failed")
                 : PunchiEnergy::classifyDbusError(st->errorName));
