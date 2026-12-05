@@ -24,10 +24,12 @@ QtObject {
         settings.previewSizePercent = draft.sizePercent
         settings.previewMaximumIconScale = draft.maximumIconScale
         settings.previewMagnificationEnabled = draft.magnificationEnabled
+        settings.previewEdgeMargin = draft.edgeMargin
         settings.appearancePreviewActive = true
     }
     function clearAppearancePreview(): void {
         settings.appearancePreviewActive = false
+        settings.previewEdgeMargin = -1
     }
     function begin(): void {
         baseline = copy(settings.snapshot())
@@ -74,6 +76,7 @@ QtObject {
         target: root.settings
         function onDownloadsViewChanged() { root.synchronize() }
         function onDockEdgeChanged() { root.synchronize() }
+        function onEdgeMarginChanged() { root.synchronize() }
         function onPanelModeChanged() { root.synchronize() }
         function onSizePercentChanged() { root.synchronize() }
         function onMaximumIconScaleChanged() { root.synchronize() }
@@ -107,5 +110,6 @@ QtObject {
         function onSizePercentChanged() { root.publishAppearancePreview() }
         function onMaximumIconScaleChanged() { root.publishAppearancePreview() }
         function onMagnificationEnabledChanged() { root.publishAppearancePreview() }
+        function onEdgeMarginChanged() { root.publishAppearancePreview() }
     }
 }

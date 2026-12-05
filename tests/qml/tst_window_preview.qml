@@ -392,4 +392,20 @@ TestCase {
         // First dock must never release a thumbnail token owned by the second dock.
         compare(releases, 0)
     }
+
+    function test_offGeometryDisablesAndClosesPreviews() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        // Switching to "off" immediately clears an active preview.
+        view.previewGeometry = "off"
+        compare(view.previewState, "idle")
+        compare(view.previewIndex, -1)
+        // Re-hovering while "off" never opens a preview.
+        mouseMove(test, 890, 480)
+        hoverTile(view, "kate")
+        wait(80)
+        compare(view.previewState, "idle")
+        compare(view.previewIndex, -1)
+    }
 }

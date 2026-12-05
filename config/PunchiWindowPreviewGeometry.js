@@ -5,7 +5,7 @@
 // like the recent dock prototype; the alternative keeps the magnified icon
 // height and grows only in width. Pure functions keep the policy testable
 // without loading a dock or a capture provider.
-const geometries = ["both", "width"]
+const geometries = ["both", "width", "off"]
 const minimumAspect = 1.1
 const maximumAspect = 2.4
 const fallbackAspect = 16 / 9
@@ -28,7 +28,7 @@ function boundedAspect(value) {
 // begins. Returns null when the usable frame would be smaller than the theme
 // minimum, so the caller keeps the normal icon.
 function targetRect(start, sourceAspect, available, edge, geometry, metrics) {
-    if (!start || !available || !metrics || !validGeometry(geometry)) return null
+    if (!start || !available || !metrics || !validGeometry(geometry) || geometry === "off") return null
     if (!(start.width > 0) || !(start.height > 0)
             || !(available.width > 0) || !(available.height > 0)) return null
     const aspect = boundedAspect(sourceAspect)

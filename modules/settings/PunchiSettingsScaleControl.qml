@@ -15,6 +15,7 @@ ColumnLayout {
     property string maximumText: ""
     property string controlName: ""
     property bool showValue: false
+    property string valueUnit: "%"
     property alias from: slider.from
     property alias to: slider.to
     property alias stepSize: slider.stepSize
@@ -33,7 +34,9 @@ ColumnLayout {
         Label {
             objectName: root.controlName + "Value"
             visible: root.showValue
-            text: qsTr("%1 %").arg(Math.round(root.value))
+            text: root.valueUnit === "px"
+                ? qsTr("%1 px").arg(Math.round(root.value))
+                : qsTr("%1 %").arg(Math.round(root.value))
             textFormat: Text.PlainText
             font: Kirigami.Theme.smallFont
         }
@@ -42,8 +45,11 @@ ColumnLayout {
         id: slider
         objectName: root.controlName
         Layout.fillWidth: true
+        Kirigami.StyleHints.tickMarkStepSize: -1
         Accessible.name: root.title
-        Accessible.description: qsTr("%1%").arg(Math.round(value))
+        Accessible.description: root.valueUnit === "px"
+            ? qsTr("%1 px").arg(Math.round(value))
+            : qsTr("%1%").arg(Math.round(value))
         onMoved: root.moved(value)
         Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {

@@ -29,8 +29,11 @@ QtObject {
     property int previewSizePercent: 0
     property real previewMaximumIconScale: 0
     property bool previewMagnificationEnabled: false
+    property int previewEdgeMargin: -1
     readonly property int effectiveSizePercent: appearancePreviewActive
         && previewSizePercent > 0 ? previewSizePercent : sizePercent
+    readonly property int effectiveEdgeMargin: appearancePreviewActive
+        && previewEdgeMargin >= 0 ? Math.max(0, Math.min(48, Math.round(previewEdgeMargin))) : edgeMargin
     property int iconSize: Math.round(metrics.iconSize * effectiveSizePercent / 100)
     property int itemSize: iconSize + metrics.itemSize - metrics.iconSize
     property int spacing: metrics.spacing

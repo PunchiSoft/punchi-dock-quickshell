@@ -2,10 +2,10 @@
 
 The settings window is composed of a bounded category sidebar and a page per
 category. **Apply** saves pending changes, **Accept** saves and closes, and
-**Close** discards them. **General -> Size** and **General -> Magnification**
-preview on the dock while the window is open; hover the dock to check the
-pending zoom. The preview is not saved: **Apply/Accept** commits it and
-**Close/Escape** restores the saved appearance.
+**Close** discards them. **General -> Size**, **General -> Magnification**,
+and **General -> Edge distance** preview on the dock while the window is open;
+hover the dock to check the pending zoom. The preview is not saved:
+**Apply/Accept** commits it and **Close/Escape** restores the saved appearance.
 
 ## Categories
 
@@ -27,9 +27,9 @@ Removing a user folder removes its descriptor, never the directory or its
 contents. Up/down keyboard navigation selects list entries, and action activation
 changes the pending draft.
 
-**General -> Window previews** chooses *Expand width and height* (default) or
-*Expand width only* for the in-dock window preview. The choice applies live and
-is saved with the profile; see
+**General -> Window previews** chooses *Expand width and height* (default),
+*Expand width only*, or *Off* to disable in-dock window previews. The choice
+applies live and is saved with the profile; see
 [Applications and windows](../features/applications-and-windows.md#window-previews).
 
 **Windows** opens KWin's native tiling editor — the same editor the `Edit Tiles`

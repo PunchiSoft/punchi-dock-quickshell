@@ -113,6 +113,10 @@ TestCase {
         combo.activated(1)
         compare(settings.windowPreviewGeometry, "width")
         compare(JSON.parse(JSON.stringify(settings.snapshot())).windowPreviewGeometry, "width")
+        combo.currentIndex = 2
+        combo.activated(2)
+        compare(settings.windowPreviewGeometry, "off")
+        compare(JSON.parse(JSON.stringify(settings.snapshot())).windowPreviewGeometry, "off")
         // A fresh object models the load path: an older profile has no field and
         // keeps the first-run default instead of inheriting a previous value.
         const older = createTemporaryObject(settingsFixture, test)
@@ -121,6 +125,8 @@ TestCase {
         const explicit = createTemporaryObject(settingsFixture, test)
         explicit.restore({version: 17, windowPreviewGeometry: "width"})
         compare(explicit.windowPreviewGeometry, "width")
+        explicit.restore({version: 17, windowPreviewGeometry: "off"})
+        compare(explicit.windowPreviewGeometry, "off")
         explicit.restore({version: 17, windowPreviewGeometry: "invalid"})
         compare(explicit.windowPreviewGeometry, "both")
     }
