@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Preserve existing KDE Night Light schedules when toggling on, keep Night
+  Light switch/status paused when an external resume is rejected, and group the
+  Night Light intensity slider and settings action cleanly across On, Off,
+  Paused, and Unavailable states.
+
 - Hide vertical tick marks on settings sliders (`Size`, `Magnification`, and
   icon-size sliders) while preserving scale labels, replace **Edge distance**
   with a `0–48 px` slider that previews live on the dock like **Size** (and

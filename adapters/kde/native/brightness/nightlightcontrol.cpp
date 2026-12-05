@@ -173,10 +173,12 @@ bool NightLightControl::setEnabled(bool enabled)
     if (!m_available || m_busy || !m_config)
         return false;
     KConfigGroup group(m_config, kConfigGroup);
-    if (group.isEntryImmutable("Active") || (enabled && group.isEntryImmutable("Mode")))
+    const bool needsDefaultMode = enabled && !group.hasKey("Mode");
+    if (group.isEntryImmutable("Active") || (needsDefaultMode && group.isEntryImmutable("Mode")))
         return false;
     if (enabled) {
-        group.writeEntry("Mode", kConstantMode, KConfig::Notify);
+        if (needsDefaultMode)
+            group.writeEntry("Mode", kConstantMode, KConfig::Notify);
         group.writeEntry("Active", true, KConfig::Notify);
     } else {
         stopPreview();
