@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep multi-monitor single-window dock previews working on secondary screens
+  by preventing idle docks from releasing thumbnail tokens requested by another
+  monitor's dock.
+
 - Show single-window dock previews when the launcher ID includes a
   `.desktop` suffix, matching the window backend's capture results.
 - Allow static single-window preview capture for minimized windows while

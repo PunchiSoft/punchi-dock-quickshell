@@ -371,4 +371,25 @@ TestCase {
         tryCompare(view, "previewState", "open", 1500)
         compare(view.previewAppId, "okular")
     }
+
+    function test_secondDockPreviewIsNotReleasedByFirstDock() {
+        const firstDock = createView()
+        const secondDock = createView()
+        // Share one applicationState across two monitors' docks.
+        secondDock.applicationState = firstDock.applicationState
+        firstDock.previewFixtureSource = ""
+        secondDock.previewFixtureSource = ""
+        const sharedState = firstDock.stateMock
+
+        hoverTile(secondDock, "kate")
+        tryCompare(secondDock, "previewState", "capturing")
+        const req = sharedState.lastRequest
+        verify(req > 0)
+        sharedState.thumbnailReady(req, "org.test.kate", "ok",
+            fixtureSource, 480, 320)
+        tryCompare(secondDock, "previewState", "open")
+        compare(firstDock.previewState, "idle")
+        // First dock must never release a thumbnail token owned by the second dock.
+        compare(releases, 0)
+    }
 }

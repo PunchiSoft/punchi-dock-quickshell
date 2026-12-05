@@ -440,12 +440,13 @@ Control {
         if (!(root.previewPendingRequest > 0)) root.resetPreview()
     }
     function acceptThumbnail(requestId, desktopId, status, source, width, height): void {
+        // Shared applicationState broadcasts thumbnailReady to every dock on
+        // every monitor. Never release a token this dock is not waiting for:
+        // another monitor's dock owns it, or cancelPreviewCandidate() already
+        // released our cancelled request.
         if (root.previewState !== "capturing"
-                || Number(requestId) !== root.previewPendingRequest) {
-            if (root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
-                root.applicationState.releaseThumbnail(Number(requestId))
+                || Number(requestId) !== root.previewPendingRequest)
             return
-        }
         root.previewPendingRequest = 0
         if (String(desktopId) !== root.previewCandidateDesktopId
                 || !root.applicationState.isRunning(root.previewCandidateAppId)
