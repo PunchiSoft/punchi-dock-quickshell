@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <QDBusConnection>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QtTest>
+
+#include "adapters/kde/native/desktop/kdetoollauncher.h"
+
+class MockSpectacleObject : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.Spectacle")
+public:
+    QList<int> rectangularRegionCalls;
+    QList<int> recordRegionCalls;
+
+public slots:
+    Q_SCRIPTABLE void RectangularRegion(int includeMousePointer)
+    {
+        rectangularRegionCalls.append(includeMousePointer);
+    }
+    Q_SCRIPTABLE void RecordRegion(int includeMousePointer)
+    {
+        recordRegionCalls.append(includeMousePointer);
+    }
+};
+
+class KdeToolLauncherTest : public QObject
+{
+    Q_OBJECT
+private slots:
+    void screenCaptureUnavailableWhenSpectacleMissing();
+    void launchScreenCaptureUsesCliFallbackWhenDbusAbsent();
+    void launchScreenCaptureUsesDbusWhenSpectacleRegistered();
+};
+
+void KdeToolLauncherTest::screenCaptureUnavailableWhenSpectacleMissing()
+{
+    const QByteArray oldPath = qgetenv("PATH");
+    QTemporaryDir emptyDir;
+    QVERIFY(emptyDir.isValid());
+    qputenv("PATH", emptyDir.path().toUtf8());
+
+    KdeToolLauncher launcher;
+    QCOMPARE(launcher.screenCaptureAvailable(), false);
+    QCOMPARE(launcher.launchScreenCapture(false), false);
+    QCOMPARE(launcher.launchScreenCapture(true), false);
+
+    qputenv("PATH", oldPath);
+}
+
+void KdeToolLauncherTest::launchScreenCaptureUsesCliFallbackWhenDbusAbsent()
+{
+    const QByteArray oldPath = qgetenv("PATH");
+    QTemporaryDir binDir;
+    QVERIFY(binDir.isValid());
+    const QString argsFile = binDir.filePath(QStringLiteral("args.log"));
+    const QString scriptPath = binDir.filePath(QStringLiteral("spectacle"));
+    QFile script(scriptPath);
+    QVERIFY(script.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    script.write("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"");
+    script.write(argsFile.toUtf8());
+    script.write("\"\n");
+    script.close();
+    QVERIFY(script.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+
+    qputenv("PATH", binDir.path().toUtf8());
+    KdeToolLauncher launcher;
+    QCOMPARE(launcher.screenCaptureAvailable(), true);
+    QVERIFY(launcher.launchScreenCapture(false));
+    QVERIFY(launcher.launchScreenCapture(true));
+
+    QFile log(argsFile);
+    QTRY_VERIFY(log.exists());
+    QList<QByteArray> lines;
+    QTRY_VERIFY([&]() {
+        if (!log.open(QIODevice::ReadOnly)) return false;
+        lines = log.readAll().split('\n');
+        log.close();
+        lines.removeAll(QByteArray());
+        return lines.size() == 2;
+    }());
+    QCOMPARE(QString::fromUtf8(lines.at(0)), QStringLiteral("--region"));
+    QCOMPARE(QString::fromUtf8(lines.at(1)), QStringLiteral("--record region"));
+
+    qputenv("PATH", oldPath);
+}
+
+void KdeToolLauncherTest::launchScreenCaptureUsesDbusWhenSpectacleRegistered()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    QVERIFY(bus.isConnected());
+    MockSpectacleObject spectacle;
+    QVERIFY(bus.registerService(QStringLiteral("org.kde.Spectacle")));
+    QVERIFY(bus.registerObject(QStringLiteral("/"), &spectacle, QDBusConnection::ExportAllSlots));
+
+    KdeToolLauncher launcher;
+    QVERIFY(launcher.launchScreenCapture(false));
+    QTRY_COMPARE(spectacle.rectangularRegionCalls.size(), 1);
+    QCOMPARE(spectacle.rectangularRegionCalls.first(), -1);
+
+    QVERIFY(launcher.launchScreenCapture(true));
+    QTRY_COMPARE(spectacle.recordRegionCalls.size(), 1);
+    QCOMPARE(spectacle.recordRegionCalls.first(), -1);
+
+    bus.unregisterObject(QStringLiteral("/"));
+    bus.unregisterService(QStringLiteral("org.kde.Spectacle"));
+}
+
+QTEST_MAIN(KdeToolLauncherTest)
+#include "kde_tool_launcher_test.moc"

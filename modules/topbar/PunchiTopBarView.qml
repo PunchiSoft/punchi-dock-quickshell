@@ -158,6 +158,8 @@ Item {
     signal settingsModuleRequested(string module)
     signal clipboardRequested()
     signal bluetoothPairingRequested()
+    signal screenCaptureRequested(bool recording)
+    property bool screenCaptureAvailable: false
     signal aboutRequested()
     signal systemSettingsRequested()
     signal discoverRequested()
@@ -473,6 +475,7 @@ Item {
         id: quickControlsPopup
         objectName: "topBarQuickControlsPopup"
         keepOpen: root.controlCenterKeepOpen
+        property var pendingCapture: null
         parent: root
         anchorItem: quickControlsButton
         alignment: "right"
@@ -550,12 +553,23 @@ Item {
             singleColumn: root.controlCenterSize.singleColumn
             reducedMotion: root.reducedMotion
             onBluetoothPairingRequested: root.bluetoothPairingRequested()
+            screenCaptureAvailable: root.screenCaptureAvailable
+            onScreenCaptureRequested: recording => {
+                if (!quickControlsPopup.openRequested || quickControlsPopup.pendingCapture !== null) return
+                quickControlsPopup.pendingCapture = recording
+                quickControlsPopup.close()
+            }
             onSettingsRequested: function(module) {
                 root.closePopups()
                 root.settingsModuleRequested(module)
             }
         }
-        onClosed: controlsCard.resetDetail()
+        onClosed: {
+            controlsCard.resetDetail()
+            const recording = quickControlsPopup.pendingCapture
+            quickControlsPopup.pendingCapture = null
+            if (recording !== null) root.screenCaptureRequested(recording)
+        }
     }
     PunchiTopBarPopup {
         id: entryPopup

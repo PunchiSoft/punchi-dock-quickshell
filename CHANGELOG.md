@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Arrange Control Centre shortcuts in a compact row of rectangular tiles with
+  accessible paging as space requires. Show the removable-drive count and add
+  optional region screenshot and recording actions through KDE Spectacle.
+
 - Enable switching to saved Wi-Fi networks directly from **Available** rows in
   the shared Networks detail by pointer or keyboard, with per-row pending
   progress, duplicate-request suppression, confirmed active-card updates, and

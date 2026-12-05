@@ -69,6 +69,30 @@ bool KdeToolLauncher::launchBluetoothWizard()
     return startDetachedExecutable(QStringLiteral("bluedevil-wizard"), {});
 }
 
+bool KdeToolLauncher::screenCaptureAvailable() const
+{
+    return !QStandardPaths::findExecutable(QStringLiteral("spectacle")).isEmpty();
+}
+
+bool KdeToolLauncher::launchScreenCapture(bool recording)
+{
+    // Invoke the specific action when Spectacle is already running. A second
+    // CLI invocation otherwise follows Spectacle's Print Screen preference.
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    const QString service = QStringLiteral("org.kde.Spectacle");
+    if (bus.isConnected() && bus.interface()->isServiceRegistered(service)) {
+        QDBusMessage request = QDBusMessage::createMethodCall(service, QStringLiteral("/"), service,
+            recording ? QStringLiteral("RecordRegion") : QStringLiteral("RectangularRegion"));
+        request << -1; // Use Spectacle's pointer preference.
+        if (bus.send(request)) return true;
+    }
+
+    const QStringList arguments = recording
+        ? QStringList{QStringLiteral("--record"), QStringLiteral("region")}
+        : QStringList{QStringLiteral("--region")};
+    return startDetachedExecutable(QStringLiteral("spectacle"), arguments);
+}
+
 bool KdeToolLauncher::openAbout()
 {
     if (openSettingsModule(QStringLiteral("kcm_about-distro"))) return true;

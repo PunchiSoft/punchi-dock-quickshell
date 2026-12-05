@@ -193,8 +193,9 @@ ShellRoot {
         probe.checkProperties(storage, "PunchiStorageAdapter",
             ["available", "devices", "pending", "lastOperation", "lastTarget", "lastSuccess", "lastError"])
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
-            ["launchKRunner", "launchBluetoothWizard", "openSettingsModule", "settingsModuleId",
-             "openAbout", "openSystemSettings", "openSystemMonitor"])
+            ["launchKRunner", "launchBluetoothWizard", "launchScreenCapture",
+             "openSettingsModule", "settingsModuleId", "openAbout",
+             "openSystemSettings", "openSystemMonitor"])
         probe.checkMethods(sessionMedia, "PunchiMprisAdapter", ["playbackStatus", "refreshPosition", "seekTo"])
         probe.checkMethods(mixer, "PunchiAudioMixerAdapter",
             ["setVolume", "setMuted", "setDefault", "openOptions",
@@ -208,7 +209,7 @@ ShellRoot {
         probe.checkProperties(audioPreferences, "PunchiAudioPreferencesAdapter", ["osdVisible", "osdWritable", "boostEnabled", "boostWritable"])
         probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
         probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
-        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active"])
+        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active", "screenCaptureAvailable"])
         probe.checkMethods(shortcutHints, "PunchiGlobalShortcutHintsAdapter", ["refresh"])
         probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
             ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout"])
