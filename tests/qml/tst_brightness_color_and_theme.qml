@@ -53,6 +53,7 @@ TestCase {
             property bool busy: false
             property int currentTemperature: 6500
             property int strength: 36
+            property bool allowResume: true
             property int enableCalls: 0
             property int inhibitCalls: 0
             property int previewCalls: 0
@@ -67,7 +68,12 @@ TestCase {
                 currentTemperature = v ? 4500 : 6500
                 return true
             }
-            function setInhibited(v: bool): bool { inhibitCalls++; inhibited = v; return true }
+            function setInhibited(v: bool): bool {
+                inhibitCalls++
+                if (!v && !allowResume) return false
+                inhibited = v
+                return true
+            }
             function previewStrength(v: int): bool { previewCalls++; lastPreviewStrength = v; return true }
             function setStrength(v: int): bool { setStrengthCalls++; lastSetStrength = v; strength = v; return true }
             function stopPreview(): void { stopPreviewCalls++ }
@@ -130,6 +136,7 @@ TestCase {
         const nlSlider = findByObjectName(detail, "nightLightStrengthSlider")
         const nlStrengthLabel = findByObjectName(detail, "nightLightStrengthLabel")
         const cfgBtn = findByObjectName(detail, "nightLightConfigureButton")
+        const card = findByObjectName(detail, "nightLightControlsCard")
 
         // Initially Off: switch is visible and unchecked, intensity slider is hidden, configure button visible.
         compare(nlStatus.text, "Off")
@@ -137,15 +144,16 @@ TestCase {
         verify(!nlIntensity.visible)
         verify(cfgBtn.visible)
 
-        // Turning Night Light on reveals the conditional intensity slider and hides Configure button.
+        // Turning Night Light on reveals the conditional intensity slider and keeps inline configure button accessible.
         mouseClick(nlSwitch)
         compare(nl.enableCalls, 1)
         verify(nl.enabled)
         verify(nlSwitch.checked)
         compare(nlStatus.text, "4500 K")
         verify(nlIntensity.visible)
-        verify(!cfgBtn.visible)
+        verify(cfgBtn.visible)
         compare(nlStrengthLabel.text, "36%")
+        verify(card.width <= detail.width)
 
         // Adjusting intensity previews and commits the new strength.
         nlSlider.value = 60
@@ -156,27 +164,54 @@ TestCase {
         compare(nl.lastSetStrength, 60)
         compare(nlStrengthLabel.text, "60%")
 
-        // If inhibited while enabled, slider hides and toggling switch resumes via setInhibited(false).
+        // Rejected resume must leave switch unchecked and status Paused.
         nl.inhibited = true
+        nl.allowResume = false
         compare(nlStatus.text, "Paused")
         verify(!nlIntensity.visible)
         verify(!nlSwitch.checked)
+        verify(cfgBtn.visible)
         mouseClick(nlSwitch)
         compare(nl.inhibitCalls, 1)
+        verify(nl.inhibited)
+        verify(!nlSwitch.checked)
+        compare(nlStatus.text, "Paused")
+
+        // Accepted resume restores active state and intensity slider.
+        nl.allowResume = true
+        mouseClick(nlSwitch)
+        compare(nl.inhibitCalls, 2)
         verify(!nl.inhibited)
         verify(nlIntensity.visible)
 
-        // Turning Night Light off hides the intensity slider and restores Configure button.
+        // Turning Night Light off hides the intensity slider and keeps Configure button visible.
         mouseClick(nlSwitch)
         compare(nl.enableCalls, 2)
         verify(!nl.enabled)
         verify(!nlIntensity.visible)
         verify(cfgBtn.visible)
 
+        // Unavailable state reflects status, disables switch, and preserves Configure route.
+        nl.available = false
+        compare(nlStatus.text, "Unavailable")
+        verify(!nlSwitch.enabled)
+        verify(cfgBtn.visible)
+
+        // Narrow width fit check (260 px).
+        nl.available = true
+        nl.enabled = true
+        detail.width = 260
+        verify(waitForRendering(detail))
+        verify(nlIntensity.visible)
+        verify(card.implicitWidth <= detail.width || card.width <= detail.width)
+        verify(cfgBtn.x + cfgBtn.width <= card.width + 0.5)
+
         let backCount = 0
         let settingsCount = 0
         detail.backRequested.connect(() => { backCount++ })
         detail.settingsRequested.connect(() => { settingsCount++ })
+        cfgBtn.forceActiveFocus(Qt.TabFocusReason)
+        verify(cfgBtn.activeFocus)
         mouseClick(cfgBtn)
         compare(settingsCount, 1)
         mouseClick(findByObjectName(detail, "brightnessDetailBack"))

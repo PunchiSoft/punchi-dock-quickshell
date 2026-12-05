@@ -41,7 +41,7 @@ ColumnLayout {
         ToolButton {
             objectName: "brightnessDetailSettings"
             icon.name: "settings-configure"
-            visible: !!(root.nightLight && root.nightLight.available)
+            visible: root.nightLight !== null
             Accessible.name: qsTr("Night Light settings")
             onClicked: root.settingsRequested()
         }
@@ -182,16 +182,24 @@ ColumnLayout {
     }
 
     ColumnLayout {
+        id: nightLightSectionRoot
         objectName: "nightLightSection"
-        visible: !!(root.nightLight && root.nightLight.available)
+        visible: root.nightLight !== null
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing / 2
 
+        readonly property bool isAvailable: !!(root.nightLight && root.nightLight.available)
+        readonly property bool isEnabled: isAvailable && !!root.nightLight.enabled
+        readonly property bool isInhibited: isEnabled && !!root.nightLight.inhibited
+        readonly property bool isActiveSliderVisible: isEnabled && !isInhibited
+
         RowLayout {
             Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
             Kirigami.Icon {
-                source: root.nightLight && root.nightLight.enabled && !root.nightLight.inhibited
+                source: nightLightSectionRoot.isActiveSliderVisible
                     ? "redshift-status-on-symbolic" : "redshift-status-off-symbolic"
+                opacity: nightLightSectionRoot.isAvailable ? 1.0 : 0.5
                 Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                 Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                 Accessible.ignored: true
@@ -199,108 +207,151 @@ ColumnLayout {
             Label {
                 text: qsTr("Night Light")
                 Layout.fillWidth: true
+                elide: Text.ElideRight
                 textFormat: Text.PlainText
             }
             Label {
+                id: nightLightStatusLabel
                 objectName: "nightLightStatusLabel"
-                text: !root.nightLight || !root.nightLight.enabled
-                    ? qsTr("Off")
-                    : (root.nightLight.inhibited ? qsTr("Paused")
-                        : (root.nightLight.running ? qsTr("%1 K").arg(root.nightLight.currentTemperature) : qsTr("On")))
+                text: !nightLightSectionRoot.isAvailable
+                    ? qsTr("Unavailable")
+                    : (!nightLightSectionRoot.isEnabled
+                        ? qsTr("Off")
+                        : (nightLightSectionRoot.isInhibited ? qsTr("Paused")
+                            : (root.nightLight.running ? qsTr("%1 K").arg(root.nightLight.currentTemperature) : qsTr("On"))))
                 color: Kirigami.Theme.disabledTextColor
                 textFormat: Text.PlainText
             }
             Switch {
+                id: nightLightSwitch
                 objectName: "nightLightSwitch"
-                visible: !!(root.nightLight && root.nightLight.available)
-                enabled: !!(root.nightLight && !root.nightLight.busy)
-                checked: !!(root.nightLight && root.nightLight.enabled && !root.nightLight.inhibited)
+                enabled: nightLightSectionRoot.isAvailable && !(root.nightLight && root.nightLight.busy)
+                checked: nightLightSectionRoot.isActiveSliderVisible
                 Accessible.name: qsTr("Night Light")
+                Accessible.description: nightLightStatusLabel.text
                 onToggled: {
                     if (!root.nightLight) return
                     nightLightPreviewStopTimer.stop()
-                    if (checked && root.nightLight.enabled && root.nightLight.inhibited
+                    const targetChecked = checked
+                    let ok = false
+                    if (targetChecked && root.nightLight.enabled && root.nightLight.inhibited
                             && typeof root.nightLight.setInhibited === "function") {
-                        root.nightLight.setInhibited(false)
+                        ok = root.nightLight.setInhibited(false) !== false
                     } else if (typeof root.nightLight.setEnabled === "function") {
-                        root.nightLight.setEnabled(checked)
+                        ok = root.nightLight.setEnabled(targetChecked) !== false
                     } else if (typeof root.nightLight.setInhibited === "function") {
-                        root.nightLight.setInhibited(!checked)
+                        ok = root.nightLight.setInhibited(!targetChecked) !== false
                     }
+                    if (!ok)
+                        checked = nightLightSectionRoot.isActiveSliderVisible
+                }
+                Binding {
+                    target: nightLightSwitch
+                    property: "checked"
+                    value: nightLightSectionRoot.isActiveSliderVisible
+                    restoreMode: Binding.RestoreBinding
                 }
             }
         }
 
-        ColumnLayout {
-            objectName: "nightLightIntensitySection"
-            visible: !!(root.nightLight && root.nightLight.available
-                && root.nightLight.enabled && !root.nightLight.inhibited)
+        Rectangle {
+            objectName: "nightLightControlsCard"
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing / 2
+            implicitHeight: nightLightControlsRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+            radius: Math.min(Kirigami.Units.smallSpacing * 2, height / 2)
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.06)
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
 
             RowLayout {
-                Layout.fillWidth: true
-                Label {
-                    text: qsTr("Intensity")
+                id: nightLightControlsRow
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                    leftMargin: Kirigami.Units.smallSpacing * 1.5
+                    rightMargin: Kirigami.Units.smallSpacing
+                }
+                spacing: Kirigami.Units.smallSpacing
+
+                RowLayout {
+                    id: nightLightIntensitySection
+                    objectName: "nightLightIntensitySection"
+                    visible: nightLightSectionRoot.isActiveSliderVisible
                     Layout.fillWidth: true
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                    textFormat: Text.PlainText
-                }
-                Label {
-                    objectName: "nightLightStrengthLabel"
-                    text: qsTr("%1%").arg(Math.round(nightLightStrengthSlider.value))
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                    textFormat: Text.PlainText
-                }
-            }
+                    spacing: Kirigami.Units.smallSpacing
 
-            Slider {
-                id: nightLightStrengthSlider
-                objectName: "nightLightStrengthSlider"
-                Layout.fillWidth: true
-                from: 0
-                to: 100
-                stepSize: 2
-                live: true
-                Kirigami.StyleHints.tickMarkStepSize: -1
-                value: root.nightLight && root.nightLight.strength !== undefined
-                    ? root.nightLight.strength : 36
-                enabled: !!(root.nightLight && root.nightLight.enabled
-                    && !root.nightLight.inhibited && !root.nightLight.busy)
-                Accessible.name: qsTr("Night Light intensity")
-                Accessible.description: qsTr("%1%").arg(Math.round(value))
-                onMoved: {
-                    if (!root.nightLight) return
-                    const nextStrength = Math.round(value)
-                    if (typeof root.nightLight.previewStrength === "function")
-                        root.nightLight.previewStrength(nextStrength)
-                    if (!pressed) {
-                        if (typeof root.nightLight.setStrength === "function")
-                            root.nightLight.setStrength(nextStrength)
-                        nightLightPreviewStopTimer.restart()
+                    Label {
+                        text: qsTr("Intensity")
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                    }
+
+                    Slider {
+                        id: nightLightStrengthSlider
+                        objectName: "nightLightStrengthSlider"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: Kirigami.Units.gridUnit * 4
+                        from: 0
+                        to: 100
+                        stepSize: 2
+                        live: true
+                        Kirigami.StyleHints.tickMarkStepSize: -1
+                        value: root.nightLight && root.nightLight.strength !== undefined
+                            ? root.nightLight.strength : 36
+                        enabled: nightLightSectionRoot.isActiveSliderVisible
+                            && !(root.nightLight && root.nightLight.busy)
+                        Accessible.name: qsTr("Night Light intensity")
+                        Accessible.description: qsTr("%1%").arg(Math.round(value))
+                        onMoved: {
+                            if (!root.nightLight) return
+                            const nextStrength = Math.round(value)
+                            if (typeof root.nightLight.previewStrength === "function")
+                                root.nightLight.previewStrength(nextStrength)
+                            if (!pressed) {
+                                if (typeof root.nightLight.setStrength === "function")
+                                    root.nightLight.setStrength(nextStrength)
+                                nightLightPreviewStopTimer.restart()
+                            }
+                        }
+                        onPressedChanged: {
+                            if (!pressed && root.nightLight) {
+                                nightLightPreviewStopTimer.stop()
+                                if (typeof root.nightLight.setStrength === "function")
+                                    root.nightLight.setStrength(Math.round(value))
+                                if (typeof root.nightLight.stopPreview === "function")
+                                    root.nightLight.stopPreview()
+                            }
+                        }
+                    }
+
+                    Label {
+                        objectName: "nightLightStrengthLabel"
+                        text: qsTr("%1%").arg(Math.round(nightLightStrengthSlider.value))
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.disabledTextColor
+                        horizontalAlignment: Text.AlignRight
+                        Layout.minimumWidth: Kirigami.Units.gridUnit * 2.2
+                        textFormat: Text.PlainText
                     }
                 }
-                onPressedChanged: {
-                    if (!pressed && root.nightLight) {
-                        nightLightPreviewStopTimer.stop()
-                        if (typeof root.nightLight.setStrength === "function")
-                            root.nightLight.setStrength(Math.round(value))
-                        if (typeof root.nightLight.stopPreview === "function")
-                            root.nightLight.stopPreview()
-                    }
+
+                ToolButton {
+                    objectName: "nightLightConfigureButton"
+                    icon.name: "settings-configure"
+                    text: qsTr("Configure Night Light…")
+                    display: nightLightSectionRoot.isActiveSliderVisible
+                        ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
+                    Layout.fillWidth: !nightLightSectionRoot.isActiveSliderVisible
+                    Accessible.name: qsTr("Configure Night Light")
+                    ToolTip.visible: hovered && nightLightSectionRoot.isActiveSliderVisible
+                    ToolTip.text: text
+                    ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: root.settingsRequested()
                 }
             }
-        }
-
-        Button {
-            objectName: "nightLightConfigureButton"
-            visible: !!(root.nightLight && !root.nightLight.enabled)
-            icon.name: "settings-configure"
-            text: qsTr("Configure Night Light…")
-            Accessible.name: text
-            onClicked: root.settingsRequested()
         }
     }
 }

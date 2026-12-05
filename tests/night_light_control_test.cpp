@@ -196,6 +196,37 @@ private slots:
             QTRY_VERIFY(!control.busy());
             QVERIFY(control.previewStrength(80));
             QTRY_COMPARE(mockNl.previews.size(), 2);
+
+            // External inhibition: unowned resume must return false and stay inhibited.
+            mockNl.inhibited = true;
+            QVERIFY(control.setEnabled(true));
+            QTRY_COMPARE(mockKWin.reconfigureCalls, 5);
+            QTRY_VERIFY(!control.busy());
+            QVERIFY(control.inhibited());
+            QVERIFY(!control.setInhibited(false));
+            QVERIFY(control.inhibited());
+
+            // Pre-existing KDE schedule (Mode=1 / DarkLight) must be preserved when enabling.
+            mockNl.inhibited = false;
+            QVERIFY(control.setEnabled(false));
+            QTRY_COMPARE(mockKWin.reconfigureCalls, 6);
+            QTRY_VERIFY(!control.busy());
+            {
+                auto cfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+                KConfigGroup group(cfg, QStringLiteral("NightColor"));
+                group.writeEntry("Mode", 1);
+                QVERIFY(group.sync());
+            }
+            QVERIFY(control.setEnabled(true));
+            QTRY_COMPARE(mockKWin.reconfigureCalls, 7);
+            QTRY_VERIFY(!control.busy());
+            {
+                auto cfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+                cfg->reparseConfiguration();
+                const KConfigGroup group(cfg, QStringLiteral("NightColor"));
+                QCOMPARE(group.readEntry("Active", false), true);
+                QCOMPARE(group.readEntry("Mode", -1), 1);
+            }
         }
 
         QTRY_COMPARE(mockNl.stopPreviewCalls, 2);
