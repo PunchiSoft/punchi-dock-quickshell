@@ -26,9 +26,10 @@ TestCase {
             property int revision: 0
             property int lastRequest: 0
             property int nextRequest: 1
+            property string desktopIdSuffix: ""
             function isRunning(appId) { return test.appRunning }
             function windowCount(appId) { return test.windowCountAvailable ? test.windowCount : -1 }
-            function desktopIdFor(appId) { return "org.test." + appId }
+            function desktopIdFor(appId) { return "org.test." + appId + desktopIdSuffix }
             function requestThumbnail(desktopId, maxWidth, maxHeight) {
                 lastRequest = nextRequest
                 nextRequest += 1
@@ -188,10 +189,18 @@ TestCase {
         tryCompare(view, "previewState", "idle")
     }
 
-    function test_realThumbnailRequestFlowAndRelease() {
+    function test_realThumbnailRequestFlowAndRelease_data() {
+        return [
+            {tag: "canonical", suffix: ""},
+            {tag: "desktopEntry", suffix: ".desktop"}
+        ]
+    }
+
+    function test_realThumbnailRequestFlowAndRelease(data) {
         const view = createView()
         view.previewFixtureSource = ""
         const state = view.stateMock
+        state.desktopIdSuffix = data.suffix
         hoverTile(view, "kate")
         tryCompare(view, "previewState", "capturing")
         verify(state.lastRequest > 0)
@@ -240,15 +249,19 @@ TestCase {
         const view = createView()
         hoverTile(view, "kate")
         tryCompare(view, "previewState", "open")
-        view.closePreview(false)
+        const previewItem = preview(view)
+        const originalFrame = view.previewStartFrame
+        mouseMove(test, 890, 480)
         tryCompare(view, "previewState", "closing")
         tryVerify(function() { return view.previewProgress < 0.99 }, 1000)
         const closingAt = view.previewProgress
-        // A re-entry retargets the same container from its current progress;
-        // the index and frame are never torn down and recreated.
+        verify(closingAt > 0)
+
+        mouseMove(previewItem, previewItem.width / 2, previewItem.height / 4)
+        verify(view.previewHovered)
+        compare(view.previewState, "opening")
         compare(view.previewIndex, 3)
-        view.previewState = "opening"
-        view.previewProgress = 1
+        compare(view.previewStartFrame, originalFrame)
         verify(view.previewProgress >= closingAt)
         tryCompare(view, "previewState", "open")
     }
@@ -283,5 +296,79 @@ TestCase {
         verify(view.previewTargetFrame.x >= -0.001)
         verify(view.previewTargetFrame.x + view.previewTargetFrame.width <= 420.001)
         verify(view.previewTargetFrame.height > 0)
+    }
+
+    function test_emptyDockPaddingClosesOpenPreview() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        // Move pointer into empty padding inside the dock bounds (not over
+        // the preview and not over any launcher tile).
+        const bounds = view.interactionBounds
+        mouseMove(view, bounds.x + 2, bounds.y + bounds.height - 2)
+        verify(!view.previewHovered)
+        verify(!view.previewTileHovered)
+        tryCompare(view, "previewState", "idle", 1200)
+        compare(view.previewIndex, -1)
+    }
+
+    function test_keepPreviewOpenGuardsFullProgressAndScalesDuration() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        tryCompare(view, "previewProgress", 1)
+        // Re-entering while state is closing at progress == 1 must not stick in "opening".
+        view.previewState = "closing"
+        view.keepPreviewOpen()
+        compare(view.previewState, "open")
+
+        // Partial reversal scales transition duration below full veryLongDuration.
+        view.closePreview(false)
+        tryVerify(function() { return view.previewProgress < 0.9 && view.previewProgress > 0.1 }, 1000)
+        view.keepPreviewOpen()
+        compare(view.previewState, "opening")
+        verify(view.previewTransitionDuration < 400)
+        tryCompare(view, "previewState", "open")
+    }
+
+    function test_hostInputRegionCoversStartAndTargetWithoutDrift() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const hostLeft = view.previewInputFrame.x - view.previewFinalLeftExtra
+        const expectedLeft = Math.min(view.previewStartFrame.x, view.previewTargetFrame.x)
+        fuzzyCompare(hostLeft, expectedLeft, 0.001)
+        verify(hostLeft + view.previewInputFrame.width
+            >= Math.max(view.previewStartFrame.x + view.previewStartFrame.width,
+                        view.previewTargetFrame.x + view.previewTargetFrame.width) - 0.001)
+    }
+
+    function test_previewBecomesInteractiveOnceVisible() {
+        const view = createView()
+        view.reducedMotion = true
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const previewItem = preview(view)
+        view.previewProgress = 0.5
+        verify(previewItem.interactive)
+        compare(previewItem.surfaceOpacity, 1)
+        view.previewProgress = 0.14
+        verify(!previewItem.interactive)
+        verify(previewItem.surfaceOpacity > 0 && previewItem.surfaceOpacity < 1)
+        view.previewProgress = 0
+        compare(previewItem.surfaceOpacity, 0)
+    }
+
+    function test_switchingTilesClosesSmoothlyBeforeOpeningNext() {
+        const view = createView()
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        compare(view.previewAppId, "kate")
+        hoverTile(view, "okular")
+        compare(view.previewState, "closing")
+        tryCompare(view, "previewState", "idle", 1200)
+        hoverTile(view, "okular")
+        tryCompare(view, "previewState", "open", 1500)
+        compare(view.previewAppId, "okular")
     }
 }

@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <climits>
 #include "adapters/kde/window-state/activationdecision.h"
+#include "adapters/kde/window-state/thumbnailcapture.h"
 #include "adapters/kde/window-state/windowtaskactions.h"
 #include "adapters/kde/native/applications/runningapplications.h"
 
@@ -294,6 +295,53 @@ private slots:
         QVERIFY(activation->requestActivate("lost-app") > 0);
         QTRY_COMPARE(completed.count(), 6);
         QCOMPARE(completed.at(5).at(2).toString(), "unavailable");
+    }
+    void thumbnailPlanAllowsMinimizedAndBlocksProtected() {
+        QStandardItemModel model;
+        enum Role { Window = Qt::UserRole + 1, App, Skip, Group, Minimized, Excluded, WinIds };
+        model.setItemRoleNames({{Window, "IsWindow"}, {App, "AppId"}, {Skip, "SkipTaskbar"},
+            {Group, "IsGroupParent"}, {Minimized, "IsMinimized"},
+            {Excluded, "IsExcludedFromCapture"}, {WinIds, "WinIdList"}});
+        auto append = [&](const QString &app, bool minimized, bool excluded, const QString &winId) {
+            auto *item = new QStandardItem;
+            item->setData(true, Window);
+            item->setData(app, App);
+            item->setData(minimized, Minimized);
+            item->setData(excluded, Excluded);
+            item->setData(QStringList{winId}, WinIds);
+            model.appendRow(item);
+        };
+        const QString minHandle = QStringLiteral("{11111111-2222-3333-4444-555555555555}");
+        const QString protHandle = QStringLiteral("{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}");
+        append(QStringLiteral("org.kde.dolphin"), true, false, minHandle);
+        append(QStringLiteral("org.kde.kwallet"), false, true, protHandle);
+
+        auto req = [](int id, const QString &desktopId) {
+            return QJsonObject{{QStringLiteral("version"), 1},
+                {QStringLiteral("type"), QStringLiteral("thumbnail")},
+                {QStringLiteral("requestId"), id},
+                {QStringLiteral("desktopId"), desktopId},
+                {QStringLiteral("maxWidth"), 640},
+                {QStringLiteral("maxHeight"), 400}};
+        };
+
+        const ThumbnailCapturePlan minPlan = prepareThumbnailRequest(&model, true,
+            req(1, QStringLiteral("org.kde.dolphin")));
+        QVERIFY(minPlan.valid);
+        QVERIFY(minPlan.immediateReply.isEmpty());
+        QCOMPARE(minPlan.handle, minHandle);
+
+        const ThumbnailCapturePlan protPlan = prepareThumbnailRequest(&model, true,
+            req(2, QStringLiteral("org.kde.kwallet")));
+        QVERIFY(protPlan.valid);
+        QCOMPARE(protPlan.immediateReply.value(QStringLiteral("status")).toString(),
+            QStringLiteral("protected"));
+
+        const ThumbnailCapturePlan missingPlan = prepareThumbnailRequest(&model, true,
+            req(3, QStringLiteral("org.kde.missing")));
+        QVERIFY(missingPlan.valid);
+        QCOMPARE(missingPlan.immediateReply.value(QStringLiteral("status")).toString(),
+            QStringLiteral("not-found"));
     }
 };
 QTEST_GUILESS_MAIN(WindowActivationTest)

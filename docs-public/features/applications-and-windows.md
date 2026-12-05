@@ -91,9 +91,10 @@ room. The frame is a bounded static capture through KWin's
   minimize, or launch. Middle-click keeps **New Window**, and right-click closes
   the preview and opens the existing context menu. Hover never takes keyboard
   focus; keyboard users keep the normal launcher path.
-- A minimized window, an excluded/protected window, a missing frame, a capture
-  timeout or a closed application leaves the normal icon. A late result is
-  discarded when the icon changes or the preview closes.
+- A minimized window shows a preview when KWin returns a static frame; an
+  excluded/protected window, a missing frame, a capture timeout or a closed
+  application leaves the normal icon. A late result is discarded when the icon
+  changes or the preview closes.
 - Multi-window applications do **not** show a preview in this stage. The
   two-window and three-window interaction is still a comparison between a main
   frame with a selector strip and two frames side by side; no window is silently

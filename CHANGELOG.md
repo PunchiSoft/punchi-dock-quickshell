@@ -9,6 +9,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Show single-window dock previews when the launcher ID includes a
+  `.desktop` suffix, matching the window backend's capture results.
+- Allow static single-window preview capture for minimized windows while
+  keeping capture-excluded windows blocked, and run `ScreenShot2` capture off
+  the `punchi-window-state` main event loop.
+- Reopen a closing single-window dock preview when the pointer returns
+  (with proportional duration and full-progress state guard), close cleanly
+  when leaving into empty dock padding, keep the Wayland input mask and
+  magnification wave aligned across preview animation, and accept clicks once
+  the thumbnail is visible.
+
 - Add explicit input-device microphone test controls (`MicrophoneTest` in
   `AudioMixer`, `PunchiAudioMixerService`, `PunchiTopBarAudioRow` and
   `PunchiTopBarAudioDetail`) with live level meter, record/playback/clear actions

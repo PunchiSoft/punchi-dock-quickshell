@@ -99,7 +99,8 @@ PanelWindow {
         }
         Region {
             x: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
-                ? Math.floor(view.x + view.previewInputFrame.x) : 0
+                ? Math.floor((root.width - view.restingWidth) / 2
+                    + view.previewInputFrame.x - view.previewFinalLeftExtra) : 0
             y: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
                 ? Math.floor(view.y + view.previewInputFrame.y) : 0
             width: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
@@ -607,7 +608,7 @@ PanelWindow {
     readonly property real previewRestingScreenX: root.screen
         ? root.screen.x + (root.width - view.restingWidth) / 2 : 0
     readonly property real previewRestingScreenY: root.screen
-        ? root.screen.y + root.screen.height - view.height - root.edgeClearance : 0
+        ? root.screen.y + root.screen.height - view.height - root.settings.edgeMargin : 0
     PunchiDockView {
         id: view
         objectName: "dock-view"

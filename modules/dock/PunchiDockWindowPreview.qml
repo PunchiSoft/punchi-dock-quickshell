@@ -24,7 +24,7 @@ Item {
     property string source: ""
     property bool reducedMotion: false
     property var paletteValue: null
-    property bool interactive: root.progress >= 0.999 && root.source.length > 0
+    property bool interactive: root.progress >= 0.35 && root.source.length > 0
     readonly property real boundedProgress: Math.max(0, Math.min(1, root.progress))
     readonly property rect frame: {
         const p = root.boundedProgress
@@ -35,6 +35,15 @@ Item {
         const width = start.width + (target.width - start.width) * p
         const height = start.height + (target.height - start.height) * p
         return Qt.rect(x, y, Math.max(0, width), Math.max(0, height))
+    }
+    // Surface dissolves into the icon across the lower progress band so closing
+    // never leaves an opaque empty card covering the returning icon.
+    readonly property real surfaceOpacity: {
+        const p = root.boundedProgress
+        if (p <= 0) return 0
+        if (p >= 0.28) return 1
+        const t = p / 0.28
+        return t * t * (3 - 2 * t)
     }
     // Content reveals after the container has started moving. It is one image,
     // so it has no layout to resize; the frame's geometry is the only animation.
@@ -66,6 +75,7 @@ Item {
         id: surface
         anchors.fill: parent
         visible: root.visible
+        opacity: root.surfaceOpacity
         Rectangle {
             anchors.fill: parent
             radius: Math.max(0, metrics.surfaceRadius

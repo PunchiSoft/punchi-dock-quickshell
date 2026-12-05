@@ -121,6 +121,8 @@ Control {
     property rect previewTargetFrame: Qt.rect(0, 0, 0, 0)
     property real previewProgress: 0
     property bool previewHovered: false
+    property bool previewTileHovered: false
+    property int previewTransitionDuration: Kirigami.Units.veryLongDuration
     property int previewPendingRequest: 0
     property int previewRequest: 0
     property int previewCandidateIndex: -1
@@ -133,6 +135,8 @@ Control {
         previewStartFrame, previewTargetFrame, previewProgress)
     readonly property real previewLeftExtra: previewIndex >= 0 ? previewSides.left : 0
     readonly property real previewRightExtra: previewIndex >= 0 ? previewSides.right : 0
+    readonly property real previewFinalLeftExtra: previewIndex >= 0
+        ? PreviewGeometry.sideExtra(previewStartFrame, previewTargetFrame, 1).left : 0
     readonly property real previewHorizontalOffset: (previewRightExtra - previewLeftExtra) / 2
     readonly property real previewLayoutExtra: vertical ? 0 : previewLeftExtra + previewRightExtra
     readonly property real previewIconOpacity: previewIndex >= 0
@@ -160,17 +164,18 @@ Control {
     Behavior on previewProgress {
         enabled: !root.reducedMotion && root.previewActive
         NumberAnimation {
-            duration: root.previewState === "closing"
-                ? Kirigami.Units.longDuration : Kirigami.Units.veryLongDuration
+            duration: root.previewTransitionDuration
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.previewState === "closing"
                 ? PunchiMotion.exit : PunchiMotion.enter
         }
     }
     onPreviewProgressChanged: {
-        if (root.previewState === "closing" && root.previewProgress <= 0)
+        if (root.previewState === "closing" && root.previewProgress <= 0) {
+            const reevaluate = root.pointerHovered
             root.resetPreview()
-        else if (root.previewState === "opening" && root.previewProgress >= 1)
+            if (reevaluate) Qt.callLater(root.updatePreviewFromPointer)
+        } else if (root.previewState === "opening" && root.previewProgress >= 1)
             root.previewState = "open"
     }
     onPreviewStateChanged: {
@@ -270,17 +275,28 @@ Control {
 
     PunchiDockMagnification {
         id: wave
-        active: (root.pointerHovered || root.contextMenuOpen || root.previewActive)
+        active: (root.pointerHovered || root.contextMenuOpen
+            || (root.previewActive && root.previewState !== "closing"))
             && root.visible && root.enabled
         enabled: root.magnificationEnabled
         reducedMotion: root.reducedMotion
-        pointerX: root.lastPointerX
+        pointerX: {
+            if (root.previewActive && root.previewState !== "closing"
+                    && root.previewIndex >= 0 && root.previewIndex < tiles.count) {
+                const targetTile = tiles.itemAt(root.previewIndex) as PunchiDockTile
+                if (targetTile) return targetTile.x + targetTile.width / 2
+            }
+            return root.lastPointerX
+        }
         itemPitch: root.itemSize + root.itemSpacing
         iconSize: root.iconSize
         // Magnify the natural icon cell, not extra layout padding in a wider slot.
         itemSize: Math.min(root.itemSize, root.iconSize + root.metrics.itemSize - root.metrics.iconSize)
-        activeIndex: root.itemCount > 0 ? Math.max(0, Math.min(root.itemCount - 1,
-            Math.floor((root.lastPointerX - (root.vertical ? root.topPadding : root.leftPadding) + root.itemSpacing / 2) / wave.itemPitch))) : -1
+        activeIndex: root.previewActive && root.previewState !== "closing"
+            && root.previewIndex >= 0 && root.previewIndex < root.itemCount
+            ? root.previewIndex
+            : (root.itemCount > 0 ? Math.max(0, Math.min(root.itemCount - 1,
+                Math.floor((root.lastPointerX - (root.vertical ? root.topPadding : root.leftPadding) + root.itemSpacing / 2) / wave.itemPitch))) : -1)
         maximumScale: root.boundedIconScale
         enterDuration: root.waveEnterDuration
         leaveDuration: root.waveLeaveDuration
@@ -288,7 +304,7 @@ Control {
 
     function previewDesktopId(appId): string {
         if (root.applicationState && typeof root.applicationState.desktopIdFor === "function")
-            return String(root.applicationState.desktopIdFor(appId) || "")
+            return root.normalizedDesktopId(root.applicationState.desktopIdFor(appId))
         return ""
     }
     function previewWindowCount(appId): int {
@@ -331,6 +347,7 @@ Control {
     function updatePreviewFromPointer(): void {
         if (!root.enabled || !root.visible) return
         if (!root.pointerHovered) {
+            root.previewTileHovered = false
             if (root.previewState === "dwell" || root.previewState === "capturing")
                 root.cancelPreviewCandidate()
             if (root.previewIndex >= 0 && !root.previewHovered)
@@ -339,17 +356,24 @@ Control {
         }
         const tile = root.launcherAt(pointer.point.position)
         if (!tile) {
+            root.previewTileHovered = false
             if (root.previewState === "dwell" || root.previewState === "capturing")
                 root.cancelPreviewCandidate()
+            if (root.previewIndex >= 0 && !root.previewHovered)
+                root.schedulePreviewClose()
             return
         }
         if (root.previewIndex >= 0) {
-            if (tile.itemIndex !== root.previewIndex) {
-                root.closePreview(true)
-                root.beginPreviewCandidate(tile)
+            if (tile.itemIndex === root.previewIndex) {
+                root.previewTileHovered = true
+                root.keepPreviewOpen()
+            } else {
+                root.previewTileHovered = false
+                if (root.previewState !== "closing") root.closePreview(false)
             }
             return
         }
+        root.previewTileHovered = false
         if (root.previewState === "dwell" || root.previewState === "capturing") {
             if (tile.itemIndex !== root.previewCandidateIndex)
                 root.beginPreviewCandidate(tile)
@@ -376,9 +400,11 @@ Control {
     function cancelPreviewCandidate(): void {
         dwellTimer.stop()
         if (root.previewPendingRequest > 0) {
-            if (root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
-                root.applicationState.releaseThumbnail(root.previewPendingRequest)
+            const pending = root.previewPendingRequest
             root.previewPendingRequest = 0
+            if (root.previewRequest === pending) root.previewRequest = 0
+            if (root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
+                root.applicationState.releaseThumbnail(pending)
         }
         root.previewCandidateIndex = -1
         root.previewCandidateAppId = ""
@@ -450,13 +476,25 @@ Control {
         root.previewCandidateIndex = -1
         root.previewCandidateAppId = ""
         root.previewCandidateDesktopId = ""
+        const currentTile = root.pointerHovered ? root.launcherAt(pointer.point.position) : null
+        root.previewTileHovered = !!currentTile && currentTile.itemIndex === root.previewIndex
+        root.previewTransitionDuration = Kirigami.Units.veryLongDuration
+        root.previewState = "opening"
+        if (root.previewProgress >= 1) root.previewState = "open"
+        else root.previewProgress = 1
+    }
+    function keepPreviewOpen(): void {
+        closeTimer.stop()
+        if (root.previewState !== "closing") return
+        const remaining = Math.max(0, 1 - root.previewProgress)
+        root.previewTransitionDuration = Math.round(Kirigami.Units.veryLongDuration * remaining)
         root.previewState = "opening"
         if (root.previewProgress >= 1) root.previewState = "open"
         else root.previewProgress = 1
     }
     function schedulePreviewClose(): void {
         if (root.previewIndex < 0) return
-        if (root.previewHovered || root.pointerHovered) { closeTimer.stop(); return }
+        if (root.previewHovered || root.previewTileHovered) { closeTimer.stop(); return }
         closeTimer.restart()
     }
     function closePreview(immediate): void {
@@ -469,6 +507,8 @@ Control {
         if (immediate) root.resetPreview()
         else if (root.previewProgress <= 0) root.resetPreview()
         else {
+            root.previewTransitionDuration = Math.round(
+                Kirigami.Units.longDuration * Math.max(0, Math.min(1, root.previewProgress)))
             root.previewState = "closing"
             root.previewProgress = 0
         }
@@ -489,6 +529,8 @@ Control {
         root.previewProgress = 0
         root.previewImageSource = ""
         root.previewHovered = false
+        root.previewTileHovered = false
+        root.previewTransitionDuration = Kirigami.Units.veryLongDuration
         root.previewStartFrame = Qt.rect(0, 0, 0, 0)
         root.previewTargetFrame = Qt.rect(0, 0, 0, 0)
         root.previewCandidateIndex = -1
@@ -541,7 +583,7 @@ Control {
         interval: root.previewCloseGrace
         repeat: false
         onTriggered: {
-            if (!root.previewHovered && !root.pointerHovered)
+            if (!root.previewHovered && !root.previewTileHovered)
                 root.closePreview(false)
         }
     }
@@ -554,7 +596,7 @@ Control {
         }
     }
     onEnabledChanged: if (!root.enabled) root.resetPreview()
-    onPreviewHoveredChanged: if (root.previewHovered) closeTimer.stop()
+    onPreviewHoveredChanged: if (root.previewHovered) root.keepPreviewOpen()
         else root.schedulePreviewClose()
 
     // Publish the resting icon rectangles of this dock. KWin animates a
@@ -824,7 +866,17 @@ Control {
         id: preview
         parent: root
         paletteValue: root.palette
-        startFrame: root.previewStartFrame
+        startFrame: {
+            if (root.previewState === "closing"
+                    && root.previewIndex >= 0 && root.previewIndex < tiles.count) {
+                const targetTile = tiles.itemAt(root.previewIndex) as PunchiDockTile
+                if (targetTile) {
+                    const live = root.renderedPreviewFrame(targetTile)
+                    return Qt.rect(live.x - root.previewLeftExtra, live.y, live.width, live.height)
+                }
+            }
+            return root.previewStartFrame
+        }
         targetFrame: root.previewTargetFrame
         progress: root.previewProgress
         sideLeft: root.previewLeftExtra
