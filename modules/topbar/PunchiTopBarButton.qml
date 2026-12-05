@@ -49,7 +49,8 @@ AbstractButton {
     Accessible.name: root.accessibleName.length > 0 ? root.accessibleName : root.text
     Accessible.role: Accessible.Button
     Accessible.onPressAction: root.clicked()
-    ToolTip.visible: root.pointerHovered && root.toolTipText.length > 0
+    ToolTip.visible: root.hoverEmphasis && root.toolTipText.length > 0
+    ToolTip.delay: Kirigami.Units.toolTipDelay
     ToolTip.text: root.toolTipText
     TapHandler {
         acceptedButtons: Qt.MiddleButton

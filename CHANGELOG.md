@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Respect `Kirigami.Units.toolTipDelay` on top-panel indicator tooltips and
+  cancel them whenever any Punchi popup is open or closing.
+
 - Arrange Control Centre shortcuts in a compact row of rectangular tiles with
   accessible paging as space requires. Show the removable-drive count and add
   optional region screenshot and recording actions through KDE Spectacle.
