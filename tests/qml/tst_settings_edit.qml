@@ -1142,6 +1142,7 @@ TestCase {
         verify(!count.enabled)
         // KDE still records history, so its note stays hidden.
         verify(!note.visible)
+        ensureVisible(window, toggle)
         mouseClick(toggle)
         verify(toggle.checked)
         verify(view.settings.recentApplicationsEnabled)
@@ -1189,6 +1190,7 @@ TestCase {
         const tracking = control(window, "recentApplicationsTracking")
         verify(tracking.checked)
         const service = window.recentApplications
+        ensureVisible(window, tracking)
         mouseClick(tracking)
         compare(service.trackingRequests.length, 1)
         compare(service.trackingRequests[0], false)
