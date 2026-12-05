@@ -27,6 +27,20 @@ QtObject {
         })
         return list
     }
+    readonly property var connectedNetwork: {
+        for (const network of root.networks)
+            if (network && network.connected === true) return network
+        return root.provider && root.provider.connectedNetwork
+            ? root.provider.connectedNetwork : null
+    }
+    readonly property var availableNetworks: {
+        const list = []
+        for (const network of root.networks) {
+            if (network && network !== root.connectedNetwork && network.connected !== true)
+                list.push(network)
+        }
+        return list
+    }
     readonly property bool scanning: root.provider !== null
         && root.provider.scannerEnabled === true
     readonly property bool devicePresent: root.provider !== null
