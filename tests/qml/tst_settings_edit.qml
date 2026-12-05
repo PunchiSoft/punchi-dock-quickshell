@@ -571,20 +571,39 @@ TestCase {
     function test_edgeDistanceEditsTheDraftAndPersistsOnApply(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
-        const margin = control(window, "dockEdgeMargin")
+        const margin = control(window, "dockEdgeMargin") as Item
+        const marginValue = control(window, "dockEdgeMarginValue")
+        const sizeSlider = control(window, "iconSize") as Item
+        const zoomSlider = control(window, "zoomScale") as Item
+        compare(sizeSlider.Kirigami.StyleHints.tickMarkStepSize, -1)
+        compare(zoomSlider.Kirigami.StyleHints.tickMarkStepSize, -1)
+        compare(margin.Kirigami.StyleHints.tickMarkStepSize, -1)
+        compare(control(window, "iconSizeMinimumLabel").text, "Small")
+        compare(control(window, "iconSizeMaximumLabel").text, "Large")
+        compare(control(window, "zoomScaleMinimumLabel").text, "No")
+        compare(control(window, "zoomScaleNearMinimumLabel").text, "Small")
+        compare(control(window, "zoomScaleMaximumLabel").text, "Large")
         compare(window.settings.edgeMargin, 4)
+        compare(window.settings.effectiveEdgeMargin, 4)
+        compare(marginValue.text, "4 px")
         margin.forceActiveFocus(Qt.TabFocusReason)
-        keyClick(Qt.Key_Up)
+        keyClick(Qt.Key_Right)
         compare(view.settings.edgeMargin, 5)
         compare(window.settings.edgeMargin, 4)
+        compare(window.settings.effectiveEdgeMargin, 5)
+        compare(marginValue.text, "5 px")
+        compare(JSON.stringify(window.settings.snapshot()).indexOf("previewEdgeMargin"), -1)
         mouseClick(control(window, "applyDockSettings"))
         compare(window.settings.edgeMargin, 5)
+        compare(window.settings.effectiveEdgeMargin, 5)
         margin.forceActiveFocus(Qt.TabFocusReason)
-        keyClick(Qt.Key_Up)
+        keyClick(Qt.Key_Right)
         compare(view.settings.edgeMargin, 6)
+        compare(window.settings.effectiveEdgeMargin, 6)
         keyClick(Qt.Key_Escape)
         tryCompare(window, "visible", false)
         compare(window.settings.edgeMargin, 5)
+        compare(window.settings.effectiveEdgeMargin, 5)
     }
 
     function test_designSelectorUsesTheDraftAndRestoresItsChoice(): void {
@@ -1123,6 +1142,7 @@ TestCase {
         verify(!count.enabled)
         // KDE still records history, so its note stays hidden.
         verify(!note.visible)
+        ensureVisible(window, toggle)
         mouseClick(toggle)
         verify(toggle.checked)
         verify(view.settings.recentApplicationsEnabled)
@@ -1170,6 +1190,7 @@ TestCase {
         const tracking = control(window, "recentApplicationsTracking")
         verify(tracking.checked)
         const service = window.recentApplications
+        ensureVisible(window, tracking)
         mouseClick(tracking)
         compare(service.trackingRequests.length, 1)
         compare(service.trackingRequests[0], false)

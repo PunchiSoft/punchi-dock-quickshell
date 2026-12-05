@@ -80,10 +80,11 @@ room. The frame is a bounded static capture through KWin's
   260 ms close grace. Re-entering cancels the close, and the opening/closing
   animation reverses from its current progress.
 - **Settings -> General -> Window previews** selects *Expand width and height* (the
-  default, like the recent prototype) or *Expand width only*. The width-only
-  alternative freezes the icon's magnified height and follows the captured
-  aspect, so it grows only in width. The choice applies without a restart and is
-  saved with the profile; older profiles use the default.
+  default, like the recent prototype), *Expand width only*, or *Off* to disable
+  in-dock window previews. The width-only alternative freezes the icon's
+  magnified height and follows the captured aspect, so it grows only in width.
+  The choice applies without a restart and is saved with the profile; older
+  profiles use the default.
 - The frame is clamped to the usable screen area, including the bottom dock's
   edge margin. If the usable frame is below the theme minimum, the normal icon
   stays and no preview opens.
@@ -100,9 +101,10 @@ room. The frame is a bounded static capture through KWin's
   frame with a selector strip and two frames side by side; no window is silently
   hidden.
 
-Settings → Dock → Appearance also sets **Edge distance**, the gap between the
-dock and its screen edge. It applies live on the bottom edge and on the left and
-right edges, where the same value moves the dock away from the side.
+Settings → General → Dock also sets **Edge distance** (`0–48 px` slider), the
+gap between the dock and its screen edge. Like **Size** and **Magnification**,
+it previews live while the settings window is open (and reverts on Close/Escape)
+on the bottom, left and right edges.
 
 Only the horizontal bottom dock is validated. The current profile contract
 accepts Bottom, Left and Right; top-edge placement is not a selectable dock

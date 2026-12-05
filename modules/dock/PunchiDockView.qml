@@ -182,7 +182,10 @@ Control {
         if (root.previewState === "idle" && root.previewProgress !== 0)
             root.previewProgress = 0
     }
-    onPreviewGeometryChanged: root.recomputePreviewTarget()
+    onPreviewGeometryChanged: {
+        if (root.previewGeometry === "off") root.resetPreview()
+        else root.recomputePreviewTarget()
+    }
     onPreviewAvailableFrameChanged: root.recomputePreviewTarget()
     property int minimizeTargetIndex: -1
     property int minimizeRevision: 0
@@ -314,7 +317,7 @@ Control {
         return Number.isFinite(count) ? Math.max(0, Math.min(4096, count)) : -1
     }
     function canPreview(tile): bool {
-        if (!tile || root.vertical || !root.enabled || !root.visible) return false
+        if (!tile || root.vertical || !root.enabled || !root.visible || root.previewGeometry === "off") return false
         if (String(tile.appId).startsWith("item:")) return false
         if (!root.applicationState || !root.applicationState.isRunning(tile.appId)) return false
         const count = root.previewWindowCount(tile.appId)

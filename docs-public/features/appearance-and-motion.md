@@ -131,11 +131,11 @@ observation timer, but no timer drives an animation.
 
 ## Appearance settings
 
-- Dock settings for icon size, magnification, bounce, reduced motion, position and
-  visibility. **Size** and **Magnification** preview on the dock while the
-  settings window is open; the pending values are not saved until Apply/Accept,
-  and Close/Escape restores the saved appearance. Hover the dock to check the
-  pending zoom.
+- Dock settings for icon size, magnification, edge distance, bounce, reduced
+  motion, position and visibility. **Size**, **Magnification**, and
+  **Edge distance** preview on the dock while the settings window is open; the
+  pending values are not saved until Apply/Accept, and Close/Escape restores
+  the saved appearance. Hover the dock to check the pending zoom.
 - Popup settings for size, height and icon size in their own **Popups** category,
   applied to the folder containers.
 

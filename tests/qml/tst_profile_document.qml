@@ -304,6 +304,10 @@ TestCase {
             windowPreviewGeometry: "width"}))
         verify(parsed.ok)
         compare(parsed.profile.windowPreviewGeometry, "width")
+        const parsedOff = PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            windowPreviewGeometry: "off"}))
+        verify(parsedOff.ok)
+        compare(parsedOff.profile.windowPreviewGeometry, "off")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             windowPreviewGeometry: "diagonal"})).reason, "invalid-field")
         // The field is optional so a profile written before it stays valid.

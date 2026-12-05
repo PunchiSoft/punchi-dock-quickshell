@@ -71,4 +71,11 @@ TestCase {
         fuzzyCompare(portrait.height, portrait.width / 1.1, 0.001)
         fuzzyCompare(wide.height, wide.width / 2.4, 0.001)
     }
+
+    function test_offGeometryIsValidAndReturnsNullTarget() {
+        compare(Geometry.validGeometry("off"), true)
+        const start = Qt.rect(400, 400, 100, 100)
+        const available = Qt.rect(0, 0, 1200, 800)
+        compare(Geometry.targetRect(start, 1.5, available, "bottom", "off", frame), null)
+    }
 }

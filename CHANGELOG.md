@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Hide vertical tick marks on settings sliders (`Size`, `Magnification`, and
+  icon-size sliders) while preserving scale labels, replace **Edge distance**
+  with a `0–48 px` slider that previews live on the dock like **Size** (and
+  reverts on **Close**/**Escape**), and add **Off** to **Window previews**.
+
 - Improve fullscreen menu search and session controls contrast in dark themes
   and hardcoded-fill icon themes (such as `Reversal`) by enabling `isMask`
   tinting on monochrome glyphs and giving the search/session capsules an

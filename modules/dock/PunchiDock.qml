@@ -56,7 +56,7 @@ PanelWindow {
     readonly property bool vertical: root.settings.dockEdge === "left" || root.settings.dockEdge === "right"
     readonly property real baseLength: view.itemCount * root.settings.itemSize
         + Math.max(0, view.itemCount - 1) * root.settings.spacing + root.settings.padding * 2
-    readonly property real edgeClearance: visibilityController.edgeMode ? root.settings.edgeMargin : 0
+    readonly property real edgeClearance: visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
     Connections {
         target: root.settings
         function onDockEdgeChanged() {
@@ -75,9 +75,9 @@ PanelWindow {
     exclusiveZone: root.windowAllowed ? panelPolicy.exclusiveZone : 0
     exclusionMode: !root.windowAllowed || visibilityController.edgeMode
         ? ExclusionMode.Ignore : ExclusionMode.Normal
-    margins.bottom: !root.vertical && !visibilityController.edgeMode ? root.settings.edgeMargin : 0
-    margins.left: root.settings.dockEdge === "left" && !visibilityController.edgeMode ? root.settings.edgeMargin : 0
-    margins.right: root.settings.dockEdge === "right" && !visibilityController.edgeMode ? root.settings.edgeMargin : 0
+    margins.bottom: !root.vertical && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
+    margins.left: root.settings.dockEdge === "left" && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
+    margins.right: root.settings.dockEdge === "right" && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
     implicitWidth: root.windowAllowed
         ? (root.screen ? root.screen.width : view.implicitWidth) : 1
     readonly property real dockAllocationHeight: (root.vertical ? view.implicitWidth : view.implicitHeight)
@@ -159,7 +159,7 @@ PanelWindow {
         id: windowGeometry
         baseHeight: root.dockAllocationHeight
         screenHeight: root.screen ? (root.vertical ? root.screen.width : root.screen.height) : 0
-        bottomMargin: visibilityController.edgeMode ? 0 : root.settings.edgeMargin
+        bottomMargin: visibilityController.edgeMode ? 0 : root.settings.effectiveEdgeMargin
         edgeHeight: root.settings.metrics.borderWidth
         surfaceVisible: visibilityController.surfaceVisible && root.windowAllowed
             && !root.menuCovered
@@ -184,9 +184,9 @@ PanelWindow {
         // Capture on the unbounded progress so an entry settle is not mistaken
         // for a settled endpoint and the travel stays frozen during reversal.
         onHiding: slideGeometry.capture(visibilityController.slideProgress,
-            view.measureSlideTravelHeight() + root.settings.edgeMargin)
+            view.measureSlideTravelHeight() + root.settings.effectiveEdgeMargin)
         onRevealing: slideGeometry.capture(visibilityController.slideProgress,
-            view.measureSlideTravelHeight() + root.settings.edgeMargin)
+            view.measureSlideTravelHeight() + root.settings.effectiveEdgeMargin)
     }
     Native.AutoHideEdge {
         id: nativeEdge
@@ -327,7 +327,7 @@ PanelWindow {
         bodyHeight: root.vertical ? Math.min(root.baseLength + view.bottomContentPadding,
             root.screen ? root.screen.height : root.baseLength + view.bottomContentPadding) : panelPolicy.baseHeight
         bottomClearance: view.waveBottomReserve
-        edgeMargin: root.settings.edgeMargin
+        edgeMargin: root.settings.effectiveEdgeMargin
     }
     PunchiWindowOverlap {
         id: overlap
@@ -608,7 +608,7 @@ PanelWindow {
     readonly property real previewRestingScreenX: root.screen
         ? root.screen.x + (root.width - view.restingWidth) / 2 : 0
     readonly property real previewRestingScreenY: root.screen
-        ? root.screen.y + root.screen.height - view.height - root.settings.edgeMargin : 0
+        ? root.screen.y + root.screen.height - view.height - root.settings.effectiveEdgeMargin : 0
     PunchiDockView {
         id: view
         objectName: "dock-view"
@@ -671,10 +671,10 @@ PanelWindow {
         magnificationEnabled: root.settings.effectiveMagnificationEnabled
         previewGeometry: root.settings.windowPreviewGeometry
         previewAvailableFrame: root.screen ? Qt.rect(
-            root.screen.x + root.settings.edgeMargin - root.previewRestingScreenX,
-            root.screen.y + root.settings.edgeMargin - root.previewRestingScreenY,
-            root.screen.width - root.settings.edgeMargin * 2,
-            root.screen.height - root.settings.edgeMargin * 2) : Qt.rect(0, 0, 0, 0)
+            root.screen.x + root.settings.effectiveEdgeMargin - root.previewRestingScreenX,
+            root.screen.y + root.settings.effectiveEdgeMargin - root.previewRestingScreenY,
+            root.screen.width - root.settings.effectiveEdgeMargin * 2,
+            root.screen.height - root.settings.effectiveEdgeMargin * 2) : Qt.rect(0, 0, 0, 0)
         reducedMotion: root.settings.effectiveReducedMotion
         windowMinimizeReaction: root.settings.windowMinimizeReaction
         screenName: root.screen ? root.screen.name : ""

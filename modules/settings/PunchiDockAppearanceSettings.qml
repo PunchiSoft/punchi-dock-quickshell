@@ -62,10 +62,10 @@ PunchiSettingsCard {
         ComboBox {
             objectName: "windowPreviewGeometry"
             Layout.preferredWidth: Math.max(implicitWidth, Kirigami.Units.gridUnit * 13)
-            model: [qsTr("Expand width and height"), qsTr("Expand width only")]
-            currentIndex: ["both", "width"].indexOf(root.settings.windowPreviewGeometry)
+            model: [qsTr("Expand width and height"), qsTr("Expand width only"), qsTr("Off")]
+            currentIndex: ["both", "width", "off"].indexOf(root.settings.windowPreviewGeometry)
             Accessible.name: qsTr("Window previews")
-            onActivated: root.settings.windowPreviewGeometry = ["both", "width"][currentIndex]
+            onActivated: root.settings.windowPreviewGeometry = ["both", "width", "off"][currentIndex]
         }
     }
     PunchiSettingsSeparator { Layout.fillWidth: true }
@@ -82,21 +82,25 @@ PunchiSettingsCard {
             onActivated: root.settings.dockEdge = ["bottom", "left", "right"][currentIndex]
         }
     }
-    PunchiSettingsRow {
+    PunchiSettingsScaleControl {
         Layout.fillWidth: true
-        text: qsTr("Edge distance")
-        showSeparator: true
-        SpinBox {
-            objectName: "dockEdgeMargin"
-            Accessible.name: qsTr("Edge distance")
-            Accessible.description: qsTr("Distance in pixels between the dock and its screen edge")
-            from: 0
-            to: 48
-            stepSize: 1
-            value: root.settings.edgeMargin
-            onValueModified: root.settings.edgeMargin = value
-        }
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        title: qsTr("Edge distance")
+        showValue: true
+        valueUnit: "px"
+        minimumText: qsTr("0 px")
+        maximumText: qsTr("48 px")
+        controlName: "dockEdgeMargin"
+        from: 0
+        to: 48
+        stepSize: 1
+        value: root.settings.edgeMargin
+        onMoved: function(value) { root.settings.edgeMargin = Math.round(value) }
     }
+    PunchiSettingsSeparator { Layout.fillWidth: true }
     PunchiSettingsRow {
         Layout.fillWidth: true
         text: qsTr("Visibility")
