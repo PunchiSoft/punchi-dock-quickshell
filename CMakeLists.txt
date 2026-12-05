@@ -275,11 +275,12 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} -- $<TARGET_FILE:recent_applications_tracking_test>)
     add_executable(window_activation_test tests/window_activation_test.cpp
         adapters/kde/window-state/activationdecision.cpp
+        adapters/kde/window-state/thumbnailcapture.cpp
         adapters/kde/native/applications/runningapplications.cpp adapters/kde/native/windows/windowactivation.cpp
         adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/window-state/windowtaskactions.cpp
         adapters/kde/native/windows/thumbnailimageprovider.cpp)
     target_include_directories(window_activation_test PRIVATE ${CMAKE_SOURCE_DIR})
-    target_link_libraries(window_activation_test PRIVATE Qt6::Test Qt6::Gui Qt6::Qml Qt6::Quick KF6::Service)
+    target_link_libraries(window_activation_test PRIVATE Qt6::Test Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus KF6::Service)
     target_link_libraries(window_activation_test PRIVATE punchi_task_identity)
     target_compile_definitions(window_activation_test PRIVATE PUNCHI_TEST_BACKEND="$<TARGET_FILE:punchi-window-state>")
     add_executable(window_models_test tests/window_models_test.cpp)

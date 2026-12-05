@@ -9,7 +9,9 @@
 #include "../native/windows/kwinminimizeeffect.h"
 #include <QGuiApplication>
 #include <QtGui/qguiapplication_platform.h>
+#include <QPointer>
 #include <QSocketNotifier>
+#include <QThreadPool>
 #include <QTimer>
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -24,8 +26,12 @@ class WindowObserver : public QObject
     Q_OBJECT
 public:
     explicit WindowObserver(QObject *parent) : QObject(parent),
-        m_minimizeGeometry(new MinimizeGeometryPublisher(this)) {}
+        m_minimizeGeometry(new MinimizeGeometryPublisher(this)) {
+        m_thumbnailPool.setMaxThreadCount(2);
+    }
     ~WindowObserver() override {
+        m_thumbnailPool.clear();
+        m_thumbnailPool.waitForDone(5000);
         m_object.reset();
         if (m_sync) wl_callback_destroy(m_sync);
         if (m_registry) wl_registry_destroy(m_registry);
@@ -115,12 +121,36 @@ public:
             return;
         }
         if (request.value(QStringLiteral("type")).toString() == QLatin1String("thumbnail")) {
-            const QJsonObject reply = thumbnailRequest(m_model, m_available, request);
-            if (reply.isEmpty()) {
+            const ThumbnailCapturePlan plan = prepareThumbnailRequest(m_model, m_available, request);
+            if (!plan.valid) {
                 qWarning() << "punchi-window-state: ignored an invalid thumbnail command";
                 return;
             }
-            send(QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n');
+            if (!plan.immediateReply.isEmpty()) {
+                send(QJsonDocument(plan.immediateReply).toJson(QJsonDocument::Compact) + '\n');
+                return;
+            }
+            if (m_activeThumbnails >= 4) {
+                QJsonObject busy{{QStringLiteral("version"), 1},
+                    {QStringLiteral("type"), QStringLiteral("thumbnail-result")},
+                    {QStringLiteral("requestId"), request.value(QStringLiteral("requestId")).toInt()},
+                    {QStringLiteral("desktopId"), request.value(QStringLiteral("desktopId")).toString()},
+                    {QStringLiteral("status"), QStringLiteral("unavailable")}};
+                send(QJsonDocument(busy).toJson(QJsonDocument::Compact) + '\n');
+                return;
+            }
+            ++m_activeThumbnails;
+            QPointer<WindowObserver> self(this);
+            m_thumbnailPool.start([self, plan]() {
+                const QJsonObject reply = executeThumbnailCapture(plan);
+                if (!self) return;
+                QMetaObject::invokeMethod(self.data(), [self, reply]() {
+                    if (!self) return;
+                    if (self->m_activeThumbnails > 0) --self->m_activeThumbnails;
+                    if (!reply.isEmpty())
+                        self->send(QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n');
+                }, Qt::QueuedConnection);
+            });
             return;
         }
         const auto desktops = m_virtualDesktopInfo
@@ -187,6 +217,8 @@ private:
     QObject *m_virtualDesktopInfo = nullptr;
     QObject *m_activityInfo = nullptr;
     MinimizeGeometryPublisher *m_minimizeGeometry = nullptr;
+    QThreadPool m_thumbnailPool;
+    int m_activeThumbnails = 0;
 };
 
 int main(int argc, char **argv)

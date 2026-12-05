@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cerrno>
 #include <poll.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 namespace {
@@ -56,9 +57,10 @@ QByteArray encodeBounded(QImage image, const QByteArray &format, int quality)
 }
 }
 
-QJsonObject thumbnailRequest(QAbstractItemModel *model, bool available,
+ThumbnailCapturePlan prepareThumbnailRequest(QAbstractItemModel *model, bool available,
     const QJsonObject &request)
 {
+    ThumbnailCapturePlan plan;
     const auto numberValue = request.value(QStringLiteral("requestId"));
     const double number = numberValue.toDouble();
     const QString desktopId = normalizedApplicationId(
@@ -71,34 +73,50 @@ QJsonObject thumbnailRequest(QAbstractItemModel *model, bool available,
         || number < 1 || number > INT_MAX || std::floor(number) != number
         || desktopId.isEmpty() || maximumWidth < 64 || maximumWidth > 1024
         || maximumHeight < 64 || maximumHeight > 1024)
-        return {};
+        return plan;
+
+    plan.valid = true;
+    plan.request = request;
+    plan.maximumWidth = maximumWidth;
+    plan.maximumHeight = maximumHeight;
 
     QJsonObject reply = failed(request, QStringLiteral("unavailable"));
-    if (!available || !model) return reply;
+    if (!available || !model) { plan.immediateReply = reply; return plan; }
     const auto roles = model->roleNames();
-    if (!roles.values().contains("WinIdList")) return reply;
+    if (!roles.values().contains("WinIdList")) { plan.immediateReply = reply; return plan; }
 
     const QModelIndex index = applicationWindow(*model, desktopId);
-    if (!index.isValid()) { reply.insert(QStringLiteral("status"), QStringLiteral("not-found")); return reply; }
-    if (roles.key("IsMinimized", -1) >= 0
-        && model->data(index, roles.key("IsMinimized", -1)).toBool()) {
-        reply.insert(QStringLiteral("status"), QStringLiteral("minimized"));
-        return reply;
+    if (!index.isValid()) {
+        reply.insert(QStringLiteral("status"), QStringLiteral("not-found"));
+        plan.immediateReply = reply;
+        return plan;
     }
     if (roles.key("IsExcludedFromCapture", -1) >= 0
         && model->data(index, roles.key("IsExcludedFromCapture", -1)).toBool()) {
         reply.insert(QStringLiteral("status"), QStringLiteral("protected"));
-        return reply;
+        plan.immediateReply = reply;
+        return plan;
     }
 
     const QString handle = windowHandle(*model, index, roles);
     if (handle.isEmpty()) {
         reply.insert(QStringLiteral("status"), QStringLiteral("not-found"));
-        return reply;
+        plan.immediateReply = reply;
+        return plan;
     }
 
+    plan.handle = handle;
+    return plan;
+}
+
+QJsonObject executeThumbnailCapture(const ThumbnailCapturePlan &plan)
+{
+    if (!plan.valid) return {};
+    if (!plan.immediateReply.isEmpty()) return plan.immediateReply;
+
+    QJsonObject reply = failed(plan.request, QStringLiteral("unavailable"));
     int descriptors[2];
-    if (::pipe(descriptors) != 0) {
+    if (::pipe2(descriptors, O_CLOEXEC) != 0) {
         reply.insert(QStringLiteral("status"), QStringLiteral("capture-failed"));
         return reply;
     }
@@ -109,7 +127,7 @@ QJsonObject thumbnailRequest(QAbstractItemModel *model, bool available,
     QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"),
         QStringLiteral("/org/kde/KWin/ScreenShot2"),
         QStringLiteral("org.kde.KWin.ScreenShot2"), QStringLiteral("CaptureWindow"));
-    call << handle << options << QVariant::fromValue(writeDescriptor);
+    call << plan.handle << options << QVariant::fromValue(writeDescriptor);
     const QDBusMessage response = QDBusConnection::sessionBus().call(call,
         QDBus::Block, 2500);
     ::close(descriptors[1]);
@@ -162,8 +180,8 @@ QJsonObject thumbnailRequest(QAbstractItemModel *model, bool available,
         return reply;
     }
     QImage bounded = image.copy();
-    if (bounded.width() > maximumWidth || bounded.height() > maximumHeight)
-        bounded = bounded.scaled(maximumWidth, maximumHeight,
+    if (bounded.width() > plan.maximumWidth || bounded.height() > plan.maximumHeight)
+        bounded = bounded.scaled(plan.maximumWidth, plan.maximumHeight,
             Qt::KeepAspectRatio, Qt::SmoothTransformation);
 
     // Keep the transport bounded. Prefer PNG for UI edges; fall back to a
@@ -192,4 +210,10 @@ QJsonObject thumbnailRequest(QAbstractItemModel *model, bool available,
     reply.insert(QStringLiteral("format"), QString::fromLatin1(bodyFormat));
     reply.insert(QStringLiteral("data"), QString::fromLatin1(body.toBase64()));
     return reply;
+}
+
+QJsonObject thumbnailRequest(QAbstractItemModel *model, bool available,
+    const QJsonObject &request)
+{
+    return executeThumbnailCapture(prepareThumbnailRequest(model, available, request));
 }
