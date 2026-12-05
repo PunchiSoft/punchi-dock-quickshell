@@ -314,6 +314,14 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:energy_control_test>)
     set_tests_properties(energy_control PROPERTIES TIMEOUT 45)
+    add_executable(night_light_control_test tests/night_light_control_test.cpp
+        adapters/kde/native/brightness/nightlightcontrol.cpp)
+    target_include_directories(night_light_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(night_light_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml KF6::ConfigCore)
+    add_test(NAME night_light_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:night_light_control_test>)
+    set_tests_properties(night_light_control PROPERTIES TIMEOUT 45)
     add_executable(running_state_test tests/running_state_test.cpp adapters/kde/native/applications/runningapplications.cpp
         adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp
         adapters/kde/native/windows/thumbnailimageprovider.cpp)
@@ -582,6 +590,7 @@ if(BUILD_TESTING)
         profile_file
         storage_control
         energy_control
+        night_light_control
         dnd_state
         energy_state
         clipboard_runtime

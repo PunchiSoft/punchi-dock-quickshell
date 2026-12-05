@@ -209,9 +209,11 @@ ShellRoot {
         probe.checkMethods(shortcutHints, "PunchiGlobalShortcutHintsAdapter", ["refresh"])
         probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
             ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout"])
-        probe.checkMethods(nightLight, "PunchiNightLightAdapter", ["refresh", "setInhibited"])
+        probe.checkMethods(nightLight, "PunchiNightLightAdapter",
+            ["refresh", "setEnabled", "setInhibited", "previewStrength", "setStrength", "stopPreview"])
         probe.checkProperties(nightLight, "PunchiNightLightAdapter",
-            ["active", "available", "enabled", "running", "inhibited", "currentTemperature", "targetTemperature"])
+            ["active", "available", "enabled", "running", "inhibited", "busy",
+             "currentTemperature", "targetTemperature", "strength"])
         probe.checkMethods(keyboardBrightness, "PunchiKeyboardBrightnessAdapter", ["refresh", "setPercent"])
         probe.checkProperties(keyboardBrightness, "PunchiKeyboardBrightnessAdapter",
             ["active", "available", "brightness", "maxBrightness", "percent"])
