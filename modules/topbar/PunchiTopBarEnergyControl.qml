@@ -316,12 +316,23 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Kirigami.Theme.disabledTextColor
-                text: modelData.reason
-                    ? qsTr("%1 is blocking sleep and screen locking: %2")
-                        .arg(modelData.appName || qsTr("An application"))
-                        .arg(modelData.reason)
-                    : qsTr("%1 is blocking sleep and screen locking.")
-                        .arg(modelData.appName || qsTr("An application"))
+                textFormat: Text.PlainText
+                readonly property string sourceLabel: modelData.appName || qsTr("An application")
+                text: {
+                    if (modelData.what === "sleep") {
+                        return modelData.reason
+                            ? qsTr("%1 is blocking sleep: %2").arg(sourceLabel).arg(modelData.reason)
+                            : qsTr("%1 is blocking sleep.").arg(sourceLabel)
+                    }
+                    if (modelData.what === "screen") {
+                        return modelData.reason
+                            ? qsTr("%1 is blocking screen locking: %2").arg(sourceLabel).arg(modelData.reason)
+                            : qsTr("%1 is blocking screen locking.").arg(sourceLabel)
+                    }
+                    return modelData.reason
+                        ? qsTr("%1 is blocking sleep and screen locking: %2").arg(sourceLabel).arg(modelData.reason)
+                        : qsTr("%1 is blocking sleep and screen locking.").arg(sourceLabel)
+                }
             }
         }
     }

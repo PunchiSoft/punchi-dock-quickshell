@@ -132,23 +132,54 @@ QtObject {
         && root.provider.manualInhibitionAvailable === true
     readonly property bool manuallyInhibited: root.manualInhibitionAvailable
         && root.provider.manuallyInhibited === true
+    readonly property string manualInhibitionApplicationId: root.manuallyInhibited && root.provider !== null
+        ? String(root.provider.manualInhibitionApplicationId || "") : ""
     readonly property bool inhibitionPending: root.provider !== null
         && root.provider.inhibitionPending === true
     readonly property string inhibitionError: root.provider !== null
         ? String(root.provider.inhibitionError || "") : ""
     readonly property var activeExternalInhibitions: {
         const list = []
+        const ownedId = root.manualInhibitionApplicationId
+        let ownSleepConsumed = false
+        let ownIdleConsumed = false
         for (let i = 0; i < root.requestedInhibitions.length; ++i) {
             const item = root.requestedInhibitions[i]
             if (!item) continue
-            const appName = String(item.appName || "")
-            const reason = String(item.reason || "")
-            if (root.manuallyInhibited && appName === "punchi-dock-quickshell"
-                && reason === "Manually blocking automatic sleep and screen locking")
-                continue
+            if (item.active === false) continue
+            const appName = String(item.who !== undefined ? item.who : (item.appName || "")).trim()
+            const reason = String(item.why !== undefined ? item.why : (item.reason || "")).trim()
+            const rawWhat = String(item.what || "").trim().toLowerCase()
+            const kind = rawWhat === "sleep" || rawWhat === "interruptsession"
+                ? "sleep"
+                : (rawWhat === "idle" || rawWhat === "screen" || rawWhat === "changescreensettings"
+                    ? "screen" : "both")
+            if (root.manuallyInhibited) {
+                const matchesOwn = ownedId.length > 0
+                    ? appName === ownedId
+                    : (appName === "org.quickshell"
+                        || appName === "org.kde.punchi-dock-quickshell"
+                        || appName === "punchi-dock-quickshell")
+                if (matchesOwn) {
+                    if (kind === "sleep" && !ownSleepConsumed) {
+                        ownSleepConsumed = true
+                        continue
+                    }
+                    if (kind === "screen" && !ownIdleConsumed) {
+                        ownIdleConsumed = true
+                        continue
+                    }
+                    if (kind === "both" && (!ownSleepConsumed || !ownIdleConsumed)) {
+                        ownSleepConsumed = true
+                        ownIdleConsumed = true
+                        continue
+                    }
+                }
+            }
             list.push({
                 appName: appName,
-                reason: reason
+                reason: reason,
+                what: kind
             })
         }
         return list

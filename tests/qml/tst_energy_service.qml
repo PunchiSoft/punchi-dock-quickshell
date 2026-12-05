@@ -61,6 +61,7 @@ TestCase {
         property string profileError: ""
         property bool manualInhibitionAvailable: true
         property bool manuallyInhibited: false
+        property string manualInhibitionApplicationId: ""
         property bool inhibitionPending: false
         property string inhibitionError: ""
         property int refreshCalls: 0
@@ -209,5 +210,21 @@ TestCase {
 
         fakeProvider.manualInhibitionAvailable = false
         verify(!service.setManualInhibition(true))
+    }
+
+    function test_requestedInhibitionsFilterOwnPairByOwnershipAndPreserveExternal() {
+        resetProvider()
+        fakeProvider.manuallyInhibited = true
+        fakeProvider.manualInhibitionApplicationId = "org.quickshell"
+        fakeProvider.requestedInhibitions = [
+            { what: "sleep", who: "org.quickshell", why: "Translated reason", active: true },
+            { what: "idle", who: "org.quickshell", why: "Translated reason", active: true },
+            { what: "sleep", who: "org.mozilla.firefox", why: "Playing audio", active: true },
+            { what: "idle", who: "vlc", why: "Fullscreen", active: false }
+        ]
+        compare(service.activeExternalInhibitions.length, 1)
+        compare(service.activeExternalInhibitions[0].appName, "org.mozilla.firefox")
+        compare(service.activeExternalInhibitions[0].reason, "Playing audio")
+        compare(service.activeExternalInhibitions[0].what, "sleep")
     }
 }
