@@ -12,8 +12,12 @@ QtObject {
     // is off. Sort the scanner's list once here so the view does not encode
     // NetworkManager ordering.
     readonly property var networks: {
-        const list = root.provider && root.provider.networks
-            ? root.provider.networks.slice() : []
+        const raw = root.provider && root.provider.networks
+            ? root.provider.networks : []
+        const list = []
+        for (let i = 0; i < raw.length; ++i) {
+            if (raw[i]) list.push(raw[i])
+        }
         list.sort((a, b) => {
             const aConnected = a && a.connected === true
             const bConnected = b && b.connected === true
@@ -50,6 +54,15 @@ QtObject {
     property bool pending: false
     property bool requestedValue: false
     property string errorCode: ""
+    property var pendingConnectTarget: null
+    property string pendingConnectName: ""
+    property bool pendingSawChanging: false
+    readonly property bool connectPending: root.pendingConnectTarget !== null
+    property string connectError: ""
+    property string connectErrorName: ""
+    readonly property bool switchSupported: root.provider !== null
+        && typeof root.provider.connectNetwork === "function"
+        && (root.provider.networkConnectSupported === undefined || root.provider.networkConnectSupported === true)
     readonly property bool available: root.provider !== null
         && root.provider.available === true
     readonly property bool hardwareEnabled: root.available
@@ -84,8 +97,16 @@ QtObject {
         function onChanged() {
             if (root.pending && root.provider.wirelessEnabled === root.requestedValue)
                 root.finish(true, "")
+            root.evaluatePendingConnect()
             root.changed()
         }
+    }
+    onNetworksChanged: root.evaluatePendingConnect()
+    onAvailableChanged: root.evaluatePendingConnect()
+    onHardwareEnabledChanged: root.evaluatePendingConnect()
+    onEnabledChanged: {
+        if (!root.enabled) root.clearConnectError()
+        root.evaluatePendingConnect()
     }
     // A bounded wait keeps a provider that silently ignores the request from
     // leaving the control pending forever. The state stays the provider's.
@@ -94,10 +115,84 @@ QtObject {
         repeat: false
         onTriggered: if (root.pending) root.finish(false, "timeout")
     }
+    readonly property Timer connectTimer: Timer {
+        interval: 25000
+        repeat: false
+        onTriggered: if (root.connectPending) root.finishConnect(false, "timeout")
+    }
     function finish(success: bool, error: string): void {
         root.pending = false
         root.errorCode = success ? "" : error
         root.confirmationTimer.stop()
+    }
+    function clearConnectError(): void {
+        root.connectError = ""
+        root.connectErrorName = ""
+    }
+    function finishConnect(success: bool, error: string): void {
+        const targetName = root.pendingConnectName
+        root.pendingConnectTarget = null
+        root.pendingConnectName = ""
+        root.pendingSawChanging = false
+        root.connectTimer.stop()
+        if (success) {
+            root.clearConnectError()
+        } else {
+            root.connectError = error
+            root.connectErrorName = targetName
+        }
+    }
+    function canConnectNetwork(network): bool {
+        if (!root.available || !root.hardwareEnabled || !root.enabled || !network)
+            return false
+        if (network.connected === true || network.known !== true) return false
+        if (root.provider && typeof root.provider.canConnectNetwork === "function")
+            return root.provider.canConnectNetwork(network)
+        return root.switchSupported
+    }
+    function isConnectingNetwork(network): bool {
+        return !!network && (network === root.pendingConnectTarget || network.stateChanging === true)
+    }
+    function connectToNetwork(network): bool {
+        if (root.connectPending || !root.canConnectNetwork(network)) return false
+        root.clearConnectError()
+        root.pendingConnectTarget = network
+        root.pendingConnectName = String(network.name || "")
+        root.pendingSawChanging = network.stateChanging === true
+        if (!root.provider.connectNetwork(network)) {
+            root.finishConnect(false, "unavailable")
+            return false
+        }
+        root.connectTimer.restart()
+        root.evaluatePendingConnect()
+        return true
+    }
+    function evaluatePendingConnect(): void {
+        const target = root.pendingConnectTarget
+        if (!target) return
+        if (!root.available || !root.hardwareEnabled || !root.enabled) {
+            root.finishConnect(false, "unavailable")
+            return
+        }
+        if (root.networks.indexOf(target) === -1) {
+            root.finishConnect(false, "disappeared")
+            if (root.scannerSupported) root.refreshScan()
+            return
+        }
+        if (target.connected === true) {
+            root.finishConnect(true, "")
+            return
+        }
+        if (target.stateChanging === true) root.pendingSawChanging = true
+        const failureCode = root.provider && typeof root.provider.connectFailureCode === "function"
+            ? String(root.provider.connectFailureCode(target) || "")
+            : String(target.connectFailureCode || "")
+        if (failureCode.length > 0) {
+            root.finishConnect(false, failureCode)
+            return
+        }
+        if (root.pendingSawChanging && target.stateChanging === false)
+            root.finishConnect(false, "rejected")
     }
     function setEnabled(enabled: bool): bool {
         if (!root.actionEnabled) return false
@@ -155,7 +250,7 @@ QtObject {
     function networkStatus(network): string {
         if (!network) return ""
         if (network.connected === true) return qsTr("Connected")
-        if (network.stateChanging === true) return qsTr("Connecting")
+        if (root.isConnectingNetwork(network)) return qsTr("Connecting")
         if (network.known === true) return qsTr("Saved")
         return ""
     }

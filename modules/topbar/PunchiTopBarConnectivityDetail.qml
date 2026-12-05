@@ -65,7 +65,13 @@ FocusScope {
         if (!root.bluetooth && root.control)
             wifiSwitch.checked = root.control.enabled === true
     }
-    onVisibleChanged: if (!root.visible) root.dismissSearch(false)
+    onVisibleChanged: {
+        if (!root.visible) {
+            root.dismissSearch(false)
+            if (root.control && typeof root.control.clearConnectError === "function")
+                root.control.clearConnectError()
+        }
+    }
     onBluetoothChanged: root.dismissSearch(false)
     onWifiListEligibleChanged: if (!root.wifiListEligible) root.dismissSearch(false)
     onControlChanged: root.syncWifiChecked()
@@ -313,6 +319,55 @@ FocusScope {
         }
 
         RowLayout {
+            objectName: "topBarWifiConnectFeedback"
+            visible: !root.bluetooth && root.control !== null
+                && String(root.control.connectError || "").length > 0
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.smallSpacing
+            Layout.rightMargin: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+            Label {
+                objectName: "topBarWifiConnectFeedbackText"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.negativeTextColor
+                text: {
+                    if (!root.control) return ""
+                    const name = String(root.control.connectErrorName || "")
+                    switch (root.control.connectError) {
+                    case "timeout":
+                        return name.length > 0
+                            ? qsTr("Connection timed out for %1").arg(name)
+                            : qsTr("Connection timed out")
+                    case "disappeared":
+                        return name.length > 0
+                            ? qsTr("%1 is no longer available").arg(name)
+                            : qsTr("Network is no longer available")
+                    case "auth":
+                        return name.length > 0
+                            ? qsTr("Authentication required for %1").arg(name)
+                            : qsTr("Authentication required")
+                    case "unavailable":
+                        return qsTr("Cannot switch network right now")
+                    default:
+                        return name.length > 0
+                            ? qsTr("Could not connect to %1").arg(name)
+                            : qsTr("Could not connect")
+                    }
+                }
+            }
+            ToolButton {
+                objectName: "topBarWifiFeedbackSettings"
+                icon.name: "settings-configure"
+                icon.color: Kirigami.Theme.textColor
+                Accessible.name: qsTr("Network settings")
+                onClicked: root.settingsRequested()
+            }
+        }
+
+        RowLayout {
             objectName: "topBarWifiAvailableHeader"
             visible: !root.bluetooth && root.wifiListEligible
                 && (root.availableTotalCount > 0 || root.filteredAvailableNetworks.length > 0 || root.trimmedSearch.length > 0)
@@ -377,7 +432,12 @@ FocusScope {
                 : root.filteredAvailableNetworks
             Accessible.name: root.bluetooth ? qsTr("Bluetooth devices") : qsTr("Available Wi-Fi networks")
             ScrollBar.vertical: ScrollBar {}
-            delegate: Item {
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab
+                        || event.key === Qt.Key_Up || event.key === Qt.Key_Down)
+                    root.pointerEmphasis = false
+            }
+            delegate: ItemDelegate {
                 id: entry
                 required property var modelData
                 readonly property bool secure: !root.bluetooth && root.control
@@ -386,34 +446,61 @@ FocusScope {
                     ? root.control.securityName(entry.modelData) : ""
                 readonly property string networkState: !root.bluetooth && root.control
                     ? root.control.networkStatus(entry.modelData) : ""
+                readonly property bool isSavedWifi: !root.bluetooth && entry.modelData !== null
+                    && entry.modelData.known === true && entry.modelData.connected !== true
+                readonly property bool canSwitch: !root.bluetooth && root.control !== null
+                    && typeof root.control.canConnectNetwork === "function"
+                    && root.control.canConnectNetwork(entry.modelData)
+                readonly property bool canFallbackSettings: entry.isSavedWifi
+                    && root.control !== null && root.control.switchSupported === false
+                readonly property bool rowConnecting: !root.bluetooth && root.control !== null
+                    && typeof root.control.isConnectingNetwork === "function"
+                    && root.control.isConnectingNetwork(entry.modelData)
                 readonly property string displayName: String(entry.modelData.name
                     || (root.bluetooth ? entry.modelData.address : "") || "")
+                objectName: "topBarConnectivityRow"
                 width: entries.width
-                height: Math.max(row.implicitHeight + Kirigami.Units.smallSpacing * 2,
+                padding: Kirigami.Units.smallSpacing
+                implicitHeight: Math.max(row.implicitHeight + topPadding + bottomPadding,
                     Kirigami.Units.gridUnit * 1.5)
-                Accessible.role: Accessible.ListItem
+                hoverEnabled: true
+                focusPolicy: (entry.canSwitch || entry.canFallbackSettings)
+                    ? Qt.StrongFocus : Qt.NoFocus
+                activeFocusOnTab: entry.canSwitch || entry.canFallbackSettings
+                Accessible.role: (entry.canSwitch || entry.canFallbackSettings)
+                    ? Accessible.Button : Accessible.ListItem
                 Accessible.name: [entry.displayName, entry.security, entry.networkState]
                     .filter(part => part.length > 0).join(", ")
+                Accessible.description: entry.canSwitch ? qsTr("Connect to saved network")
+                    : entry.canFallbackSettings ? qsTr("Open network settings") : ""
+                onClicked: {
+                    if (entry.canSwitch) root.control.connectToNetwork(entry.modelData)
+                    else if (entry.canFallbackSettings) root.settingsRequested()
+                }
                 HoverHandler {
                     id: rowHover
+                    onPointChanged: root.pointerEmphasis = true
+                    cursorShape: (entry.canSwitch || entry.canFallbackSettings)
+                        && !(root.control && root.control.connectPending)
+                        ? Qt.PointingHandCursor : Qt.ArrowCursor
                 }
-                PunchiPopupRowHighlight {
+                background: PunchiPopupRowHighlight {
+                    id: rowHighlight
                     objectName: "topBarNetworkRowHighlight"
-                    anchors.fill: parent
-                    hovered: rowHover.hovered && root.pointerEmphasis
+                    hovered: (rowHover.hovered || entry.hovered) && root.pointerEmphasis
+                    focused: entry.visualFocus && !root.pointerEmphasis
+                    pressed: entry.down && (entry.canSwitch || entry.canFallbackSettings)
                 }
-                RowLayout {
+                contentItem: RowLayout {
                     id: row
-                    anchors.fill: parent
-                    anchors.leftMargin: Kirigami.Units.smallSpacing
-                    anchors.rightMargin: Kirigami.Units.smallSpacing
                     spacing: Kirigami.Units.smallSpacing
                     Kirigami.Icon {
                         objectName: "topBarNetworkSignal"
                         visible: !root.bluetooth
                         source: !root.bluetooth && root.control
                             ? root.control.signalIcon(entry.modelData) : ""
-                        color: Kirigami.Theme.textColor
+                        color: rowHighlight.marked
+                            ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small
                         Layout.alignment: Qt.AlignVCenter
@@ -423,7 +510,8 @@ FocusScope {
                         objectName: "topBarNetworkSecurity"
                         visible: entry.secure
                         source: "object-locked"
-                        color: Kirigami.Theme.textColor
+                        color: rowHighlight.marked
+                            ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small
                         Layout.alignment: Qt.AlignVCenter
@@ -434,7 +522,18 @@ FocusScope {
                         Layout.fillWidth: true
                         text: entry.displayName
                         textFormat: Text.PlainText
+                        color: rowHighlight.marked
+                            ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                         elide: Text.ElideRight
+                    }
+                    BusyIndicator {
+                        objectName: "topBarNetworkBusy"
+                        visible: entry.rowConnecting
+                        running: visible
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        Layout.alignment: Qt.AlignVCenter
+                        Accessible.ignored: true
                     }
                     Label {
                         objectName: "topBarNetworkState"
@@ -443,7 +542,8 @@ FocusScope {
                             ? (entry.modelData.connected ? qsTr("Connected")
                                 : entry.modelData.paired ? qsTr("Paired") : "")
                             : entry.networkState
-                        color: Kirigami.Theme.disabledTextColor
+                        color: rowHighlight.marked
+                            ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
                         font: Kirigami.Theme.smallFont
                     }
                 }

@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Enable switching to saved Wi-Fi networks directly from **Available** rows in
+  the shared Networks detail by pointer or keyboard, with per-row pending
+  progress, duplicate-request suppression, confirmed active-card updates, and
+  explicit failure feedback with KDE Network Settings fallback.
+
 - Redesign the shared Wi-Fi detail (`Networks`) with a compact header,
   confirmed radio switch and status subtitle, collapsible live search that
   restores focus on dismiss, a distinct connected network card preserved while
