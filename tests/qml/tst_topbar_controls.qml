@@ -112,12 +112,29 @@ TestCase {
         property bool scannerSupported: true
         property bool devicePresent: true
         property int scannerCalls: 0
+        property bool networkConnectSupported: true
+        property var connectRequests: []
+        property bool connectReturnValue: true
         function setWirelessEnabled(enabled) { lastRequest = enabled; return true }
         function setScannerEnabled(enabled) {
             if (!scannerSupported || (enabled && !devicePresent)) return false
             scannerCalls++
             scannerEnabled = enabled
             return true
+        }
+        function canConnectNetwork(network) {
+            return networkConnectSupported && available && wirelessEnabled
+                && wirelessHardwareEnabled && !!network
+                && networks.indexOf(network) !== -1
+                && network.connected !== true && network.known === true
+        }
+        function connectFailureCode(network) {
+            return network && network.failureCode ? String(network.failureCode) : ""
+        }
+        function connectNetwork(network) {
+            if (!canConnectNetwork(network)) return false
+            connectRequests.push(network)
+            return connectReturnValue
         }
         function isSecure(network) { return !!network && network.secure !== false }
         function securityName(network) {
@@ -197,6 +214,21 @@ TestCase {
         property var clipboard: clipboardFake
     }
     Component { id: spyComponent; SignalSpy {} }
+    Component {
+        id: wifiNetworkComponent
+        QtObject {
+            property string name: ""
+            property bool connected: false
+            property bool known: false
+            property real signalStrength: 0.5
+            property bool secure: true
+            property bool stateChanging: false
+            property string failureCode: ""
+        }
+    }
+    function makeWifiNetwork(parentObj, props) {
+        return createTemporaryObject(wifiNetworkComponent, parentObj, props)
+    }
     Component {
         id: fixture
         PunchiTopBarView {
@@ -284,6 +316,9 @@ TestCase {
         networkProvider.scannerSupported = true
         networkProvider.devicePresent = true
         networkProvider.scannerCalls = 0
+        networkProvider.networkConnectSupported = true
+        networkProvider.connectRequests = []
+        networkProvider.connectReturnValue = true
         bluetoothProvider.powered = false
         bluetoothProvider.blocked = false
         bluetoothProvider.available = true
@@ -1736,5 +1771,143 @@ TestCase {
         compare(findItem(btDetail, "topBarWifiRadioRow").visible, false)
         compare(findItem(btDetail, "topBarWifiConnectedCard").visible, false)
         compare(findItem(btDetail, "topBarConnectivityEntries").count, 1)
+    }
+    function test_savedWifiClickAndKeyboardSwitchAfterReadback(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const home = makeWifiNetwork(view, {name: "Home", connected: true, known: true, signalStrength: 0.8, secure: true})
+        const office = makeWifiNetwork(view, {name: "Office", connected: false, known: true, signalStrength: 0.7, secure: true})
+        const openGuest = makeWifiNetwork(view, {name: "Guest", connected: false, known: false, signalStrength: 0.6, secure: true})
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        networkProvider.connectionName = "Home"
+        networkProvider.networks = [home, office, openGuest]
+        openControls(view)
+        mouseClick(findItem(findItem(view, "topBarWifiSection"), "topBarControlTitle"))
+        const detail = findItem(view, "topBarConnectivityDetail")
+        tryCompare(detail, "enabled", true)
+        verify(waitForRendering(view))
+        const list = findItem(detail, "topBarConnectivityEntries")
+        tryCompare(list, "count", 2)
+        tryVerify(() => list.itemAtIndex(0) !== null && list.itemAtIndex(1) !== null)
+        verify(waitForRendering(view))
+
+        // Clicking an unsaved protected network does not request a direct switch.
+        const guestRow = list.itemAtIndex(1)
+        mouseClick(guestRow)
+        compare(networkProvider.connectRequests.length, 0)
+
+        // Clicking saved Office requests switch once and suppresses duplicate clicks while pending.
+        const officeRow = list.itemAtIndex(0)
+        verify(officeRow.canSwitch)
+        mouseClick(officeRow)
+        compare(networkProvider.connectRequests.length, 1)
+        verify(networkProvider.connectRequests[0] === office)
+        verify(fakeControls.network.connectPending)
+        verify(findItem(officeRow, "topBarNetworkBusy").visible)
+        compare(findItem(officeRow, "topBarNetworkState").text, "Connecting")
+        // Connected card must stay on Home until provider confirms Office.
+        compare(findItem(findItem(detail, "topBarWifiConnectedCard"), "topBarNetworkName").text, "Home")
+        mouseClick(officeRow)
+        compare(networkProvider.connectRequests.length, 1)
+
+        // Confirm readback from provider moves Connected card to Office and clears pending.
+        home.connected = false
+        office.connected = true
+        networkProvider.connectionName = "Office"
+        networkProvider.networks = [home, office, openGuest]
+        networkProvider.changed()
+        tryCompare(fakeControls.network, "connectPending", false)
+        tryCompare(findItem(findItem(detail, "topBarWifiConnectedCard"), "topBarNetworkName"), "text", "Office")
+
+        // Keyboard Space on the now-available Home row also initiates a switch.
+        tryCompare(list, "count", 2)
+        tryVerify(() => list.itemAtIndex(0) !== null)
+        verify(waitForRendering(view))
+        const homeRow = list.itemAtIndex(0)
+        homeRow.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        compare(networkProvider.connectRequests.length, 2)
+        verify(networkProvider.connectRequests[1] === home)
+        home.connected = true
+        office.connected = false
+        networkProvider.connectionName = "Home"
+        networkProvider.networks = [home, office, openGuest]
+        networkProvider.changed()
+        tryCompare(fakeControls.network, "connectPending", false)
+        networkProvider.networks = []
+    }
+    function test_savedWifiSwitchHandlesRejectionTimeoutDisappearanceAndFallback(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const home = makeWifiNetwork(view, {name: "Home", connected: true, known: true, signalStrength: 0.8, secure: true})
+        const office = makeWifiNetwork(view, {name: "Office", connected: false, known: true, signalStrength: 0.7, secure: true})
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        networkProvider.connectionName = "Home"
+        networkProvider.networks = [home, office]
+        openControls(view)
+        mouseClick(findItem(findItem(view, "topBarWifiSection"), "topBarControlTitle"))
+        const detail = findItem(view, "topBarConnectivityDetail")
+        tryCompare(detail, "enabled", true)
+        verify(waitForRendering(view))
+        const list = findItem(detail, "topBarConnectivityEntries")
+        tryCompare(list, "count", 1)
+        tryVerify(() => list.itemAtIndex(0) !== null)
+        verify(waitForRendering(view))
+
+        // 1. Rejection ends pending, preserves Home, shows feedback + settings recovery.
+        mouseClick(list.itemAtIndex(0))
+        verify(fakeControls.network.connectPending)
+        office.failureCode = "auth"
+        networkProvider.changed()
+        tryCompare(fakeControls.network, "connectPending", false)
+        compare(findItem(detail, "topBarWifiConnectFeedback").visible, true)
+        compare(findItem(detail, "topBarWifiConnectFeedbackText").text, "Authentication required for Office")
+        compare(findItem(findItem(detail, "topBarWifiConnectedCard"), "topBarNetworkName").text, "Home")
+        const spy = createTemporaryObject(spyComponent, test)
+        spy.target = view
+        spy.signalName = "settingsModuleRequested"
+        mouseClick(findItem(detail, "topBarWifiFeedbackSettings"))
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0], "network")
+
+        // Re-open controls detail to verify timeout and target disappearance.
+        openControls(view)
+        mouseClick(findItem(findItem(view, "topBarWifiSection"), "topBarControlTitle"))
+        tryCompare(detail, "enabled", true)
+        tryCompare(list, "count", 1)
+        tryVerify(() => list.itemAtIndex(0) !== null)
+        verify(waitForRendering(view))
+
+        // 2. Timeout ends pending cleanly.
+        office.failureCode = ""
+        fakeControls.network.connectTimer.interval = 60
+        mouseClick(list.itemAtIndex(0))
+        verify(fakeControls.network.connectPending)
+        tryCompare(fakeControls.network, "connectPending", false, 3000)
+        compare(findItem(detail, "topBarWifiConnectFeedbackText").text, "Connection timed out for Office")
+
+        // 3. Target disappearing mid-switch ends pending and triggers scan refresh.
+        fakeControls.network.connectTimer.interval = 25000
+        mouseClick(list.itemAtIndex(0))
+        verify(fakeControls.network.connectPending)
+        const scansBefore = networkProvider.scannerCalls
+        networkProvider.networks = [home]
+        networkProvider.changed()
+        tryCompare(fakeControls.network, "connectPending", false)
+        compare(findItem(detail, "topBarWifiConnectFeedbackText").text, "Office is no longer available")
+        tryVerify(() => networkProvider.scannerCalls > scansBefore)
+
+        // 4. Unsupported switch provider routes saved-row click to KDE Network Settings.
+        networkProvider.networks = [home, office]
+        networkProvider.networkConnectSupported = false
+        tryCompare(list, "count", 1)
+        tryVerify(() => list.itemAtIndex(0) !== null)
+        verify(waitForRendering(view))
+        mouseClick(list.itemAtIndex(0))
+        compare(spy.count, 2)
+        compare(spy.signalArguments[1][0], "network")
+        networkProvider.networks = []
     }
 }

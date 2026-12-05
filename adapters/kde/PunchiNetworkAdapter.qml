@@ -54,9 +54,18 @@ QtObject {
         ? Math.max(0, Math.min(1, Number(root.connectedNetwork.signalStrength))) : -1
     readonly property bool connecting: !root.connected && root.networks.some(
         network => network && network.stateChanging === true)
+    property var trackedNetwork: null
+    readonly property bool networkConnectSupported: root.wifiDevice !== null
     readonly property Connections connectedNetworkChanges: Connections {
         target: root.connectedNetwork
         function onSignalStrengthChanged() { root.changed() }
+    }
+    readonly property Connections trackedNetworkChanges: Connections {
+        target: root.trackedNetwork
+        function onConnectedChanged() { root.changed() }
+        function onStateChanged() { root.changed() }
+        function onStateChangingChanged() { root.changed() }
+        function onNmReasonChanged() { root.changed() }
     }
     signal changed()
 
@@ -79,6 +88,39 @@ QtObject {
     function securityName(network): string {
         return network ? WifiSecurityType.toString(network.security) : ""
     }
+    function canConnectNetwork(network): bool {
+        return root.available && root.wirelessEnabled && root.wirelessHardwareEnabled
+            && root.wifiDevice !== null && !!network
+            && root.networks.indexOf(network) !== -1
+            && network.connected !== true && network.known === true
+            && typeof network.connect === "function"
+    }
+    function connectFailureCode(network): string {
+        if (!network || network.nmReason === undefined || network.nmReason === null) return ""
+        switch (network.nmReason) {
+        case NMConnectionStateReason.None:
+        case NMConnectionStateReason.Unknown:
+        case NMConnectionStateReason.UserDisconnected:
+            return ""
+        case NMConnectionStateReason.ConnectTimeout:
+            return "timeout"
+        case NMConnectionStateReason.NoSecrets:
+        case NMConnectionStateReason.LoginFailed:
+            return "auth"
+        case NMConnectionStateReason.ConnectionRemoved:
+        case NMConnectionStateReason.DeviceRemoved:
+            return "disappeared"
+        default:
+            return "rejected"
+        }
+    }
+    function connectNetwork(network): bool {
+        if (!root.canConnectNetwork(network)) return false
+        root.trackedNetwork = network
+        network.connect()
+        root.changed()
+        return true
+    }
     readonly property Connections networkingChanges: Connections {
         target: Networking
         function onWifiEnabledChanged() { root.changed() }
@@ -96,5 +138,8 @@ QtObject {
     onDeviceListChanged: root.changed()
     // Disabling the top panel destroys the consumers before a detail can call
     // setScanning(false); stop the provider that outlives the view.
-    onActiveChanged: if (!root.active) root.setScannerEnabled(false)
+    onActiveChanged: if (!root.active) {
+        root.trackedNetwork = null
+        root.setScannerEnabled(false)
+    }
 }
