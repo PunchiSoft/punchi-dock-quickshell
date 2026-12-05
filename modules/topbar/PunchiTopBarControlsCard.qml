@@ -21,6 +21,8 @@ RowLayout {
     property var entries: []
     property var omittedEntries: ({})
     signal entryRequested(string id, Item anchor)
+    signal screenCaptureRequested(bool recording)
+    property bool screenCaptureAvailable: false
     property bool manageNetworkScanning: true
     property var controls: null
     property var itemModes: ({})
@@ -154,6 +156,7 @@ RowLayout {
         if (root.detailOpen) detail.focusFirst()
         else if (wifiTile.visible && wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
         else if (bluetoothTile.visible && bluetooth.control && bluetooth.control.actionEnabled) bluetooth.focusFirst()
+        else if (tiles.focusFirst()) return
         else if (brightnessSection.visible && brightness.ready) brightness.focusFirst()
         else if (volumeSection.visible && volume.control && volume.control.ready) volume.focusFirst()
         else if (settingsButton.visible) settingsButton.forceActiveFocus(Qt.PopupFocusReason)
@@ -164,7 +167,7 @@ RowLayout {
         objectName: "topBarControlsFlickable"
         Layout.fillWidth: true
         Layout.preferredWidth: root.primaryWidth
-        Layout.maximumWidth: root.split ? root.primaryWidth : Number.POSITIVE_INFINITY
+        Layout.maximumWidth: root.primaryWidth
         Layout.minimumWidth: 0
         Layout.alignment: Qt.AlignTop
         Layout.preferredHeight: implicitHeight
@@ -234,12 +237,17 @@ RowLayout {
                 }
             }
             PunchiControlCenterTiles {
+                id: tiles
                 Layout.fillWidth: true
                 entries: root.entries
                 omittedEntries: root.omittedEntries
                 itemModes: root.itemModes
                 showAll: root.showAll
+                screenCaptureAvailable: root.screenCaptureAvailable
+                storageDeviceCount: root.controls && root.controls.storage
+                    ? root.controls.storage.devices.length : 0
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
+                onScreenCaptureRequested: recording => root.screenCaptureRequested(recording)
             }
             PunchiTopBarSection {
                 objectName: "topBarThemeSection"

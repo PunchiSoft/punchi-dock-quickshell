@@ -322,6 +322,14 @@ if(BUILD_TESTING)
     add_test(NAME night_light_control COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:night_light_control_test>)
     set_tests_properties(night_light_control PROPERTIES TIMEOUT 45)
+    add_executable(kde_tool_launcher_test tests/kde_tool_launcher_test.cpp
+        adapters/kde/native/desktop/kdetoollauncher.cpp)
+    target_include_directories(kde_tool_launcher_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(kde_tool_launcher_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
+    add_test(NAME kde_tool_launcher COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kde_tool_launcher_test>)
+    set_tests_properties(kde_tool_launcher PROPERTIES TIMEOUT 45)
     add_executable(running_state_test tests/running_state_test.cpp adapters/kde/native/applications/runningapplications.cpp
         adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp
         adapters/kde/native/windows/thumbnailimageprovider.cpp)
@@ -591,6 +599,7 @@ if(BUILD_TESTING)
         storage_control
         energy_control
         night_light_control
+        kde_tool_launcher
         dnd_state
         energy_state
         clipboard_runtime

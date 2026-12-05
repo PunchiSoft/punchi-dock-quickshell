@@ -208,6 +208,13 @@ PanelWindow {
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()
         onBluetoothPairingRequested: if (root.services) root.services.launchBluetoothWizard()
+        screenCaptureAvailable: !!(root.services && root.services.screenCaptureAvailable)
+        onScreenCaptureRequested: recording => {
+            if (root.services && !root.services.launchScreenCapture(recording)) {
+                console.warn("Punchi: could not start Spectacle for screen capture")
+                view.openQuickControls()
+            }
+        }
         onSettingsModuleRequested: function(module) {
             if (root.services) root.services.openSettingsModule(module)
         }

@@ -88,6 +88,8 @@ QtObject {
     readonly property var storage: root.storageProvider
     function launchKRunner(): bool { return root.tools.launchKRunner() }
     function launchBluetoothWizard(): bool { return root.tools.launchBluetoothWizard() }
+    readonly property bool screenCaptureAvailable: root.tools.screenCaptureAvailable
+    function launchScreenCapture(recording: bool): bool { return root.tools.launchScreenCapture(recording) }
     function openSettingsModule(module: string): bool {
         return root.tools.openSettingsModule(module)
     }

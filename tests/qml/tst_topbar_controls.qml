@@ -608,6 +608,100 @@ TestCase {
             compare(tile.Accessible.name,tile.label)
         }
     }
+    function test_quickTilesFitOneRectangularRowAndPageWithKeyboard(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            screenCaptureAvailable: true,
+            controlCenterShowAll: true,
+            controlCenterLayout: "compact"
+        })
+        openControls(view)
+        const strip = findItem(view, "controlCenterTiles")
+        const names = ["dnd", "storage", "screenshot", "record"]
+        const firstRow = names.map(id => findItem(view, "controlCenterTile-" + id))
+        const recorder = firstRow[3]
+        tryCompare(strip, "pageSize", 4)
+        compare(strip.pageCount, 2)
+        for (let index = 0; index < firstRow.length; ++index) {
+            const tile = firstRow[index]
+            verify(tile.visible)
+            compare(tile.y, firstRow[0].y)
+            verify(tile.width > tile.height)
+            verify(tile.x + tile.width <= strip.width)
+            const icon = findItem(tile, "controlCenterTileIcon")
+            const label = findItem(tile, "controlCenterTileLabel")
+            verify(icon !== null && icon.isMask)
+            verify(label !== null)
+            compare(tile.Accessible.name, label.text)
+            verify(!label.truncated, "Tile label must fit without truncation: " + label.text
+                + " tile=" + tile.width + "x" + tile.height
+                + " lbl=" + label.width + "x" + label.height
+                + " impH=" + label.implicitHeight + " lines=" + label.lineCount)
+        }
+        compare(firstRow[1].deviceCount, 1)
+        verify(findItem(firstRow[1], "controlCenterTileBadge").visible)
+        notificationProvider.inhibited = true
+        tryCompare(firstRow[0], "dndActive", true)
+        verify(findItem(view, "controlCenterTilePages").visible)
+        recorder.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Right)
+        tryCompare(strip, "currentPage", 1)
+        const clipboard = findItem(view, "controlCenterTile-clipboard")
+        tryCompare(clipboard, "activeFocus", true)
+        verify(!recorder.visible)
+        keyClick(Qt.Key_Left)
+        tryCompare(strip, "currentPage", 0)
+        tryCompare(recorder, "activeFocus", true)
+        keyClick(Qt.Key_End)
+        tryCompare(strip, "currentPage", 1)
+        tryCompare(findItem(view, "controlCenterTile-energy"), "activeFocus", true)
+        keyClick(Qt.Key_Home)
+        tryCompare(strip, "currentPage", 0)
+        tryCompare(firstRow[0], "activeFocus", true)
+
+        view.width = Kirigami.Units.gridUnit * 13
+        tryVerify(() => strip.pageSize < 4)
+        verify(strip.pageCount > 2)
+        for (const tile of firstRow) {
+            if (tile.visible) verify(tile.x + tile.width <= strip.width)
+        }
+    }
+
+    function test_captureTilesDispatchAfterClosingTheCentre(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            screenCaptureAvailable: true,
+            controlCenterKeepOpen: true,
+            controlCenterShowAll: true
+        })
+        const popup = findItem(view, "topBarQuickControlsPopup")
+        const requests = []
+        view.screenCaptureRequested.connect(recording => {
+            requests.push({recording: recording, popupVisible: popup.visible})
+        })
+        for (const mode of ["screenshot", "record"]) {
+            openControls(view)
+            tryCompare(popup, "opened", true)
+            const tile = findItem(view, "controlCenterTile-" + mode)
+            verify(tile.visible && tile.enabled)
+            if (mode === "record") {
+                tile.forceActiveFocus(Qt.TabFocusReason)
+                keyClick(Qt.Key_Space)
+            } else {
+                mouseClick(tile)
+            }
+            tryVerify(() => requests.length === (mode === "record" ? 2 : 1))
+            verify(!requests[requests.length - 1].popupVisible)
+            compare(requests[requests.length - 1].recording, mode === "record")
+        }
+        view.screenCaptureAvailable = false
+        openControls(view)
+        verify(!findItem(view, "controlCenterTile-screenshot").visible)
+        verify(!findItem(view, "controlCenterTile-record").visible)
+        compare(requests.length, 2)
+    }
+
     function test_repeatedPanelClicksReleaseTransientEmphasis(): void {
         resetFakes()
         const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})

@@ -13,6 +13,8 @@ QtObject {
     readonly property Native.KdeToolLauncher launcher: Native.KdeToolLauncher {}
     function launchKRunner(): bool { return root.launcher.launchKRunner() }
     function launchBluetoothWizard(): bool { return root.launcher.launchBluetoothWizard() }
+    readonly property bool screenCaptureAvailable: root.active && root.launcher.screenCaptureAvailable()
+    function launchScreenCapture(recording: bool): bool { return root.launcher.launchScreenCapture(recording) }
     function openAbout(): bool { return root.launcher.openAbout() }
     function openSystemSettings(): bool { return root.launcher.openSystemSettings() }
     function openSystemMonitor(): bool { return root.launcher.openSystemMonitor() }

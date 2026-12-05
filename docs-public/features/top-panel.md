@@ -54,7 +54,7 @@ container or registers a second session service.
 | --- | --- |
 | **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name and passive right-aligned KDE global shortcut keycap pills joined by `+` read from `KGlobalAccel` when assigned) |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
-| **Quick controls** | A compact card with Wi-Fi, Bluetooth and Do Not Disturb first; brightness and volume as full-width bands; the current MPRIS player and removable storage only when their providers have content. KDE settings links sit beside the control they configure |
+| **Quick controls** | A compact card with Wi-Fi and Bluetooth, a paginated row of rectangular shortcut tiles (Do Not Disturb, **Storage** with device count, optional Spectacle capture/recording, Clipboard and **Power and battery** when shown), brightness and volume bands, and contextual MPRIS playback. KDE settings links sit beside the control they configure |
 | **Clock** | Time and date from the system locale and time zone, with configurable formats and a monthly calendar that starts on the current month and offers Previous, Next and Today |
 
 The quick-controls card is pinned to the right margin of its screen and groups
@@ -62,6 +62,13 @@ connectivity, state, level bands and conditional context into quiet sections. An
 popup closes with Escape or an outside click and returns focus to its trigger. Only one popup is open at a time. Icon-only triggers keep their
 accessible names, the clock always exposes its full date and time to assistive
 technology, and the bar keeps every action when it is too narrow to show labels.
+The shortcut row sits below connectivity and fits up to four tiles per page.
+Additional pages appear when the available width or the number of visible
+shortcuts requires them. Focused tiles can move between pages with the arrow,
+Home and End keys. **Storage** shows the connected device count. When Spectacle
+is installed, **Screenshot** and **Record Screen** close the centre and open
+KDE's native region selector.
+
 The bar uses a short hover fade. The quick-controls card scales from the
 gear button with a short rise and fade and the same elastic easing as the
 compact Punchi Menu search. Press the gear during the close to reverse the
