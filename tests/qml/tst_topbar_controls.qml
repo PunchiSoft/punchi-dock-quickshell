@@ -2004,4 +2004,37 @@ TestCase {
         compare(spy.signalArguments[1][0], "network")
         networkProvider.networks = []
     }
+    function test_panelTooltipsUseDelayAndSuppressWhilePopupsOpen(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {panelShowAll: true})
+        verify(waitForRendering(view))
+        const brightnessBtn = findItem(view, "panelIndicator-brightness")
+        const volumeBtn = findItem(view, "panelIndicator-volume")
+        const clockBtn = findItem(view, "topBarClock")
+        verify(brightnessBtn !== null && volumeBtn !== null && clockBtn !== null)
+        compare(brightnessBtn.ToolTip.delay, Kirigami.Units.toolTipDelay)
+        compare(clockBtn.ToolTip.delay, Kirigami.Units.toolTipDelay)
+
+        mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
+        tryCompare(brightnessBtn.ToolTip, "visible", true)
+
+        mouseClick(volumeBtn)
+        const entryPopup = findItem(view, "topBarEntryPopup")
+        tryCompare(entryPopup, "visible", true)
+        mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
+        compare(brightnessBtn.ToolTip.visible, false)
+        compare(clockBtn.ToolTip.visible, false)
+
+        // Closing transition keeps visible true briefly; tooltip stays suppressed until closed.
+        keyClick(Qt.Key_Escape)
+        if (entryPopup.visible) {
+            mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
+            compare(brightnessBtn.ToolTip.visible, false)
+        }
+        tryCompare(entryPopup, "visible", false)
+        mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
+        tryCompare(brightnessBtn.ToolTip, "visible", true)
+        mouseMove(view, 4, view.height - 4)
+        tryCompare(brightnessBtn.ToolTip, "visible", false)
+    }
 }
