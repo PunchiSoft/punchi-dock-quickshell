@@ -309,7 +309,13 @@ TestCase {
     }
     function test_connectivityDetailsKeepActionsAndFocusSeparate(): void {
         resetFakes()
-        networkProvider.networks = [{name: "Test Wi-Fi", connected: true}]
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        networkProvider.connectionName = "Test Wi-Fi"
+        networkProvider.networks = [
+            {name: "Test Wi-Fi", connected: true},
+            {name: "Guest Wi-Fi", connected: false}
+        ]
         bluetoothProvider.devices = [{name: "Test Bluetooth", connected: false, paired: true}]
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
@@ -328,8 +334,11 @@ TestCase {
         verify(detail.z > surface.z, "the detail must paint above its expanding surface")
         mouseClick(findItem(wifiTile, "topBarControlTitle"))
         tryCompare(back, "activeFocus", true)
+        const connectedCard = findItem(detail, "topBarWifiConnectedCard")
+        verify(connectedCard !== null && connectedCard.visible)
+        compare(findItem(connectedCard, "topBarNetworkName").text, "Test Wi-Fi")
         compare(list.count, 1)
-        compare(list.model[0].name, "Test Wi-Fi")
+        compare(list.model[0].name, "Guest Wi-Fi")
         keyClick(Qt.Key_Escape)
         tryCompare(wifi, "activeFocus", true)
         mouseClick(bluetooth)
@@ -851,20 +860,24 @@ TestCase {
         openControls(view)
         const wifiTile = findItem(view, "topBarWifiSection")
         mouseClick(findItem(wifiTile, "topBarControlTitle"))
+        const connectedCard = findItem(view, "topBarWifiConnectedCard")
+        verify(connectedCard !== null && connectedCard.visible)
+        compare(findItem(connectedCard, "topBarNetworkName").text, "Home")
+        compare(String(findItem(connectedCard, "topBarNetworkSignal").source), "network-wireless-60")
+        compare(findItem(connectedCard, "topBarNetworkSecurity").visible, true)
+
         const list = findItem(view, "topBarConnectivityEntries")
-        tryCompare(list, "count", 3)
-        compare(list.model[0].name, "Home")
-        compare(list.model[1].name, "Strong")
-        compare(list.model[2].name, "Weak")
+        tryCompare(list, "count", 2)
+        compare(list.model[0].name, "Strong")
+        compare(list.model[1].name, "Weak")
+        compare(findItem(view, "topBarWifiAvailableCount").text, "2")
         compare(networkProvider.scannerEnabled, true)
-        const connectedRow = list.itemAtIndex(0)
-        const strongRow = list.itemAtIndex(1)
-        verify(connectedRow !== null && strongRow !== null)
-        const signal = findItem(connectedRow, "topBarNetworkSignal")
-        verify(signal !== null)
-        compare(String(signal.source), "network-wireless-60")
-        compare(findItem(connectedRow, "topBarNetworkSecurity").visible, true)
+        tryVerify(() => list.itemAtIndex(0) !== null && list.itemAtIndex(1) !== null)
+        const strongRow = list.itemAtIndex(0)
+        const weakRow = list.itemAtIndex(1)
+        verify(strongRow !== null && weakRow !== null)
         compare(findItem(strongRow, "topBarNetworkSecurity").visible, false)
+        compare(findItem(weakRow, "topBarNetworkSecurity").visible, true)
         keyClick(Qt.Key_Escape)
         tryCompare(networkProvider, "scannerEnabled", false)
         mouseClick(findItem(wifiTile, "topBarControlTitle"))
@@ -947,7 +960,8 @@ TestCase {
         verify(details.activeFocus, "hover must preserve the keyboard focus")
         mouseClick(details)
         const list = findItem(view, "topBarConnectivityEntries")
-        tryCompare(list, "count", 2)
+        tryCompare(list, "count", 1)
+        tryVerify(() => list.itemAtIndex(0) !== null)
         const row = list.itemAtIndex(0)
         verify(row !== null)
         const rowHighlight = findItem(row, "topBarNetworkRowHighlight")
@@ -1007,9 +1021,11 @@ TestCase {
         openControls(view)
         const wifiTile = findItem(view, "topBarWifiSection")
         mouseClick(findItem(wifiTile, "topBarControlTitle"))
+        const connectedCard = findItem(view, "topBarWifiConnectedCard")
+        verify(connectedCard !== null && connectedCard.visible)
+        compare(findItem(connectedCard, "topBarNetworkName").text, "Saved")
         const list = findItem(view, "topBarConnectivityEntries")
-        tryCompare(list, "count", 1)
-        compare(list.model[0].name, "Saved")
+        compare(list.count, 0)
         compare(findItem(view, "topBarWifiScanButton").visible, false)
         compare(networkProvider.scannerEnabled, false)
     }
@@ -1598,5 +1614,127 @@ TestCase {
         compare(findItem(card, "topBarStorageUnmount").enabled, false)
         // The device stays listed for a later attempt.
         compare(findItem(card, "topBarStorageDevice") !== null, true)
+    }
+    function test_wifiDetailSearchFiltersAvailableAndKeepsConnectedCardAndRestoresFocus(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        networkProvider.connectionName = "Corp Office 5G"
+        networkProvider.networks = [
+            {name: "Corp Office 5G", connected: true, known: true, signalStrength: 0.85, secure: true},
+            {name: "Studio Guest", connected: false, known: true, signalStrength: 0.7, secure: true},
+            {name: "CoffeeHouse", connected: false, known: false, signalStrength: 0.4, secure: false}
+        ]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const wifiTile = findItem(view, "topBarWifiSection")
+        mouseClick(findItem(wifiTile, "topBarControlTitle"))
+        const list = findItem(view, "topBarConnectivityEntries")
+        tryCompare(list, "count", 2)
+
+        const searchBtn = findItem(view, "topBarWifiSearchButton")
+        const connectedCard = findItem(view, "topBarWifiConnectedCard")
+        verify(searchBtn !== null && searchBtn.visible && searchBtn.enabled)
+        mouseClick(searchBtn)
+        const searchField = findItem(view, "topBarWifiSearchField")
+        tryCompare(searchField, "visible", true)
+        tryCompare(searchField, "activeFocus", true)
+
+        searchField.text = "stud"
+        tryCompare(list, "count", 1)
+        compare(list.model[0].name, "Studio Guest")
+        compare(findItem(view, "topBarWifiAvailableCount").text, "1")
+        verify(connectedCard.visible)
+        compare(findItem(connectedCard, "topBarNetworkName").text, "Corp Office 5G")
+
+        searchField.text = "nonexistent"
+        tryCompare(list, "count", 0)
+        verify(connectedCard.visible)
+        const empty = findItem(view, "topBarConnectivityEmpty")
+        verify(empty.visible)
+        compare(empty.text, "No networks match \"nonexistent\"")
+
+        keyClick(Qt.Key_Escape)
+        tryCompare(searchField, "visible", false)
+        compare(searchField.text, "")
+        tryCompare(searchBtn, "activeFocus", true)
+        tryCompare(list, "count", 2)
+        compare(findItem(view, "topBarControlsCard").detailOpen, true)
+
+        keyClick(Qt.Key_Escape)
+        compare(findItem(view, "topBarControlsCard").detailOpen, false)
+    }
+    function test_wifiDetailRadioSwitchAndUnavailableStates(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.networks = [
+            {name: "Cafe", connected: false, known: false, signalStrength: 0.6, secure: true}
+        ]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true, panelShowAll: true})
+        verify(waitForRendering(view))
+        mouseClick(findItem(view, "panelIndicator-wifi"))
+        tryCompare(findItem(view, "topBarEntryPopup"), "opened", true)
+        const viewport = findItem(view, "topBarEntryContent")
+        tryVerify(() => viewport !== null && viewport.loadedControl !== null)
+        verify(waitForRendering(view))
+        const detail = viewport.loadedControl
+        verify(detail !== null)
+        const toggle = findItem(detail, "topBarConnectivityWifiSwitch")
+        verify(toggle !== null && toggle.checked && toggle.enabled)
+
+        // Click requests off, stays pending until confirmed, then reflects confirmed state.
+        mouseClick(toggle)
+        compare(networkProvider.lastRequest, false)
+        compare(fakeControls.network.pending, true)
+        networkProvider.wirelessEnabled = false
+        networkProvider.changed()
+        tryCompare(fakeControls.network, "pending", false)
+        tryCompare(toggle, "checked", false)
+        const empty = findItem(detail, "topBarConnectivityEmpty")
+        verify(empty.visible)
+        compare(empty.text, "Turn on Wi-Fi to view available networks")
+        compare(findItem(detail, "topBarWifiSearchButton").enabled, false)
+
+        networkProvider.devicePresent = false
+        tryCompare(empty, "text", "No Wi-Fi adapter available")
+        networkProvider.wirelessHardwareEnabled = false
+        tryCompare(empty, "text", "Wi-Fi is disabled by hardware switch")
+    }
+    function test_wifiDetailNarrowLongNameElidesAndBluetoothRemainsIntact(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        networkProvider.connectionName = "VeryLongCorporateWirelessNetworkIdentifierForElisionCheck"
+        networkProvider.networks = [
+            {name: networkProvider.connectionName, connected: true, known: true, signalStrength: 0.75, secure: true},
+            {name: "AnotherExcessivelyLongNetworkIdentifierForNarrowPopup", connected: false, known: true, signalStrength: 0.5, secure: true}
+        ]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true, panelShowAll: true})
+        verify(waitForRendering(view))
+        mouseClick(findItem(view, "panelIndicator-wifi"))
+        tryCompare(findItem(view, "topBarEntryPopup"), "opened", true)
+        const viewport = findItem(view, "topBarEntryContent")
+        tryVerify(() => viewport !== null && viewport.loadedControl !== null)
+        const detail = viewport.loadedControl
+        verify(waitForRendering(view))
+        verify(detail.width <= viewport.width + 1)
+        const card = findItem(detail, "topBarWifiConnectedCard")
+        verify(card !== null && card.width <= detail.width + 1)
+        verify(findItem(card, "topBarNetworkName").truncated)
+
+        // Verify Bluetooth keeps its controls separate in the shared detail host.
+        bluetoothProvider.powered = true
+        bluetoothProvider.devices = [{name: "Headphones", address: "AA:BB:CC:DD:EE:FF", connected: true, paired: true}]
+        const btView = createTemporaryObject(fixture, test, {reducedMotion: true, panelShowAll: true})
+        verify(waitForRendering(btView))
+        mouseClick(findItem(btView, "panelIndicator-bluetooth"))
+        tryCompare(findItem(btView, "topBarEntryPopup"), "opened", true)
+        const btViewport = findItem(btView, "topBarEntryContent")
+        tryVerify(() => btViewport !== null && btViewport.loadedControl !== null)
+        const btDetail = btViewport.loadedControl
+        compare(findItem(btDetail, "topBarWifiSearchButton").visible, false)
+        compare(findItem(btDetail, "topBarWifiRadioRow").visible, false)
+        compare(findItem(btDetail, "topBarWifiConnectedCard").visible, false)
+        compare(findItem(btDetail, "topBarConnectivityEntries").count, 1)
     }
 }

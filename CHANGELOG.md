@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Redesign the shared Wi-Fi detail (`Networks`) with a compact header,
+  confirmed radio switch and status subtitle, collapsible live search that
+  restores focus on dismiss, a distinct connected network card preserved while
+  filtering, and a filtered **Available** list with explicit off, missing
+  adapter, hardware-blocked, scanning, empty, and no-match states.
+
 - Deduplicate PowerDevil manual inhibition notices in **Power and battery** by
   matching Punchi's paired sleep and screen-lock leases via verified caller
   ownership instead of translated English reason strings, reading PowerDevil's
