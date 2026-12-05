@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a Night Light enable/disable toggle (`kwinrc [NightColor]` + KWin
+  reconfigure) and a conditional intensity slider (`0–100%` mapped to
+  `6500 K–1000 K` with live `KWin.NightLight` preview and teardown cleanup) in
+  **Brightness and Color**, shown only while Night Light is active.
+
 - Keep multi-monitor single-window dock previews working on secondary screens
   by preventing idle docks from releasing thumbnail tokens requested by another
   monitor's dock.

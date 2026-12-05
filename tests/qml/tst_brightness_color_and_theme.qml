@@ -47,12 +47,30 @@ TestCase {
         id: nlComponent
         QtObject {
             property bool available: true
-            property bool enabled: true
-            property bool running: true
+            property bool enabled: false
+            property bool running: false
             property bool inhibited: false
-            property int currentTemperature: 4500
+            property bool busy: false
+            property int currentTemperature: 6500
+            property int strength: 36
+            property int enableCalls: 0
             property int inhibitCalls: 0
+            property int previewCalls: 0
+            property int lastPreviewStrength: -1
+            property int setStrengthCalls: 0
+            property int lastSetStrength: -1
+            property int stopPreviewCalls: 0
+            function setEnabled(v: bool): bool {
+                enableCalls++
+                enabled = v
+                running = v
+                currentTemperature = v ? 4500 : 6500
+                return true
+            }
             function setInhibited(v: bool): bool { inhibitCalls++; inhibited = v; return true }
+            function previewStrength(v: int): bool { previewCalls++; lastPreviewStrength = v; return true }
+            function setStrength(v: int): bool { setStrengthCalls++; lastSetStrength = v; strength = v; return true }
+            function stopPreview(): void { stopPreviewCalls++ }
         }
     }
 
@@ -107,16 +125,52 @@ TestCase {
         const kbSection = findByObjectName(detail, "keyboardBrightnessSection")
         verify(kbSection !== null && kbSection.visible)
         const nlStatus = findByObjectName(detail, "nightLightStatusLabel")
-        compare(nlStatus.text, "4500 K")
+        const nlSwitch = findByObjectName(detail, "nightLightSwitch")
+        const nlIntensity = findByObjectName(detail, "nightLightIntensitySection")
+        const nlSlider = findByObjectName(detail, "nightLightStrengthSlider")
+        const nlStrengthLabel = findByObjectName(detail, "nightLightStrengthLabel")
+        const cfgBtn = findByObjectName(detail, "nightLightConfigureButton")
 
-        const nlSwitch = findByObjectName(detail, "nightLightPauseSwitch")
-        verify(nlSwitch.visible && nlSwitch.checked)
+        // Initially Off: switch is visible and unchecked, intensity slider is hidden, configure button visible.
+        compare(nlStatus.text, "Off")
+        verify(nlSwitch.visible && !nlSwitch.checked)
+        verify(!nlIntensity.visible)
+        verify(cfgBtn.visible)
+
+        // Turning Night Light on reveals the conditional intensity slider and hides Configure button.
+        mouseClick(nlSwitch)
+        compare(nl.enableCalls, 1)
+        verify(nl.enabled)
+        verify(nlSwitch.checked)
+        compare(nlStatus.text, "4500 K")
+        verify(nlIntensity.visible)
+        verify(!cfgBtn.visible)
+        compare(nlStrengthLabel.text, "36%")
+
+        // Adjusting intensity previews and commits the new strength.
+        nlSlider.value = 60
+        nlSlider.moved()
+        compare(nl.previewCalls, 1)
+        compare(nl.lastPreviewStrength, 60)
+        compare(nl.setStrengthCalls, 1)
+        compare(nl.lastSetStrength, 60)
+        compare(nlStrengthLabel.text, "60%")
+
+        // If inhibited while enabled, slider hides and toggling switch resumes via setInhibited(false).
+        nl.inhibited = true
+        compare(nlStatus.text, "Paused")
+        verify(!nlIntensity.visible)
+        verify(!nlSwitch.checked)
         mouseClick(nlSwitch)
         compare(nl.inhibitCalls, 1)
-        compare(nlStatus.text, "Paused")
+        verify(!nl.inhibited)
+        verify(nlIntensity.visible)
 
-        nl.enabled = false
-        const cfgBtn = findByObjectName(detail, "nightLightConfigureButton")
+        // Turning Night Light off hides the intensity slider and restores Configure button.
+        mouseClick(nlSwitch)
+        compare(nl.enableCalls, 2)
+        verify(!nl.enabled)
+        verify(!nlIntensity.visible)
         verify(cfgBtn.visible)
 
         let backCount = 0

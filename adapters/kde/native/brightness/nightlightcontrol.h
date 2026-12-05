@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <KConfigWatcher>
+#include <KSharedConfig>
 #include <QDBusConnection>
 #include <QObject>
 #include <QString>
@@ -8,7 +10,7 @@
 
 class QDBusServiceWatcher;
 
-// Read-only and pause/resume boundary for KWin Night Light via D-Bus.
+// KWin Night Light boundary over D-Bus and kwinrc [NightColor].
 class NightLightControl : public QObject
 {
     Q_OBJECT
@@ -18,8 +20,10 @@ class NightLightControl : public QObject
     Q_PROPERTY(bool enabled READ enabled NOTIFY stateChanged)
     Q_PROPERTY(bool running READ running NOTIFY stateChanged)
     Q_PROPERTY(bool inhibited READ inhibited NOTIFY stateChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY stateChanged)
     Q_PROPERTY(int currentTemperature READ currentTemperature NOTIFY stateChanged)
     Q_PROPERTY(int targetTemperature READ targetTemperature NOTIFY stateChanged)
+    Q_PROPERTY(int strength READ strength NOTIFY stateChanged)
 
 public:
     explicit NightLightControl(QObject *parent = nullptr);
@@ -31,11 +35,20 @@ public:
     bool enabled() const { return m_enabled; }
     bool running() const { return m_running; }
     bool inhibited() const { return m_inhibited; }
+    bool busy() const { return m_busy; }
     int currentTemperature() const { return m_currentTemperature; }
     int targetTemperature() const { return m_targetTemperature; }
+    int strength() const { return m_strength; }
 
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE bool setEnabled(bool enabled);
     Q_INVOKABLE bool setInhibited(bool inhibit);
+    Q_INVOKABLE bool previewStrength(int strength);
+    Q_INVOKABLE bool setStrength(int strength);
+    Q_INVOKABLE void stopPreview();
+
+    static int strengthForTemperature(int temperature);
+    static int temperatureForStrength(int strength);
 
 signals:
     void monitoringChanged();
@@ -46,17 +59,25 @@ private slots:
         const QVariantMap &changed, const QStringList &invalidated);
 
 private:
+    void readConfiguration();
+    void requestKWinReconfigure();
     void releaseOwnedCookie();
+    void setBusy(bool busy);
 
     QDBusConnection m_bus;
     QDBusServiceWatcher *m_watcher = nullptr;
+    KSharedConfig::Ptr m_config;
+    KConfigWatcher::Ptr m_configWatcher;
     bool m_monitoring = false;
     bool m_available = false;
     bool m_enabled = false;
     bool m_running = false;
     bool m_inhibited = false;
+    bool m_busy = false;
+    bool m_previewActive = false;
     int m_currentTemperature = 6500;
     int m_targetTemperature = 6500;
+    int m_strength = 36;
     bool m_hasOwnedCookie = false;
     quint32 m_ownedCookie = 0;
 };
