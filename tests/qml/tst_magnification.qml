@@ -386,4 +386,22 @@ TestCase {
         tryCompare(kate, "targetIconScale", 1)
         tryCompare(kate, "visualIconScale", 1)
     }
+
+    function test_waveWeightScalesEffectWithoutChangingMaximumShift() {
+        const wave = createTemporaryObject(referenceWave, test)
+        verify(wave !== null)
+        const fullShift = wave.shiftAt(372)
+        const fullMax = wave.maximumShift
+        verify(fullShift > 0)
+
+        wave.weight = 0.5
+        compare(wave.maximumShift, fullMax)
+        fuzzyCompare(wave.scaleAt(300, 3), 1.325, 0.000001)
+        fuzzyCompare(wave.shiftAt(372), fullShift * 0.5, 0.000001)
+
+        wave.weight = 0
+        compare(wave.maximumShift, fullMax)
+        compare(wave.scaleAt(300, 3), 1)
+        compare(wave.shiftAt(372), 0)
+    }
 }

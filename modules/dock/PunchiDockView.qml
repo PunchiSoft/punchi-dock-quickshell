@@ -131,12 +131,19 @@ Control {
     property rect previewCandidateStartFrame: Qt.rect(0, 0, 0, 0)
     readonly property bool previewActive: previewIndex >= 0 && previewState !== "idle"
     readonly property bool previewOpen: previewIndex >= 0 && previewProgress > 0
+    // Expand neighbouring tiles relative to the unmagnified icon footprint so
+    // an open preview keeps the dock's default inter-icon spacing on both sides.
+    readonly property rect previewLayoutFrame: {
+        if (previewIndex < 0 || vertical) return Qt.rect(0, 0, 0, 0)
+        const center = leftPadding + previewIndex * (itemSize + itemSpacing) + itemSize / 2
+        return Qt.rect(center - iconSize / 2, previewStartFrame.y, iconSize, iconSize)
+    }
     readonly property var previewSides: PreviewGeometry.sideExtra(
-        previewStartFrame, previewTargetFrame, previewProgress)
+        previewLayoutFrame, previewTargetFrame, previewProgress)
     readonly property real previewLeftExtra: previewIndex >= 0 ? previewSides.left : 0
     readonly property real previewRightExtra: previewIndex >= 0 ? previewSides.right : 0
     readonly property real previewFinalLeftExtra: previewIndex >= 0
-        ? PreviewGeometry.sideExtra(previewStartFrame, previewTargetFrame, 1).left : 0
+        ? PreviewGeometry.sideExtra(previewLayoutFrame, previewTargetFrame, 1).left : 0
     readonly property real previewHorizontalOffset: (previewRightExtra - previewLeftExtra) / 2
     readonly property real previewLayoutExtra: vertical ? 0 : previewLeftExtra + previewRightExtra
     readonly property real previewIconOpacity: previewIndex >= 0
@@ -150,10 +157,9 @@ Control {
             return Qt.rect(0, 0, 0, 0)
         const start = previewStartFrame
         const target = previewTargetFrame
-        const sides = PreviewGeometry.sideExtra(start, target, 1)
-        const left = Math.min(start.x, target.x + sides.left)
-        const right = Math.max(start.x + start.width,
-            target.x + sides.left + target.width)
+        const left = Math.min(start.x, target.x) + previewFinalLeftExtra
+        const right = Math.max(start.x + start.width, target.x + target.width)
+            + previewFinalLeftExtra
         const top = Math.min(start.y, target.y)
         const bottom = Math.max(start.y + start.height, target.y + target.height)
         return Qt.rect(left, top, right - left, bottom - top)
@@ -284,13 +290,14 @@ Control {
         enabled: root.magnificationEnabled
         reducedMotion: root.reducedMotion
         pointerX: {
-            if (root.previewActive && root.previewState !== "closing"
-                    && root.previewIndex >= 0 && root.previewIndex < tiles.count) {
-                const targetTile = tiles.itemAt(root.previewIndex) as PunchiDockTile
-                if (targetTile) return targetTile.x + targetTile.width / 2
+            if (root.previewIndex >= 0 && !root.vertical) {
+                return root.leftPadding
+                    + root.previewIndex * (root.itemSize + root.itemSpacing)
+                    + root.itemSize / 2
             }
             return root.lastPointerX
         }
+        weight: root.previewIndex >= 0 ? Math.max(0, 1 - root.previewProgress) : 1
         itemPitch: root.itemSize + root.itemSpacing
         iconSize: root.iconSize
         // Magnify the natural icon cell, not extra layout padding in a wider slot.
@@ -810,7 +817,7 @@ Control {
             y: root.topPadding + (root.vertical ? index * (root.itemSize + root.itemSpacing) - root.scrollOffset : 0)
             readonly property real axisCenter: root.vertical
                 ? root.topPadding + index * (root.itemSize + root.itemSpacing) + height / 2
-                : x + width / 2
+                : root.leftPadding + index * (root.itemSize + root.itemSpacing) + width / 2
             width: root.itemSize
             height: root.itemSize
             objectName: "launcher-" + appId
