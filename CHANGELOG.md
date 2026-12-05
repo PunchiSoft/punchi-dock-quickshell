@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Improve fullscreen menu search and session controls contrast in dark themes
+  and hardcoded-fill icon themes (such as `Reversal`) by enabling `isMask`
+  tinting on monochrome glyphs and giving the search/session capsules an
+  elevated theme-tinted surface with a subtle resting outline.
+
 - Add a Night Light enable/disable toggle (`kwinrc [NightColor]` + KWin
   reconfigure) and a conditional intensity slider (`0–100%` mapped to
   `6500 K–1000 K` with live `KWin.NightLight` preview and teardown cleanup) in

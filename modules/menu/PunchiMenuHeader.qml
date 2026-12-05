@@ -285,11 +285,22 @@ Item {
                     // the pill is merged or holds keyboard focus. Pointer hover is a
                     // small menu-configured motion, never a frame.
                     readonly property bool keyboardFocused: root.compactSearchKeyboardFocus
-                    color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.76)
+                    color: Qt.alpha(Qt.tint(Kirigami.Theme.backgroundColor,
+                        Qt.alpha(Kirigami.Theme.textColor, 0.14)), 0.88)
                     // The frame is the keyboard-focus affordance; a pointer
-                    // hover keeps the outline invisible and only moves.
+                    // hover keeps the focus outline invisible and only moves.
                     border.width: root.searchMerged || searchIsland.keyboardFocused ? 1 : 0
                     border.color: Kirigami.Theme.focusColor
+                    Rectangle {
+                        objectName: "menuCompactSearchSurfaceOutline"
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.20)
+                        visible: searchIsland.border.width === 0
+                        Accessible.ignored: true
+                    }
                     scale: searchHoverMotion.scale
                     transform: [
                         Scale {
@@ -321,6 +332,7 @@ Item {
                         implicitWidth: Kirigami.Units.iconSizes.small
                         implicitHeight: Kirigami.Units.iconSizes.small
                         source: "system-search-symbolic"
+                        isMask: true
                         color: Kirigami.Theme.textColor
                         x: root.searchMerged
                             ? Kirigami.Units.smallSpacing
@@ -439,6 +451,7 @@ Item {
                             implicitWidth: Kirigami.Units.iconSizes.small
                             implicitHeight: Kirigami.Units.iconSizes.small
                             source: "window-close-symbolic"
+                            isMask: true
                             color: Kirigami.Theme.textColor
                             Accessible.ignored: true
                         }
