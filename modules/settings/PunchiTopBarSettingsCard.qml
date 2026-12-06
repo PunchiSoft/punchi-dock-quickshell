@@ -266,6 +266,16 @@ PunchiSettingsCard {
             onCheckedChanged: root.settings.topBarClockShowMediaPill = checked
         }
     }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Show third-party system tray apps")
+        Switch {
+            objectName: "topBarThirdPartyTrayEnabled"
+            Accessible.name: qsTr("Show third-party system tray apps")
+            checked: root.settings.topBarThirdPartyTrayEnabled
+            onCheckedChanged: root.settings.topBarThirdPartyTrayEnabled = checked
+        }
+    }
     Label {
         text: qsTr("Menu button")
         font.weight: Font.DemiBold

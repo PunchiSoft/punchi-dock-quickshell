@@ -202,6 +202,7 @@ PanelWindow {
         clockPopupMode: root.settings ? root.settings.topBarClockPopupMode : "balloon"
         clockShowCpuPill: root.settings ? root.settings.topBarClockShowCpuPill : true
         clockShowMediaPill: root.settings ? root.settings.topBarClockShowMediaPill : true
+        trayEnabled: root.settings ? root.settings.topBarThirdPartyTrayEnabled : false
         hostInfo: root.services ? root.services.distributionInfo : null
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true

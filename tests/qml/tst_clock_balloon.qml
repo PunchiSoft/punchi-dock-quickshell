@@ -114,6 +114,53 @@ TestCase {
         }
     }
 
+    Component {
+        id: trayMockComponent
+        QtObject {
+            property bool available: true
+            property var items: [{
+                id: "s1",
+                itemId: "steam",
+                title: "Steam",
+                iconSource: "steam",
+                hasMenu: true,
+                itemIsMenu: false
+            }]
+            property var menuItems: []
+            property string menuItemId: ""
+            property var calls: []
+            function activate(id: string, x: real, y: real): bool {
+                calls.push("activate:" + id)
+                return true
+            }
+            function secondaryActivate(id: string, x: real, y: real): bool { return true }
+            function requestMenu(id: string): bool {
+                calls.push("menu:" + id)
+                return true
+            }
+            function triggerMenuItem(id: string, c: int): bool { return true }
+        }
+    }
+
+    Component {
+        id: trayControlsComponent
+        QtObject {
+            property var tray: null
+            property var media: null
+            property var network: null
+            property var bluetooth: null
+            property var brightness: null
+            property var keyboardBrightness: null
+            property var nightLight: null
+            property var dnd: null
+            property var audio: null
+            property var storage: null
+            property var energy: null
+            property var clipboard: null
+            property var themeMode: null
+        }
+    }
+
     function test_clockTriggerStandbyPillsAndChromeWidth(): void {
         const trigger = createTemporaryObject(triggerComponent, test)
         verify(trigger !== null)
@@ -293,6 +340,26 @@ TestCase {
 
         mouseClick(findChild(mediaTab, "clockMediaNext"))
         compare(media.dispatched, ["next"])
+    }
+
+    function test_optInThirdPartyTrayStripStaysHiddenWhenDisabledAndActivatesWhenEnabled(): void {
+        const tray = createTemporaryObject(trayMockComponent, test)
+        const controls = createTemporaryObject(trayControlsComponent, test, { tray: tray })
+        verify(tray !== null && controls !== null)
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls, trayEnabled: false })
+        verify(view !== null)
+        verify(waitForRendering(view))
+
+        const strip = findChild(view, "topBarThirdPartyTrayStrip")
+        verify(strip !== null && !strip.visible)
+
+        view.trayEnabled = true
+        verify(waitForRendering(view))
+        verify(strip.visible)
+        const steamBtn = findChild(view, "topBarTrayItem-steam")
+        verify(steamBtn !== null && steamBtn.visible)
+        mouseClick(steamBtn)
+        compare(tray.calls, ["activate:s1"])
     }
 
     function test_topBarClockAlignmentAndPopupModes(): void {

@@ -76,6 +76,8 @@ ShellRoot {
     PunchiVirtualDesktopService { id: virtualDesktopService; provider: virtualDesktops }
     PunchiAudioSpectrumAdapter { id: audioSpectrum }
     PunchiAudioSpectrumService { id: audioSpectrumService; provider: audioSpectrum }
+    PunchiSystemTrayAdapter { id: systemTray }
+    PunchiSystemTrayService { id: systemTrayService; provider: systemTray }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -258,6 +260,14 @@ ShellRoot {
             ["active", "available", "capturing", "levels"])
         probe.checkProperties(audioSpectrumService, "PunchiAudioSpectrumService",
             ["available", "active", "levels"])
+        probe.checkMethods(systemTray, "PunchiSystemTrayAdapter",
+            ["refresh", "activate", "secondaryActivate", "requestMenu", "triggerMenuItem"])
+        probe.checkProperties(systemTray, "PunchiSystemTrayAdapter",
+            ["active", "available", "items", "menuItems", "menuItemId"])
+        probe.checkMethods(systemTrayService, "PunchiSystemTrayService",
+            ["refresh", "activate", "secondaryActivate", "requestMenu", "triggerMenuItem"])
+        probe.checkProperties(systemTrayService, "PunchiSystemTrayService",
+            ["available", "items", "menuItems", "menuItemId"])
         if (tools.settingsModuleId("display") !== "kcm_kscreen")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(display) is not kcm_kscreen")
         if (!tools.launcher.settingsModuleSupported("kcm_kscreen"))

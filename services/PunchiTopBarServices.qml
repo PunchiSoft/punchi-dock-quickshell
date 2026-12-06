@@ -27,6 +27,8 @@ QtObject {
         || (root.settings.topBarClockPopupMode === "balloon" && root.settings.topBarClockShowCpuPill))
     readonly property bool audioSpectrumNeeded: root.active
         && root.clockBalloonOpen && root.clockBalloonTab === 2 && root.media.playing
+    readonly property bool systemTrayNeeded: root.active
+        && root.settings.topBarThirdPartyTrayEnabled
     // Minute precision unless the chosen clock format shows seconds. The view
     // owns the text; the shared clock only decides how often it changes.
     readonly property SystemClock clock: SystemClock {
@@ -106,6 +108,10 @@ QtObject {
     readonly property var spectrumProvider: spectrumLoader.item
     readonly property PunchiAudioSpectrumService spectrum: PunchiAudioSpectrumService {
         provider: root.spectrumProvider
+    }
+    readonly property var trayProvider: trayLoader.item
+    readonly property PunchiSystemTrayService tray: PunchiSystemTrayService {
+        provider: root.trayProvider
     }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
@@ -212,6 +218,12 @@ QtObject {
         active: root.audioSpectrumNeeded
         component: Component {
             PunchiAudioSpectrumAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader trayLoader: LazyLoader {
+        active: root.systemTrayNeeded
+        component: Component {
+            PunchiSystemTrayAdapter { active: true }
         }
     }
 }

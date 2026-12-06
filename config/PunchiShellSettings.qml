@@ -131,6 +131,7 @@ QtObject {
     }
     property bool topBarClockShowCpuPill: defaultProfile.topBarClockShowCpuPill
     property bool topBarClockShowMediaPill: defaultProfile.topBarClockShowMediaPill
+    property bool topBarThirdPartyTrayEnabled: defaultProfile.topBarThirdPartyTrayEnabled
     // The menu trigger's preference is kept even when the active theme cannot
     // resolve it; the view and preview fall back to start-here-kde.
     property string topBarMenuButtonIcon: defaultProfile.topBarMenuButtonIcon
@@ -480,6 +481,7 @@ QtObject {
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
+            topBarThirdPartyTrayEnabled,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
@@ -576,6 +578,8 @@ QtObject {
                 ? data.topBarClockShowCpuPill : defaultProfile.topBarClockShowCpuPill
             topBarClockShowMediaPill = typeof data.topBarClockShowMediaPill === "boolean"
                 ? data.topBarClockShowMediaPill : defaultProfile.topBarClockShowMediaPill
+            topBarThirdPartyTrayEnabled = typeof data.topBarThirdPartyTrayEnabled === "boolean"
+                ? data.topBarThirdPartyTrayEnabled : defaultProfile.topBarThirdPartyTrayEnabled
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
             const menuButtonTextMaximum = PunchiDefaultProfile.limits.menuButtonText.maximum
             topBarMenuButtonIcon = typeof data.topBarMenuButtonIcon === "string"

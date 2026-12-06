@@ -100,6 +100,9 @@ const profile = {
     topBarClockPopupMode: "balloon",
     topBarClockShowCpuPill: true,
     topBarClockShowMediaPill: true,
+    // Opt-in passive SNI StatusNotifierHost strip for third-party tray apps
+    // (such as Steam or Discord). Off by default so Plasma keeps its own tray.
+    topBarThirdPartyTrayEnabled: false,
     // The Punchi menu trigger keeps its own icon and label. An empty text falls
     // back to Punchi; an unavailable icon preference falls back to the theme's
     // start-here-kde without rewriting the stored name.

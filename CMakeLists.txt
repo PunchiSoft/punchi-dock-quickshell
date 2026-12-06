@@ -97,7 +97,9 @@ qt_add_qml_module(punchikde
         adapters/kde/native/storage/storagecontrol.h adapters/kde/native/storage/storagecontrol.cpp
         adapters/kde/native/storage/storageparser.h adapters/kde/native/storage/storageparser.cpp
         adapters/kde/native/telemetry/telemetryparser.h adapters/kde/native/telemetry/telemetryparser.cpp
-        adapters/kde/native/telemetry/systemtelemetrycontrol.h adapters/kde/native/telemetry/systemtelemetrycontrol.cpp)
+        adapters/kde/native/telemetry/systemtelemetrycontrol.h adapters/kde/native/telemetry/systemtelemetrycontrol.cpp
+        adapters/kde/native/tray/trayparser.h adapters/kde/native/tray/trayparser.cpp
+        adapters/kde/native/tray/systemtrayhostcontrol.h adapters/kde/native/tray/systemtrayhostcontrol.cpp)
 target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
 # The QML plugin loads the implementation library from a relative path so that
 # the user-local copy and the packaging layout never resolve it through the
@@ -121,6 +123,7 @@ set(PUNCHI_NATIVE_INCLUDE_DIRS
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/shortcuts
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/storage
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/telemetry
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/tray
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/updates
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/windows)
 include_directories(${PUNCHI_NATIVE_INCLUDE_DIRS})
@@ -383,6 +386,16 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:spectrum_analyzer_test>)
     set_tests_properties(spectrum_analyzer PROPERTIES TIMEOUT 45)
+    add_executable(system_tray_host_test tests/system_tray_host_test.cpp
+        adapters/kde/native/tray/trayparser.cpp
+        adapters/kde/native/tray/systemtrayhostcontrol.cpp)
+    target_include_directories(system_tray_host_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(system_tray_host_test PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml)
+    add_test(NAME system_tray_host COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:system_tray_host_test>)
+    set_tests_properties(system_tray_host PROPERTIES TIMEOUT 45)
     add_executable(running_state_test tests/running_state_test.cpp adapters/kde/native/applications/runningapplications.cpp
         adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp
         adapters/kde/native/windows/thumbnailimageprovider.cpp)
@@ -656,6 +669,7 @@ if(BUILD_TESTING)
         distribution_info
         telemetry_parser
         spectrum_analyzer
+        system_tray_host
         storage_control
         energy_control
         night_light_control

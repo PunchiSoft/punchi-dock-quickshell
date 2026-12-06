@@ -67,6 +67,7 @@ Item {
     property string clockPopupMode: "balloon"
     property bool clockShowCpuPill: true
     property bool clockShowMediaPill: true
+    property bool trayEnabled: false
     property var hostInfo: null
     readonly property bool clockCentered: root.clockAlignment === "center"
     property rect workArea: Qt.rect(0, 0, root.width, root.height)
@@ -111,6 +112,7 @@ Item {
         - punchiButton.implicitWidth - searchButton.implicitWidth
         - quickControlsButton.implicitWidth
         - indicatorStrip.implicitWidth - (indicatorStrip.visible ? barRow.spacing : 0)
+        - (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
         - barRow.spacing * (root.clockCentered ? 5 : 4)
         - clockButton.leftPadding - clockButton.rightPadding
         - clockButton.standbyChromeWidth)
@@ -344,7 +346,8 @@ Item {
                 visible: root.clockCentered
                 readonly property real leftUsed: punchiButton.implicitWidth + barRow.spacing * 2
                 readonly property real rightUsed:
-                    (indicatorStrip.visible ? indicatorStrip.implicitWidth + barRow.spacing : 0)
+                    (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
+                    + (indicatorStrip.visible ? indicatorStrip.implicitWidth + barRow.spacing : 0)
                     + searchButton.implicitWidth + quickControlsButton.implicitWidth + barRow.spacing * 3
                 readonly property real slack: Math.max(0,
                     barRow.width - leftUsed - rightUsed - clockCenterSlot.implicitWidth)
@@ -369,6 +372,12 @@ Item {
                 Layout.preferredWidth: root.clockCentered
                     ? Math.max(0, leftClockSpacer.slack - leftClockSpacer.Layout.preferredWidth)
                     : 0
+            }
+            PunchiTopBarTrayStrip {
+                id: trayStrip
+                tray: root.trayEnabled && root.controls && root.controls.tray ? root.controls.tray : null
+                iconSize: root.effectiveIconSize
+                motionEnabled: !root.reducedMotion
             }
             RowLayout {
                 id: indicatorStrip
