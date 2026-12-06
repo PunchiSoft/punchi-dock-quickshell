@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import "../../components"
+
+// Extended Media tab inside the Clock Balloon. Reuses PunchiMediaControlService
+// (including position observation and guarded seeking over PunchiTopBarMediaProgressTrack)
+// and displays real gated PipeWire audio spectrum levels when active without
+// fabricating any wave motion when paused or unavailable.
+ColumnLayout {
+    id: root
+    property var control: null
+    property var spectrum: null
+    property bool reducedMotion: false
+
+    property var observedControl: null
+    readonly property var currentPlayer: root.control ? root.control.player : null
+    readonly property var currentTrack: root.control ? root.control.trackKey : null
+    readonly property bool spectrumActive: !!(root.control && root.control.playing
+        && root.spectrum && root.spectrum.available
+        && root.spectrum.levels && root.spectrum.levels.length > 0)
+
+    objectName: "clockMediaTab"
+    spacing: Kirigami.Units.smallSpacing * 1.5
+
+    onCurrentPlayerChanged: if (progress && progress.pressed) progress.gestureStale = true
+    onCurrentTrackChanged: if (progress && progress.pressed) progress.gestureStale = true
+
+    function timeText(seconds: real): string {
+        const value = Math.max(0, Math.floor(seconds))
+        return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0")
+    }
+    function synchronizeObservation(): void {
+        if (root.observedControl && typeof root.observedControl.observePosition === "function")
+            root.observedControl.observePosition(root, false)
+        root.observedControl = root.control
+        if (root.control && typeof root.control.observePosition === "function")
+            root.control.observePosition(root, root.visible)
+    }
+    function synchronizePrimary(): void {
+        if (!primarySurface || !playMorph) return
+        if (root.reducedMotion || !root.visible) {
+            playMorph.stop()
+            primarySurface.radius = primarySurface.targetRadius
+        } else {
+            playMorph.to = primarySurface.targetRadius
+            if (!playMorph.running) playMorph.start()
+        }
+    }
+
+    onReducedMotionChanged: synchronizePrimary()
+    onVisibleChanged: { synchronizeObservation(); synchronizePrimary() }
+    onControlChanged: synchronizeObservation()
+    Component.onCompleted: { synchronizeObservation(); synchronizePrimary() }
+    Component.onDestruction: if (root.observedControl && typeof root.observedControl.observePosition === "function")
+        root.observedControl.observePosition(root, false)
+
+    SpringAnimation {
+        id: playMorph
+        target: primarySurface
+        property: "radius"
+        spring: 3.9
+        damping: 0.34
+        epsilon: 0.1
+    }
+
+    PunchiTopBarSection {
+        Layout.fillWidth: true
+        padding: Kirigami.Units.mediumSpacing
+        spacing: Kirigami.Units.smallSpacing
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.mediumSpacing
+
+            Rectangle {
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 5.2
+                Layout.preferredHeight: Layout.preferredWidth
+                radius: Kirigami.Units.cornerRadius * 1.5
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
+                clip: true
+
+                Image {
+                    id: cover
+                    objectName: "clockMediaArtwork"
+                    anchors.fill: parent
+                    source: root.visible && root.control ? root.control.artwork : ""
+                    sourceSize: Qt.size(Kirigami.Units.gridUnit * 6, Kirigami.Units.gridUnit * 6)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    visible: status === Image.Ready
+                    Accessible.ignored: true
+                }
+
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: Kirigami.Units.iconSizes.large
+                    height: width
+                    source: "audio-x-generic"
+                    visible: cover.status !== Image.Ready
+                    Accessible.ignored: true
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                spacing: 4
+
+                Label {
+                    objectName: "clockMediaPlayerName"
+                    text: root.control && root.control.playerName ? root.control.playerName : ""
+                    visible: text.length > 0
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.disabledTextColor
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
+
+                Label {
+                    objectName: "clockMediaTitle"
+                    text: root.control && root.control.available && root.control.title
+                        ? root.control.title : qsTr("No media player")
+                    font.bold: true
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
+
+                Label {
+                    objectName: "clockMediaArtist"
+                    text: root.control && root.control.available
+                        ? (root.control.artist || root.control.statusText)
+                        : qsTr("Start playback in any MPRIS player")
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.disabledTextColor
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
+            }
+        }
+
+        RowLayout {
+            id: spectrumRow
+            objectName: "clockMediaSpectrumBars"
+            visible: root.spectrumActive
+            Layout.fillWidth: true
+            Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
+            Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
+            spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
+
+            Repeater {
+                model: root.spectrumActive ? root.spectrum.levels : []
+                delegate: Item {
+                    id: bandSlot
+                    required property real modelData
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 2
+                    Layout.fillHeight: true
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: Math.max(3, Math.round(parent.height * Math.max(0.08, Math.min(1.0, bandSlot.modelData))))
+                        radius: Math.min(width / 2, 2)
+                        color: root.spectrum && root.spectrum.active
+                            ? Kirigami.Theme.highlightColor
+                            : Qt.alpha(Kirigami.Theme.textColor, 0.25)
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            visible: !!(root.control && root.control.positionSupported && root.control.length > 0)
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Label {
+                text: root.timeText(progress.pressed ? progress.value : (root.control ? root.control.position : 0))
+                font: Kirigami.Theme.smallFont
+                textFormat: Text.PlainText
+            }
+
+            Slider {
+                id: progress
+                objectName: "clockMediaProgress"
+                PunchiPointerCursor {}
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                from: 0
+                stepSize: 1
+                to: root.control ? Math.max(1, root.control.length) : 1
+                enabled: !!(root.control && root.control.canSeek)
+                Kirigami.StyleHints.tickMarkStepSize: -1
+                Accessible.name: qsTr("Track position")
+                background: PunchiTopBarMediaProgressTrack {
+                    x: progress.leftPadding + (progress.handle ? progress.handle.width / 2 : 0)
+                    y: progress.topPadding + (progress.availableHeight - height) / 2
+                    width: Math.max(0, progress.availableWidth - (progress.handle ? progress.handle.width : 0))
+                    height: implicitHeight
+                    position: progress.position
+                    mirrored: progress.mirrored
+                    playing: !!(root.control && root.control.playing)
+                    reducedMotion: root.reducedMotion
+                    activeColor: progress.enabled ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+                }
+                property var gesturePlayer: null
+                property var gestureTrack: null
+                property real gesturePosition: 0
+                property bool inputGesture: false
+                property bool gestureStale: false
+                property int gestureGeneration: 0
+                Binding { target: progress; property: "value"; value: root.control ? root.control.position : 0; when: !progress.pressed; restoreMode: Binding.RestoreNone }
+                onPressedChanged: {
+                    if (pressed && root.control) {
+                        gestureGeneration++
+                        gesturePlayer = root.control.player
+                        gestureTrack = root.control.trackKey
+                        gesturePosition = value
+                        inputGesture = true
+                        gestureStale = false
+                    } else if (root.control && gesturePlayer) {
+                        if (!gestureStale) root.control.seekTo(gesturePlayer, gestureTrack, gesturePosition)
+                        const generation = gestureGeneration
+                        Qt.callLater(function() {
+                            if (progress && progress.gestureGeneration === generation) {
+                                progress.gesturePlayer = null
+                                progress.inputGesture = false
+                                progress.gestureStale = false
+                            }
+                        })
+                    }
+                }
+                onMoved: {
+                    if (pressed) gesturePosition = value
+                    else if (!inputGesture && root.control)
+                        root.control.seekTo(root.control.player, root.control.trackKey, value)
+                }
+            }
+
+            Label {
+                text: root.timeText(root.control ? root.control.length : 0)
+                font: Kirigami.Theme.smallFont
+                textFormat: Text.PlainText
+            }
+        }
+
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Kirigami.Units.largeSpacing
+
+            ToolButton {
+                objectName: "clockMediaPrevious"
+                PunchiPointerCursor {}
+                icon.name: "media-skip-backward"
+                Accessible.name: qsTr("Previous track")
+                enabled: !!(root.control && root.control.canPrevious)
+                onClicked: if (root.control) root.control.dispatch("previous")
+            }
+
+            ToolButton {
+                id: playPause
+                objectName: "clockMediaPlayPause"
+                PunchiPointerCursor {}
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 3
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 2.5
+                icon.name: root.control && root.control.playing ? "media-playback-pause" : "media-playback-start"
+                Accessible.name: root.control && root.control.playing ? qsTr("Pause") : qsTr("Play")
+                enabled: !!(root.control && root.control.canPlayPause)
+                onClicked: if (root.control) root.control.dispatch("play-pause")
+                contentItem: Kirigami.Icon {
+                    source: playPause.icon.name
+                    color: playPause.enabled ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
+                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                    implicitHeight: implicitWidth
+                    Accessible.ignored: true
+                }
+                background: Rectangle {
+                    id: primarySurface
+                    objectName: "clockMediaPrimarySurface"
+                    readonly property real targetRadius: root.control && root.control.playing
+                        ? Kirigami.Units.cornerRadius * 2 : height / 2
+                    color: playPause.enabled ? Kirigami.Theme.highlightColor : Kirigami.Theme.alternateBackgroundColor
+                    radius: Kirigami.Units.cornerRadius * 2
+                    onTargetRadiusChanged: root.synchronizePrimary()
+                    border.width: playPause.activeFocus ? 1 : 0
+                    border.color: Kirigami.Theme.highlightedTextColor
+                }
+            }
+
+            ToolButton {
+                objectName: "clockMediaNext"
+                PunchiPointerCursor {}
+                icon.name: "media-skip-forward"
+                Accessible.name: qsTr("Next track")
+                enabled: !!(root.control && root.control.canNext)
+                onClicked: if (root.control) root.control.dispatch("next")
+            }
+        }
+    }
+}

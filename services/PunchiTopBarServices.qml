@@ -21,9 +21,12 @@ QtObject {
     property var windowVisibility: null
     property var updateNotice: null
     property bool clockBalloonOpen: false
+    property int clockBalloonTab: 0
     readonly property bool active: root.settings.topBarEnabled
     readonly property bool telemetryNeeded: root.active && (root.clockBalloonOpen
         || (root.settings.topBarClockPopupMode === "balloon" && root.settings.topBarClockShowCpuPill))
+    readonly property bool audioSpectrumNeeded: root.active
+        && root.clockBalloonOpen && root.clockBalloonTab === 2 && root.media.playing
     // Minute precision unless the chosen clock format shows seconds. The view
     // owns the text; the shared clock only decides how often it changes.
     readonly property SystemClock clock: SystemClock {
@@ -99,6 +102,10 @@ QtObject {
     readonly property var virtualDesktopProvider: virtualDesktopLoader.item
     readonly property PunchiVirtualDesktopService desktops: PunchiVirtualDesktopService {
         provider: root.virtualDesktopProvider
+    }
+    readonly property var spectrumProvider: spectrumLoader.item
+    readonly property PunchiAudioSpectrumService spectrum: PunchiAudioSpectrumService {
+        provider: root.spectrumProvider
     }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
@@ -199,6 +206,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiVirtualDesktopAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader spectrumLoader: LazyLoader {
+        active: root.audioSpectrumNeeded
+        component: Component {
+            PunchiAudioSpectrumAdapter { active: true }
         }
     }
 }

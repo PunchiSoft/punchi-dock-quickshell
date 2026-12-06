@@ -271,6 +271,30 @@ TestCase {
         compare(desktops.desktopCount, 2)
     }
 
+    function test_mediaTabControlsAndRealSpectrumGate(): void {
+        const media = createTemporaryObject(mediaComponent, test)
+        const spectrum = Qt.createQmlObject(
+            "import QtQuick; QtObject { property bool available: true; property bool active: true; property var levels: [0.2, 0.6, 0.9, 0.4] }",
+            test)
+        const balloon = createTemporaryObject(balloonComponent, test, { media: media, spectrum: spectrum })
+        verify(balloon !== null)
+        mouseClick(findChild(balloon, "clockBalloonTab-media"))
+        verify(waitForRendering(balloon))
+
+        const mediaTab = findChild(balloon, "clockMediaTab")
+        verify(mediaTab !== null && mediaTab.visible)
+        compare(findChild(mediaTab, "clockMediaTitle").text, "Last Resort")
+        const bars = findChild(mediaTab, "clockMediaSpectrumBars")
+        verify(bars !== null && bars.visible)
+
+        // When playback stops, the spectrum visualizer hides cleanly.
+        media.playing = false
+        verify(!bars.visible)
+
+        mouseClick(findChild(mediaTab, "clockMediaNext"))
+        compare(media.dispatched, ["next"])
+    }
+
     function test_topBarClockAlignmentAndPopupModes(): void {
         const view = createTemporaryObject(topBarComponent, test)
         verify(view !== null)

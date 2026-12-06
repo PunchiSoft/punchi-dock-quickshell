@@ -165,6 +165,12 @@ PanelWindow {
         value: view.clockBalloonOpen
         when: root.services !== null
     }
+    Binding {
+        target: root.services
+        property: "clockBalloonTab"
+        value: view.clockBalloonTab
+        when: root.services !== null
+    }
     PunchiTopBarView {
         id: view
         audioMixer: audioMixerLoader.item

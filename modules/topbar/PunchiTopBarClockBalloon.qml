@@ -13,6 +13,7 @@ ColumnLayout {
     property date now: new Date()
     property var hostInfo: null
     property var media: null
+    property var spectrum: null
     property var telemetry: null
     property var desktops: null
     property bool reducedMotion: false
@@ -121,7 +122,7 @@ ColumnLayout {
         implicitHeight: Math.max(
             dashboardTab.visible ? dashboardTab.implicitHeight : 0,
             performanceTab.visible ? performanceTab.implicitHeight : 0,
-            mediaPlaceholder.visible ? mediaPlaceholder.implicitHeight : 0,
+            mediaTab.visible ? mediaTab.implicitHeight : 0,
             desktopsTab.visible ? desktopsTab.implicitHeight : 0)
 
         Behavior on implicitHeight {
@@ -156,24 +157,13 @@ ColumnLayout {
             onSystemMonitorRequested: root.systemMonitorRequested()
         }
 
-        PunchiTopBarSection {
-            id: mediaPlaceholder
-            objectName: "clockMediaTab"
+        PunchiTopBarClockMedia {
+            id: mediaTab
             width: tabViewport.width
             visible: root.currentTab === 2
-            padding: Kirigami.Units.largeSpacing
-            Label {
-                text: qsTr("Extended media controls")
-                font.bold: true
-                textFormat: Text.PlainText
-            }
-            Label {
-                text: qsTr("Expanded track controls and PipeWire audio visualizer will mount here.")
-                wrapMode: Text.Wrap
-                color: Kirigami.Theme.disabledTextColor
-                Layout.fillWidth: true
-                textFormat: Text.PlainText
-            }
+            control: root.media
+            spectrum: root.spectrum
+            reducedMotion: root.reducedMotion
         }
 
         PunchiTopBarClockDesktops {

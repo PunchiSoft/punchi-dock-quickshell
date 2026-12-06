@@ -138,6 +138,8 @@ Item {
         : menuPopup.openRequested ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
     readonly property bool clockBalloonOpen: calendarPopup.visible && root.clockPopupMode === "balloon"
+    readonly property int clockBalloonTab: root.loadedClockPopup && root.loadedClockPopup.currentTab !== undefined
+        ? Number(root.loadedClockPopup.currentTab) : 0
     // Separate hit regions keep the transparent space around the submenu
     // available to the desktop.
     readonly property rect popupRegion: {
@@ -713,6 +715,7 @@ Item {
                 now: root.now
                 hostInfo: root.hostInfo
                 media: root.controls ? root.controls.media : null
+                spectrum: root.controls && root.controls.spectrum ? root.controls.spectrum : null
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
                 reducedMotion: root.reducedMotion

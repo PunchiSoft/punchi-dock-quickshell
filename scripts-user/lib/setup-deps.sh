@@ -48,6 +48,7 @@ punchi_fedora_build_packages() {
         kf6-kwindowsystem-devel \
         plasma-activities-devel \
         plasma-activities-stats-devel \
+        pipewire-devel \
         wayland-devel
 }
 
@@ -95,6 +96,7 @@ punchi_debian_build_packages() {
         libkf6windowsystem-dev \
         libplasmaactivities-dev \
         libplasmaactivitiesstats-dev \
+        libpipewire-0.3-dev \
         libwayland-dev \
         libwayland-bin \
         wayland-protocols
@@ -142,6 +144,7 @@ punchi_arch_build_packages() {
         kwindowsystem \
         plasma-activities \
         plasma-activities-stats \
+        pipewire \
         wayland \
         wayland-protocols
 }

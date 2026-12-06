@@ -46,6 +46,14 @@ PunchiSettingsCard {
         {value: "named-long", text: qsTr("Day and month names, four-digit year")},
         {value: "hidden", text: qsTr("Hidden")}
     ]
+    readonly property var clockAlignmentOptions: [
+        {value: "center", text: qsTr("Centered")},
+        {value: "right", text: qsTr("Right edge")}
+    ]
+    readonly property var clockPopupModeOptions: [
+        {value: "balloon", text: qsTr("Dashboard balloon")},
+        {value: "calendar", text: qsTr("Compact calendar")}
+    ]
     // A fixed sample makes the preview independent from the wall clock; the
     // settings page can be opened at any time.
     readonly property date clockPreviewDate: new Date(2026, 11, 3, 9, 8, 7)
@@ -209,6 +217,54 @@ PunchiSettingsCard {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         color: Kirigami.Theme.disabledTextColor
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Clock position")
+        ComboBox {
+            objectName: "topBarClockAlignment"
+            Accessible.name: qsTr("Clock position")
+            model: root.clockAlignmentOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.clockAlignmentOptions,
+                root.settings.topBarClockAlignment)
+            onActivated: function(index) {
+                root.settings.topBarClockAlignment = root.clockAlignmentOptions[index].value
+            }
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Clock popup")
+        ComboBox {
+            objectName: "topBarClockPopupMode"
+            Accessible.name: qsTr("Clock popup style")
+            model: root.clockPopupModeOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.clockPopupModeOptions,
+                root.settings.topBarClockPopupMode)
+            onActivated: function(index) {
+                root.settings.topBarClockPopupMode = root.clockPopupModeOptions[index].value
+            }
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Show CPU pill in clock")
+        Switch {
+            objectName: "topBarClockShowCpuPill"
+            Accessible.name: qsTr("Show CPU pill in clock")
+            checked: root.settings.topBarClockShowCpuPill
+            onCheckedChanged: root.settings.topBarClockShowCpuPill = checked
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Show media equalizer in clock")
+        Switch {
+            objectName: "topBarClockShowMediaPill"
+            Accessible.name: qsTr("Show media equalizer in clock")
+            checked: root.settings.topBarClockShowMediaPill
+            onCheckedChanged: root.settings.topBarClockShowMediaPill = checked
+        }
     }
     Label {
         text: qsTr("Menu button")
