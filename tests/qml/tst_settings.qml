@@ -315,6 +315,31 @@ TestCase {
         compare(restored.topBarClockTimeFormat, "system")
         restored.topBarClockDateFormat = "bogus"
         compare(restored.topBarClockDateFormat, "system")
+        // Clock well alignment, popup mode, and standby pill toggles persist and validate.
+        compare(settings.topBarClockAlignment, "center")
+        compare(settings.topBarClockPopupMode, "balloon")
+        compare(settings.topBarClockShowCpuPill, true)
+        compare(settings.topBarClockShowMediaPill, true)
+        compare(settings.topBarClockMediaSpectrumMulticolor, true)
+        compare(settings.topBarThirdPartyTrayEnabled, true)
+        settings.topBarClockAlignment = "right"
+        settings.topBarClockPopupMode = "calendar"
+        settings.topBarClockShowCpuPill = false
+        settings.topBarClockShowMediaPill = false
+        settings.topBarClockMediaSpectrumMulticolor = false
+        settings.topBarThirdPartyTrayEnabled = false
+        const balloonSnap = JSON.parse(JSON.stringify(settings.snapshot()))
+        verify(restored.restore(balloonSnap))
+        compare(restored.topBarClockAlignment, "right")
+        compare(restored.topBarClockPopupMode, "calendar")
+        compare(restored.topBarClockShowCpuPill, false)
+        compare(restored.topBarClockShowMediaPill, false)
+        compare(restored.topBarClockMediaSpectrumMulticolor, false)
+        compare(restored.topBarThirdPartyTrayEnabled, false)
+        restored.topBarClockAlignment = "invalid"
+        restored.topBarClockPopupMode = "invalid"
+        compare(restored.topBarClockAlignment, "center")
+        compare(restored.topBarClockPopupMode, "balloon")
     }
 
     function test_menuPresentationSetting() {

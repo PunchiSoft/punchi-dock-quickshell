@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import "../../components"
+
+// Desktops tab inside the Clock Balloon exposing interactive KWin virtual
+// desktop switching, creation, and removal without displacing KWin ownership.
+ColumnLayout {
+    id: root
+    property var desktops: null
+
+    objectName: "clockDesktopsTab"
+    spacing: Kirigami.Units.smallSpacing * 1.5
+
+    readonly property bool isAvailable: !!(root.desktops && root.desktops.available)
+    readonly property var desktopList: root.isAvailable && root.desktops.desktops
+        ? root.desktops.desktops : []
+    readonly property int desktopCount: root.desktopList.length
+    readonly property real screenAspectRatio: root.Screen.width > 0 && root.Screen.height > 0
+        ? Math.max(4 / 3, Math.min(21 / 9, root.Screen.width / root.Screen.height))
+        : (16 / 9)
+
+    PunchiTopBarSection {
+        Layout.fillWidth: true
+        padding: Kirigami.Units.mediumSpacing
+        spacing: Kirigami.Units.smallSpacing
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Label {
+                objectName: "clockDesktopsHeading"
+                text: root.isAvailable
+                    ? qsTr("Virtual desktops (%1)").arg(root.desktopCount)
+                    : qsTr("Virtual desktops")
+                font.bold: true
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+            }
+
+            Button {
+                objectName: "clockDesktopsAddButton"
+                PunchiPointerCursor {}
+                icon.name: "list-add"
+                text: qsTr("New desktop")
+                enabled: root.isAvailable && root.desktopCount < 20
+                    && !(root.desktops && root.desktops.busy)
+                Accessible.name: text
+                onClicked: {
+                    if (root.desktops && typeof root.desktops.createDesktop === "function")
+                        root.desktops.createDesktop("")
+                }
+            }
+        }
+
+        GridLayout {
+            visible: root.isAvailable && root.desktopCount > 0
+            Layout.fillWidth: true
+            columns: Math.max(2, Math.min(3, Math.ceil(root.desktopCount / 2)))
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                model: root.desktopList
+                delegate: Rectangle {
+                    id: card
+                    required property var modelData
+                    readonly property bool isCurrent: !!(root.desktops
+                        && root.desktops.currentDesktopId === card.modelData.id)
+                    readonly property real targetHeight: Math.max(
+                        Math.round(Kirigami.Units.gridUnit * 4.5),
+                        Math.round((width > 0 ? width : Kirigami.Units.gridUnit * 10) / root.screenAspectRatio))
+                    objectName: "clockDesktopsTile-" + card.modelData.id
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.minimumHeight: targetHeight
+                    Layout.preferredHeight: targetHeight
+                    implicitHeight: targetHeight
+                    clip: true
+                    radius: Kirigami.Units.cornerRadius * 1.5
+                    color: isCurrent
+                        ? Qt.alpha(Kirigami.Theme.highlightColor, 0.16)
+                        : Qt.alpha(Kirigami.Theme.backgroundColor, 0.55)
+                    border.width: isCurrent ? 2 : 1
+                    border.color: isCurrent
+                        ? Kirigami.Theme.highlightColor
+                        : Qt.alpha(Kirigami.Theme.textColor, 0.16)
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.desktops && typeof root.desktops.switchDesktop === "function")
+                                root.desktops.switchDesktop(card.modelData.id)
+                        }
+                    }
+
+                    // Miniature top-panel & bottom-dock chrome inside each 16:9 screen card.
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 3
+                        color: card.isCurrent
+                            ? Qt.alpha(Kirigami.Theme.highlightColor, 0.65)
+                            : Qt.alpha(Kirigami.Theme.textColor, 0.14)
+                    }
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: Kirigami.Units.smallSpacing
+                        anchors.topMargin: Kirigami.Units.smallSpacing + 2
+                        spacing: Kirigami.Units.smallSpacing * 0.5
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.smallSpacing * 0.75
+
+                            Rectangle {
+                                implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.25)
+                                implicitHeight: implicitWidth
+                                radius: width / 2
+                                color: card.isCurrent
+                                    ? Kirigami.Theme.highlightColor
+                                    : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                                Layout.alignment: Qt.AlignVCenter
+
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: String((card.modelData.position !== undefined
+                                        ? Number(card.modelData.position) : 0) + 1)
+                                    font.family: Kirigami.Theme.smallFont.family
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                    font.weight: Font.DemiBold
+                                    color: card.isCurrent
+                                        ? Kirigami.Theme.highlightedTextColor
+                                        : Kirigami.Theme.textColor
+                                    textFormat: Text.PlainText
+                                }
+                            }
+
+                            Label {
+                                text: card.modelData.name
+                                    ? String(card.modelData.name)
+                                    : qsTr("Desktop %1").arg((card.modelData.position || 0) + 1)
+                                font.weight: card.isCurrent ? Font.DemiBold : Font.Normal
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                                textFormat: Text.PlainText
+                            }
+
+                            ToolButton {
+                                objectName: "clockDesktopsRemove-" + card.modelData.id
+                                PunchiPointerCursor {}
+                                visible: root.desktopCount > 1
+                                enabled: !(root.desktops && root.desktops.busy)
+                                icon.name: "list-remove"
+                                Accessible.name: qsTr("Remove %1").arg(card.modelData.name || card.modelData.id)
+                                ToolTip.visible: hovered
+                                ToolTip.delay: Kirigami.Units.toolTipDelay
+                                ToolTip.text: qsTr("Remove desktop")
+                                onClicked: {
+                                    if (root.desktops && typeof root.desktops.removeDesktop === "function")
+                                        root.desktops.removeDesktop(card.modelData.id)
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillHeight: true }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.smallSpacing
+
+                            Label {
+                                visible: card.isCurrent
+                                text: qsTr("Current")
+                                font: Kirigami.Theme.smallFont
+                                color: Kirigami.Theme.highlightColor
+                                textFormat: Text.PlainText
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                implicitWidth: Math.round(card.width * 0.34)
+                                implicitHeight: 4
+                                radius: 2
+                                color: card.isCurrent
+                                    ? Qt.alpha(Kirigami.Theme.highlightColor, 0.55)
+                                    : Qt.alpha(Kirigami.Theme.textColor, 0.16)
+                            }
+
+                            Item { Layout.fillWidth: true }
+                        }
+                    }
+                }
+            }
+        }
+
+        Label {
+            visible: !root.isAvailable
+            text: qsTr("Virtual desktop management requires an active KWin session.")
+            wrapMode: Text.Wrap
+            color: Kirigami.Theme.disabledTextColor
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+        }
+    }
+}

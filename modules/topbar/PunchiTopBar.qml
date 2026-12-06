@@ -159,6 +159,18 @@ PanelWindow {
             }
         }
     }
+    Binding {
+        target: root.services
+        property: "clockBalloonOpen"
+        value: view.clockBalloonOpen
+        when: root.services !== null
+    }
+    Binding {
+        target: root.services
+        property: "clockBalloonTab"
+        value: view.clockBalloonTab
+        when: root.services !== null
+    }
     PunchiTopBarView {
         id: view
         audioMixer: audioMixerLoader.item
@@ -186,6 +198,13 @@ PanelWindow {
         configuredIconSize: root.settings ? root.settings.topBarIconSize : 22
         clockTimeFormat: root.settings ? root.settings.topBarClockTimeFormat : "system"
         clockDateFormat: root.settings ? root.settings.topBarClockDateFormat : "system"
+        clockAlignment: root.settings ? root.settings.topBarClockAlignment : "center"
+        clockPopupMode: root.settings ? root.settings.topBarClockPopupMode : "balloon"
+        clockShowCpuPill: root.settings ? root.settings.topBarClockShowCpuPill : true
+        clockShowMediaPill: root.settings ? root.settings.topBarClockShowMediaPill : true
+        clockMediaSpectrumMulticolor: root.settings ? root.settings.topBarClockMediaSpectrumMulticolor : true
+        trayEnabled: root.settings ? root.settings.topBarThirdPartyTrayEnabled : true
+        hostInfo: root.services ? root.services.distributionInfo : null
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""

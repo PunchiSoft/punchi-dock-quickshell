@@ -18,6 +18,7 @@ find_package(PlasmaActivitiesStats REQUIRED)
 find_package(PlasmaActivities REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WaylandClient REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(PipeWire QUIET IMPORTED_TARGET libpipewire-0.3)
 find_program(WAYLAND_SCANNER_EXECUTABLE wayland-scanner REQUIRED)
 set(PROTOCOL_DIR ${CMAKE_BINARY_DIR}/protocols)
 file(MAKE_DIRECTORY ${PROTOCOL_DIR})
@@ -74,6 +75,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/shortcuts/globalshortcuthints.h adapters/kde/native/shortcuts/globalshortcuthints.cpp
         adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp
         adapters/kde/native/windows/kwintilingeditor.h adapters/kde/native/windows/kwintilingeditor.cpp
+        adapters/kde/native/windows/virtualdesktopcontrol.h adapters/kde/native/windows/virtualdesktopcontrol.cpp
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
         adapters/kde/native/profile/distributioninfo.h adapters/kde/native/profile/distributioninfo.cpp
         adapters/kde/native/brightness/screenbrightnesscontrol.h adapters/kde/native/brightness/screenbrightnesscontrol.cpp
@@ -85,12 +87,19 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
         adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
         adapters/kde/native/desktop/wificonnector.h adapters/kde/native/desktop/wificonnector.cpp
+        adapters/kde/native/media/spectrumanalyzer.h adapters/kde/native/media/spectrumanalyzer.cpp
+        adapters/kde/native/media/pipewireaudiobackend.h adapters/kde/native/media/pipewireaudiobackend.cpp
+        adapters/kde/native/media/audiospectrumcontrol.h adapters/kde/native/media/audiospectrumcontrol.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
         adapters/kde/native/power/energycontrol.h adapters/kde/native/power/energycontrol.cpp
         adapters/kde/native/power/energyparser.h adapters/kde/native/power/energyparser.cpp
         adapters/kde/native/power/inhibitionlease.h adapters/kde/native/power/inhibitionlease.cpp
         adapters/kde/native/storage/storagecontrol.h adapters/kde/native/storage/storagecontrol.cpp
-        adapters/kde/native/storage/storageparser.h adapters/kde/native/storage/storageparser.cpp)
+        adapters/kde/native/storage/storageparser.h adapters/kde/native/storage/storageparser.cpp
+        adapters/kde/native/telemetry/telemetryparser.h adapters/kde/native/telemetry/telemetryparser.cpp
+        adapters/kde/native/telemetry/systemtelemetrycontrol.h adapters/kde/native/telemetry/systemtelemetrycontrol.cpp
+        adapters/kde/native/tray/trayparser.h adapters/kde/native/tray/trayparser.cpp
+        adapters/kde/native/tray/systemtrayhostcontrol.h adapters/kde/native/tray/systemtrayhostcontrol.cpp)
 target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
 # The QML plugin loads the implementation library from a relative path so that
 # the user-local copy and the packaging layout never resolve it through the
@@ -107,15 +116,22 @@ set(PUNCHI_NATIVE_INCLUDE_DIRS
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/brightness
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/desktop
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/files
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/media
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/notifications
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/power
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/profile
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/shortcuts
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/storage
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/telemetry
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/tray
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/updates
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/windows)
 include_directories(${PUNCHI_NATIVE_INCLUDE_DIRS})
 target_link_libraries(punchikde PRIVATE punchi_edge_protocols)
+if(PipeWire_FOUND)
+    target_compile_definitions(punchikde PRIVATE PUNCHI_HAS_PIPEWIRE)
+    target_link_libraries(punchikde PRIVATE PkgConfig::PipeWire)
+endif()
 add_executable(punchi-window-state adapters/kde/window-state/main.cpp
     adapters/kde/window-state/registration.cpp adapters/kde/window-state/activationdecision.cpp
     adapters/kde/window-state/windowtaskactions.cpp
@@ -217,6 +233,11 @@ if(BUILD_TESTING)
         adapters/kde/native/windows/kwintilingeditor.cpp)
     target_include_directories(kwin_tiling_editor_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(kwin_tiling_editor_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
+    add_executable(virtual_desktop_control_test tests/virtual_desktop_control_test.cpp
+        adapters/kde/native/windows/virtualdesktopcontrol.cpp)
+    target_include_directories(virtual_desktop_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(virtual_desktop_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
     add_executable(menu_shortcut_controller_test tests/menu_shortcut_controller_test.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.cpp)
     target_include_directories(menu_shortcut_controller_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -297,6 +318,14 @@ if(BUILD_TESTING)
     add_executable(profile_file_test tests/profile_file_test.cpp adapters/kde/native/profile/profilefile.cpp)
     target_include_directories(profile_file_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(profile_file_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml)
+    add_executable(distribution_info_test tests/distribution_info_test.cpp adapters/kde/native/profile/distributioninfo.cpp)
+    target_include_directories(distribution_info_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(distribution_info_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml KF6::CoreAddons)
+    add_test(NAME distribution_info COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:distribution_info_test>)
+    set_tests_properties(distribution_info PROPERTIES TIMEOUT 45)
     add_executable(storage_control_test tests/storage_control_test.cpp
         adapters/kde/native/storage/storageparser.cpp)
     target_include_directories(storage_control_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -306,6 +335,15 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:storage_control_test>)
     set_tests_properties(storage_control PROPERTIES TIMEOUT 45)
+    add_executable(telemetry_parser_test tests/telemetry_parser_test.cpp
+        adapters/kde/native/telemetry/telemetryparser.cpp)
+    target_include_directories(telemetry_parser_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(telemetry_parser_test PRIVATE Qt6::Test Qt6::Core)
+    add_test(NAME telemetry_parser COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:telemetry_parser_test>)
+    set_tests_properties(telemetry_parser PROPERTIES TIMEOUT 45)
     add_executable(energy_control_test tests/energy_control_test.cpp
         adapters/kde/native/power/energyparser.cpp)
     target_include_directories(energy_control_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -339,6 +377,25 @@ if(BUILD_TESTING)
     add_test(NAME wifi_connector COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:wifi_connector_test>)
     set_tests_properties(wifi_connector PROPERTIES TIMEOUT 45)
+    add_executable(spectrum_analyzer_test tests/spectrum_analyzer_test.cpp
+        adapters/kde/native/media/spectrumanalyzer.cpp)
+    target_include_directories(spectrum_analyzer_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(spectrum_analyzer_test PRIVATE Qt6::Test Qt6::Core)
+    add_test(NAME spectrum_analyzer COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:spectrum_analyzer_test>)
+    set_tests_properties(spectrum_analyzer PROPERTIES TIMEOUT 45)
+    add_executable(system_tray_host_test tests/system_tray_host_test.cpp
+        adapters/kde/native/tray/trayparser.cpp
+        adapters/kde/native/tray/systemtrayhostcontrol.cpp)
+    target_include_directories(system_tray_host_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(system_tray_host_test PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml)
+    add_test(NAME system_tray_host COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:system_tray_host_test>)
+    set_tests_properties(system_tray_host PROPERTIES TIMEOUT 45)
     add_executable(running_state_test tests/running_state_test.cpp adapters/kde/native/applications/runningapplications.cpp
         adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp
         adapters/kde/native/windows/thumbnailimageprovider.cpp)
@@ -449,6 +506,10 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kwin_tiling_editor_test>)
     set_tests_properties(kwin_tiling_editor PROPERTIES TIMEOUT 45)
+    add_test(NAME virtual_desktop_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:virtual_desktop_control_test>)
+    set_tests_properties(virtual_desktop_control PROPERTIES TIMEOUT 45)
     add_test(NAME window_activation_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -605,6 +666,10 @@ if(BUILD_TESTING)
         recent_applications_tracking
         autohide_edge
         profile_file
+        distribution_info
+        telemetry_parser
+        spectrum_analyzer
+        system_tray_host
         storage_control
         energy_control
         night_light_control
@@ -621,6 +686,7 @@ if(BUILD_TESTING)
         window_activation
         kwin_minimize_effect
         kwin_tiling_editor
+        virtual_desktop_control
         menu_shortcut_controller
         global_shortcut_hints
         window_models

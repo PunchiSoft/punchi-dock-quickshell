@@ -20,7 +20,15 @@ QtObject {
     }
     property var windowVisibility: null
     property var updateNotice: null
+    property bool clockBalloonOpen: false
+    property int clockBalloonTab: 0
     readonly property bool active: root.settings.topBarEnabled
+    readonly property bool telemetryNeeded: root.active && (root.clockBalloonOpen
+        || (root.settings.topBarClockPopupMode === "balloon" && root.settings.topBarClockShowCpuPill))
+    readonly property bool audioSpectrumNeeded: root.active
+        && root.clockBalloonOpen && root.clockBalloonTab === 2 && root.media.playing
+    readonly property bool systemTrayNeeded: root.active
+        && root.settings.topBarThirdPartyTrayEnabled
     // Minute precision unless the chosen clock format shows seconds. The view
     // owns the text; the shared clock only decides how often it changes.
     readonly property SystemClock clock: SystemClock {
@@ -43,6 +51,7 @@ QtObject {
         active: root.active
     }
     readonly property PunchiUserProfile userProfile: PunchiUserProfile {}
+    readonly property PunchiDistributionInfo distributionInfo: PunchiDistributionInfo {}
     readonly property var shortcutHints: shortcutHintsLoader.item
     // The session provider imports org.kde.kworkspace, which is a separate QML
     // module in some installations. Loading it from a source keeps a missing
@@ -81,6 +90,28 @@ QtObject {
     }
     readonly property PunchiEnergyService energy: PunchiEnergyService {
         provider: root.energyProvider
+    }
+    readonly property var telemetryProvider: telemetryLoader.item
+    readonly property Binding telemetrySamplingBinding: Binding {
+        target: root.telemetryProvider
+        property: "fastSampling"
+        value: root.clockBalloonOpen
+        when: root.telemetryProvider !== null
+    }
+    readonly property PunchiSystemTelemetryService telemetry: PunchiSystemTelemetryService {
+        provider: root.telemetryProvider
+    }
+    readonly property var virtualDesktopProvider: virtualDesktopLoader.item
+    readonly property PunchiVirtualDesktopService desktops: PunchiVirtualDesktopService {
+        provider: root.virtualDesktopProvider
+    }
+    readonly property var spectrumProvider: spectrumLoader.item
+    readonly property PunchiAudioSpectrumService spectrum: PunchiAudioSpectrumService {
+        provider: root.spectrumProvider
+    }
+    readonly property var trayProvider: trayLoader.item
+    readonly property PunchiSystemTrayService tray: PunchiSystemTrayService {
+        provider: root.trayProvider
     }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
@@ -169,6 +200,30 @@ QtObject {
         active: root.active
         component: Component {
             PunchiThemeModeAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader telemetryLoader: LazyLoader {
+        active: root.telemetryNeeded
+        component: Component {
+            PunchiSystemTelemetryAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader virtualDesktopLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiVirtualDesktopAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader spectrumLoader: LazyLoader {
+        active: root.audioSpectrumNeeded
+        component: Component {
+            PunchiAudioSpectrumAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader trayLoader: LazyLoader {
+        active: root.systemTrayNeeded
+        component: Component {
+            PunchiSystemTrayAdapter { active: true }
         }
     }
 }

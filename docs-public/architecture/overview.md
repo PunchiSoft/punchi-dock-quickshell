@@ -66,22 +66,26 @@ allowed. A layer exception needs a written reason in
 | `modules/recent/` | Recent-applications container popup |
 | `modules/folders/` | Folder container popups, layouts and navigation |
 | `modules/settings/` | Settings window, categories, item editors and profile exchange |
-| `modules/topbar/` | Optional top-panel host, bar view, popups, quick controls and calendar |
+| `modules/topbar/` | Optional top-panel host, bar view, popups, Clock Well & Telemetry Balloon, quick controls, calendar and opt-in third-party tray strip |
 
 `modules/topbar/` separates the Quickshell host (`PanelWindow` per selected
 screen, exclusive zone, input mask and popup placement) from the Qt Quick view.
 The top panel and dock share the reveal and hide timing in
 `PunchiPanelVisibilityController`. Each host owns its input region and slide
 geometry, and the native edge adapter provides the compositor trigger.
-`PunchiTopBarServices` creates one minute-precision `SystemClock` and the provider
-clients shared by every bar window; the view receives them and emits intents.
-Desktop calls remain in `adapters/kde/`: Quickshell's public networking, Bluetooth
-and PipeWire providers, UDisks2 through the native `StorageControl`, and KRunner
+`PunchiTopBarServices` creates one minute-precision `SystemClock` and the gated
+provider clients shared by every bar window; the view receives them and emits
+intents. Desktop calls remain in `adapters/kde/`: Quickshell's public networking,
+Bluetooth and PipeWire providers, UDisks2 through the native `StorageControl`,
+gated native telemetry (`SystemTelemetryControl`), KWin virtual desktops
+(`VirtualDesktopControl`), passive PipeWire audio monitor spectrum analysis
+(`AudioSpectrumControl`), passive opt-in SNI third-party tray hosting
+(`SystemTrayHostControl` against `org.kde.StatusNotifierWatcher`), and KRunner
 or a KDE settings module through the native `KdeToolLauncher`. The panel also
 uses PowerDevil for brightness, Plasma's read-only inhibition state for
 Do Not Disturb, Quickshell's MPRIS provider for media, and KDE session management
-for power and session actions. The application global menu, notifications, and
-additional widgets remain planned. See the [top panel feature page](../features/top-panel.md#limits).
+for power and session actions. The application global menu and replacing Plasma's
+notification server remain outside the panel's scope. See the [top panel feature page](../features/top-panel.md#limits).
 
 ## Startup configuration
 

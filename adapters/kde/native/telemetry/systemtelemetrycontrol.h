@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "telemetryparser.h"
+#include <QObject>
+#include <QString>
+#include <QTimer>
+#include <qqmlintegration.h>
+
+// Gated native host telemetry reader for the top panel. Polling stops completely
+// when active is false, and no synthetic fallback metrics are emitted when a
+// hardware sensor (such as GPU utilization/thermal) is absent.
+class SystemTelemetryControl : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+    Q_PROPERTY(bool fastSampling READ fastSampling WRITE setFastSampling NOTIFY fastSamplingChanged)
+    Q_PROPERTY(bool available READ available NOTIFY updated)
+    Q_PROPERTY(double cpuPercent READ cpuPercent NOTIFY updated)
+    Q_PROPERTY(double cpuTemperatureC READ cpuTemperatureC NOTIFY updated)
+    Q_PROPERTY(double memoryPercent READ memoryPercent NOTIFY updated)
+    Q_PROPERTY(double memoryUsedGiB READ memoryUsedGiB NOTIFY updated)
+    Q_PROPERTY(double memoryTotalGiB READ memoryTotalGiB NOTIFY updated)
+    Q_PROPERTY(double rootDiskPercent READ rootDiskPercent NOTIFY updated)
+    Q_PROPERTY(double rootDiskUsedGiB READ rootDiskUsedGiB NOTIFY updated)
+    Q_PROPERTY(double rootDiskTotalGiB READ rootDiskTotalGiB NOTIFY updated)
+    Q_PROPERTY(bool gpuAvailable READ gpuAvailable NOTIFY updated)
+    Q_PROPERTY(double gpuPercent READ gpuPercent NOTIFY updated)
+    Q_PROPERTY(double gpuTemperatureC READ gpuTemperatureC NOTIFY updated)
+    Q_PROPERTY(QString loadAverageText READ loadAverageText NOTIFY updated)
+public:
+    explicit SystemTelemetryControl(QObject *parent = nullptr);
+
+    bool active() const { return m_active; }
+    void setActive(bool active);
+    bool fastSampling() const { return m_fastSampling; }
+    void setFastSampling(bool fast);
+
+    bool available() const { return m_available; }
+    double cpuPercent() const { return m_cpuPercent; }
+    double cpuTemperatureC() const { return m_cpuTemperatureC; }
+    double memoryPercent() const { return m_memoryPercent; }
+    double memoryUsedGiB() const { return m_memoryUsedGiB; }
+    double memoryTotalGiB() const { return m_memoryTotalGiB; }
+    double rootDiskPercent() const { return m_rootDiskPercent; }
+    double rootDiskUsedGiB() const { return m_rootDiskUsedGiB; }
+    double rootDiskTotalGiB() const { return m_rootDiskTotalGiB; }
+    bool gpuAvailable() const { return m_gpuAvailable; }
+    double gpuPercent() const { return m_gpuPercent; }
+    double gpuTemperatureC() const { return m_gpuTemperatureC; }
+    QString loadAverageText() const { return m_loadAverageText; }
+
+    Q_INVOKABLE void refresh();
+
+signals:
+    void activeChanged();
+    void fastSamplingChanged();
+    void updated();
+
+private:
+    void sample();
+    void scheduleNext();
+
+    bool m_active = false;
+    bool m_fastSampling = false;
+    bool m_available = false;
+    double m_cpuPercent = -1.0;
+    double m_cpuTemperatureC = -1.0;
+    double m_memoryPercent = -1.0;
+    double m_memoryUsedGiB = 0.0;
+    double m_memoryTotalGiB = 0.0;
+    double m_rootDiskPercent = -1.0;
+    double m_rootDiskUsedGiB = 0.0;
+    double m_rootDiskTotalGiB = 0.0;
+    bool m_gpuAvailable = false;
+    double m_gpuPercent = -1.0;
+    double m_gpuTemperatureC = -1.0;
+    QString m_loadAverageText;
+    TelemetryCpuSample m_previousCpu;
+    QTimer m_timer;
+};

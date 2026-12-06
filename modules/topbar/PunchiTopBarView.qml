@@ -63,6 +63,14 @@ Item {
     // before the preference existed; the stored value is never shortened to fit.
     property string clockTimeFormat: "system"
     property string clockDateFormat: "system"
+    property string clockAlignment: "center"
+    property string clockPopupMode: "balloon"
+    property bool clockShowCpuPill: true
+    property bool clockShowMediaPill: true
+    property bool clockMediaSpectrumMulticolor: true
+    property bool trayEnabled: false
+    property var hostInfo: null
+    readonly property bool clockCentered: root.clockAlignment === "center"
     property rect workArea: Qt.rect(0, 0, root.width, root.height)
     property string screenName: ""
     readonly property int edgeMargin: Math.round(Kirigami.Units.smallSpacing * 1.5)
@@ -105,8 +113,10 @@ Item {
         - punchiButton.implicitWidth - searchButton.implicitWidth
         - quickControlsButton.implicitWidth
         - indicatorStrip.implicitWidth - (indicatorStrip.visible ? barRow.spacing : 0)
-        - barRow.spacing * 4
-        - clockButton.leftPadding - clockButton.rightPadding)
+        - (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
+        - barRow.spacing * (root.clockCentered ? 5 : 4)
+        - clockButton.leftPadding - clockButton.rightPadding
+        - clockButton.standbyChromeWidth)
     readonly property real clockFullTextWidth: fullClockMetrics.advanceWidth
     readonly property real clockBriefTextWidth: briefClockMetrics.advanceWidth
     readonly property bool regionalClockOnNarrowBar: root.clockTimeFormat === "system"
@@ -130,6 +140,9 @@ Item {
         : calendarPopup.openRequested ? calendarPopup
         : menuPopup.openRequested ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
+    readonly property bool clockBalloonOpen: calendarPopup.visible && root.clockPopupMode === "balloon"
+    readonly property int clockBalloonTab: root.loadedClockPopup && root.loadedClockPopup.currentTab !== undefined
+        ? Number(root.loadedClockPopup.currentTab) : 0
     // Separate hit regions keep the transparent space around the submenu
     // available to the desktop.
     readonly property rect popupRegion: {
@@ -200,7 +213,8 @@ Item {
     readonly property int indicatorCapacity: PanelItems.capacity(Math.max(0,
         barRow.width - punchiButton.implicitWidth - searchButton.implicitWidth
         - quickControlsButton.implicitWidth - minimumClockMetrics.advanceWidth
-        - clockButton.leftPadding - clockButton.rightPadding - barRow.spacing * 5),
+        - clockButton.leftPadding - clockButton.rightPadding - clockButton.standbyChromeWidth
+        - barRow.spacing * (root.clockCentered ? 6 : 5)),
         root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
     TextMetrics { id: minimumClockMetrics; text: root.clockTimeOnlyText; font: Kirigami.Theme.defaultFont }
     function pointerOver(button: Item): bool {
@@ -208,6 +222,7 @@ Item {
         // Keep this binding reactive when layout moves beneath a stationary pointer.
         const position = barPointer.point.position
         const tracked = button.x + button.y + button.width + button.height
+            + clockCenterSlot.x + clockRightSlot.x
             + indicatorStrip.x + indicatorStrip.y + barRow.x + barRow.y + barRow.width + barRow.height
         return button.contains(button.mapFromItem(barSurface,
             position.x + tracked * 0, position.y))
@@ -247,9 +262,13 @@ Item {
         controlsCard.resetTransientResults()
         quickControlsPopup.open()
     }
+    readonly property var loadedClockPopup: clockPopupLoader.item
     function openCalendar(): void {
         root.preparePopupSwitch(calendarPopup)
-        calendar.openCurrentMonth()
+        if (root.hostInfo && typeof root.hostInfo.refreshUptime === "function")
+            root.hostInfo.refreshUptime()
+        if (root.loadedClockPopup && typeof root.loadedClockPopup.openCurrentMonth === "function")
+            root.loadedClockPopup.openCurrentMonth()
         calendarPopup.open()
     }
     function toggleMenu(): void {
@@ -323,7 +342,44 @@ Item {
                 motionEnabled: !root.reducedMotion
                 onClicked: root.toggleMenu()
             }
-            Item { Layout.fillWidth: true }
+            Item {
+                id: leftClockSpacer
+                visible: root.clockCentered
+                readonly property real leftUsed: punchiButton.implicitWidth + barRow.spacing * 2
+                readonly property real rightUsed:
+                    (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
+                    + (indicatorStrip.visible ? indicatorStrip.implicitWidth + barRow.spacing : 0)
+                    + searchButton.implicitWidth + quickControlsButton.implicitWidth + barRow.spacing * 3
+                readonly property real slack: Math.max(0,
+                    barRow.width - leftUsed - rightUsed - clockCenterSlot.implicitWidth)
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: Math.min(slack,
+                    Math.max(0, (barRow.width - clockCenterSlot.implicitWidth) / 2 - leftUsed))
+            }
+            Item {
+                id: clockCenterSlot
+                visible: root.clockCentered
+                implicitWidth: clockButton.implicitWidth
+                implicitHeight: clockButton.implicitHeight
+                Layout.preferredWidth: implicitWidth
+                Layout.preferredHeight: implicitHeight
+                Layout.alignment: Qt.AlignVCenter
+            }
+            Item {
+                id: rightClockSpacer
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: root.clockCentered
+                    ? Math.max(0, leftClockSpacer.slack - leftClockSpacer.Layout.preferredWidth)
+                    : 0
+            }
+            PunchiTopBarTrayStrip {
+                id: trayStrip
+                tray: root.trayEnabled && root.controls && root.controls.tray ? root.controls.tray : null
+                iconSize: root.effectiveIconSize
+                motionEnabled: !root.reducedMotion
+            }
             RowLayout {
                 id: indicatorStrip
                 objectName: "panelIndicatorStrip"
@@ -398,27 +454,46 @@ Item {
                 motionEnabled: !root.reducedMotion
                 onClicked: root.toggleQuickControls()
             }
-            PunchiTopBarButton {
-                id: clockButton
-                pointerHovered: root.pointerOver(clockButton)
-                selectionActive: root.popupOpen
-                objectName: "topBarClock"
-                text: root.clockText
-                showLabel: true
-                iconSize: root.effectiveIconSize
-                maximumLabelWidth: root.clockAvailableTextWidth
-                Layout.preferredWidth: Math.min(root.clockAvailableTextWidth,
-                    stableClockMetrics.advanceWidth)
-                    + clockButton.leftPadding + clockButton.rightPadding
-                selected: calendarPopup.openRequested
-                accessibleName: root.clockAccessibleName
-                motionEnabled: !root.reducedMotion
-                onClicked: root.toggleCalendar()
-                ToolTip.visible: clockButton.hoverEmphasis
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: root.clockDateFormat === "hidden"
-                    ? root.clockAccessibleName : root.clockFullText
+            Item {
+                id: clockRightSlot
+                visible: !root.clockCentered
+                implicitWidth: clockButton.implicitWidth
+                implicitHeight: clockButton.implicitHeight
+                Layout.preferredWidth: implicitWidth
+                Layout.preferredHeight: implicitHeight
+                Layout.alignment: Qt.AlignVCenter
             }
+        }
+        PunchiTopBarClockTrigger {
+            id: clockButton
+            parent: root.clockCentered ? clockCenterSlot : clockRightSlot
+            anchors.centerIn: parent
+            width: implicitWidth
+            height: implicitHeight
+            pointerHovered: root.pointerOver(clockButton)
+            selectionActive: root.popupOpen
+            objectName: "topBarClock"
+            text: root.clockText
+            showLabel: true
+            recessed: root.clockCentered || root.clockPopupMode === "balloon"
+            showCpuPill: root.clockShowCpuPill
+            cpuPercent: root.controls && root.controls.telemetry && root.controls.telemetry.available
+                ? root.controls.telemetry.cpuPercent : -1
+            showMediaPill: root.clockShowMediaPill
+            spectrumMulticolor: root.clockMediaSpectrumMulticolor
+            mediaAvailable: !!(root.controls && root.controls.media && root.controls.media.available)
+            mediaPlaying: !!(root.controls && root.controls.media && root.controls.media.playing)
+            maximumLabelWidth: root.clockAvailableTextWidth
+            reservedLabelWidth: Math.min(root.clockAvailableTextWidth,
+                stableClockMetrics.advanceWidth)
+            selected: calendarPopup.openRequested
+            accessibleName: root.clockAccessibleName
+            motionEnabled: !root.reducedMotion
+            onClicked: root.toggleCalendar()
+            ToolTip.visible: clockButton.hoverEmphasis
+            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.text: root.clockDateFormat === "hidden"
+                ? root.clockAccessibleName : root.clockFullText
         }
     }
     PunchiTopBarPopup {
@@ -616,10 +691,57 @@ Item {
         objectName: "topBarCalendarPopup"
         parent: root
         anchorItem: clockButton
-        preferredWidth: Kirigami.Units.gridUnit * 19
-        PunchiTopBarCalendar {
-            id: calendar
-            now: root.now
+        alignment: root.clockCentered ? "center" : "right"
+        preferredWidth: root.clockPopupMode === "balloon"
+            ? Math.min(Kirigami.Units.gridUnit * 31, Math.max(Kirigami.Units.gridUnit * 20, calendarPopup.boundsWidth))
+            : Kirigami.Units.gridUnit * 19
+        revealOnOpen: root.clockPopupMode === "balloon"
+        reducedMotion: root.reducedMotion
+        Flickable {
+            id: clockPopupFlickable
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            implicitHeight: Math.min(calendarPopup.maximumContentHeight, clockPopupLoader.implicitHeight)
+            contentWidth: width
+            contentHeight: clockPopupLoader.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            function focusFirst(): void {
+                if (root.loadedClockPopup && typeof root.loadedClockPopup.focusFirst === "function")
+                    root.loadedClockPopup.focusFirst()
+            }
+            ScrollBar.vertical: PunchiVerticalScrollBar {
+                id: clockPopupScrollBar
+            }
+            Loader {
+                id: clockPopupLoader
+                width: Math.max(0, clockPopupFlickable.width - clockPopupScrollBar.clearance)
+                sourceComponent: root.clockPopupMode === "balloon"
+                    ? clockBalloonComponent : classicCalendarComponent
+            }
+        }
+        Component {
+            id: clockBalloonComponent
+            PunchiTopBarClockBalloon {
+                now: root.now
+                hostInfo: root.hostInfo
+                media: root.controls ? root.controls.media : null
+                spectrum: root.controls && root.controls.spectrum ? root.controls.spectrum : null
+                mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
+                telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
+                desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
+                reducedMotion: root.reducedMotion
+                onSystemMonitorRequested: {
+                    root.closePopups()
+                    root.systemMonitorRequested()
+                }
+            }
+        }
+        Component {
+            id: classicCalendarComponent
+            PunchiTopBarCalendar {
+                now: root.now
+            }
         }
     }
 }

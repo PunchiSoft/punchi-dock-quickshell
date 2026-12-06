@@ -93,6 +93,18 @@ const profile = {
     // panel used before the preference existed, so an old profile is unchanged.
     topBarClockTimeFormat: "system",
     topBarClockDateFormat: "system",
+    // Clock well and popup presentation. Centered clock well and the segmented
+    // Dashboard balloon are the defaults; `right` and `calendar` restore the
+    // classic top-bar layout and standalone calendar popup.
+    topBarClockAlignment: "center",
+    topBarClockPopupMode: "balloon",
+    topBarClockShowCpuPill: true,
+    topBarClockShowMediaPill: true,
+    topBarClockMediaSpectrumMulticolor: true,
+    // Passive SNI StatusNotifierHost strip for third-party tray apps (such as
+    // Steam, Discord, or ChatGPT). Enabled by default while Plasma keeps
+    // ownership of org.kde.StatusNotifierWatcher and its own tray.
+    topBarThirdPartyTrayEnabled: true,
     // The Punchi menu trigger keeps its own icon and label. An empty text falls
     // back to Punchi; an unavailable icon preference falls back to the theme's
     // start-here-kde without rewriting the stored name.

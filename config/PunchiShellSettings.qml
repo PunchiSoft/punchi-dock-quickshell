@@ -119,6 +119,20 @@ QtObject {
         if (!PunchiClockPresets.validDatePreset(topBarClockDateFormat))
             topBarClockDateFormat = defaultProfile.topBarClockDateFormat
     }
+    property string topBarClockAlignment: defaultProfile.topBarClockAlignment
+    onTopBarClockAlignmentChanged: {
+        if (["center", "right"].indexOf(topBarClockAlignment) < 0)
+            topBarClockAlignment = defaultProfile.topBarClockAlignment
+    }
+    property string topBarClockPopupMode: defaultProfile.topBarClockPopupMode
+    onTopBarClockPopupModeChanged: {
+        if (["balloon", "calendar"].indexOf(topBarClockPopupMode) < 0)
+            topBarClockPopupMode = defaultProfile.topBarClockPopupMode
+    }
+    property bool topBarClockShowCpuPill: defaultProfile.topBarClockShowCpuPill
+    property bool topBarClockShowMediaPill: defaultProfile.topBarClockShowMediaPill
+    property bool topBarClockMediaSpectrumMulticolor: defaultProfile.topBarClockMediaSpectrumMulticolor
+    property bool topBarThirdPartyTrayEnabled: defaultProfile.topBarThirdPartyTrayEnabled
     // The menu trigger's preference is kept even when the active theme cannot
     // resolve it; the view and preview fall back to start-here-kde.
     property string topBarMenuButtonIcon: defaultProfile.topBarMenuButtonIcon
@@ -467,6 +481,8 @@ QtObject {
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
+            topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
+            topBarClockMediaSpectrumMulticolor, topBarThirdPartyTrayEnabled,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
@@ -555,6 +571,18 @@ QtObject {
                 ? data.topBarClockTimeFormat : defaultProfile.topBarClockTimeFormat
             topBarClockDateFormat = PunchiClockPresets.validDatePreset(data.topBarClockDateFormat)
                 ? data.topBarClockDateFormat : defaultProfile.topBarClockDateFormat
+            topBarClockAlignment = ["center", "right"].indexOf(data.topBarClockAlignment) >= 0
+                ? data.topBarClockAlignment : defaultProfile.topBarClockAlignment
+            topBarClockPopupMode = ["balloon", "calendar"].indexOf(data.topBarClockPopupMode) >= 0
+                ? data.topBarClockPopupMode : defaultProfile.topBarClockPopupMode
+            topBarClockShowCpuPill = typeof data.topBarClockShowCpuPill === "boolean"
+                ? data.topBarClockShowCpuPill : defaultProfile.topBarClockShowCpuPill
+            topBarClockShowMediaPill = typeof data.topBarClockShowMediaPill === "boolean"
+                ? data.topBarClockShowMediaPill : defaultProfile.topBarClockShowMediaPill
+            topBarClockMediaSpectrumMulticolor = typeof data.topBarClockMediaSpectrumMulticolor === "boolean"
+                ? data.topBarClockMediaSpectrumMulticolor : defaultProfile.topBarClockMediaSpectrumMulticolor
+            topBarThirdPartyTrayEnabled = typeof data.topBarThirdPartyTrayEnabled === "boolean"
+                ? data.topBarThirdPartyTrayEnabled : defaultProfile.topBarThirdPartyTrayEnabled
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
             const menuButtonTextMaximum = PunchiDefaultProfile.limits.menuButtonText.maximum
             topBarMenuButtonIcon = typeof data.topBarMenuButtonIcon === "string"

@@ -15,11 +15,12 @@ ColumnLayout {
     id: root
     property date now: new Date()
     property var locale: Qt.locale()
+    property bool compact: false
     property int displayedYear: root.now.getFullYear()
     property int displayedMonth: root.now.getMonth()
     objectName: "topBarCalendar"
-    readonly property int cellWidth: Math.floor(Kirigami.Units.gridUnit * 2.2)
-    readonly property int cellHeight: Math.round(Kirigami.Units.gridUnit * 1.7)
+    readonly property int cellWidth: Math.floor(Kirigami.Units.gridUnit * (root.compact ? 1.75 : 2.2))
+    readonly property int cellHeight: Math.round(Kirigami.Units.gridUnit * (root.compact ? 1.4 : 1.7))
     readonly property int calendarWidth: root.cellWidth * 7
     // Qt::DayOfWeek is 1..7 with Monday first; JavaScript Date.getDay() is
     // 0..6 with Sunday first.
