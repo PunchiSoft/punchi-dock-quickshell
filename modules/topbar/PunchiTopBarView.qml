@@ -53,6 +53,7 @@ Item {
     property bool panelShowAll: false
     property string entryId: ""
     property bool entryFromCentre: false
+    property Item entryFromCentreOrigin: null
     readonly property bool windowActive: root.Window.active
     property var controlCenterItemModes: ({})
     property bool controlCenterShowAll: false
@@ -261,6 +262,16 @@ Item {
         return button.contains(button.mapFromItem(barSurface,
             position.x + tracked * 0, position.y))
     }
+    function entryPanelAnchor(id: string): Item {
+        const children = indicatorStrip.children || []
+        const targetName = "panelIndicator-" + id
+        for (let index = 0; index < children.length; ++index) {
+            const child = children[index]
+            if (child && child.objectName === targetName && child.visible)
+                return child
+        }
+        return quickControlsButton
+    }
     function openEntry(id: string, anchor: Item): void {
         if (PanelItems.ids.indexOf(id) < 0) return
         if (id === "clipboard") {
@@ -270,17 +281,22 @@ Item {
             }
             return
         }
-        if (entryPopup.openRequested && root.entryId === id && entryPopup.anchorItem === anchor) {
+        if (entryPopup.openRequested && root.entryId === id
+                && (entryPopup.anchorItem === anchor || root.entryFromCentreOrigin === anchor)) {
             entryPopup.close()
             return
         }
-        root.entryFromCentre = quickControlsPopup.openRequested
+        const fromTile = quickControlsPopup.openRequested
             && anchor !== null && anchor.objectName.indexOf("controlCenterTile-") === 0
+        root.entryFromCentre = fromTile
+        root.entryFromCentreOrigin = fromTile ? anchor : null
         root.preparePopupSwitch(entryPopup)
         if (id === "storage" && root.controls && root.controls.storage && !root.controls.storage.pending)
             root.controls.storage.clearResult()
         root.entryId = id
-        entryPopup.anchorItem = anchor
+        // Keep the balloon anchored to a visible trigger on the panel bar rather
+        // than a tile inside the closing quick-controls popup.
+        entryPopup.anchorItem = fromTile ? root.entryPanelAnchor(id) : anchor
         entryPopup.open()
     }
     function openMenu(): void {
@@ -699,9 +715,10 @@ Item {
         parent: root
         minimumAnchorBottomY: root.popupAnchorFloorY
         onClosed: {
+            const origin = root.entryFromCentreOrigin || entryPopup.anchorItem
+            root.entryFromCentreOrigin = null
             if (!root.entryFromCentre || entryPopup.suppressFocusRestore || !root.windowActive) return
             root.entryFromCentre = false
-            const origin = entryPopup.anchorItem
             Qt.callLater(function() {
                 if (root.activePopup) return
                 root.openQuickControls()

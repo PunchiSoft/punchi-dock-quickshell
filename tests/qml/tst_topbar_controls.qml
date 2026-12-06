@@ -729,7 +729,7 @@ TestCase {
             verify(tile.width > tile.height)
             verify(tile.x + tile.width <= strip.width)
             const icon = findItem(tile, "controlCenterTileIcon")
-            verify(icon !== null && !icon.isMask)
+            verify(icon !== null && icon.isMask === (names[index] === "dnd"))
             verify(icon.width >= Kirigami.Units.iconSizes.medium)
             compare(icon.width, icon.height)
             compare(findItem(tile, "controlCenterTileLabel"), null)
@@ -784,7 +784,7 @@ TestCase {
         compare(strip.emptySlotCount, 2)
 
         const expectedIcons = {
-            dnd: "preferences-desktop-notification-bell",
+            dnd: "notifications",
             storage: "drive-removable-media",
             screenshot: "spectacle",
             record: "media-record",
@@ -795,7 +795,7 @@ TestCase {
             const tile = findItem(view, "controlCenterTile-" + id)
             const icon = findItem(tile, "controlCenterTileIcon")
             verify(icon !== null)
-            compare(icon.isMask, false)
+            compare(icon.isMask, id === "dnd")
             compare(icon.source, expectedIcons[id])
         }
         notificationProvider.inhibited = true
@@ -983,14 +983,60 @@ TestCase {
     function test_centreTileEscapeRestoresTheCentreAndTileFocus(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
-        openEntry(view, "dnd")
+        openEntry(view, "storage")
+        const entryPopup = findItem(view, "topBarEntryPopup")
+        const quickButton = findItem(view, "topBarQuickControls")
+        compare(entryPopup.anchorItem, quickButton)
         keyClick(Qt.Key_Escape)
         tryCompare(findItem(view, "topBarQuickControlsPopup"), "opened", true)
-        tryCompare(findItem(view, "controlCenterTile-dnd"), "activeFocus", true)
-        openEntry(view, "storage")
+        tryCompare(findItem(view, "controlCenterTile-storage"), "activeFocus", true)
         view.openCalendar()
         tryCompare(findItem(view, "topBarCalendarPopup"), "opened", true)
         compare(findItem(view, "topBarQuickControlsPopup").openRequested, false)
+    }
+    function test_dndTileTogglesDirectlyWithoutSeparateDialog(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            controlCenterItemModes: {dnd: "shown"}
+        })
+        openControls(view)
+        const quickPopup = findItem(view, "topBarQuickControlsPopup")
+        const entryPopup = findItem(view, "topBarEntryPopup")
+        const tile = findItem(view, "controlCenterTile-dnd")
+        const icon = findItem(tile, "controlCenterTileIcon")
+        verify(tile !== null && tile.visible && tile.enabled)
+        compare(icon.isMask, true)
+        compare(icon.source, "notifications")
+        compare(tile.Accessible.checkable, true)
+        compare(tile.Accessible.checked, false)
+
+        // Clicking DND in Control Centre toggles directly without opening an entry dialog.
+        mouseClick(tile)
+        compare(notificationProvider.manualRequests, [true])
+        compare(quickPopup.visible, true)
+        compare(entryPopup.visible, false)
+        compare(icon.source, "notifications-disabled")
+        compare(tile.Accessible.checked, true)
+
+        mouseClick(tile)
+        compare(notificationProvider.manualRequests, [true, false])
+        compare(quickPopup.visible, true)
+        compare(entryPopup.visible, false)
+        compare(icon.source, "notifications")
+        compare(tile.Accessible.checked, false)
+
+        // Rejection keeps confirmed icon/checked state instead of faking local toggle state.
+        notificationProvider.manualReturnValue = false
+        mouseClick(tile)
+        compare(notificationProvider.manualRequests, [true, false, true])
+        compare(icon.source, "notifications")
+        compare(tile.Accessible.checked, false)
+
+        // Read-only config disables direct toggling from the tile.
+        notificationProvider.manualReturnValue = true
+        notificationProvider.manualWritable = false
+        compare(tile.enabled, false)
     }
 
     function test_automaticContextualControlsHaveOneVisibleLocation(): void {
