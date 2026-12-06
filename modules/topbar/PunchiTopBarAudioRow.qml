@@ -17,8 +17,7 @@ ColumnLayout {
     readonly property bool muted: !!(audioObject && audioObject.muted)
     readonly property int percent: control ? control.percentageFor(audioObject) : 0
     onAudioObjectChanged: if (volume && volume.pressed) volume.gestureStale = true
-    spacing: Kirigami.Units.smallSpacing
-    implicitHeight: Kirigami.Units.gridUnit * 4.5
+    spacing: Kirigami.Units.smallSpacing / 2
     RowLayout {
         Layout.fillWidth: true
         RadioButton {
@@ -120,9 +119,12 @@ ColumnLayout {
             }
         }
         Label {
+            objectName: "audioPercentLabel"
             text: qsTr("%1%").arg(root.percent)
             color: root.percent > 100 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5
+            horizontalAlignment: Text.AlignRight
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 2.5
+            Layout.preferredWidth: Math.max(implicitWidth, Kirigami.Units.gridUnit * 2.5)
         }
     }
 }

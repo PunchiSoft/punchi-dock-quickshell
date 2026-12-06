@@ -14,7 +14,7 @@ Item {
     signal backRequested()
     signal settingsRequested()
     objectName: "topBarAudioDetail"
-    implicitHeight: Kirigami.Units.gridUnit * 24
+    implicitHeight: Kirigami.Units.gridUnit * 30
     function clearMicTestState(): void {
         if (root.control && typeof root.control.clearMicTest === "function") root.control.clearMicTest()
     }
@@ -108,7 +108,9 @@ Item {
                 PunchiTopBarAudioList {
                     id: outputList
                     visible: count > 0
-                    Layout.preferredHeight: Math.max(1,Math.min(count,3))*Kirigami.Units.gridUnit*4.5
+                    Layout.preferredHeight: count > 0
+                        ? Math.min(Math.max(contentHeight, Kirigami.Units.gridUnit * 4),
+                            Kirigami.Units.gridUnit * 14) : 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: Kirigami.Units.gridUnit * 2
@@ -125,7 +127,9 @@ Item {
                 PunchiTopBarAudioList {
                     id: inputList
                     visible: count > 0
-                    Layout.preferredHeight: Math.max(1,Math.min(count,3))*Kirigami.Units.gridUnit*4.5
+                    Layout.preferredHeight: count > 0
+                        ? Math.min(Math.max(contentHeight, Kirigami.Units.gridUnit * 4),
+                            Kirigami.Units.gridUnit * 14) : 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: Kirigami.Units.gridUnit * 2
