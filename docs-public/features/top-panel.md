@@ -62,9 +62,14 @@ connectivity, state, level bands and conditional context into quiet sections. An
 popup closes with Escape or an outside click and returns focus to its trigger. Only one popup is open at a time. Icon-only triggers keep their
 accessible names, the clock always exposes its full date and time to assistive
 technology, and the bar keeps every action when it is too narrow to show labels.
-The shortcut row sits below connectivity and fits up to four tiles per page.
-Additional pages appear when the available width or the number of visible
-shortcuts requires them. Focused tiles can move between pages with the arrow,
+The shortcut row sits below connectivity and fits up to four tiles per page,
+using theme-colored icons from the user's KDE icon theme while top-bar indicators
+remain symbolic. Additional pages appear when the available width or the number
+of visible shortcuts requires them, and remaining unoccupied slots on the last
+page display centered **+** / **Add** placeholder tiles that open Dock settings
+toward future tile configuration. Users can switch pages with mouse-wheel or
+touchpad scrolling using the shared elastic transition (reduced motion settles
+immediately), clicking the page dots, or moving focused tiles with the arrow,
 Home and End keys. **Storage** shows the connected device count. When Spectacle
 is installed, **Screenshot** and **Record Screen** close the centre and open
 KDE's native region selector.

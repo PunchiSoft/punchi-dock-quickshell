@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Upgrade Control Centre quick tiles with theme-colored icons, `+` / **Add**
+  placeholder tiles filling remaining page slots toward future configuration,
+  and elastic mouse-wheel page switching.
+
 - Add a persistent manual Do Not Disturb toggle (`plasmanotifyrc`
   `[DoNotDisturb] Until` via `KConfigWatcher` / `KConfig::Notify`) inside the
   Do Not Disturb detail while preserving Plasma's `org.freedesktop.Notifications`
