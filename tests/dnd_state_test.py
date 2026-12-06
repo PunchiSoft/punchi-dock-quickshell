@@ -84,6 +84,14 @@ def main():
     fake = FakeNotifications(bus, 'true')
     with tempfile.TemporaryDirectory(prefix='punchi-dnd-state-') as directory:
         work = Path(directory)
+        xdg_config = work / 'config'
+        xdg_config.mkdir()
+        rc_path = xdg_config / 'plasmanotifyrc'
+        rc_path.write_text(
+            '[DoNotDisturb]\nWhenFullscreen=true\n\n'
+            '[Notifications]\nPopupPosition=TopCenter\n',
+            encoding='utf-8',
+        )
         shell = work / 'shell.qml'
         shell.write_text('''import QtQuick
 import Quickshell
@@ -95,13 +103,19 @@ ShellRoot {
         target: "dnd"
         function state(): string {
             return JSON.stringify({available: dnd.available, reading: dnd.reading,
-                valid: dnd.valid, inhibited: dnd.inhibited, lastError: dnd.lastError})
+                valid: dnd.valid, inhibited: dnd.inhibited,
+                manualActive: dnd.manualActive, manualWritable: dnd.manualWritable,
+                lastError: dnd.lastError})
         }
         function read(): bool { dnd.refresh(); return true }
+        function setManual(enabled: bool): string {
+            return JSON.stringify({accepted: dnd.setManualEnabled(enabled)})
+        }
     }
 }
 ''')
         env = os.environ.copy()
+        env['XDG_CONFIG_HOME'] = str(xdg_config)
         env['QT_QPA_PLATFORM'] = 'offscreen'
         env.pop('QT_QUICK_CONTROLS_STYLE', None)
         process = subprocess.Popen(['qs', '-p', str(shell), '--no-color'],
@@ -142,7 +156,44 @@ ShellRoot {
             state = wait_for(shell, lambda item: item['available'] and item['valid'])
             assert state['inhibited'] is False, state
             assert state['lastError'] == '', state
-            print('DND read validity, UnknownProperty, invalid type and owner recovery: passed')
+            assert state['manualActive'] is False, state
+            assert state['manualWritable'] is True, state
+
+            # Toggling manual DND persists Until in isolated plasmanotifyrc while keeping unrelated settings.
+            res = subprocess.run(['qs', 'ipc', '--path', str(shell), 'call', 'dnd', 'setManual', 'true'],
+                                 capture_output=True, text=True, timeout=3, check=True)
+            assert json.loads(res.stdout)['accepted'] is True, res.stdout
+            state = wait_for(shell, lambda item: item['manualActive'] is True)
+            rc_text = rc_path.read_text(encoding='utf-8')
+            assert 'Until=' in rc_text, rc_text
+            assert 'WhenFullscreen=true' in rc_text, rc_text
+            assert 'PopupPosition=TopCenter' in rc_text, rc_text
+
+            # Clearing manual DND clears Until only and leaves external D-Bus inhibition untouched.
+            fake.mode = 'true'
+            ipc(shell, 'read')
+            state = wait_for(shell, lambda item: item['inhibited'] is True and item['manualActive'] is True)
+            res = subprocess.run(['qs', 'ipc', '--path', str(shell), 'call', 'dnd', 'setManual', 'false'],
+                                 capture_output=True, text=True, timeout=3, check=True)
+            assert json.loads(res.stdout)['accepted'] is True, res.stdout
+            state = wait_for(shell, lambda item: item['manualActive'] is False)
+            assert state['inhibited'] is True, state
+            rc_text = rc_path.read_text(encoding='utf-8')
+            assert 'Until=' not in rc_text, rc_text
+            assert 'WhenFullscreen=true' in rc_text, rc_text
+            assert 'PopupPosition=TopCenter' in rc_text, rc_text
+
+            # Expired or immutable Until entries stay safe.
+            rc_path.write_text('[DoNotDisturb]\nUntil=2020-01-01T00:00:00\n', encoding='utf-8')
+            ipc(shell, 'read')
+            state = wait_for(shell, lambda item: item['manualActive'] is False)
+            rc_path.write_text('[DoNotDisturb]\nUntil[$i]=\n', encoding='utf-8')
+            ipc(shell, 'read')
+            state = wait_for(shell, lambda item: item['manualWritable'] is False)
+            res = subprocess.run(['qs', 'ipc', '--path', str(shell), 'call', 'dnd', 'setManual', 'true'],
+                                 capture_output=True, text=True, timeout=3, check=True)
+            assert json.loads(res.stdout)['accepted'] is False, res.stdout
+            print('DND read validity, UnknownProperty, invalid type, owner recovery, and manual Until persistence: passed')
         finally:
             process.terminate()
             try:

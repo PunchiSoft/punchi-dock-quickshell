@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "notificationstatecontrol.h"
 
+#include <KConfigGroup>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusServiceWatcher>
 #include <QDBusVariant>
 #include <QVariant>
+#include <algorithm>
 
 namespace {
 const QString kService = QStringLiteral("org.freedesktop.Notifications");
 const QString kPath = QStringLiteral("/org/freedesktop/Notifications");
 const QString kInterface = QStringLiteral("org.freedesktop.Notifications");
 const QString kProperties = QStringLiteral("org.freedesktop.DBus.Properties");
+const QString kConfigFile = QStringLiteral("plasmanotifyrc");
+const QString kDndGroup = QStringLiteral("DoNotDisturb");
+const char kUntilKey[] = "Until";
+constexpr qint64 kMaxExpiryTimerMs = 3600000;
 
 QVariant unwrap(QVariant value)
 {
@@ -22,12 +28,25 @@ QVariant unwrap(QVariant value)
 }
 }
 
-NotificationStateControl::NotificationStateControl(QObject *parent) : QObject(parent)
+NotificationStateControl::NotificationStateControl(QObject *parent) : QObject(parent),
+    m_config(KSharedConfig::openConfig(kConfigFile))
 {
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(50);
     connect(&m_refreshTimer, &QTimer::timeout, this,
         &NotificationStateControl::onRefreshTimeout);
+
+    m_expiryTimer.setSingleShot(true);
+    connect(&m_expiryTimer, &QTimer::timeout, this,
+        &NotificationStateControl::onManualExpiryTimeout);
+
+    m_configWatcher = KConfigWatcher::create(m_config);
+    connect(m_configWatcher.data(), &KConfigWatcher::configChanged, this,
+        [this](const KConfigGroup &group, const QByteArrayList &keys) {
+            if (group.name() == kDndGroup && (keys.isEmpty() || keys.contains(kUntilKey)))
+                refreshManual();
+        });
+    refreshManual();
 }
 
 void NotificationStateControl::setMonitoring(bool monitoring)
@@ -50,9 +69,11 @@ void NotificationStateControl::setMonitoring(bool monitoring)
             return;
         }
         subscribe();
+        refreshManual();
         readState();
     } else {
         m_refreshTimer.stop();
+        m_expiryTimer.stop();
         unsubscribe();
         m_owner.clear();
         ++m_readGeneration;
@@ -168,12 +189,72 @@ void NotificationStateControl::readState()
 
 void NotificationStateControl::refresh()
 {
+    refreshManual();
     if (m_monitoring && !m_owner.isEmpty()) m_refreshTimer.start();
 }
 
 void NotificationStateControl::onRefreshTimeout()
 {
     readState();
+}
+
+void NotificationStateControl::onManualExpiryTimeout()
+{
+    refreshManual();
+}
+
+void NotificationStateControl::refreshManual()
+{
+    if (!m_config) return;
+    m_config->reparseConfiguration();
+    const KConfigGroup group(m_config, kDndGroup);
+    const QDateTime until = group.readEntry(QString::fromLatin1(kUntilKey), QDateTime());
+    const QDateTime now = QDateTime::currentDateTime();
+    const bool active = until.isValid() && until > now;
+    const bool writable = group.accessMode() == KConfigBase::ReadWrite
+        && !group.isEntryImmutable(kUntilKey);
+    const bool changed = (m_manualActive != active) || (m_manualWritable != writable);
+    m_manualActive = active;
+    m_manualWritable = writable;
+    scheduleManualExpiry(active ? until : QDateTime());
+    if (changed) emit manualStateChanged();
+}
+
+void NotificationStateControl::scheduleManualExpiry(const QDateTime &until)
+{
+    m_expiryTimer.stop();
+    if (!until.isValid()) return;
+    const qint64 remainingMs = QDateTime::currentDateTime().msecsTo(until);
+    if (remainingMs <= 0) return;
+    m_expiryTimer.start(static_cast<int>(std::min(remainingMs + 100, kMaxExpiryTimerMs)));
+}
+
+bool NotificationStateControl::setManualEnabled(bool enabled)
+{
+    if (!m_config) return false;
+    m_config->reparseConfiguration();
+    KConfigGroup group(m_config, kDndGroup);
+    if (group.accessMode() != KConfigBase::ReadWrite || group.isEntryImmutable(kUntilKey)) {
+        refreshManual();
+        return false;
+    }
+    if (enabled) {
+        const QDateTime currentUntil = group.readEntry(QString::fromLatin1(kUntilKey), QDateTime());
+        if (currentUntil.isValid() && currentUntil > QDateTime::currentDateTime()) {
+            refreshManual();
+            return true;
+        }
+        group.writeEntry(kUntilKey, QDateTime::currentDateTime().addYears(1), KConfig::Notify);
+    } else {
+        if (group.hasDefault(kUntilKey))
+            group.revertToDefault(kUntilKey, KConfig::Notify);
+        else
+            group.deleteEntry(kUntilKey, KConfig::Notify);
+    }
+    const bool saved = group.sync();
+    refreshManual();
+    refresh();
+    return saved;
 }
 
 void NotificationStateControl::onPropertiesChanged(const QString &interfaceName,

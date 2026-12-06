@@ -60,6 +60,17 @@ TestCase {
         property bool valid: true
         property string lastError: ""
         property bool inhibited: false
+        property bool manualActive: false
+        property bool manualWritable: true
+        property var manualRequests: []
+        property bool manualReturnValue: true
+        function setManualEnabled(enabled) {
+            manualRequests.push(enabled)
+            if (!manualWritable || !manualReturnValue) return false
+            manualActive = enabled
+            inhibited = enabled
+            return true
+        }
     }
     QtObject {
         id: mediaProvider
@@ -303,6 +314,10 @@ TestCase {
         notificationProvider.valid = true
         notificationProvider.lastError = ""
         notificationProvider.inhibited = false
+        notificationProvider.manualActive = false
+        notificationProvider.manualWritable = true
+        notificationProvider.manualRequests = []
+        notificationProvider.manualReturnValue = true
         mediaProvider.players = []
         mediaPlayerA.isPlaying = true
         mediaPlayerA.stopped = false
@@ -1465,6 +1480,40 @@ TestCase {
         notificationProvider.available = false
         compare(control.statusText, "Unavailable")
         compare(control.active, false)
+
+        // Manual DND switch writes through provider, preserves external inhibitors, and disables when immutable.
+        notificationProvider.available = true
+        notificationProvider.valid = true
+        openEntry(view, "dnd")
+        const dndSwitch = findItem(view, "topBarDoNotDisturbSwitch")
+        verify(dndSwitch !== null && dndSwitch.visible && dndSwitch.enabled)
+        compare(dndSwitch.checked, false)
+        mouseClick(dndSwitch)
+        compare(notificationProvider.manualRequests, [true])
+        compare(dndSwitch.checked, true)
+        compare(control.active, true)
+        mouseClick(dndSwitch)
+        compare(notificationProvider.manualRequests, [true, false])
+        compare(dndSwitch.checked, false)
+        compare(control.active, false)
+
+        // Rejection keeps switch bound to confirmed manualActive rather than local toggle state.
+        notificationProvider.manualReturnValue = false
+        mouseClick(dndSwitch)
+        compare(notificationProvider.manualRequests, [true, false, true])
+        compare(dndSwitch.checked, false)
+        notificationProvider.manualReturnValue = true
+
+        // External inhibition shows status On while keeping manual switch independent.
+        notificationProvider.inhibited = true
+        compare(control.active, true)
+        compare(control.statusText, "On")
+        compare(dndSwitch.checked, false)
+
+        // Immutable plasmanotifyrc disables the switch while keeping Settings accessible.
+        notificationProvider.manualWritable = false
+        compare(dndSwitch.enabled, false)
+        verify(findItem(view, "topBarDoNotDisturbSettings").enabled)
     }
     function test_mediaShowsTheSelectedPlayerAndItsAnnouncedActions(): void {
         resetFakes()
@@ -1506,6 +1555,10 @@ TestCase {
         notificationProvider.valid = true
         notificationProvider.lastError = ""
         notificationProvider.inhibited = false
+        notificationProvider.manualActive = false
+        notificationProvider.manualWritable = true
+        notificationProvider.manualRequests = []
+        notificationProvider.manualReturnValue = true
         mediaProvider.players = []
         compare(control.available, false)
         compare(media.visible, false)
