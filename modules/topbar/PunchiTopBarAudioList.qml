@@ -14,13 +14,21 @@ ListView {
     cacheBuffer: 0
     boundsBehavior: Flickable.StopAtBounds
     spacing: Kirigami.Units.smallSpacing
-    ScrollBar.vertical: ScrollBar {}
+    ScrollBar.vertical: ScrollBar {
+        id: verticalScrollBar
+        objectName: "audioScrollBar-" + root.kind
+    }
+    readonly property bool scrollBarNeeded: root.contentHeight > root.height + 1
+        || (verticalScrollBar.visible && verticalScrollBar.size < 1.0)
+    readonly property real scrollBarWidth: Math.max(verticalScrollBar.width, verticalScrollBar.implicitWidth)
+    readonly property real scrollBarClearance: root.scrollBarNeeded && root.scrollBarWidth > 0
+        ? root.scrollBarWidth + Kirigami.Units.smallSpacing : 0
     Accessible.role: Accessible.List
     delegate: PunchiTopBarAudioRow {
         required property var model
         required property int index
         objectName: "audioObjectRow-" + root.kind + "-" + index
-        width: root.width
+        width: Math.max(0, root.width - root.scrollBarClearance)
         height: implicitHeight
         kind: root.kind
         control: root.control

@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Prevent vertical scrollbars in the Sound volume detail from overlapping row
+  option buttons and percentage labels, and size device lists and rows cleanly
+  so standard output/input sets fit without clipping.
+
 - Enable connecting to unsaved Wi-Fi networks directly from **Available** rows
   in the shared Networks detail: open/OWE networks connect in one click,
   PSK/SAE networks prompt for a passphrase inline and invoke NetworkManager

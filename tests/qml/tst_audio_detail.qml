@@ -330,5 +330,54 @@ TestCase {
         verify(provider.micClearCount > clearsBeforeDeactivate)
         verify(!provider.micTestRecording)
     }
+    function test_scrollbarReservesRightClearanceAndTwoByTwoListsFitWithoutOverlap(): void {
+        outputs.clear()
+        inputs.clear()
+        outputs.append({Description: "Ryzen HD Audio Controller Estereo analogico", PulseObject: outputA})
+        outputs.append({Description: "GA107 High Definition Audio Controller Estereo digital (HDMI)", PulseObject: outputB})
+        inputs.append({Description: "Ryzen HD Audio Controller Estereo analogico", PulseObject: inputA})
+        inputs.append({Description: "HONOR CHOICE Earbuds X8i", PulseObject: inputA})
+        outputB.volume = 65536
+        preferences.boostEnabled = true
+
+        const view = createTemporaryObject(fixture, test)
+        verify(waitForRendering(view))
+        const outputList = findChild(view, "audioObjectList-0")
+        const inputList = findChild(view, "audioObjectList-1")
+        verify(outputList !== null && inputList !== null)
+        // Standard 2+2 device layout fits both sliders without clipping or scrollbars.
+        compare(outputList.scrollBarNeeded, false)
+        compare(inputList.scrollBarNeeded, false)
+        const secondInput = row(view, 1, 1)
+        const secondSlider = findChild(secondInput, "audioObjectVolumeSlider")
+        const sliderBottom = secondSlider.mapToItem(inputList, 0, secondSlider.height).y
+        verify(sliderBottom <= inputList.height + 1,
+            "Second input slider must fit cleanly inside inputList viewport")
+
+        // When outputs scroll, ScrollBar.vertical clearance keeps Options button and % label unobstructed.
+        for (let index = 0; index < 10; ++index)
+            outputs.append({Description: "Extra HDMI Output Device " + index, PulseObject: outputB})
+        verify(waitForRendering(view))
+        tryCompare(outputList, "scrollBarNeeded", true)
+        verify(outputList.scrollBarClearance > 0)
+        const firstOutput = row(view, 0, 0)
+        const optsButton = findChild(firstOutput, "audioOptionsButton")
+        const percentLabel = findChild(firstOutput, "audioPercentLabel")
+        verify(optsButton !== null && percentLabel !== null)
+        const optsRight = optsButton.mapToItem(outputList, optsButton.width, 0).x
+        const pctRight = percentLabel.mapToItem(outputList, percentLabel.width, 0).x
+        verify(optsRight <= outputList.width - outputList.scrollBarClearance + 1,
+            "Options button must stay left of the vertical scrollbar clearance")
+        verify(pctRight <= outputList.width - outputList.scrollBarClearance + 1,
+            "Percentage label must stay left of the vertical scrollbar clearance")
+        const vbar = findChild(outputList, "audioScrollBar-0")
+        verify(vbar !== null)
+        if (vbar.visible && vbar.width > 0) {
+            verify(optsRight <= vbar.x + 1, "Options button must not collide with ScrollBar.vertical")
+            verify(pctRight <= vbar.x + 1, "Percentage label must not collide with ScrollBar.vertical")
+        }
+        mouseClick(optsButton)
+        compare(provider.optionTarget, outputA)
+    }
 
 }
