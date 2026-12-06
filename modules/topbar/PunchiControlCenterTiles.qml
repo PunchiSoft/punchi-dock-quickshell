@@ -37,6 +37,8 @@ ColumnLayout {
     readonly property int pageCount: Math.ceil(visibleCount / pageSize)
     readonly property int tileWidth: Math.max(0, Math.floor((width - gap * (pageSize - 1)) / pageSize))
     readonly property int tileHeight: Math.round(Kirigami.Units.gridUnit * 4.2)
+    readonly property int tileIconSize: tileHeight >= Kirigami.Units.iconSizes.large + Kirigami.Units.largeSpacing
+        ? Kirigami.Units.iconSizes.large : Kirigami.Units.iconSizes.medium
     readonly property int emptySlotCount: Math.max(0, root.pageCount * root.pageSize - root.visibleCount)
 
     objectName: "controlCenterTiles"
@@ -185,6 +187,9 @@ ColumnLayout {
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)
                         : qsTr("Removable storage"))
                     : modelData === "dnd" && entry ? (entry.status || "") : ""
+                ToolTip.visible: hovered && !pressed && !viewport.animatingPage && label.length > 0
+                ToolTip.delay: Kirigami.Units.toolTipDelay
+                ToolTip.text: label
                 Keys.onLeftPressed: event => { event.accepted = root.focusTile(position - 1, -1) }
                 Keys.onRightPressed: event => { event.accepted = root.focusTile(position + 1, 1) }
                 Keys.onPressed: event => {
@@ -207,36 +212,16 @@ ColumnLayout {
                             tile.dndActive ? 0.55 : 0.12)
                 }
                 contentItem: Item {
-                    implicitHeight: contentCol.implicitHeight
-                    ColumnLayout {
-                        id: contentCol
-                        anchors.fill: parent
-                        spacing: 2
-                        Kirigami.Icon {
-                            objectName: "controlCenterTileIcon"
-                            source: tile.glyph
-                            isMask: false
-                            opacity: tile.enabled ? 1.0 : 0.45
-                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                            Layout.alignment: Qt.AlignHCenter
-                            Accessible.ignored: true
-                        }
-                        Label {
-                            objectName: "controlCenterTileLabel"
-                            text: tile.label
-                            textFormat: Text.PlainText
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.minimumWidth: 0
-                            font: Kirigami.Theme.smallFont
-                            Accessible.ignored: true
-                        }
+                    Kirigami.Icon {
+                        objectName: "controlCenterTileIcon"
+                        anchors.centerIn: parent
+                        width: root.tileIconSize
+                        height: root.tileIconSize
+                        smooth: true
+                        source: tile.glyph
+                        isMask: false
+                        opacity: tile.enabled ? 1.0 : 0.45
+                        Accessible.ignored: true
                     }
                     Rectangle {
                         objectName: "controlCenterTileBadge"
@@ -289,6 +274,9 @@ ColumnLayout {
                 bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
                 hoverEnabled: true
                 Accessible.name: qsTr("Add")
+                ToolTip.visible: hovered && !pressed && !viewport.animatingPage
+                ToolTip.delay: Kirigami.Units.toolTipDelay
+                ToolTip.text: qsTr("Add")
                 onClicked: root.configureRequested()
 
                 background: Rectangle {
@@ -300,35 +288,17 @@ ColumnLayout {
                         : Qt.alpha(Kirigami.Theme.textColor, addTile.hovered ? 0.24 : 0.10)
                 }
                 contentItem: Item {
-                    ColumnLayout {
+                    Kirigami.Icon {
+                        objectName: "controlCenterTileAddIcon"
                         anchors.centerIn: parent
-                        width: parent.width
-                        spacing: 2
-                        Kirigami.Icon {
-                            objectName: "controlCenterTileAddIcon"
-                            source: "list-add"
-                            isMask: true
-                            color: Kirigami.Theme.textColor
-                            opacity: 0.72
-                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                            Layout.alignment: Qt.AlignHCenter
-                            Accessible.ignored: true
-                        }
-                        Label {
-                            objectName: "controlCenterTileAddLabel"
-                            text: qsTr("Add")
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            color: Kirigami.Theme.textColor
-                            opacity: 0.72
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            font: Kirigami.Theme.smallFont
-                            Accessible.ignored: true
-                        }
+                        width: Kirigami.Units.iconSizes.medium
+                        height: Kirigami.Units.iconSizes.medium
+                        smooth: true
+                        source: "list-add"
+                        isMask: true
+                        color: Kirigami.Theme.textColor
+                        opacity: 0.72
+                        Accessible.ignored: true
                     }
                 }
             }
