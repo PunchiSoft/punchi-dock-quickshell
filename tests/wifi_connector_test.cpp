@@ -19,6 +19,7 @@ public:
     QString lastSsid;
     QString lastKeyMgmt;
     QString lastPsk;
+    bool lastAutoConnect = false;
     QDBusObjectPath lastDevice;
     QDBusObjectPath lastSpecificObject;
     int addCalls = 0;
@@ -43,8 +44,10 @@ public slots:
             sendErrorReply(activateErrorName, QStringLiteral("Activation rejected"));
             return {};
         }
+        const QVariantMap conn = connection.value(QStringLiteral("connection"));
         const QVariantMap wireless = connection.value(QStringLiteral("802-11-wireless"));
         const QVariantMap security = connection.value(QStringLiteral("802-11-wireless-security"));
+        lastAutoConnect = conn.value(QStringLiteral("autoconnect")).toBool();
         lastSsid = QString::fromUtf8(wireless.value(QStringLiteral("ssid")).toByteArray());
         lastKeyMgmt = security.value(QStringLiteral("key-mgmt")).toString();
         lastPsk = security.value(QStringLiteral("psk")).toString();
@@ -119,8 +122,19 @@ void WifiConnectorTest::activatesWpaPskAndSaeOverDBus()
     QCOMPARE(mock.lastSsid, QStringLiteral("Joha Invitados"));
     QCOMPARE(mock.lastKeyMgmt, QStringLiteral("sae"));
     QCOMPARE(mock.lastPsk, QStringLiteral("super-secret-123"));
+    QCOMPARE(mock.lastAutoConnect, true);
     QCOMPARE(mock.lastDevice.path(), mock.devicePath);
     QCOMPARE(mock.lastSpecificObject.path(), QStringLiteral("/"));
+
+    QVERIFY(connector.connectWithPassphrase(QStringLiteral("wlan0"), QStringLiteral("Guest Net"),
+        QStringLiteral("wpa-psk"), QStringLiteral("guest-secret-1"), false));
+    QTRY_COMPARE(finished.count(), 1);
+    QCOMPARE(finished.takeFirst(), QVariantList({true, QString()}));
+    QCOMPARE(mock.addCalls, 2);
+    QCOMPARE(mock.lastSsid, QStringLiteral("Guest Net"));
+    QCOMPARE(mock.lastKeyMgmt, QStringLiteral("wpa-psk"));
+    QCOMPARE(mock.lastPsk, QStringLiteral("guest-secret-1"));
+    QCOMPARE(mock.lastAutoConnect, false);
 
     bus.unregisterObject(QStringLiteral("/org/freedesktop/NetworkManager"));
     bus.unregisterService(service);

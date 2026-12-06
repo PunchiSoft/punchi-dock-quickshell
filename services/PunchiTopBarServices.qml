@@ -26,6 +26,7 @@ QtObject {
     readonly property bool telemetryNeeded: root.active && (root.clockBalloonOpen
         || (root.settings.topBarClockPopupMode === "balloon" && root.settings.topBarClockShowCpuPill))
     readonly property bool audioSpectrumNeeded: root.active
+        && root.settings.topBarClockMediaSpectrumEnabled
         && root.clockBalloonOpen && root.clockBalloonTab === 2 && root.media.playing
     readonly property bool systemTrayNeeded: root.active
         && root.settings.topBarThirdPartyTrayEnabled

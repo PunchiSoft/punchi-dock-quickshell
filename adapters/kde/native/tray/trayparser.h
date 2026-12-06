@@ -5,6 +5,7 @@
 #include <QList>
 #include <QPair>
 #include <QString>
+#include <QVariant>
 
 struct TrayPixmapData {
     int width = 0;
@@ -17,7 +18,10 @@ namespace TrayParser {
 QPair<QString, QString> splitServiceAndPath(const QString &registration);
 bool isBuiltinPlasmaItem(const QString &itemId, const QString &title, const QString &service);
 bool shouldDisplayStatus(const QString &status);
-QString encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize = 24);
+QString encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize = 32);
+QString encodePngBytesToDataUri(const QByteArray &pngBytes);
 QString cleanDisplayText(const QString &raw, int maxLength = 128);
+QString unescapeMenuMnemonic(const QString &raw, int maxLength = 128);
+QString formatMenuShortcut(const QVariant &rawShortcut);
 
 }

@@ -100,6 +100,7 @@ const profile = {
     topBarClockPopupMode: "balloon",
     topBarClockShowCpuPill: true,
     topBarClockShowMediaPill: true,
+    topBarClockMediaSpectrumEnabled: true,
     topBarClockMediaSpectrumMulticolor: true,
     // Passive SNI StatusNotifierHost strip for third-party tray apps (such as
     // Steam, Discord, or ChatGPT). Enabled by default while Plasma keeps

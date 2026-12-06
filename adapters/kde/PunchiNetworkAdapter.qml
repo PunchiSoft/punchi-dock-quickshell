@@ -158,14 +158,30 @@ QtObject {
         root.changed()
         return true
     }
-    function connectNetworkWithPassphrase(network, passphrase): bool {
+    function disconnectNetwork(network): bool {
+        const target = network || root.connectedNetwork
+        if (!target) return false
+        if (typeof target.disconnect === "function") {
+            target.disconnect()
+            root.changed()
+            return true
+        }
+        if (root.wifiDevice && typeof root.wifiDevice.disconnect === "function") {
+            root.wifiDevice.disconnect()
+            root.changed()
+            return true
+        }
+        return false
+    }
+    function connectNetworkWithPassphrase(network, passphrase, autoConnect): bool {
         if (root.connectMode(network) !== "passphrase") return false
         const deviceName = root.wifiDevice ? String(root.wifiDevice.name || "") : ""
         const ssid = String(network.name || "")
         const keyMgmt = root.keyMgmtFor(network)
         if (deviceName.length === 0 || ssid.length === 0 || keyMgmt.length === 0) return false
+        const persist = autoConnect === undefined ? true : autoConnect === true
         root.trackedNetwork = network
-        if (!root.connector.connectWithPassphrase(deviceName, ssid, keyMgmt, String(passphrase || "")))
+        if (!root.connector.connectWithPassphrase(deviceName, ssid, keyMgmt, String(passphrase || ""), persist))
             return false
         root.changed()
         return true

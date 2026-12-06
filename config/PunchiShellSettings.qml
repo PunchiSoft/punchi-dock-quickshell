@@ -131,6 +131,7 @@ QtObject {
     }
     property bool topBarClockShowCpuPill: defaultProfile.topBarClockShowCpuPill
     property bool topBarClockShowMediaPill: defaultProfile.topBarClockShowMediaPill
+    property bool topBarClockMediaSpectrumEnabled: defaultProfile.topBarClockMediaSpectrumEnabled
     property bool topBarClockMediaSpectrumMulticolor: defaultProfile.topBarClockMediaSpectrumMulticolor
     property bool topBarThirdPartyTrayEnabled: defaultProfile.topBarThirdPartyTrayEnabled
     // The menu trigger's preference is kept even when the active theme cannot
@@ -482,7 +483,7 @@ QtObject {
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
-            topBarClockMediaSpectrumMulticolor, topBarThirdPartyTrayEnabled,
+            topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor, topBarThirdPartyTrayEnabled,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
@@ -579,6 +580,8 @@ QtObject {
                 ? data.topBarClockShowCpuPill : defaultProfile.topBarClockShowCpuPill
             topBarClockShowMediaPill = typeof data.topBarClockShowMediaPill === "boolean"
                 ? data.topBarClockShowMediaPill : defaultProfile.topBarClockShowMediaPill
+            topBarClockMediaSpectrumEnabled = typeof data.topBarClockMediaSpectrumEnabled === "boolean"
+                ? data.topBarClockMediaSpectrumEnabled : defaultProfile.topBarClockMediaSpectrumEnabled
             topBarClockMediaSpectrumMulticolor = typeof data.topBarClockMediaSpectrumMulticolor === "boolean"
                 ? data.topBarClockMediaSpectrumMulticolor : defaultProfile.topBarClockMediaSpectrumMulticolor
             topBarThirdPartyTrayEnabled = typeof data.topBarThirdPartyTrayEnabled === "boolean"

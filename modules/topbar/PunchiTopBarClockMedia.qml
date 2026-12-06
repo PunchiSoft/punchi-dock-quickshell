@@ -135,15 +135,153 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 spacing: 4
 
-                Label {
-                    objectName: "clockMediaPlayerName"
-                    text: root.control && root.control.playerName ? root.control.playerName : ""
-                    visible: text.length > 0
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                    elide: Text.ElideRight
+                RowLayout {
                     Layout.fillWidth: true
-                    textFormat: Text.PlainText
+                    spacing: Kirigami.Units.smallSpacing
+
+                    AbstractButton {
+                        id: playerChip
+                        objectName: "clockMediaPlayerChip"
+                        readonly property int count: root.control && root.control.playerCount !== undefined
+                            ? Number(root.control.playerCount) : 0
+                        readonly property int activeIdx: root.control && root.control.activePlayerIndex !== undefined
+                            ? Number(root.control.activePlayerIndex) : 0
+                        visible: !!(root.control && root.control.available && root.control.playerName)
+                        enabled: count > 1
+                        hoverEnabled: true
+                        focusPolicy: count > 1 ? Qt.StrongFocus : Qt.NoFocus
+                        leftPadding: Kirigami.Units.smallSpacing * 1.4
+                        rightPadding: Kirigami.Units.smallSpacing * 1.4
+                        topPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.5))
+                        bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.5))
+                        implicitWidth: chipRow.implicitWidth + leftPadding + rightPadding
+                        implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.25,
+                            chipRow.implicitHeight + topPadding + bottomPadding)
+                        Accessible.name: root.control && root.control.playerName
+                            ? root.control.playerName : qsTr("Media player")
+                        Accessible.role: count > 1 ? Accessible.Button : Accessible.StaticText
+                        ToolTip.visible: hovered && count > 1
+                        ToolTip.delay: Kirigami.Units.toolTipDelay
+                        ToolTip.text: qsTr("Switch media player")
+                        onClicked: if (root.control && typeof root.control.cyclePlayer === "function")
+                            root.control.cyclePlayer()
+
+                        HoverHandler {
+                            enabled: playerChip.enabled
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        background: Rectangle {
+                            radius: height / 2
+                            color: playerChip.hovered && playerChip.enabled
+                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.08)
+                            border.width: 1
+                            border.color: playerChip.visualFocus
+                                ? Kirigami.Theme.highlightColor
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.14)
+                        }
+
+                        contentItem: RowLayout {
+                            id: chipRow
+                            spacing: Kirigami.Units.smallSpacing
+
+                            Kirigami.Icon {
+                                source: root.control && root.control.playerIconName
+                                    ? root.control.playerIconName : "multimedia-player"
+                                fallback: "multimedia-player"
+                                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                isMask: false
+                                Accessible.ignored: true
+                            }
+
+                            Label {
+                                objectName: "clockMediaPlayerName"
+                                text: root.control && root.control.playerName ? root.control.playerName : ""
+                                font.family: Kirigami.Theme.smallFont.family
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                font.weight: Font.DemiBold
+                                color: Kirigami.Theme.textColor
+                                elide: Text.ElideRight
+                                Layout.maximumWidth: Kirigami.Units.gridUnit * 9
+                                textFormat: Text.PlainText
+                            }
+
+                            Row {
+                                visible: playerChip.count > 1
+                                spacing: 3
+                                Layout.alignment: Qt.AlignVCenter
+                                Repeater {
+                                    model: Math.min(5, playerChip.count)
+                                    delegate: Rectangle {
+                                        required property int index
+                                        width: index === playerChip.activeIdx ? 8 : 4
+                                        height: 4
+                                        radius: 2
+                                        color: index === playerChip.activeIdx
+                                            ? Kirigami.Theme.highlightColor
+                                            : Qt.alpha(Kirigami.Theme.textColor, 0.35)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    AbstractButton {
+                        id: openAppButton
+                        objectName: "clockMediaOpenApp"
+                        visible: !!(root.control && root.control.canOpenApp)
+                        PunchiPointerCursor {}
+                        hoverEnabled: true
+                        focusPolicy: Qt.StrongFocus
+                        leftPadding: Kirigami.Units.smallSpacing * 1.2
+                        rightPadding: Kirigami.Units.smallSpacing * 1.2
+                        topPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.4))
+                        bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.4))
+                        implicitWidth: openRow.implicitWidth + leftPadding + rightPadding
+                        implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.2,
+                            openRow.implicitHeight + topPadding + bottomPadding)
+                        Accessible.name: qsTr("Open player application")
+                        ToolTip.visible: hovered
+                        ToolTip.delay: Kirigami.Units.toolTipDelay
+                        ToolTip.text: qsTr("Open %1").arg(root.control && root.control.playerName
+                            ? root.control.playerName : qsTr("player"))
+                        onClicked: if (root.control && typeof root.control.raisePlayer === "function")
+                            root.control.raisePlayer()
+
+                        background: Rectangle {
+                            radius: Kirigami.Units.cornerRadius
+                            color: openAppButton.pressed
+                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.25)
+                                : (openAppButton.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.10) : "transparent")
+                            border.width: openAppButton.visualFocus ? 1 : 0
+                            border.color: Kirigami.Theme.highlightColor
+                        }
+
+                        contentItem: RowLayout {
+                            id: openRow
+                            spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
+                            Label {
+                                text: qsTr("Open")
+                                font: Kirigami.Theme.smallFont
+                                color: openAppButton.hovered
+                                    ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                                textFormat: Text.PlainText
+                            }
+                            Kirigami.Icon {
+                                source: "window-new"
+                                fallback: "go-next"
+                                Layout.preferredWidth: Math.round(Kirigami.Units.iconSizes.small * 0.85)
+                                Layout.preferredHeight: Layout.preferredWidth
+                                color: openAppButton.hovered
+                                    ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                                Accessible.ignored: true
+                            }
+                        }
+                    }
                 }
 
                 Label {
@@ -169,38 +307,73 @@ ColumnLayout {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
                 }
+
+                Label {
+                    objectName: "clockMediaAlbum"
+                    readonly property string albumText: root.control && root.control.album
+                        ? String(root.control.album) : ""
+                    visible: !!(root.control && root.control.available && albumText.length > 0
+                        && albumText !== root.control.artist && albumText !== root.control.title)
+                    text: albumText
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+                    color: Kirigami.Theme.disabledTextColor
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
             }
         }
 
         RowLayout {
-            id: spectrumRow
-            objectName: "clockMediaSpectrumBars"
-            visible: root.spectrumActive
             Layout.fillWidth: true
-            Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
-            Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
-            spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
+            spacing: Kirigami.Units.smallSpacing
+            visible: root.spectrumActive
 
-            Repeater {
-                model: root.spectrumActive ? root.spectrum.levels : []
-                delegate: Item {
-                    id: bandSlot
-                    required property int index
-                    required property real modelData
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 2
-                    Layout.fillHeight: true
+            RowLayout {
+                id: spectrumRow
+                objectName: "clockMediaSpectrumBars"
+                Layout.fillWidth: true
+                Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
+                Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
+                spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
 
-                    Rectangle {
-                        objectName: "clockMediaSpectrumBar-" + bandSlot.index
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        height: Math.max(3, Math.round(parent.height * Math.max(0.08, Math.min(1.0, bandSlot.modelData))))
-                        radius: Math.min(width / 2, 2)
-                        color: root.bandColor(bandSlot.index,
-                            root.spectrum && root.spectrum.levels ? root.spectrum.levels.length : 1)
+                Repeater {
+                    model: root.spectrumActive ? root.spectrum.levels : []
+                    delegate: Item {
+                        id: bandSlot
+                        required property int index
+                        required property real modelData
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 2
+                        Layout.fillHeight: true
+
+                        Rectangle {
+                            objectName: "clockMediaSpectrumBar-" + bandSlot.index
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: Math.max(3, Math.round(parent.height * Math.max(0.08, Math.min(1.0, bandSlot.modelData))))
+                            radius: Math.min(width / 2, 2)
+                            color: root.bandColor(bandSlot.index,
+                                root.spectrum && root.spectrum.levels ? root.spectrum.levels.length : 1)
+                        }
                     }
                 }
+            }
+
+            ToolButton {
+                objectName: "clockMediaSpectrumInfo"
+                PunchiPointerCursor {}
+                visible: root.spectrumActive
+                icon.name: "help-about-symbolic"
+                icon.width: Kirigami.Units.iconSizes.small
+                icon.height: Kirigami.Units.iconSizes.small
+                icon.color: Kirigami.Theme.disabledTextColor
+                Layout.alignment: Qt.AlignBottom
+                Accessible.name: qsTr("Audio visualizer information")
+                ToolTip.visible: hovered || activeFocus
+                ToolTip.delay: Kirigami.Units.toolTipDelay
+                ToolTip.text: qsTr("Monitors playback output only while Media is open; does not use your microphone.")
             }
         }
 
@@ -234,9 +407,21 @@ ColumnLayout {
                     height: implicitHeight
                     position: progress.position
                     mirrored: progress.mirrored
+                    handleClearance: 8
                     playing: !!(root.control && root.control.playing)
                     reducedMotion: root.reducedMotion
                     activeColor: progress.enabled ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+                }
+                handle: Rectangle {
+                    objectName: "clockMediaProgressHandle"
+                    x: progress.leftPadding + progress.visualPosition * (progress.availableWidth - width)
+                    y: progress.topPadding + (progress.availableHeight - height) / 2
+                    width: 4
+                    height: 15
+                    radius: 2
+                    color: progress.enabled ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+                    border.width: progress.visualFocus ? 1 : 0
+                    border.color: Kirigami.Theme.textColor
                 }
                 property var gesturePlayer: null
                 property var gestureTrack: null
@@ -284,6 +469,31 @@ ColumnLayout {
             spacing: Kirigami.Units.largeSpacing
 
             ToolButton {
+                id: shuffleButton
+                objectName: "clockMediaShuffle"
+                PunchiPointerCursor {}
+                visible: !!(root.control && root.control.shuffleSupported)
+                checkable: true
+                checked: !!(root.control && root.control.shuffle)
+                icon.name: "media-playlist-shuffle"
+                icon.color: checked ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                Accessible.name: qsTr("Shuffle")
+                ToolTip.visible: hovered
+                ToolTip.delay: Kirigami.Units.toolTipDelay
+                ToolTip.text: checked ? qsTr("Shuffle: On") : qsTr("Shuffle: Off")
+                onClicked: if (root.control && typeof root.control.toggleShuffle === "function")
+                    root.control.toggleShuffle()
+                background: Rectangle {
+                    radius: Kirigami.Units.cornerRadius
+                    color: shuffleButton.checked
+                        ? Qt.alpha(Kirigami.Theme.highlightColor, 0.20)
+                        : (shuffleButton.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.08) : "transparent")
+                    border.width: shuffleButton.checked || shuffleButton.visualFocus ? 1 : 0
+                    border.color: Kirigami.Theme.highlightColor
+                }
+            }
+
+            ToolButton {
                 objectName: "clockMediaPrevious"
                 PunchiPointerCursor {}
                 icon.name: "media-skip-backward"
@@ -329,6 +539,36 @@ ColumnLayout {
                 Accessible.name: qsTr("Next track")
                 enabled: !!(root.control && root.control.canNext)
                 onClicked: if (root.control) root.control.dispatch("next")
+            }
+
+            ToolButton {
+                id: repeatButton
+                objectName: "clockMediaRepeat"
+                readonly property string loopState: root.control && root.control.loopState
+                    ? String(root.control.loopState) : "none"
+                readonly property bool loopActive: loopState !== "none"
+                PunchiPointerCursor {}
+                visible: !!(root.control && root.control.loopSupported)
+                checkable: true
+                checked: loopActive
+                icon.name: loopState === "track" ? "media-playlist-repeat-song" : "media-playlist-repeat"
+                icon.color: loopActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                Accessible.name: loopState === "track" ? qsTr("Repeat current track")
+                    : (loopState === "playlist" ? qsTr("Repeat all") : qsTr("Repeat off"))
+                ToolTip.visible: hovered
+                ToolTip.delay: Kirigami.Units.toolTipDelay
+                ToolTip.text: loopState === "track" ? qsTr("Repeat: Current track")
+                    : (loopState === "playlist" ? qsTr("Repeat: All") : qsTr("Repeat: Off"))
+                onClicked: if (root.control && typeof root.control.cycleLoopState === "function")
+                    root.control.cycleLoopState()
+                background: Rectangle {
+                    radius: Kirigami.Units.cornerRadius
+                    color: repeatButton.loopActive
+                        ? Qt.alpha(Kirigami.Theme.highlightColor, 0.20)
+                        : (repeatButton.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.08) : "transparent")
+                    border.width: repeatButton.loopActive || repeatButton.visualFocus ? 1 : 0
+                    border.color: Kirigami.Theme.highlightColor
+                }
             }
         }
     }

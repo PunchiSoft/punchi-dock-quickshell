@@ -9,6 +9,37 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Polish the **Clock Well** and **Dashboard** (`PunchiTopBarClockTrigger`,
+  `PunchiTopBarClockDashboard`, `DistributionInfo`): adaptive vertical margin
+  and capsule sizing across manual panel heights (`36–96 px`), readable dark/light
+  translucent selection contrast (`PunchiTopBarButton`), universal OS/Plasma
+  session metadata (`sessionSummary`, `kernelVersion`, `hostName`,
+  `compositorLabel`, `shellLabel`), clickable `up <time>` System Monitor pill,
+  and a 2×2 host details grid.
+- Upgrade passive third-party SNI tray interaction (`SystemTrayHostControl`,
+  `TrayParser`, `PunchiTopBarTrayStrip`, `PunchiTopBarTrayMenuContent`) with
+  recursive `com.canonical.dbusmenu` submenus, `AboutToShow` refresh,
+  separators, disabled rows, lateral submenu balloons, wheel `Scroll`,
+  `ContextMenu` fallback, `OverlayIcon`/`NeedsAttention` awareness, and clean
+  focus-borderless tray buttons.
+- Upgrade **MPRIS** controls in the Clock Balloon **Media** tab
+  (`PunchiTopBarClockMedia`, `PunchiMprisAdapter`, `PunchiMediaControlService`)
+  and PipeWire visualizer (`PipeWireAudioBackend`, `PunchiTopBarSettingsCard`):
+  add active player chip with multi-player switching, capability-gated **Open**
+  trigger (`canRaise` + Wayland desktop-entry fallback), capability-gated
+  **Shuffle** and 3-state **Repeat** (**None** / **Track** / **Playlist**),
+  `trackAlbum` metadata, `4×15 px` scrubber handle with `6 px` clearance,
+  `topBarClockMediaSpectrumEnabled` opt-out toggle, `PW_KEY_APP_NAME` stream
+  attribution, and clarifying settings notices for the passive output monitor.
+- Unify the **Wi-Fi** passphrase card and expand the **Bluetooth** detail view
+  (`PunchiTopBarConnectivityDetail`, `WifiConnector`,
+  `PunchiNetworkControlService`, `PunchiBluetoothControlService`): single
+  integrated card with embedded show/hide toggle, length hint/counter,
+  **Auto-connect** (`autoconnect`), **Authenticating…** state, preserved
+  passphrase + reduced-motion-safe error shake, and active-card **Disconnect**;
+  plus Bluetooth header search/discovery/pair-wizard/settings actions, adapter
+  power `Switch`, sorted device list with icons and battery %, and inline
+  **Disconnect** / **Connect** / **Forget** / **Pair & Connect** controls.
 - Add the centered **Clock Well** trigger (`PunchiTopBarClockTrigger`) with
   optional live CPU `%` and active MPRIS equalizer standby pills and a
   4-tab **Clock Balloon** (`PunchiTopBarClockBalloon`: **Dashboard**,

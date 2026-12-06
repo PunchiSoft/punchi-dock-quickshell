@@ -73,12 +73,23 @@ GridLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
-                Kirigami.Icon {
-                    source: root.hostInfo && root.hostInfo.logo ? root.hostInfo.logo : "distributor-logo"
-                    fallback: "distributor-logo"
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                    Accessible.ignored: true
+                Rectangle {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
+                    Layout.preferredHeight: Layout.preferredWidth
+                    radius: Kirigami.Units.cornerRadius * 1.5
+                    color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+                    border.width: 1
+                    border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
+                    Layout.alignment: Qt.AlignVCenter
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        source: root.hostInfo && root.hostInfo.logo ? root.hostInfo.logo : "distributor-logo"
+                        fallback: "distributor-logo"
+                        width: Kirigami.Units.iconSizes.medium
+                        height: Kirigami.Units.iconSizes.medium
+                        Accessible.ignored: true
+                    }
                 }
 
                 ColumnLayout {
@@ -97,13 +108,10 @@ GridLayout {
 
                     Label {
                         objectName: "clockDashboardHostMeta"
-                        readonly property string sessionPart: root.hostInfo && root.hostInfo.sessionName
-                            ? root.hostInfo.sessionName : ""
-                        readonly property string uptimePart: root.hostInfo && root.hostInfo.uptimeText
-                            ? root.hostInfo.uptimeText : ""
-                        text: sessionPart.length > 0 && uptimePart.length > 0
-                            ? sessionPart + " · " + uptimePart
-                            : (sessionPart.length > 0 ? sessionPart : uptimePart)
+                        readonly property string summaryPart: root.hostInfo && root.hostInfo.sessionSummary
+                            ? String(root.hostInfo.sessionSummary)
+                            : (root.hostInfo && root.hostInfo.sessionName ? String(root.hostInfo.sessionName) : "")
+                        text: summaryPart
                         visible: text.length > 0
                         font: Kirigami.Theme.smallFont
                         color: Kirigami.Theme.disabledTextColor
@@ -113,15 +121,128 @@ GridLayout {
                     }
                 }
 
-                ToolButton {
+                AbstractButton {
+                    id: uptimeMonitorButton
                     objectName: "clockDashboardMonitorButton"
+                    readonly property string uptimeLabel: root.hostInfo && root.hostInfo.uptimeText
+                        ? String(root.hostInfo.uptimeText) : qsTr("System Monitor")
                     PunchiPointerCursor {}
-                    icon.name: "utilities-system-monitor"
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
+                    leftPadding: Kirigami.Units.smallSpacing * 1.5
+                    rightPadding: Kirigami.Units.smallSpacing * 1.5
+                    topPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
+                    bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
+                    implicitWidth: uptimePillLabel.implicitWidth + leftPadding + rightPadding
+                    implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.3,
+                        uptimePillLabel.implicitHeight + topPadding + bottomPadding)
+                    Layout.alignment: Qt.AlignTop
                     Accessible.name: qsTr("Open System Monitor")
+                    Accessible.description: uptimeLabel
+                    Accessible.role: Accessible.Button
                     ToolTip.visible: hovered
                     ToolTip.delay: Kirigami.Units.toolTipDelay
-                    ToolTip.text: qsTr("System Monitor")
+                    ToolTip.text: qsTr("Open System Monitor")
                     onClicked: root.systemMonitorRequested()
+                    contentItem: Label {
+                        id: uptimePillLabel
+                        text: uptimeMonitorButton.uptimeLabel
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.textColor
+                        textFormat: Text.PlainText
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    background: Rectangle {
+                        radius: height / 2
+                        color: uptimeMonitorButton.pressed
+                            ? Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
+                            : (uptimeMonitorButton.hovered
+                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.20)
+                                : Qt.alpha(Kirigami.Theme.highlightColor, 0.12))
+                        border.width: 1
+                        border.color: uptimeMonitorButton.visualFocus
+                            ? Kirigami.Theme.highlightColor
+                            : Qt.alpha(Kirigami.Theme.highlightColor, 0.32)
+                    }
+                }
+            }
+
+            GridLayout {
+                id: hostGrid
+                objectName: "clockDashboardHostGrid"
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+
+                Repeater {
+                    model: [
+                        {
+                            key: "kernel",
+                            label: qsTr("KERNEL"),
+                            value: root.hostInfo && root.hostInfo.kernelVersion
+                                ? String(root.hostInfo.kernelVersion) : qsTr("—")
+                        },
+                        {
+                            key: "host",
+                            label: qsTr("HOST"),
+                            value: root.hostInfo && root.hostInfo.hostName
+                                ? String(root.hostInfo.hostName) : qsTr("—")
+                        },
+                        {
+                            key: "compositor",
+                            label: qsTr("COMPOSITOR"),
+                            value: root.hostInfo && root.hostInfo.compositorLabel
+                                ? String(root.hostInfo.compositorLabel) : qsTr("—")
+                        },
+                        {
+                            key: "shell",
+                            label: qsTr("SHELL"),
+                            value: root.hostInfo && root.hostInfo.shellLabel
+                                ? String(root.hostInfo.shellLabel) : qsTr("Quickshell")
+                        }
+                    ]
+                    delegate: Rectangle {
+                        id: hostTile
+                        required property var modelData
+                        objectName: "clockDashboardHostTile-" + modelData.key
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        implicitHeight: hostTileCol.implicitHeight + Kirigami.Units.smallSpacing * 2
+                        radius: Kirigami.Units.cornerRadius
+                        color: Qt.alpha(Kirigami.Theme.textColor, 0.04)
+                        border.width: 1
+                        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
+
+                        ColumnLayout {
+                            id: hostTileCol
+                            anchors.fill: parent
+                            anchors.margins: Kirigami.Units.smallSpacing
+                            spacing: 1
+
+                            Label {
+                                text: hostTile.modelData.label
+                                font.family: Kirigami.Theme.smallFont.family
+                                font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+                                font.weight: Font.DemiBold
+                                color: Kirigami.Theme.disabledTextColor
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                                textFormat: Text.PlainText
+                            }
+
+                            Label {
+                                objectName: "clockDashboardHostValue-" + hostTile.modelData.key
+                                text: hostTile.modelData.value
+                                font: Kirigami.Theme.smallFont
+                                color: Kirigami.Theme.textColor
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                                textFormat: Text.PlainText
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -365,11 +486,13 @@ GridLayout {
                             ? Kirigami.Units.cornerRadius * 1.5 : height / 2
                         color: playButton.enabled
                             ? Kirigami.Theme.highlightColor
-                            : Kirigami.Theme.alternateBackgroundColor
+                            : Qt.alpha(Kirigami.Theme.textColor, 0.10)
                         radius: Kirigami.Units.cornerRadius * 1.5
                         onTargetRadiusChanged: root.synchronizePrimary()
-                        border.width: playButton.activeFocus ? 1 : 0
-                        border.color: Kirigami.Theme.highlightedTextColor
+                        border.width: playButton.activeFocus ? 1 : (!playButton.enabled ? 1 : 0)
+                        border.color: playButton.activeFocus
+                            ? Kirigami.Theme.highlightedTextColor
+                            : Qt.alpha(Kirigami.Theme.textColor, 0.14)
                     }
                 }
 

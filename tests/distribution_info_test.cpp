@@ -15,6 +15,30 @@ private slots:
         QCOMPARE(DistributionInfo::formatUptimeSeconds(-5.0), QString());
     }
 
+    void formatsUniversalSessionAndCompositorLabels()
+    {
+        const QString desktopFile = QStringLiteral(
+            "[Desktop Entry]\n"
+            "Name=Plasma\n"
+            "X-KDE-PluginInfo-Version=6.8.4\n");
+        QCOMPARE(DistributionInfo::parseDesktopEntryVersion(desktopFile), QStringLiteral("6.8.4"));
+        QCOMPARE(DistributionInfo::normalizeSessionProtocol(QStringLiteral("wayland")),
+                 QStringLiteral("Wayland"));
+        QCOMPARE(DistributionInfo::normalizeSessionProtocol(QStringLiteral("x11")),
+                 QStringLiteral("X11"));
+        QCOMPARE(DistributionInfo::formatSessionSummary(
+                     QStringLiteral("KDE"), QStringLiteral("6.8.4"), QStringLiteral("Wayland")),
+                 QStringLiteral("KDE Plasma 6.8.4 · Wayland"));
+        QCOMPARE(DistributionInfo::formatSessionSummary(
+                     QStringLiteral("KDE"), QString(), QStringLiteral("Wayland")),
+                 QStringLiteral("KDE Plasma · Wayland"));
+        QCOMPARE(DistributionInfo::formatSessionSummary(
+                     QStringLiteral("GNOME"), QString(), QStringLiteral("Wayland")),
+                 QStringLiteral("GNOME · Wayland"));
+        QCOMPARE(DistributionInfo::formatCompositorLabel(QStringLiteral("KDE"), QStringLiteral("6.11.2")),
+                 QStringLiteral("KWin · Qt 6.11"));
+    }
+
     void readsOsReleaseAndProcUptime()
     {
         qunsetenv("XDG_SESSION_DESKTOP");
@@ -24,6 +48,13 @@ private slots:
         DistributionInfo info;
         QVERIFY(!info.name().isEmpty());
         QCOMPARE(info.sessionName(), QStringLiteral("KDE · wayland"));
+        QCOMPARE(info.sessionProtocol(), QStringLiteral("Wayland"));
+        QVERIFY(info.sessionSummary().contains(QStringLiteral("KDE Plasma")));
+        QVERIFY(info.sessionSummary().contains(QStringLiteral("Wayland")));
+        QVERIFY(!info.kernelVersion().isEmpty());
+        QVERIFY(!info.hostName().isEmpty());
+        QVERIFY(info.compositorLabel().startsWith(QStringLiteral("KWin")));
+        QVERIFY(info.shellLabel().startsWith(QStringLiteral("Quickshell")));
         QVERIFY(info.uptimeText().startsWith(QStringLiteral("up ")));
         info.refreshUptime();
         QVERIFY(info.uptimeText().startsWith(QStringLiteral("up ")));

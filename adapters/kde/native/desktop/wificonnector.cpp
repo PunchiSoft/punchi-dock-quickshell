@@ -108,7 +108,7 @@ void WifiConnector::cancel()
 }
 
 bool WifiConnector::connectWithPassphrase(const QString &deviceName, const QString &ssid,
-    const QString &keyMgmt, const QString &passphrase)
+    const QString &keyMgmt, const QString &passphrase, bool autoConnect)
 {
     if (m_busy) return false;
     const QByteArray ssidBytes = ssid.toUtf8();
@@ -140,7 +140,7 @@ bool WifiConnector::connectWithPassphrase(const QString &deviceName, const QStri
     lookup << deviceName;
     auto *lookupCall = new QDBusPendingCallWatcher(m_bus.asyncCall(lookup, dbusTimeoutMs), this);
     connect(lookupCall, &QDBusPendingCallWatcher::finished, this,
-        [this, generation, ssid, ssidBytes, keyMgmt, secretCopy = std::move(secretCopy)](
+        [this, generation, ssid, ssidBytes, keyMgmt, autoConnect, secretCopy = std::move(secretCopy)](
             QDBusPendingCallWatcher *reply) mutable {
             auto scrubSecret = [&secretCopy]() {
                 secretCopy.fill(u'\0');
@@ -165,6 +165,7 @@ bool WifiConnector::connectWithPassphrase(const QString &deviceName, const QStri
             QVariantMap connection;
             connection.insert(QStringLiteral("type"), QStringLiteral("802-11-wireless"));
             connection.insert(QStringLiteral("id"), ssid);
+            connection.insert(QStringLiteral("autoconnect"), autoConnect);
             QVariantMap wireless;
             wireless.insert(QStringLiteral("ssid"), ssidBytes);
             wireless.insert(QStringLiteral("mode"), QStringLiteral("infrastructure"));
