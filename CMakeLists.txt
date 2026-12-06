@@ -90,7 +90,9 @@ qt_add_qml_module(punchikde
         adapters/kde/native/power/energyparser.h adapters/kde/native/power/energyparser.cpp
         adapters/kde/native/power/inhibitionlease.h adapters/kde/native/power/inhibitionlease.cpp
         adapters/kde/native/storage/storagecontrol.h adapters/kde/native/storage/storagecontrol.cpp
-        adapters/kde/native/storage/storageparser.h adapters/kde/native/storage/storageparser.cpp)
+        adapters/kde/native/storage/storageparser.h adapters/kde/native/storage/storageparser.cpp
+        adapters/kde/native/telemetry/telemetryparser.h adapters/kde/native/telemetry/telemetryparser.cpp
+        adapters/kde/native/telemetry/systemtelemetrycontrol.h adapters/kde/native/telemetry/systemtelemetrycontrol.cpp)
 target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
 # The QML plugin loads the implementation library from a relative path so that
 # the user-local copy and the packaging layout never resolve it through the
@@ -112,6 +114,7 @@ set(PUNCHI_NATIVE_INCLUDE_DIRS
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/profile
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/shortcuts
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/storage
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/telemetry
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/updates
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/windows)
 include_directories(${PUNCHI_NATIVE_INCLUDE_DIRS})
@@ -314,6 +317,15 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:storage_control_test>)
     set_tests_properties(storage_control PROPERTIES TIMEOUT 45)
+    add_executable(telemetry_parser_test tests/telemetry_parser_test.cpp
+        adapters/kde/native/telemetry/telemetryparser.cpp)
+    target_include_directories(telemetry_parser_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(telemetry_parser_test PRIVATE Qt6::Test Qt6::Core)
+    add_test(NAME telemetry_parser COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:telemetry_parser_test>)
+    set_tests_properties(telemetry_parser PROPERTIES TIMEOUT 45)
     add_executable(energy_control_test tests/energy_control_test.cpp
         adapters/kde/native/power/energyparser.cpp)
     target_include_directories(energy_control_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -614,6 +626,7 @@ if(BUILD_TESTING)
         autohide_edge
         profile_file
         distribution_info
+        telemetry_parser
         storage_control
         energy_control
         night_light_control

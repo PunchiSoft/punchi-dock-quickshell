@@ -159,6 +159,12 @@ PanelWindow {
             }
         }
     }
+    Binding {
+        target: root.services
+        property: "clockBalloonOpen"
+        value: view.clockBalloonOpen
+        when: root.services !== null
+    }
     PunchiTopBarView {
         id: view
         audioMixer: audioMixerLoader.item

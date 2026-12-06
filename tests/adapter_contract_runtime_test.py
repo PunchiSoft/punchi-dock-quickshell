@@ -70,6 +70,8 @@ ShellRoot {
     PunchiNightLightAdapter { id: nightLight }
     PunchiKeyboardBrightnessAdapter { id: keyboardBrightness }
     PunchiThemeModeAdapter { id: themeMode }
+    PunchiSystemTelemetryAdapter { id: systemTelemetry }
+    PunchiSystemTelemetryService { id: systemTelemetryService; provider: systemTelemetry }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -227,6 +229,18 @@ ShellRoot {
         probe.checkMethods(themeMode, "PunchiThemeModeAdapter", ["refresh", "toggle"])
         probe.checkProperties(themeMode, "PunchiThemeModeAdapter",
             ["active", "available", "darkMode", "pending", "currentPackage", "lightPackage", "darkPackage", "targetPackage", "lastError"])
+        probe.checkMethods(systemTelemetry, "PunchiSystemTelemetryAdapter", ["refresh"])
+        probe.checkProperties(systemTelemetry, "PunchiSystemTelemetryAdapter",
+            ["active", "fastSampling", "available", "cpuPercent", "cpuTemperatureC",
+             "memoryPercent", "memoryUsedGiB", "memoryTotalGiB",
+             "rootDiskPercent", "rootDiskUsedGiB", "rootDiskTotalGiB",
+             "gpuAvailable", "gpuPercent", "gpuTemperatureC", "loadAverageText"])
+        probe.checkMethods(systemTelemetryService, "PunchiSystemTelemetryService", ["refresh"])
+        probe.checkProperties(systemTelemetryService, "PunchiSystemTelemetryService",
+            ["available", "cpuPercent", "cpuTemperatureC",
+             "memoryPercent", "memoryUsedGiB", "memoryTotalGiB",
+             "rootDiskPercent", "rootDiskUsedGiB", "rootDiskTotalGiB",
+             "gpuAvailable", "gpuPercent", "gpuTemperatureC", "loadAverageText"])
         if (tools.settingsModuleId("display") !== "kcm_kscreen")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(display) is not kcm_kscreen")
         if (!tools.launcher.settingsModuleSupported("kcm_kscreen"))

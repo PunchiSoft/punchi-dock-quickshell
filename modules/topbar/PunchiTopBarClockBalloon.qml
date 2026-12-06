@@ -120,7 +120,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: Math.max(
             dashboardTab.visible ? dashboardTab.implicitHeight : 0,
-            performancePlaceholder.visible ? performancePlaceholder.implicitHeight : 0,
+            performanceTab.visible ? performanceTab.implicitHeight : 0,
             mediaPlaceholder.visible ? mediaPlaceholder.implicitHeight : 0,
             desktopsPlaceholder.visible ? desktopsPlaceholder.implicitHeight : 0)
 
@@ -147,24 +147,13 @@ ColumnLayout {
             onSystemMonitorRequested: root.systemMonitorRequested()
         }
 
-        PunchiTopBarSection {
-            id: performancePlaceholder
-            objectName: "clockPerformanceTab"
+        PunchiTopBarClockPerformance {
+            id: performanceTab
             width: tabViewport.width
             visible: root.currentTab === 1
-            padding: Kirigami.Units.largeSpacing
-            Label {
-                text: qsTr("Performance telemetry")
-                font.bold: true
-                textFormat: Text.PlainText
-            }
-            Label {
-                text: qsTr("Native CPU, memory, disk, and GPU gauges will appear once telemetry polling is enabled.")
-                wrapMode: Text.Wrap
-                color: Kirigami.Theme.disabledTextColor
-                Layout.fillWidth: true
-                textFormat: Text.PlainText
-            }
+            telemetry: root.telemetry
+            reducedMotion: root.reducedMotion
+            onSystemMonitorRequested: root.systemMonitorRequested()
         }
 
         PunchiTopBarSection {

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Controls
 import QtTest
-import org.kde.kirigami as Kirigami
-import "../../config"
 import "../../modules/topbar"
 
 TestCase {
@@ -18,6 +15,26 @@ TestCase {
         id: triggerComponent
         PunchiTopBarClockTrigger {
             text: "21:46 · Sat 5 Dec"
+        }
+    }
+
+    Component {
+        id: telemetryComponent
+        QtObject {
+            property bool available: true
+            property real cpuPercent: 34.0
+            property real cpuTemperatureC: 58.0
+            property real memoryPercent: 62.0
+            property real memoryUsedGiB: 9.8
+            property real memoryTotalGiB: 15.8
+            property real rootDiskPercent: 48.0
+            property real rootDiskUsedGiB: 120.0
+            property real rootDiskTotalGiB: 250.0
+            property bool gpuAvailable: false
+            property real gpuPercent: -1
+            property real gpuTemperatureC: -1
+            property string loadAverageText: "1.12 · 0.98 · 0.85"
+            function refresh(): void {}
         }
     }
 
@@ -158,6 +175,41 @@ TestCase {
         verify(waitForRendering(balloon))
         compare(balloon.currentTab, 0)
         verify(dashTab.visible)
+    }
+
+    function test_performanceTabGaugesAndUnavailableGpuFallback(): void {
+        const telemetry = createTemporaryObject(telemetryComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, { telemetry: telemetry })
+        verify(balloon !== null)
+        mouseClick(findChild(balloon, "clockBalloonTab-performance"))
+        verify(waitForRendering(balloon))
+
+        const perfTab = findChild(balloon, "clockPerformanceTab")
+        verify(perfTab !== null && perfTab.visible)
+        const cpuGauge = findChild(perfTab, "clockPerfCpuGauge")
+        const memGauge = findChild(perfTab, "clockPerfMemoryGauge")
+        const thirdGauge = findChild(perfTab, "clockPerfThirdGauge")
+        verify(cpuGauge !== null && memGauge !== null && thirdGauge !== null)
+        compare(Math.round(cpuGauge.animatedValue), 34)
+        compare(Math.round(memGauge.animatedValue), 62)
+        compare(thirdGauge.title, "Disk /")
+        compare(Math.round(thirdGauge.animatedValue), 48)
+        compare(findChild(perfTab, "clockPerfLoadAverage").text, "1.12 · 0.98 · 0.85")
+        compare(findChild(perfTab, "clockPerfGpuStatus").text, "Unavailable")
+
+        // When GPU telemetry becomes available, third gauge switches to GPU.
+        telemetry.gpuAvailable = true
+        telemetry.gpuPercent = 71
+        telemetry.gpuTemperatureC = 64
+        verify(waitForRendering(perfTab))
+        compare(thirdGauge.title, "GPU")
+        compare(Math.round(thirdGauge.animatedValue), 71)
+        compare(findChild(perfTab, "clockPerfGpuStatus").text, "71% · 64 °C")
+
+        let monCalls = 0
+        balloon.systemMonitorRequested.connect(() => { monCalls++ })
+        mouseClick(findChild(perfTab, "clockPerfSystemMonitor"))
+        compare(monCalls, 1)
     }
 
     function test_topBarClockAlignmentAndPopupModes(): void {

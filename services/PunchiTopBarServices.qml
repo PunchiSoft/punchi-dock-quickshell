@@ -20,7 +20,10 @@ QtObject {
     }
     property var windowVisibility: null
     property var updateNotice: null
+    property bool clockBalloonOpen: false
     readonly property bool active: root.settings.topBarEnabled
+    readonly property bool telemetryNeeded: root.active && (root.clockBalloonOpen
+        || (root.settings.topBarClockPopupMode === "balloon" && root.settings.topBarClockShowCpuPill))
     // Minute precision unless the chosen clock format shows seconds. The view
     // owns the text; the shared clock only decides how often it changes.
     readonly property SystemClock clock: SystemClock {
@@ -82,6 +85,16 @@ QtObject {
     }
     readonly property PunchiEnergyService energy: PunchiEnergyService {
         provider: root.energyProvider
+    }
+    readonly property var telemetryProvider: telemetryLoader.item
+    readonly property Binding telemetrySamplingBinding: Binding {
+        target: root.telemetryProvider
+        property: "fastSampling"
+        value: root.clockBalloonOpen
+        when: root.telemetryProvider !== null
+    }
+    readonly property PunchiSystemTelemetryService telemetry: PunchiSystemTelemetryService {
+        provider: root.telemetryProvider
     }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
@@ -170,6 +183,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiThemeModeAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader telemetryLoader: LazyLoader {
+        active: root.telemetryNeeded
+        component: Component {
+            PunchiSystemTelemetryAdapter { active: true }
         }
     }
 }

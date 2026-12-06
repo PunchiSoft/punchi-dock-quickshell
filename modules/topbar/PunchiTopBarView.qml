@@ -137,6 +137,7 @@ Item {
         : calendarPopup.openRequested ? calendarPopup
         : menuPopup.openRequested ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
+    readonly property bool clockBalloonOpen: calendarPopup.visible && root.clockPopupMode === "balloon"
     // Separate hit regions keep the transparent space around the submenu
     // available to the desktop.
     readonly property rect popupRegion: {
