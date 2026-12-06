@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Brightness of the provider-selected display. The slider only writes while a
 // display with a real range exists; the value shown always comes from the
@@ -32,6 +33,7 @@ ColumnLayout {
     Slider {
         id: slider
         objectName: "topBarBrightnessSlider"
+        PunchiPointerCursor {}
         Layout.fillWidth: true
         enabled: root.ready
         from: 0

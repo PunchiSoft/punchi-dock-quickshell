@@ -2037,4 +2037,84 @@ TestCase {
         mouseMove(view, 4, view.height - 4)
         tryCompare(brightnessBtn.ToolTip, "visible", false)
     }
+    function cursorHandlerFor(item) {
+        if (!item) return null
+        for (const list of [item.resources, item.data]) {
+            if (!list) continue
+            for (let i = 0; i < list.length; ++i) {
+                const entry = list[i]
+                if (entry && entry.cursorShape !== undefined) return entry
+            }
+        }
+        return null
+    }
+    function test_interactiveControlsUsePointingHandCursorWhenEnabled(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {panelShowAll: true})
+        verify(waitForRendering(view))
+
+        // Top panel buttons carry a pointing-hand HoverHandler that follows enabled.
+        for (const name of ["punchiMenuButton", "panelIndicator-volume", "topBarSearch", "topBarQuickControls", "topBarClock"]) {
+            const btn = findItem(view, name)
+            verify(btn !== null)
+            const cursor = cursorHandlerFor(btn)
+            verify(cursor !== null)
+            compare(cursor.cursorShape, Qt.PointingHandCursor)
+        }
+
+        // Control Centre buttons, tiles, switches, and sliders carry PointingHandCursor when enabled.
+        const quickBtn = findItem(view, "topBarQuickControls")
+        mouseClick(quickBtn)
+        const quickPopup = findItem(view, "topBarQuickControlsPopup")
+        tryCompare(quickPopup, "visible", true)
+
+        const enabledNames = [
+            "controlCenterKeepOpen",
+            "controlCenterTile-dnd",
+            "topBarWifiSettings",
+            "topBarWifiSwitch",
+            "topBarBluetoothSettings",
+            "topBarBluetoothSwitch",
+            "topBarBrightnessSlider",
+            "topBarVolumeSettings",
+            "topBarMute",
+            "topBarVolumeSlider"
+        ]
+        for (const name of enabledNames) {
+            const ctrl = findItem(view, name)
+            verify(ctrl !== null)
+            verify(ctrl.enabled)
+            const cursor = cursorHandlerFor(ctrl)
+            verify(cursor !== null)
+            compare(cursor.cursorShape, Qt.PointingHandCursor)
+        }
+
+        // Disabled controls keep Qt.ArrowCursor instead of lying with a pointing hand.
+        const savedDisplays = brightnessProvider.displays
+        try {
+            const brightnessSlider = findItem(view, "topBarBrightnessSlider")
+            const brightnessCursor = cursorHandlerFor(brightnessSlider)
+            brightnessProvider.displays = []
+            tryCompare(brightnessSlider, "enabled", false)
+            compare(brightnessCursor.cursorShape, Qt.ArrowCursor)
+
+            const volumeMute = findItem(view, "topBarMute")
+            const volumeCursor = cursorHandlerFor(volumeMute)
+            audioProvider.ready = false
+            tryCompare(volumeMute, "enabled", false)
+            compare(volumeCursor.cursorShape, Qt.ArrowCursor)
+        } finally {
+            brightnessProvider.displays = savedDisplays
+            audioProvider.ready = true
+        }
+
+        // Hovering does not steal active keyboard focus.
+        const keepOpen = findItem(view, "controlCenterKeepOpen")
+        const volumeSettings = findItem(view, "topBarVolumeSettings")
+        keepOpen.forceActiveFocus(Qt.TabFocusReason)
+        verify(keepOpen.activeFocus)
+        mouseMove(volumeSettings, volumeSettings.width / 2, volumeSettings.height / 2)
+        verify(keepOpen.activeFocus)
+        verify(!volumeSettings.activeFocus)
+    }
 }

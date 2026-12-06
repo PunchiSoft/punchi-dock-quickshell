@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Show consistent `Qt.PointingHandCursor` hover cursors on enabled
+  interactive top-panel, Control Centre, and detail popup controls via a shared
+  non-stealing `PunchiPointerCursor` handler, keeping `Qt.ArrowCursor` on
+  disabled controls.
+
 - Split the Panel settings category into **Top panel** and **Control centre**
   tabs, grouping Top panel bar/clock/menu/placement controls separately from
   Control centre layout, sizing, and entry visibility settings.

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Monthly calendar of the clock popup. The viewed month starts at the current
 // month when the popup opens and stays put while it remains open, even when the
@@ -65,6 +66,7 @@ ColumnLayout {
         ToolButton {
             id: previous
             objectName: "topBarCalendarPrevious"
+            PunchiPointerCursor {}
             icon.name: "go-previous"
             Accessible.name: qsTr("Previous month")
             onClicked: root.showPreviousMonth()
@@ -83,6 +85,7 @@ ColumnLayout {
         ToolButton {
             id: next
             objectName: "topBarCalendarNext"
+            PunchiPointerCursor {}
             icon.name: "go-next"
             Accessible.name: qsTr("Next month")
             onClicked: root.showNextMonth()
@@ -132,6 +135,7 @@ ColumnLayout {
     }
     Button {
         objectName: "topBarCalendarToday"
+        PunchiPointerCursor {}
         Layout.fillWidth: true
         text: qsTr("Today")
         Accessible.name: text

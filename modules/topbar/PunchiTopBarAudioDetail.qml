@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 Item {
     id: root
@@ -28,6 +29,7 @@ Item {
             ToolButton {
                 id: back
                 objectName: "audioDetailBack"
+                PunchiPointerCursor {}
                 icon.name: "go-previous"
                 Accessible.name: qsTr("Back")
                 onClicked: root.backRequested()
@@ -35,6 +37,7 @@ Item {
             Label { text: qsTr("Sound volume"); Layout.fillWidth: true; elide: Text.ElideRight }
             ToolButton {
                 objectName: "audioOsdToggle"
+                PunchiPointerCursor {}
                 enabled: !!(root.preferences && root.preferences.osdWritable)
                 icon.name: root.preferences && root.preferences.osdVisible ? "view-visible" : "view-hidden"
                 Accessible.name: root.preferences && root.preferences.osdVisible
@@ -43,6 +46,7 @@ Item {
             }
             ToolButton {
                 objectName: "audioDetailSettings"
+                PunchiPointerCursor {}
                 icon.name: "settings-configure"
                 Accessible.name: qsTr("Sound settings")
                 onClicked: root.settingsRequested()
@@ -54,8 +58,18 @@ Item {
             implicitWidth: 0
             Layout.fillWidth: true
             onCurrentIndexChanged: if (currentIndex !== 0) root.clearMicTestState()
-            TabButton { width: tabs.availableWidth/2; objectName: "audioDevicesTab"; text: qsTr("Devices") }
-            TabButton { width: tabs.availableWidth/2; objectName: "audioApplicationsTab"; text: qsTr("Applications") }
+            TabButton {
+                width: tabs.availableWidth/2
+                objectName: "audioDevicesTab"
+                text: qsTr("Devices")
+                PunchiPointerCursor {}
+            }
+            TabButton {
+                width: tabs.availableWidth/2
+                objectName: "audioApplicationsTab"
+                text: qsTr("Applications")
+                PunchiPointerCursor {}
+            }
         }
         Item {
             id: contentArea
@@ -149,6 +163,7 @@ Item {
                         }
                         ToolButton {
                             objectName: "audioMicTestRecordButton"
+                            PunchiPointerCursor {}
                             icon.name: root.control && root.control.micTestRecording
                                 ? "media-playback-stop" : "media-record"
                             text: root.control && root.control.micTestRecording ? qsTr("Stop") : qsTr("Record")
@@ -164,6 +179,7 @@ Item {
                         }
                         ToolButton {
                             objectName: "audioMicTestPlayButton"
+                            PunchiPointerCursor {}
                             icon.name: root.control && root.control.micTestPlaying
                                 ? "media-playback-stop" : "media-playback-start"
                             text: root.control && root.control.micTestPlaying ? qsTr("Stop") : qsTr("Play")
@@ -180,6 +196,7 @@ Item {
                         }
                         ToolButton {
                             objectName: "audioMicTestClearButton"
+                            PunchiPointerCursor {}
                             icon.name: "edit-clear"
                             Accessible.name: qsTr("Close microphone test")
                             onClicked: {
@@ -211,6 +228,7 @@ Item {
         }
         Switch {
             objectName: "audioRaiseMaximumVolume"
+            PunchiPointerCursor {}
             text: qsTr("Raise maximum volume")
             checked: !!(root.preferences && root.preferences.boostEnabled)
             enabled: !!(root.preferences && root.preferences.boostWritable)

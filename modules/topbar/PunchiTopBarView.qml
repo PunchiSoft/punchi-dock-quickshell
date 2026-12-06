@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import QtQml
 import org.kde.kirigami as Kirigami
 import "../../config"
+import "../../components"
 import "../../services"
 import "../../config/PunchiPanelItems.js" as PanelItems
 import "../../config/PunchiControlCenterItems.js" as ControlCenterItems
@@ -528,6 +529,7 @@ Item {
             }
             ToolButton {
                 objectName: "controlCenterKeepOpen"
+                PunchiPointerCursor {}
                 text: qsTr("Keep open")
                 Accessible.name: text
                 checkable: true

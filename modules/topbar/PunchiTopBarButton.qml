@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // One top-panel trigger. The content item is built here instead of relying on
 // the active Qt Quick Controls style: the Bubble/Breeze style paints a tool
@@ -52,6 +53,9 @@ AbstractButton {
     ToolTip.visible: root.hoverEmphasis && root.toolTipText.length > 0
     ToolTip.delay: Kirigami.Units.toolTipDelay
     ToolTip.text: root.toolTipText
+    PunchiPointerCursor {
+        objectName: "topBarButtonCursor"
+    }
     TapHandler {
         acceptedButtons: Qt.MiddleButton
         onTapped: root.middleClicked()
