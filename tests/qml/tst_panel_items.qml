@@ -40,8 +40,8 @@ TestCase {
     }
     function test_exclusiveAutoAppliesOnlyToVisibleContextualEntries() {
         const result=Items.centreOmissions({},Items.ids)
-        for(const id of ["media","dnd","storage","clipboard"]) verify(result[id])
-        for(const id of ["wifi","bluetooth","brightness","volume"]) verify(!result[id])
+        verify(result.media)
+        for(const id of ["wifi","bluetooth","brightness","volume","dnd","storage","clipboard","energy"]) verify(!result[id])
         compare(Object.keys(Items.centreOmissions({},[])).length,0)
         verify(!Items.centreOmissions({media:"shown"},["media"]).media)
         verify(!Items.centreOmissions({media:"hidden"},["media"]).media)

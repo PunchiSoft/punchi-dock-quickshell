@@ -18,6 +18,7 @@ RowLayout {
     property rect screenGeometry: Qt.rect(0, 0, 0, 0)
     property Item barCoordinateItem: null
     property var pointerOverFn: null
+    property real tooltipAnchorFloorY: 0
 
     signal menuRequested(string key, Item anchor)
     signal closeMenuRequested()
@@ -76,9 +77,14 @@ RowLayout {
             Accessible.name: String(modelData.title || modelData.itemId || qsTr("Tray application"))
             Accessible.role: Accessible.Button
             Accessible.onPressAction: trayButton.clicked()
-            ToolTip.visible: trayButton.hoverEmphasis && trayButton.tooltipLabel.length > 0
-            ToolTip.delay: Kirigami.Units.toolTipDelay
-            ToolTip.text: trayButton.tooltipLabel
+            PunchiBalloonTooltip {
+                objectName: "topBarTrayTooltip"
+                targetItem: trayButton
+                preferredEdge: "bottom"
+                anchorBottomFloorY: root.tooltipAnchorFloorY
+                text: trayButton.tooltipLabel
+                visible: trayButton.hoverEmphasis && trayButton.tooltipLabel.length > 0
+            }
 
             PunchiPointerCursor {}
 

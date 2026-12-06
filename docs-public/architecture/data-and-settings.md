@@ -266,9 +266,11 @@ never overwritten or deleted. The switch is unavailable during a trial run, whos
 profile Plasma never loads.
 
 
-Contextual Automatic placement is derived from the actual bounded indicator slice
-and the saved panel modes. Only media, DND, storage and Clipboard currently use
-this rule. No duplicate persisted visibility map or profile version is added.
+Contextual Automatic omission is derived from the actual bounded indicator slice
+and the saved panel modes. Only the expandable media card uses this exclusive
+omission rule so a split centre does not reserve an empty column; pinned
+Control Centre action tiles stay anchored when their bar indicators appear.
+No duplicate persisted visibility map or profile version is added.
 The media service shares a bounded observer registry and one-second position
 sampling among visible cards. The KDE MPRIS adapter owns the actual position
 signal/seek calls; the view captures the player/track token and emits intent.

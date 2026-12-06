@@ -160,9 +160,12 @@ ColumnLayout {
                         Accessible.name: root.control && root.control.playerName
                             ? root.control.playerName : qsTr("Media player")
                         Accessible.role: count > 1 ? Accessible.Button : Accessible.StaticText
-                        ToolTip.visible: hovered && count > 1
-                        ToolTip.delay: Kirigami.Units.toolTipDelay
-                        ToolTip.text: qsTr("Switch media player")
+                        PunchiBalloonTooltip {
+                            objectName: "clockMediaPlayerTooltip"
+                            targetItem: playerChip
+                            text: qsTr("Switch media player")
+                            visible: playerChip.hovered && playerChip.count > 1
+                        }
                         onClicked: if (root.control && typeof root.control.cyclePlayer === "function")
                             root.control.cyclePlayer()
 
@@ -245,10 +248,13 @@ ColumnLayout {
                         implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.2,
                             openRow.implicitHeight + topPadding + bottomPadding)
                         Accessible.name: qsTr("Open player application")
-                        ToolTip.visible: hovered
-                        ToolTip.delay: Kirigami.Units.toolTipDelay
-                        ToolTip.text: qsTr("Open %1").arg(root.control && root.control.playerName
-                            ? root.control.playerName : qsTr("player"))
+                        PunchiBalloonTooltip {
+                            objectName: "clockMediaOpenAppTooltip"
+                            targetItem: openAppButton
+                            text: qsTr("Open %1").arg(root.control && root.control.playerName
+                                ? root.control.playerName : qsTr("player"))
+                            visible: openAppButton.hovered
+                        }
                         onClicked: if (root.control && typeof root.control.raisePlayer === "function")
                             root.control.raisePlayer()
 
@@ -362,6 +368,7 @@ ColumnLayout {
             }
 
             ToolButton {
+                id: spectrumInfoBtn
                 objectName: "clockMediaSpectrumInfo"
                 PunchiPointerCursor {}
                 visible: root.spectrumActive
@@ -371,9 +378,12 @@ ColumnLayout {
                 icon.color: Kirigami.Theme.disabledTextColor
                 Layout.alignment: Qt.AlignBottom
                 Accessible.name: qsTr("Audio visualizer information")
-                ToolTip.visible: hovered || activeFocus
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: qsTr("Monitors playback output only while Media is open; does not use your microphone.")
+                PunchiBalloonTooltip {
+                    objectName: "clockMediaSpectrumInfoTooltip"
+                    targetItem: spectrumInfoBtn
+                    text: qsTr("Monitors playback output only while Media is open; does not use your microphone.")
+                    visible: spectrumInfoBtn.hovered || spectrumInfoBtn.activeFocus
+                }
             }
         }
 
@@ -478,9 +488,12 @@ ColumnLayout {
                 icon.name: "media-playlist-shuffle"
                 icon.color: checked ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                 Accessible.name: qsTr("Shuffle")
-                ToolTip.visible: hovered
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: checked ? qsTr("Shuffle: On") : qsTr("Shuffle: Off")
+                PunchiBalloonTooltip {
+                    objectName: "clockMediaShuffleTooltip"
+                    targetItem: shuffleButton
+                    text: shuffleButton.checked ? qsTr("Shuffle: On") : qsTr("Shuffle: Off")
+                    visible: shuffleButton.hovered
+                }
                 onClicked: if (root.control && typeof root.control.toggleShuffle === "function")
                     root.control.toggleShuffle()
                 background: Rectangle {
@@ -555,10 +568,13 @@ ColumnLayout {
                 icon.color: loopActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                 Accessible.name: loopState === "track" ? qsTr("Repeat current track")
                     : (loopState === "playlist" ? qsTr("Repeat all") : qsTr("Repeat off"))
-                ToolTip.visible: hovered
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: loopState === "track" ? qsTr("Repeat: Current track")
-                    : (loopState === "playlist" ? qsTr("Repeat: All") : qsTr("Repeat: Off"))
+                PunchiBalloonTooltip {
+                    objectName: "clockMediaRepeatTooltip"
+                    targetItem: repeatButton
+                    text: repeatButton.loopState === "track" ? qsTr("Repeat: Current track")
+                        : (repeatButton.loopState === "playlist" ? qsTr("Repeat: All") : qsTr("Repeat: Off"))
+                    visible: repeatButton.hovered
+                }
                 onClicked: if (root.control && typeof root.control.cycleLoopState === "function")
                     root.control.cycleLoopState()
                 background: Rectangle {

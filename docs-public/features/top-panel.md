@@ -313,7 +313,7 @@ an explicit short result instead of claiming success.
 | **Do Not Disturb** | Plasma's `org.freedesktop.Notifications` `Inhibited` property + `plasmanotifyrc` (`[DoNotDisturb] Until`) | Shows On or Off only after an asynchronous read returns a boolean for the current service owner, and toggles persistent manual Do Not Disturb via `plasmanotifyrc` without modifying external app/fullscreen inhibitors. Keeps Plasma's notification server ownership and opens `kcm_notifications` for rules and exceptions |
 | **Wi-Fi** | Quickshell's NetworkManager provider (`Quickshell.Networking`) + `WifiConnector` (`org.freedesktop.NetworkManager` D-Bus) | Reflects the confirmed radio state, hardware block, connection, active **Disconnect** action, and network name. While its detail is open it enables NetworkManager scanning and lists visible networks with signal, security and saved/connected state; **Scan for networks** restarts the scan. Saved/open networks connect directly, unsaved WPA/PSK/SAE networks expand an integrated passphrase card (show/hide toggle, length hint, **Auto-connect** checkbox, **Authenticating…** state, and preserved input on rejection), and EAP/unsupported networks open KDE Network Settings |
 | **Bluetooth** | Quickshell's BlueZ provider (`Quickshell.Bluetooth`) | Reflects adapter presence, power (`Switch` in both card and detail), discovery status (`discovering` toggle in detail header), and Blocked state, handles several adapters through the provider default or first adapter; lists devices sorted Connected → Paired → Available with device icons, reported battery percentage, inline **Disconnect**, expandable **Connect**/**Forget**/**Pair & Connect** drawers, and header **Pair new device…** opening KDE's pairing wizard so BlueZ agent PIN prompts stay in KDE |
-| **Removable storage** | UDisks2 D-Bus | Lists provider-identified removable drives with a visible filesystem; **Unmount** removes one mounted visible filesystem, while **Safe to remove** unmounts every visible mounted filesystem of a drive and is unavailable while a hidden or system volume remains mounted |
+| **Removable storage** | UDisks2 D-Bus + KIO (`OpenUrlJob`) | Lists removable and USB-attached (`ConnectionBus: usb`) drives with non-system filesystem volumes; unmounted volumes offer **Mount and open** and **Mount**, mounted volumes offer **Open** and **Unmount**, and **Safe to remove** unmounts every visible mounted filesystem of a drive (disabled while a hidden or system volume remains mounted) |
 
 The brightness and volume sliders keep one clean track: the per-step tick
 marks the KDE style would draw are hidden, while the input step, snapping,
@@ -573,15 +573,16 @@ Seeking captures the player and track identity, so a change during a drag cannot
 seek the new track accidentally. Only visible consumers of a playing track with
 known duration enable shared one-second position monitoring; hidden cards stop requesting artwork. Reduced motion settles the primary control's shape immediately.
 
-Automatic placement is temporarily exclusive only for media and contextual tiles
-(Do Not Disturb, storage, Clipboard and Power and battery). Their centre destination is omitted while
-the actual indicator is visible; it returns on overflow or relevant state changes.
-Explicit control-centre overrides (`shown` and `showAll`, unless `disabled`)
-prevail over automatic omissions and retain the split media column when media is
-forced. Other placement modes keep existing centre access. A split centre does not
-reserve an empty media column when Automatic moves media to the panel. The four
-continuous Wi-Fi/Bluetooth/brightness/volume controls retain their current policy.
-Focus on unaffected controls is preserved when contextual placement changes.
+Automatic placement is temporarily exclusive only for the expandable Media card:
+its centre card and empty split column are omitted while the media indicator is
+visible in the bar and return when it overflows or stops playing. Pinned
+control-centre action tiles (Do Not Disturb, storage, Clipboard and Power and
+battery) remain anchored in Control Centre even while their active indicator is
+shown on the panel bar, unless explicitly disabled. Explicit control-centre
+overrides (`shown` and `showAll`, unless `disabled`) retain the split media
+column when media is forced. The four continuous Wi-Fi/Bluetooth/brightness/volume
+controls retain their current policy. Focus on unaffected controls is preserved
+when contextual placement changes.
 
 The supplied local demo informs hierarchy and transport emphasis. The native
 progress slider retains its handle, keyboard input and guarded seeking. Its

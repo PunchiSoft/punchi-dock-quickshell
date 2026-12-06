@@ -51,7 +51,11 @@ TestCase {
         compare(search.Accessible.name, "Search with KRunner")
         compare(controls.Accessible.name, "Quick controls")
         compare(clock.Accessible.name, view.now.toLocaleString(Qt.locale(), Locale.LongFormat))
-        compare(clock.ToolTip.text, view.clockFullText)
+        const clockTip = findChild(clock, "topBarClockTooltip")
+        verify(clockTip !== null)
+        compare(clockTip.text, view.clockFullText)
+        compare(clockTip.preferredEdge, "bottom")
+        verify(clockTip.background && clockTip.background.tailHeight > 0)
         verify(view.barHeight > 0)
         compare(view.implicitHeight, view.barHeight)
     }
@@ -347,7 +351,7 @@ TestCase {
         compare(view.clockText, view.clockTimeOnlyText)
         compare(view.showDate, false)
         verify(clock.Accessible.name.length > view.clockTimeOnlyText.length)
-        compare(clock.ToolTip.text, view.clockFullText)
+        compare(findChild(clock, "topBarClockTooltip").text, view.clockFullText)
     }
 
     function test_clockSecondsAndCustomFormatsFollowTheInjectedTime(): void {
@@ -382,8 +386,9 @@ TestCase {
         wait(50)
         verify(clock.x + clock.width <= clock.parent.width + 0.5,
             "The clock must fit inside the floating bar row")
-        compare(clock.ToolTip.text, view.clockFullText)
-        verify(clock.ToolTip.text.indexOf(view.timeText) >= 0)
+        const clockTip = findChild(clock, "topBarClockTooltip")
+        compare(clockTip.text, view.clockFullText)
+        verify(clockTip.text.indexOf(view.timeText) >= 0)
     }
 
     function test_clockSecondsDoNotMoveTheActionsBeforeIt(): void {

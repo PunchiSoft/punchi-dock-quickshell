@@ -154,15 +154,19 @@ ColumnLayout {
                             }
 
                             ToolButton {
+                                id: removeDesktopBtn
                                 objectName: "clockDesktopsRemove-" + card.modelData.id
                                 PunchiPointerCursor {}
                                 visible: root.desktopCount > 1
                                 enabled: !(root.desktops && root.desktops.busy)
                                 icon.name: "list-remove"
                                 Accessible.name: qsTr("Remove %1").arg(card.modelData.name || card.modelData.id)
-                                ToolTip.visible: hovered
-                                ToolTip.delay: Kirigami.Units.toolTipDelay
-                                ToolTip.text: qsTr("Remove desktop")
+                                PunchiBalloonTooltip {
+                                    objectName: "clockDesktopsRemoveTooltip"
+                                    targetItem: removeDesktopBtn
+                                    text: qsTr("Remove desktop")
+                                    visible: removeDesktopBtn.hovered
+                                }
                                 onClicked: {
                                     if (root.desktops && typeof root.desktops.removeDesktop === "function")
                                         root.desktops.removeDesktop(card.modelData.id)

@@ -15,9 +15,9 @@ class QDBusPendingCallWatcher;
 class QDBusServiceWatcher;
 
 // Removable storage boundary of the top panel. It reads the public UDisks2
-// object manager, unmounts one filesystem per explicit request and unmounts
-// every mounted filesystem of a drive for "safe to remove". It never forces an
-// unmount, never ejects media and never powers a drive off.
+// object manager, mounts/opens/unmounts one filesystem per explicit request,
+// and unmounts every mounted filesystem of a drive for "safe to remove". It
+// never forces an unmount, never ejects media and never powers a drive off.
 class StorageControl : public QObject
 {
     Q_OBJECT
@@ -46,6 +46,9 @@ public:
     QString lastError() const { return m_lastError; }
 
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE bool mountVolume(const QString &blockPath);
+    Q_INVOKABLE bool mountAndOpenVolume(const QString &blockPath);
+    Q_INVOKABLE bool openVolume(const QString &blockPath);
     Q_INVOKABLE bool unmountVolume(const QString &blockPath);
     Q_INVOKABLE bool removeDrive(const QString &drivePath);
     // Drop a displayed result when the popup is reopened. A pending request is
@@ -78,8 +81,12 @@ private:
     void applyDevices(const QVariantList &devices);
     void setAvailable(bool available);
     void clearDevices();
-    bool findVolume(const QString &blockPath, bool *mounted, QString *driveId) const;
+    bool findVolume(const QString &blockPath, bool *mounted, QString *driveId,
+        QString *mountPoint = nullptr) const;
+    bool beginMount(const QString &blockPath, bool openAfterMount);
+    void startMount(const QString &blockPath, quint64 generation, bool openAfterMount);
     void startUnmount(const QString &blockPath, quint64 generation);
+    bool launchFolder(const QString &mountPoint);
     void advance();
     void confirmDriveRemoval(quint64 generation);
     void finishOperation(bool success, const QString &error);

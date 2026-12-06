@@ -57,14 +57,19 @@ ColumnLayout {
             color: Kirigami.Theme.textColor
         }
         ToolButton {
+            id: brightnessSettingsBtn
             objectName: "brightnessDetailSettings"
             PunchiPointerCursor {}
             icon.name: "settings-configure"
             visible: root.controllableDisplays.length > 0 || root.nightLight !== null
             Accessible.name: qsTr("Display configuration")
-            ToolTip.visible: hovered
-            ToolTip.delay: Kirigami.Units.toolTipDelay
-            ToolTip.text: qsTr("Display configuration")
+            PunchiBalloonTooltip {
+                objectName: "brightnessSettingsTooltip"
+                targetItem: brightnessSettingsBtn
+                preferredEdge: "bottom"
+                text: qsTr("Display configuration")
+                visible: brightnessSettingsBtn.hovered
+            }
             onClicked: root.displaySettingsRequested()
         }
     }
@@ -118,9 +123,12 @@ ColumnLayout {
                 text: qsTr("Sync")
                 font: Kirigami.Theme.smallFont
                 Accessible.name: qsTr("Sync display brightness")
-                ToolTip.visible: hovered
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: qsTr("Apply the same brightness to all displays")
+                PunchiBalloonTooltip {
+                    objectName: "brightnessSyncTooltip"
+                    targetItem: syncButton
+                    text: qsTr("Apply the same brightness to all displays")
+                    visible: syncButton.hovered
+                }
                 onToggled: root.syncDisplays = checked
             }
         }
@@ -544,9 +552,12 @@ ColumnLayout {
                                 Accessible.name: modelData.label
                                 Accessible.role: Accessible.RadioButton
                                 Accessible.checked: activeOption
-                                ToolTip.visible: hovered && modeBtnLabel.truncated
-                                ToolTip.delay: Kirigami.Units.toolTipDelay
-                                ToolTip.text: modelData.label
+                                PunchiBalloonTooltip {
+                                    objectName: "nightLightModeTooltip"
+                                    targetItem: modeBtn
+                                    text: modeBtn.modelData.label
+                                    visible: modeBtn.hovered && modeBtnLabel.truncated
+                                }
                                 onClicked: nightLightSectionRoot.selectModeAction(modelData.id)
                                 contentItem: Label {
                                     id: modeBtnLabel
@@ -596,13 +607,17 @@ ColumnLayout {
                         textFormat: Text.PlainText
                     }
                     ToolButton {
+                        id: nightLightConfigureBtn
                         objectName: "nightLightConfigureButton"
                         PunchiPointerCursor {}
                         icon.name: "settings-configure"
                         Accessible.name: qsTr("Night Light settings")
-                        ToolTip.visible: hovered
-                        ToolTip.delay: Kirigami.Units.toolTipDelay
-                        ToolTip.text: qsTr("Night Light settings")
+                        PunchiBalloonTooltip {
+                            objectName: "nightLightSettingsTooltip"
+                            targetItem: nightLightConfigureBtn
+                            text: qsTr("Night Light settings")
+                            visible: nightLightConfigureBtn.hovered
+                        }
                         onClicked: root.settingsRequested()
                     }
                 }

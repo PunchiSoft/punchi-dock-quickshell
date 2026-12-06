@@ -27,6 +27,9 @@ QtObject {
     signal operationFinished(string operation, string target, bool success, string error)
     function refresh(): void { root.control.refresh() }
     function clearResult(): void { root.control.clearResult() }
+    function mountVolume(blockPath: string): bool { return root.control.mountVolume(blockPath) }
+    function mountAndOpenVolume(blockPath: string): bool { return root.control.mountAndOpenVolume(blockPath) }
+    function openVolume(blockPath: string): bool { return root.control.openVolume(blockPath) }
     function unmountVolume(blockPath: string): bool { return root.control.unmountVolume(blockPath) }
     function removeDrive(drivePath: string): bool { return root.control.removeDrive(drivePath) }
 }

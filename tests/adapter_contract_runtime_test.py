@@ -198,7 +198,8 @@ ShellRoot {
              "activeExternalInhibitions", "autoRelevant",
              "remainingTimeText", "iconName", "statusText"])
         probe.checkMethods(storage, "PunchiStorageAdapter",
-            ["refresh", "clearResult", "unmountVolume", "removeDrive"])
+            ["refresh", "clearResult", "mountVolume", "mountAndOpenVolume",
+             "openVolume", "unmountVolume", "removeDrive"])
         if (typeof storage.clearResult === "function")
             storage.clearResult()
         probe.checkProperties(storage, "PunchiStorageAdapter",

@@ -380,6 +380,7 @@ Item {
                 id: punchiButton
                 pointerHovered: root.pointerOver(punchiButton)
                 selectionActive: root.popupOpen
+                tooltipAnchorFloorY: root.popupAnchorFloorY
                 objectName: "punchiMenuButton"
                 iconName: root.effectiveMenuButtonIcon
                 fallbackIconName: "start-here-kde"
@@ -434,6 +435,7 @@ Item {
                 screenGeometry: root.screenGeometry
                 barCoordinateItem: root
                 pointerOverFn: function(button) { return root.pointerOver(button) }
+                tooltipAnchorFloorY: root.popupAnchorFloorY
                 onMenuRequested: function(key, anchor) { root.requestTrayMenu(key, anchor) }
                 onCloseMenuRequested: trayMenuPopup.close()
                 onCloseOtherPopupsRequested: root.closePopups()
@@ -449,6 +451,7 @@ Item {
                         id: indicator
                         pointerHovered: root.pointerOver(indicator)
                         selectionActive: root.popupOpen
+                        tooltipAnchorFloorY: root.popupAnchorFloorY
                         required property int index
                         required property string modelData
                         readonly property var entry: root.panelEntries.entries.find(
@@ -486,6 +489,7 @@ Item {
                 id: searchButton
                 pointerHovered: root.pointerOver(searchButton)
                 selectionActive: root.popupOpen
+                tooltipAnchorFloorY: root.popupAnchorFloorY
                 objectName: "topBarSearch"
                 iconName: "search"
                 text: qsTr("Search")
@@ -502,6 +506,7 @@ Item {
                 id: quickControlsButton
                 pointerHovered: root.pointerOver(quickControlsButton)
                 selectionActive: root.popupOpen
+                tooltipAnchorFloorY: root.popupAnchorFloorY
                 objectName: "topBarQuickControls"
                 iconName: "settings-configure"
                 text: qsTr("Quick controls")
@@ -548,11 +553,10 @@ Item {
             accessibleName: root.clockAccessibleName
             motionEnabled: !root.reducedMotion
             availableBarHeight: root.interactiveInterior
-            onClicked: root.toggleCalendar()
-            ToolTip.visible: clockButton.hoverEmphasis
-            ToolTip.delay: Kirigami.Units.toolTipDelay
-            ToolTip.text: root.clockDateFormat === "hidden"
+            tooltipAnchorFloorY: root.popupAnchorFloorY
+            toolTipText: root.clockDateFormat === "hidden"
                 ? root.clockAccessibleName : root.clockFullText
+            onClicked: root.toggleCalendar()
         }
     }
     PunchiTopBarPopup {
@@ -730,7 +734,7 @@ Item {
         }
 
         alignment: "center"
-        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "volume" ? 25 : 21)
+        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "volume" || root.entryId === "storage" ? 25 : 21)
         revealOnOpen: true
         reducedMotion: root.reducedMotion
         PunchiTopBarEntryContent {
