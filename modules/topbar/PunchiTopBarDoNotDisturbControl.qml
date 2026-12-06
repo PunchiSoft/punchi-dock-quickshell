@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Do Not Disturb status. Plasma has no public setter for its persistent mode,
 // so the row reports the effective state and offers the native notification
@@ -23,6 +24,7 @@ ColumnLayout {
         ToolButton {
             id: settingsButton
             objectName: "topBarDoNotDisturbSettings"
+            PunchiPointerCursor {}
             text: qsTr("Settings")
             font: Kirigami.Theme.smallFont
             Accessible.name: qsTr("Notification settings")

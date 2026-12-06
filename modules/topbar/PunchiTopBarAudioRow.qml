@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -22,6 +23,7 @@ ColumnLayout {
         Layout.fillWidth: true
         RadioButton {
             objectName: "audioDefaultButton"
+            PunchiPointerCursor {}
             visible: root.device
             checked: !!(root.audioObject && root.audioObject["default"])
             Accessible.name: qsTr("Use %1 as default").arg(root.label)
@@ -48,6 +50,7 @@ ColumnLayout {
         }
         ToolButton {
             objectName: "audioMicTestButton"
+            PunchiPointerCursor {}
             readonly property bool activeTarget: !!(root.control && root.control.micTestTarget === root.audioObject)
             visible: root.kind === 1 && !!(root.control && root.control.micTestAvailable)
             checkable: true
@@ -67,6 +70,7 @@ ColumnLayout {
         }
         ToolButton {
             objectName: "audioOptionsButton"
+            PunchiPointerCursor {}
             icon.name: "overflow-menu"
             Accessible.name: qsTr("Options for %1").arg(root.label)
             onClicked: if (root.control) root.control.openOptions(root.audioObject,root.kind,this)
@@ -76,6 +80,7 @@ ColumnLayout {
         Layout.fillWidth: true
         ToolButton {
             objectName: "audioMuteButton"
+            PunchiPointerCursor {}
             icon.name: root.kind === 1 || root.kind === 3
                 ? (root.muted ? "microphone-sensitivity-muted" : "microphone-sensitivity-high")
                 : (root.muted ? "audio-volume-muted" : root.iconName)
@@ -85,6 +90,7 @@ ColumnLayout {
         Slider {
             id: volume
             objectName: "audioObjectVolumeSlider"
+            PunchiPointerCursor {}
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             enabled: root.audioObject !== null && root.control !== null

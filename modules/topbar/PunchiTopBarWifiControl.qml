@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Wi-Fi radio switch. The switch position is updated from the service's
 // confirmed state, never from the click, so a rejected or unconfirmed request
@@ -43,6 +44,7 @@ ColumnLayout {
         onDetailsRequested: root.activatePrimary()
         ToolButton {
             objectName: "topBarWifiSettings"
+            PunchiPointerCursor {}
             icon.name: "settings-configure"
             icon.width: root.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
             icon.height: root.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
@@ -53,6 +55,7 @@ ColumnLayout {
         Switch {
             id: toggle
             objectName: "topBarWifiSwitch"
+            PunchiPointerCursor {}
             Accessible.name: qsTr("Wi-Fi")
             enabled: root.control !== null && root.control.actionEnabled
             onCheckedChanged: if (root.control && checked !== root.control.enabled) root.control.setEnabled(checked)

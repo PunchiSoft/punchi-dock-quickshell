@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 Pane {
     id: root
@@ -126,6 +127,7 @@ Pane {
             Slider {
                 id: progress
                 objectName: "topBarMediaProgress"
+                PunchiPointerCursor {}
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 from: 0
@@ -184,6 +186,7 @@ Pane {
             spacing: Kirigami.Units.largeSpacing
             ToolButton {
                 objectName: "topBarMediaPrevious"
+                PunchiPointerCursor {}
                 icon.name: "media-skip-backward"
                 Accessible.name: qsTr("Previous track")
                 enabled: !!(root.control && root.control.canPrevious)
@@ -192,6 +195,7 @@ Pane {
             ToolButton {
                 id: playPause
                 objectName: "topBarMediaPlayPause"
+                PunchiPointerCursor {}
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 3
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 2.5
                 icon.name: root.control && root.control.playing ? "media-playback-pause" : "media-playback-start"
@@ -221,6 +225,7 @@ Pane {
             }
             ToolButton {
                 objectName: "topBarMediaNext"
+                PunchiPointerCursor {}
                 icon.name: "media-skip-forward"
                 Accessible.name: qsTr("Next track")
                 enabled: !!(root.control && root.control.canNext)

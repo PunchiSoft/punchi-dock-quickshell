@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Power profile, battery state, and sleep/screen-locking inhibition detail view.
 ColumnLayout {
@@ -23,6 +24,7 @@ ColumnLayout {
         ToolButton {
             id: backButton
             objectName: "energyDetailBack"
+            PunchiPointerCursor {}
             icon.name: "go-previous"
             Accessible.name: qsTr("Back")
             onClicked: root.backRequested()
@@ -39,6 +41,7 @@ ColumnLayout {
         ToolButton {
             id: settingsButton
             objectName: "energyDetailSettings"
+            PunchiPointerCursor {}
             icon.name: "settings-configure"
             Accessible.name: qsTr("Power Management settings")
             onClicked: root.settingsRequested()
@@ -91,6 +94,7 @@ ColumnLayout {
                 delegate: Button {
                     required property var modelData
                     objectName: "energyProfileButton-" + modelData.id
+                    PunchiPointerCursor {}
                     Layout.fillWidth: true
                     checkable: true
                     checked: !!(root.control && root.control.activeProfile === modelData.id)
@@ -274,6 +278,7 @@ ColumnLayout {
             Switch {
                 id: manualInhibitionSwitch
                 objectName: "energyManualInhibitionSwitch"
+                PunchiPointerCursor {}
                 checked: !!(root.control && root.control.manuallyInhibited)
                 enabled: !!(root.control && root.control.manualInhibitionAvailable && !root.control.inhibitionPending)
                 Accessible.name: qsTr("Manually block sleep and screen locking")

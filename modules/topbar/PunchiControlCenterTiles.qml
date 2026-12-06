@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 import "../../config/PunchiControlCenterItems.js" as LegacyItems
 
 ColumnLayout {
@@ -79,6 +80,7 @@ ColumnLayout {
                     : modelData === "record" ? "media-record-symbolic" : entry ? entry.icon : ""
 
                 objectName: "controlCenterTile-" + modelData
+                PunchiPointerCursor {}
                 visible: position >= 0 && Math.floor(position / root.pageSize) === root.currentPage
                 enabled: !entry || entry.enabled !== false
                 Layout.minimumWidth: 0
@@ -192,6 +194,7 @@ ColumnLayout {
                 required property int index
                 readonly property bool selected: index === root.currentPage
                 objectName: "controlCenterTilePage-" + index
+                PunchiPointerCursor {}
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 1.25
                 Layout.preferredHeight: Kirigami.Units.gridUnit
                 flat: true

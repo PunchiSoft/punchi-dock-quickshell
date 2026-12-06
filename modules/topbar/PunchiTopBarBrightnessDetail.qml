@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Brightness and Color detail view: per-display brightness sliders, keyboard
 // backlight slider (when present), and Night Light status/configure controls.
@@ -26,6 +27,7 @@ ColumnLayout {
         ToolButton {
             id: backButton
             objectName: "brightnessDetailBack"
+            PunchiPointerCursor {}
             icon.name: "go-previous"
             Accessible.name: qsTr("Back")
             onClicked: root.backRequested()
@@ -40,6 +42,7 @@ ColumnLayout {
         }
         ToolButton {
             objectName: "brightnessDetailSettings"
+            PunchiPointerCursor {}
             icon.name: "settings-configure"
             visible: root.nightLight !== null
             Accessible.name: qsTr("Night Light settings")
@@ -102,6 +105,7 @@ ColumnLayout {
             Slider {
                 id: displaySlider
                 objectName: "brightnessDisplaySlider-" + displayRow.index
+                PunchiPointerCursor {}
                 Layout.fillWidth: true
                 from: 0
                 to: 100
@@ -148,6 +152,7 @@ ColumnLayout {
         Slider {
             id: keyboardSlider
             objectName: "keyboardBrightnessSlider"
+            PunchiPointerCursor {}
             Layout.fillWidth: true
             from: 0
             to: 100
@@ -225,6 +230,7 @@ ColumnLayout {
             Switch {
                 id: nightLightSwitch
                 objectName: "nightLightSwitch"
+                PunchiPointerCursor {}
                 enabled: nightLightSectionRoot.isAvailable && !(root.nightLight && root.nightLight.busy)
                 checked: nightLightSectionRoot.isActiveSliderVisible
                 Accessible.name: qsTr("Night Light")
@@ -292,6 +298,7 @@ ColumnLayout {
                     Slider {
                         id: nightLightStrengthSlider
                         objectName: "nightLightStrengthSlider"
+                        PunchiPointerCursor {}
                         Layout.fillWidth: true
                         Layout.minimumWidth: Kirigami.Units.gridUnit * 4
                         from: 0
@@ -340,6 +347,7 @@ ColumnLayout {
 
                 ToolButton {
                     objectName: "nightLightConfigureButton"
+                    PunchiPointerCursor {}
                     icon.name: "settings-configure"
                     text: qsTr("Configure Night Light…")
                     display: nightLightSectionRoot.isActiveSliderVisible

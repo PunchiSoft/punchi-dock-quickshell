@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Removable storage of the provider. Each mounted volume can be unmounted on
 // its own; "Safe to remove" on a drive asks the provider to unmount every
@@ -58,6 +59,7 @@ ColumnLayout {
         }
         ToolButton {
             objectName: "topBarStorageSettings"
+            PunchiPointerCursor {}
             icon.name: "settings-configure"
             Accessible.name: qsTr("Removable devices settings")
             onClicked: root.settingsRequested()
@@ -126,6 +128,7 @@ ColumnLayout {
                             }
                             ToolButton {
                                 objectName: "topBarStorageUnmount"
+                                PunchiPointerCursor {}
                                 text: qsTr("Unmount")
                                 font: Kirigami.Theme.smallFont
                                 enabled: !root.pending && root.control !== null
@@ -138,6 +141,7 @@ ColumnLayout {
                 }
                 ToolButton {
                     objectName: "topBarStorageRemove"
+                    PunchiPointerCursor {}
                     text: qsTr("Safe to remove")
                     font: Kirigami.Theme.smallFont
                     enabled: !root.pending && root.control !== null

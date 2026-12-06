@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 import "../../config/PunchiControlCenterItems.js" as PunchiControlCenterItems
 import "../../config/PunchiMotion.js" as PunchiMotion
 
@@ -285,6 +286,7 @@ RowLayout {
             Button {
                 id: settingsButton
                 objectName: "controlCenterPanelSettings"
+                PunchiPointerCursor {}
                 visible: PunchiControlCenterItems.ids.every(
                     id => !root.sectionVisible(id, true))
                 text: qsTr("Dock settings")

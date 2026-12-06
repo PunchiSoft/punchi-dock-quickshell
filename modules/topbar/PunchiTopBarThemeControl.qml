@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Control Centre extra button/row for toggling the global Plasma light/dark theme.
 RowLayout {
@@ -48,6 +49,7 @@ RowLayout {
 
     Switch {
         objectName: "topBarThemeSwitch"
+        PunchiPointerCursor {}
         checked: !!(root.control && root.control.darkMode)
         enabled: !!(root.control && root.control.available && !root.control.pending)
         Accessible.name: qsTr("Dark mode")
@@ -56,6 +58,7 @@ RowLayout {
 
     ToolButton {
         objectName: "topBarThemeSettings"
+        PunchiPointerCursor {}
         icon.name: "settings-configure"
         Accessible.name: qsTr("Theme settings")
         onClicked: root.settingsRequested()

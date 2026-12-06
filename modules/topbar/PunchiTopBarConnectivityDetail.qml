@@ -96,6 +96,7 @@ FocusScope {
             ToolButton {
                 id: backButton
                 objectName: "topBarConnectivityBack"
+                PunchiPointerCursor {}
                 icon.name: "go-previous-symbolic"
                 icon.color: Kirigami.Theme.textColor
                 Accessible.name: qsTr("Back to quick controls")
@@ -110,6 +111,7 @@ FocusScope {
             ToolButton {
                 id: searchButton
                 objectName: "topBarWifiSearchButton"
+                PunchiPointerCursor {}
                 visible: !root.bluetooth
                 enabled: root.wifiListEligible
                 checkable: true
@@ -125,6 +127,7 @@ FocusScope {
             ToolButton {
                 id: scanButton
                 objectName: "topBarWifiScanButton"
+                PunchiPointerCursor {}
                 visible: !root.bluetooth && root.control !== null
                     && root.control.scannerSupported === true
                 enabled: root.wifiListEligible
@@ -136,6 +139,7 @@ FocusScope {
             ToolButton {
                 id: settingsButton
                 objectName: "topBarConnectivitySettings"
+                PunchiPointerCursor {}
                 icon.name: "settings-configure"
                 icon.color: Kirigami.Theme.textColor
                 Accessible.name: root.bluetooth ? qsTr("Bluetooth settings") : qsTr("Network settings")
@@ -191,6 +195,7 @@ FocusScope {
             Switch {
                 id: wifiSwitch
                 objectName: "topBarConnectivityWifiSwitch"
+                PunchiPointerCursor {}
                 Accessible.name: qsTr("Wi-Fi")
                 enabled: root.control !== null && root.control.actionEnabled === true
                 onCheckedChanged: {
@@ -234,6 +239,7 @@ FocusScope {
             }
             ToolButton {
                 objectName: "topBarWifiSearchClear"
+                PunchiPointerCursor {}
                 visible: searchField.text.length > 0
                 icon.name: "edit-clear-symbolic"
                 icon.color: Kirigami.Theme.textColor
@@ -360,6 +366,7 @@ FocusScope {
             }
             ToolButton {
                 objectName: "topBarWifiFeedbackSettings"
+                PunchiPointerCursor {}
                 icon.name: "settings-configure"
                 icon.color: Kirigami.Theme.textColor
                 Accessible.name: qsTr("Network settings")

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Bluetooth radio switch. Adapter presence, power and the blocked state come
 // from the provider; pairing and discovery stay in KDE.
@@ -38,6 +39,7 @@ ColumnLayout {
         onDetailsRequested: root.detailsRequested()
         ToolButton {
             objectName: "topBarBluetoothPair"
+            PunchiPointerCursor {}
             text: root.compact ? "" : qsTr("Pair")
             icon.name: root.compact ? "preferences-system-bluetooth" : ""
             icon.width: root.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
@@ -51,6 +53,7 @@ ColumnLayout {
         }
         ToolButton {
             objectName: "topBarBluetoothSettings"
+            PunchiPointerCursor {}
             icon.name: "settings-configure"
             icon.width: root.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
             icon.height: root.compact ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
@@ -61,6 +64,7 @@ ColumnLayout {
         Switch {
             id: toggle
             objectName: "topBarBluetoothSwitch"
+            PunchiPointerCursor {}
             Accessible.name: qsTr("Bluetooth")
             enabled: root.control !== null && root.control.actionEnabled
             onCheckedChanged: if (root.control && checked !== root.control.powered) root.control.setPowered(checked)

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Default audio sink: volume and mute. Values always come from the provider;
 // dragging only forwards the intended value while the sink identity still
@@ -30,6 +31,7 @@ ColumnLayout {
         }
         ToolButton {
             objectName: "topBarVolumeOsd"
+            PunchiPointerCursor {}
             readonly property var preferences: root.control ? root.control.preferences : null
             visible: preferences !== null && preferences !== undefined
             enabled: !!(preferences && preferences.osdWritable)
@@ -40,12 +42,14 @@ ColumnLayout {
         }
         ToolButton {
             objectName: "topBarVolumeSettings"
+            PunchiPointerCursor {}
             icon.name: "settings-configure"
             Accessible.name: qsTr("Sound settings")
             onClicked: root.settingsRequested()
         }
         ToolButton {
             objectName: "topBarMute"
+            PunchiPointerCursor {}
             enabled: root.ready
             Accessible.name: root.control && root.control.muted ? qsTr("Unmute") : qsTr("Mute")
             icon.name: root.control && root.control.muted ? "audio-volume-muted" : "audio-volume-high"
@@ -57,6 +61,7 @@ ColumnLayout {
     Slider {
         id: slider
         objectName: "topBarVolumeSlider"
+        PunchiPointerCursor {}
         Layout.fillWidth: true
         enabled: root.ready
         from: 0
