@@ -39,6 +39,37 @@ TestCase {
     }
 
     Component {
+        id: desktopsComponent
+        QtObject {
+            property bool available: true
+            property bool busy: false
+            property string currentDesktopId: "d1"
+            property int desktopRows: 1
+            property var desktops: [
+                { id: "d1", position: 0, name: "Main", current: true },
+                { id: "d2", position: 1, name: "Code", current: false }
+            ]
+            readonly property int desktopCount: desktops.length
+            property var actions: []
+            function switchDesktop(id: string): bool {
+                actions.push("switch:" + id)
+                currentDesktopId = id
+                return true
+            }
+            function createDesktop(name: string): bool {
+                actions.push("create:" + name)
+                desktops = desktops.concat([{ id: "d3", position: 2, name: "Work", current: false }])
+                return true
+            }
+            function removeDesktop(id: string): bool {
+                actions.push("remove:" + id)
+                desktops = desktops.filter(d => d.id !== id)
+                return true
+            }
+        }
+    }
+
+    Component {
         id: balloonComponent
         PunchiTopBarClockBalloon {
             width: 540
@@ -210,6 +241,34 @@ TestCase {
         balloon.systemMonitorRequested.connect(() => { monCalls++ })
         mouseClick(findChild(perfTab, "clockPerfSystemMonitor"))
         compare(monCalls, 1)
+    }
+
+    function test_desktopsTabAndDashboardSwitcher(): void {
+        const desktops = createTemporaryObject(desktopsComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, { desktops: desktops })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        // Dashboard 2x2 desktop tile switches active desktop.
+        const dashTile2 = findChild(balloon, "clockDashboardDesktopTile-d2")
+        verify(dashTile2 !== null && dashTile2.visible)
+        mouseClick(dashTile2)
+        compare(desktops.currentDesktopId, "d2")
+
+        // Desktops tab switches, creates, and removes desktops cleanly.
+        mouseClick(findChild(balloon, "clockBalloonTab-desktops"))
+        verify(waitForRendering(balloon))
+        const deskTab = findChild(balloon, "clockDesktopsTab")
+        verify(deskTab !== null && deskTab.visible)
+        compare(findChild(deskTab, "clockDesktopsHeading").text, "Virtual desktops (2)")
+
+        mouseClick(findChild(deskTab, "clockDesktopsTile-d1"))
+        compare(desktops.currentDesktopId, "d1")
+        mouseClick(findChild(deskTab, "clockDesktopsAddButton"))
+        compare(desktops.desktopCount, 3)
+        verify(waitForRendering(deskTab))
+        mouseClick(findChild(deskTab, "clockDesktopsRemove-d3"))
+        compare(desktops.desktopCount, 2)
     }
 
     function test_topBarClockAlignmentAndPopupModes(): void {

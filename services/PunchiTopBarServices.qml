@@ -96,6 +96,10 @@ QtObject {
     readonly property PunchiSystemTelemetryService telemetry: PunchiSystemTelemetryService {
         provider: root.telemetryProvider
     }
+    readonly property var virtualDesktopProvider: virtualDesktopLoader.item
+    readonly property PunchiVirtualDesktopService desktops: PunchiVirtualDesktopService {
+        provider: root.virtualDesktopProvider
+    }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
     }
@@ -189,6 +193,12 @@ QtObject {
         active: root.telemetryNeeded
         component: Component {
             PunchiSystemTelemetryAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader virtualDesktopLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiVirtualDesktopAdapter { active: true }
         }
     }
 }

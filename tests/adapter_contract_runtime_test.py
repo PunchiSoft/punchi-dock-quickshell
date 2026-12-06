@@ -72,6 +72,8 @@ ShellRoot {
     PunchiThemeModeAdapter { id: themeMode }
     PunchiSystemTelemetryAdapter { id: systemTelemetry }
     PunchiSystemTelemetryService { id: systemTelemetryService; provider: systemTelemetry }
+    PunchiVirtualDesktopAdapter { id: virtualDesktops }
+    PunchiVirtualDesktopService { id: virtualDesktopService; provider: virtualDesktops }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -241,6 +243,15 @@ ShellRoot {
              "memoryPercent", "memoryUsedGiB", "memoryTotalGiB",
              "rootDiskPercent", "rootDiskUsedGiB", "rootDiskTotalGiB",
              "gpuAvailable", "gpuPercent", "gpuTemperatureC", "loadAverageText"])
+        probe.checkMethods(virtualDesktops, "PunchiVirtualDesktopAdapter",
+            ["refresh", "switchDesktop", "createDesktop", "removeDesktop", "renameDesktop"])
+        probe.checkProperties(virtualDesktops, "PunchiVirtualDesktopAdapter",
+            ["active", "available", "desktops", "currentDesktopId", "desktopRows", "busy", "lastError"])
+        probe.checkMethods(virtualDesktopService, "PunchiVirtualDesktopService",
+            ["refresh", "switchDesktop", "createDesktop", "removeDesktop", "renameDesktop"])
+        probe.checkProperties(virtualDesktopService, "PunchiVirtualDesktopService",
+            ["available", "desktops", "desktopCount", "currentDesktopId", "desktopRows",
+             "busy", "lastError", "currentDesktopName"])
         if (tools.settingsModuleId("display") !== "kcm_kscreen")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(display) is not kcm_kscreen")
         if (!tools.launcher.settingsModuleSupported("kcm_kscreen"))

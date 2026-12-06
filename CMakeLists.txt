@@ -74,6 +74,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/shortcuts/globalshortcuthints.h adapters/kde/native/shortcuts/globalshortcuthints.cpp
         adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp
         adapters/kde/native/windows/kwintilingeditor.h adapters/kde/native/windows/kwintilingeditor.cpp
+        adapters/kde/native/windows/virtualdesktopcontrol.h adapters/kde/native/windows/virtualdesktopcontrol.cpp
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
         adapters/kde/native/profile/distributioninfo.h adapters/kde/native/profile/distributioninfo.cpp
         adapters/kde/native/brightness/screenbrightnesscontrol.h adapters/kde/native/brightness/screenbrightnesscontrol.cpp
@@ -220,6 +221,11 @@ if(BUILD_TESTING)
         adapters/kde/native/windows/kwintilingeditor.cpp)
     target_include_directories(kwin_tiling_editor_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(kwin_tiling_editor_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
+    add_executable(virtual_desktop_control_test tests/virtual_desktop_control_test.cpp
+        adapters/kde/native/windows/virtualdesktopcontrol.cpp)
+    target_include_directories(virtual_desktop_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(virtual_desktop_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
     add_executable(menu_shortcut_controller_test tests/menu_shortcut_controller_test.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.cpp)
     target_include_directories(menu_shortcut_controller_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -469,6 +475,10 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kwin_tiling_editor_test>)
     set_tests_properties(kwin_tiling_editor PROPERTIES TIMEOUT 45)
+    add_test(NAME virtual_desktop_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:virtual_desktop_control_test>)
+    set_tests_properties(virtual_desktop_control PROPERTIES TIMEOUT 45)
     add_test(NAME window_activation_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -643,6 +653,7 @@ if(BUILD_TESTING)
         window_activation
         kwin_minimize_effect
         kwin_tiling_editor
+        virtual_desktop_control
         menu_shortcut_controller
         global_shortcut_hints
         window_models

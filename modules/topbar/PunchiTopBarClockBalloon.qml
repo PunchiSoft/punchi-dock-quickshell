@@ -122,7 +122,7 @@ ColumnLayout {
             dashboardTab.visible ? dashboardTab.implicitHeight : 0,
             performanceTab.visible ? performanceTab.implicitHeight : 0,
             mediaPlaceholder.visible ? mediaPlaceholder.implicitHeight : 0,
-            desktopsPlaceholder.visible ? desktopsPlaceholder.implicitHeight : 0)
+            desktopsTab.visible ? desktopsTab.implicitHeight : 0)
 
         Behavior on implicitHeight {
             enabled: !root.reducedMotion && Kirigami.Units.longDuration > 0
@@ -176,24 +176,11 @@ ColumnLayout {
             }
         }
 
-        PunchiTopBarSection {
-            id: desktopsPlaceholder
-            objectName: "clockDesktopsTab"
+        PunchiTopBarClockDesktops {
+            id: desktopsTab
             width: tabViewport.width
             visible: root.currentTab === 3
-            padding: Kirigami.Units.largeSpacing
-            Label {
-                text: qsTr("Virtual desktops")
-                font.bold: true
-                textFormat: Text.PlainText
-            }
-            Label {
-                text: qsTr("KWin desktop switcher and workspace management will mount here.")
-                wrapMode: Text.Wrap
-                color: Kirigami.Theme.disabledTextColor
-                Layout.fillWidth: true
-                textFormat: Text.PlainText
-            }
+            desktops: root.desktops
         }
     }
 }
