@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
 
-// Do Not Disturb as Plasma reports it. A service name alone is not a state: the
-// row shows On or Off only after the async read produced a boolean for the
-// current owner. A pending first read, a failed read or an invalid type stays
-// unavailable, and configuration is delegated to KDE's notification settings.
+// Effective Do Not Disturb status from Plasma's notification server and
+// manual DND toggle through plasmanotifyrc [DoNotDisturb] Until. A pending or
+// invalid D-Bus read never poses as Off, and manual toggling leaves external
+// application/fullscreen inhibitors intact.
 QtObject {
     id: root
     property var provider: null
@@ -16,8 +16,18 @@ QtObject {
         && root.provider.valid === true
     readonly property bool active: root.available && root.valid
         && root.provider.inhibited === true
+    readonly property bool manualActive: root.provider !== null
+        && root.provider.manualActive === true
+    readonly property bool manualWritable: root.provider !== null
+        && root.provider.manualWritable === true
+    readonly property bool canToggle: root.manualWritable
     readonly property string statusText: !root.available ? qsTr("Unavailable")
         : root.reading && !root.valid ? qsTr("Checking")
         : !root.valid ? qsTr("Unavailable")
         : root.active ? qsTr("On") : qsTr("Off")
+    function setManualEnabled(enabled: bool): bool {
+        if (!root.canToggle || typeof root.provider.setManualEnabled !== "function")
+            return false
+        return root.provider.setManualEnabled(enabled)
+    }
 }

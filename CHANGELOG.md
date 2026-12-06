@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a persistent manual Do Not Disturb toggle (`plasmanotifyrc`
+  `[DoNotDisturb] Until` via `KConfigWatcher` / `KConfig::Notify`) inside the
+  Do Not Disturb detail while preserving Plasma's `org.freedesktop.Notifications`
+  ownership and leaving external app or fullscreen inhibitors untouched.
+
 - Share `PunchiVerticalScrollBar` across scrollable top-bar connectivity,
   audio, entry, and Control Centre containers so right-aligned row status
   labels and switches never overlap the vertical scrollbar track.

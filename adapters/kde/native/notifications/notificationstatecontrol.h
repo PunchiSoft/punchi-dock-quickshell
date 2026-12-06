@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <KConfigWatcher>
+#include <KSharedConfig>
 #include <QDBusConnection>
+#include <QDateTime>
 #include <QObject>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
 class QDBusServiceWatcher;
 
-// Read-only Do Not Disturb state of Plasma's notification server. Plasma owns
-// org.freedesktop.Notifications and exposes the effective state as the
-// Inhibited property; there is no public setter for its persistent mode, so
-// this boundary never writes and the panel delegates configuration to KDE.
-//
-// A presence-only "available" is not enough: the row may show On/Off only after
-// an asynchronous read produced a real boolean for the current owner. Reads are
-// coalesced, replies from an older owner or an older read are discarded, and a
-// failed or mistyped reply invalidates the state instead of keeping a default.
+// Effective Do Not Disturb state of Plasma's notification server plus manual
+// persistence through plasmanotifyrc [DoNotDisturb] Until. Plasma keeps owning
+// org.freedesktop.Notifications and external app/fullscreen/mirror inhibitors,
+// while explicit user toggles write or clear only the manual Until deadline.
 class NotificationStateControl : public QObject
 {
     Q_OBJECT
@@ -26,6 +24,8 @@ class NotificationStateControl : public QObject
     Q_PROPERTY(bool reading READ reading NOTIFY readingChanged)
     Q_PROPERTY(bool valid READ valid NOTIFY validChanged)
     Q_PROPERTY(bool inhibited READ inhibited NOTIFY inhibitedChanged)
+    Q_PROPERTY(bool manualActive READ manualActive NOTIFY manualStateChanged)
+    Q_PROPERTY(bool manualWritable READ manualWritable NOTIFY manualStateChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
 public:
     explicit NotificationStateControl(QObject *parent = nullptr);
@@ -35,8 +35,11 @@ public:
     bool reading() const { return m_reading; }
     bool valid() const { return m_valid; }
     bool inhibited() const { return m_inhibited; }
+    bool manualActive() const { return m_manualActive; }
+    bool manualWritable() const { return m_manualWritable; }
     QString lastError() const { return m_lastError; }
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE bool setManualEnabled(bool enabled);
 
 signals:
     void monitoringChanged();
@@ -44,6 +47,7 @@ signals:
     void readingChanged();
     void validChanged();
     void inhibitedChanged();
+    void manualStateChanged();
     void lastErrorChanged();
 
 private slots:
@@ -52,6 +56,7 @@ private slots:
     void onPropertiesChanged(const QString &interfaceName, const QVariantMap &changed,
         const QStringList &invalidated);
     void onRefreshTimeout();
+    void onManualExpiryTimeout();
 
 private:
     void setAvailable(bool available);
@@ -63,10 +68,15 @@ private:
     void subscribe();
     void unsubscribe();
     void readState();
+    void refreshManual();
+    void scheduleManualExpiry(const QDateTime &until);
 
     QDBusConnection m_bus = QDBusConnection::sessionBus();
     QDBusServiceWatcher *m_watcher = nullptr;
+    KSharedConfig::Ptr m_config;
+    KConfigWatcher::Ptr m_configWatcher;
     QTimer m_refreshTimer;
+    QTimer m_expiryTimer;
     QString m_owner;
     quint64 m_readGeneration = 0;
     bool m_monitoring = false;
@@ -74,6 +84,8 @@ private:
     bool m_reading = false;
     bool m_valid = false;
     bool m_inhibited = false;
+    bool m_manualActive = false;
+    bool m_manualWritable = false;
     bool m_subscribed = false;
     QString m_lastError;
 };
