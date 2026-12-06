@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Convert Control Centre quick tiles and `+` placeholder slots to clean
+  icon-only cards with centered high-resolution icons and hover tooltips (`Add`
+  on placeholders) replacing inline labels.
+
 - Switch the traveling MPRIS progress wave (`PunchiTopBarMediaProgressTrack`)
   to Qt Quick Shapes' analytical `Shape.CurveRenderer` over cubic Bézier paths
   so curved progress segments render smoothly without custom shaders or MSAA

@@ -643,9 +643,12 @@ TestCase {
         openControls(view)
         for (const id of ["dnd","storage","clipboard"]) {
             const tile = findItem(view,"controlCenterTile-" + id)
-            compare(tile.text, "", "The native style must not paint a second button label")
+            compare(tile.text, "", "The native style must not paint a button label")
             verify(tile.label.length > 0)
-            compare(tile.Accessible.name,tile.label)
+            compare(tile.Accessible.name, tile.label)
+            compare(tile.ToolTip.text, tile.label)
+            compare(tile.ToolTip.delay, Kirigami.Units.toolTipDelay)
+            compare(findItem(tile, "controlCenterTileLabel"), null)
         }
     }
     function test_quickTilesFitOneRectangularRowAndPageWithKeyboard(): void {
@@ -670,14 +673,15 @@ TestCase {
             verify(tile.width > tile.height)
             verify(tile.x + tile.width <= strip.width)
             const icon = findItem(tile, "controlCenterTileIcon")
-            const label = findItem(tile, "controlCenterTileLabel")
             verify(icon !== null && !icon.isMask)
-            verify(label !== null)
-            compare(tile.Accessible.name, label.text)
-            verify(!label.truncated, "Tile label must fit without truncation: " + label.text
-                + " tile=" + tile.width + "x" + tile.height
-                + " lbl=" + label.width + "x" + label.height
-                + " impH=" + label.implicitHeight + " lines=" + label.lineCount)
+            verify(icon.width >= Kirigami.Units.iconSizes.medium)
+            compare(icon.width, icon.height)
+            compare(findItem(tile, "controlCenterTileLabel"), null)
+            compare(tile.Accessible.name, tile.label)
+            compare(tile.ToolTip.text, tile.label)
+            const center = icon.mapToItem(tile, icon.width / 2, icon.height / 2)
+            fuzzyCompare(center.x, tile.width / 2, 1.0)
+            fuzzyCompare(center.y, tile.height / 2, 1.0)
         }
         compare(firstRow[1].deviceCount, 1)
         verify(findItem(firstRow[1], "controlCenterTileBadge").visible)
@@ -750,7 +754,7 @@ TestCase {
         mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
         compare(strip.currentPage, 1)
 
-        // Remaining page slots show centered "+" and "Add" placeholders with same geometry as real tiles.
+        // Remaining page slots show centered enlarged "+" placeholders with hover tooltips and matching tile geometry.
         const addTile0 = findItem(view, "controlCenterTileAdd-0")
         const addTile1 = findItem(view, "controlCenterTileAdd-1")
         verify(addTile0 !== null && addTile0.visible)
@@ -758,8 +762,30 @@ TestCase {
         compare(addTile0.width, strip.tileWidth)
         compare(addTile0.height, strip.tileHeight)
         compare(addTile0.Accessible.name, "Add")
-        compare(findItem(addTile0, "controlCenterTileAddIcon").source, "list-add")
-        compare(findItem(addTile0, "controlCenterTileAddLabel").text, "Add")
+        compare(addTile0.ToolTip.text, "Add")
+        compare(addTile0.ToolTip.delay, Kirigami.Units.toolTipDelay)
+        compare(findItem(addTile0, "controlCenterTileAddLabel"), null)
+        const addIcon0 = findItem(addTile0, "controlCenterTileAddIcon")
+        compare(addIcon0.source, "list-add")
+        compare(addIcon0.width, Kirigami.Units.iconSizes.medium)
+        const addCenter = addIcon0.mapToItem(addTile0, addIcon0.width / 2, addIcon0.height / 2)
+        fuzzyCompare(addCenter.x, addTile0.width / 2, 1.0)
+        fuzzyCompare(addCenter.y, addTile0.height / 2, 1.0)
+
+        // Hovering a tile shows its label in a delayed tooltip and hiding/leaving dismisses it.
+        const dndTile = findItem(view, "controlCenterTile-dnd")
+        mouseMove(viewport, 4, viewport.height / 2)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, 120)
+        tryCompare(strip, "currentPage", 0)
+        mouseMove(dndTile, dndTile.width / 2, dndTile.height / 2)
+        tryCompare(dndTile.ToolTip, "visible", true)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
+        tryCompare(strip, "currentPage", 1)
+        tryCompare(dndTile.ToolTip, "visible", false)
+        mouseMove(addTile0, addTile0.width / 2, addTile0.height / 2)
+        tryCompare(addTile0.ToolTip, "visible", true)
+        mouseMove(view, 4, view.height - 4)
+        tryCompare(addTile0.ToolTip, "visible", false)
 
         // Elastic wheel paging settles smoothly when reducedMotion is disabled.
         view.reducedMotion = false
