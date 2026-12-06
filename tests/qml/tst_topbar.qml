@@ -146,7 +146,7 @@ TestCase {
         view.controlCenterMode = "small"
         wait(0)
         verify(Math.abs(popup.y
-            - (popup.anchorBottomY + Kirigami.Units.smallSpacing)) <= 1)
+            - (popup.anchorBottomY + popup.anchorGap)) <= 1)
         // A narrower usable width clamps the preferred profile.
         view.workArea = Qt.rect(0, 0, 300, 640)
         view.controlCenterMode = "large"
@@ -159,6 +159,48 @@ TestCase {
         wait(0)
         verify(popup.y >= popup.anchorBottomY, "popup stays below its anchor")
         verify(popup.y + popup.height <= popup.availableBottom + 1)
+    }
+    function test_allTopBarPopupsKeepUniformClearanceBelowBar(): void {
+        for (const mode of ["none", "panel"]) {
+            const view = createTemporaryObject(fixture, test, {
+                floatingMode: mode,
+                configuredBarHeight: 56,
+                panelShowAll: true,
+                clockPopupMode: "balloon"
+            })
+            wait(0)
+            const surface = findChild(view, "topBarSurface")
+            verify(surface !== null)
+            const barBottom = surface.y + surface.height
+
+            view.openCalendar()
+            const clockPopup = findChild(view, "topBarCalendarPopup")
+            tryVerify(() => clockPopup !== null && clockPopup.visible)
+            compare(clockPopup.anchorGap, Kirigami.Units.largeSpacing)
+            verify(clockPopup.rawAnchorBottomY < barBottom,
+                "inset Clock Well anchor sits inside the panel bar")
+            fuzzyCompare(clockPopup.y, barBottom + clockPopup.anchorGap, 1)
+
+            view.openMenu()
+            const menuPopup = findChild(view, "topBarMenuPopup")
+            tryVerify(() => menuPopup !== null && menuPopup.visible)
+            compare(menuPopup.anchorGap, clockPopup.anchorGap)
+            fuzzyCompare(menuPopup.y, barBottom + menuPopup.anchorGap, 1)
+
+            view.openQuickControls()
+            const controlsPopup = findChild(view, "topBarQuickControlsPopup")
+            tryVerify(() => controlsPopup !== null && controlsPopup.visible)
+            compare(controlsPopup.anchorGap, clockPopup.anchorGap)
+            fuzzyCompare(controlsPopup.y, barBottom + controlsPopup.anchorGap, 1)
+
+            view.openEntry("volume", findChild(view, "panelIndicator-volume"))
+            const entryPopup = findChild(view, "topBarEntryPopup")
+            tryVerify(() => entryPopup !== null && entryPopup.visible)
+            compare(entryPopup.anchorGap, clockPopup.anchorGap)
+            fuzzyCompare(entryPopup.y, barBottom + entryPopup.anchorGap, 1)
+
+            view.destroy()
+        }
     }
     function test_menuButtonLabelIconAndNarrowPanel(): void {
         const view = createTemporaryObject(fixture, test)
