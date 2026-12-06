@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Enable connecting to unsaved Wi-Fi networks directly from **Available** rows
+  in the shared Networks detail: open/OWE networks connect in one click,
+  PSK/SAE networks prompt for a passphrase inline and invoke NetworkManager
+  `AddAndActivateConnection` without storing secrets in logs or config files,
+  and Enterprise/unsupported networks open KDE Network Settings.
+
 - Show consistent `Qt.PointingHandCursor` hover cursors on enabled
   interactive top-panel, Control Centre, and detail popup controls via a shared
   non-stealing `PunchiPointerCursor` handler, keeping `Qt.ArrowCursor` on

@@ -84,6 +84,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/clipboardcontrol.h adapters/kde/native/desktop/clipboardcontrol.cpp
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
         adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
+        adapters/kde/native/desktop/wificonnector.h adapters/kde/native/desktop/wificonnector.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
         adapters/kde/native/power/energycontrol.h adapters/kde/native/power/energycontrol.cpp
         adapters/kde/native/power/energyparser.h adapters/kde/native/power/energyparser.cpp
@@ -330,6 +331,14 @@ if(BUILD_TESTING)
     add_test(NAME kde_tool_launcher COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kde_tool_launcher_test>)
     set_tests_properties(kde_tool_launcher PROPERTIES TIMEOUT 45)
+    add_executable(wifi_connector_test tests/wifi_connector_test.cpp
+        adapters/kde/native/desktop/wificonnector.cpp)
+    target_include_directories(wifi_connector_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(wifi_connector_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
+    add_test(NAME wifi_connector COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:wifi_connector_test>)
+    set_tests_properties(wifi_connector PROPERTIES TIMEOUT 45)
     add_executable(running_state_test tests/running_state_test.cpp adapters/kde/native/applications/runningapplications.cpp
         adapters/kde/native/windows/windowvisibilitystate.cpp adapters/kde/native/windows/windowactivation.cpp
         adapters/kde/native/windows/thumbnailimageprovider.cpp)
@@ -600,6 +609,7 @@ if(BUILD_TESTING)
         energy_control
         night_light_control
         kde_tool_launcher
+        wifi_connector
         dnd_state
         energy_state
         clipboard_runtime
