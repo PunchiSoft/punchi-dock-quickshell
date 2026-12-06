@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../config"
 
-// Panel settings category. The top-panel switch keeps editing the shared
-// settings draft; this page only gives it a category of its own and leaves room
-// for future panel cards without adding controls that do not exist yet.
+// Panel settings category separating top-panel configuration from
+// control-centre layout and entry preferences into dedicated tabs.
 ColumnLayout {
     id: root
     required property PunchiShellSettings settings
@@ -15,17 +15,76 @@ ColumnLayout {
     property string primaryScreenName: ""
     property var runningApplications: null
     spacing: Kirigami.Units.largeSpacing
-    function focusFirst(): void { topBarCard.focusFirst() }
-    PunchiTopBarSettingsCard {
-        id: topBarCard
-        settings: root.settings
+
+    function focusFirst(): void {
+        if (panelTabs.currentIndex === 1) controlCenterCard.focusFirst()
+        else topBarCard.focusFirst()
     }
-    PunchiControlCenterSettingsCard { settings: root.settings }
-    PunchiTopBarPlacementSettings {
-        settings: root.settings
-        screens: root.screens
-        primaryScreenName: root.primaryScreenName
-        runningApplications: root.runningApplications
+
+    TabBar {
+        id: panelTabs
+        objectName: "panelSettingsTabs"
+        implicitWidth: 0
+        Layout.fillWidth: true
+        Accessible.name: qsTr("Panel sections")
+        TabButton {
+            id: topBarTab
+            objectName: "panelTopBarTab"
+            width: panelTabs.availableWidth / 2
+            text: qsTr("Top panel")
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+        }
+        TabButton {
+            id: controlCenterTab
+            objectName: "panelControlCenterTab"
+            width: panelTabs.availableWidth / 2
+            text: qsTr("Control centre")
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+        }
     }
-    Item { Layout.fillHeight: true }
+
+    StackLayout {
+        id: tabContent
+        objectName: "panelSettingsStack"
+        Layout.fillWidth: true
+        currentIndex: panelTabs.currentIndex
+        implicitHeight: currentIndex === 1
+            ? controlCenterTabPage.implicitHeight : topBarTabPage.implicitHeight
+
+        ColumnLayout {
+            id: topBarTabPage
+            objectName: "panelTopBarTabPage"
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            PunchiTopBarSettingsCard {
+                id: topBarCard
+                settings: root.settings
+            }
+            PunchiTopBarPlacementSettings {
+                settings: root.settings
+                screens: root.screens
+                primaryScreenName: root.primaryScreenName
+                runningApplications: root.runningApplications
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        ColumnLayout {
+            id: controlCenterTabPage
+            objectName: "panelControlCenterTabPage"
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            PunchiControlCenterSettingsCard {
+                id: controlCenterCard
+                settings: root.settings
+            }
+            Item { Layout.fillHeight: true }
+        }
+    }
 }
