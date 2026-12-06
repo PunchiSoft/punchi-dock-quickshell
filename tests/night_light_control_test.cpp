@@ -16,6 +16,7 @@ public:
     bool enabled = false;
     bool running = false;
     bool inhibited = false;
+    int mode = 0;
     int currentTemperature = 6500;
     int targetTemperature = 6500;
     QList<quint32> previews;
@@ -62,6 +63,7 @@ public slots:
             {QStringLiteral("enabled"), m_target->enabled},
             {QStringLiteral("running"), m_target->running},
             {QStringLiteral("inhibited"), m_target->inhibited},
+            {QStringLiteral("mode"), m_target->mode},
             {QStringLiteral("currentTemperature"), m_target->currentTemperature},
             {QStringLiteral("targetTemperature"), m_target->targetTemperature},
         };
@@ -88,6 +90,7 @@ public slots:
         config->reparseConfiguration();
         const KConfigGroup group(config, QStringLiteral("NightColor"));
         m_nl->enabled = group.readEntry("Active", false);
+        m_nl->mode = group.readEntry("Mode", 0);
         const int temp = group.readEntry("NightTemperature", 4500);
         m_nl->running = m_nl->enabled && !m_nl->inhibited;
         m_nl->currentTemperature = m_nl->running ? temp : 6500;
@@ -227,6 +230,18 @@ private slots:
                 QCOMPARE(group.readEntry("Active", false), true);
                 QCOMPARE(group.readEntry("Mode", -1), 1);
             }
+            QCOMPARE(control.mode(), 1);
+
+            // setMode updates Mode between Constant (0) and DarkLight (1) while rejecting invalid values.
+            QVERIFY(!control.setMode(99));
+            QVERIFY(control.setMode(0));
+            QTRY_COMPARE(mockKWin.reconfigureCalls, 8);
+            QTRY_VERIFY(!control.busy());
+            QCOMPARE(control.mode(), 0);
+            QVERIFY(control.setMode(1));
+            QTRY_COMPARE(mockKWin.reconfigureCalls, 9);
+            QTRY_VERIFY(!control.busy());
+            QCOMPARE(control.mode(), 1);
         }
 
         QTRY_COMPARE(mockNl.stopPreviewCalls, 2);

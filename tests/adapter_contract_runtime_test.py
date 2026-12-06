@@ -217,16 +217,20 @@ ShellRoot {
         probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
             ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout"])
         probe.checkMethods(nightLight, "PunchiNightLightAdapter",
-            ["refresh", "setEnabled", "setInhibited", "previewStrength", "setStrength", "stopPreview"])
+            ["refresh", "setEnabled", "setMode", "setInhibited", "previewStrength", "setStrength", "stopPreview"])
         probe.checkProperties(nightLight, "PunchiNightLightAdapter",
             ["active", "available", "enabled", "running", "inhibited", "busy",
-             "currentTemperature", "targetTemperature", "strength"])
+             "currentTemperature", "targetTemperature", "strength", "mode"])
         probe.checkMethods(keyboardBrightness, "PunchiKeyboardBrightnessAdapter", ["refresh", "setPercent"])
         probe.checkProperties(keyboardBrightness, "PunchiKeyboardBrightnessAdapter",
             ["active", "available", "brightness", "maxBrightness", "percent"])
         probe.checkMethods(themeMode, "PunchiThemeModeAdapter", ["refresh", "toggle"])
         probe.checkProperties(themeMode, "PunchiThemeModeAdapter",
             ["active", "available", "darkMode", "pending", "currentPackage", "lightPackage", "darkPackage", "targetPackage", "lastError"])
+        if (tools.settingsModuleId("display") !== "kcm_kscreen")
+            probe.fail("PunchiKdeToolAdapter.settingsModuleId(display) is not kcm_kscreen")
+        if (!tools.launcher.settingsModuleSupported("kcm_kscreen"))
+            probe.fail("KdeToolLauncher does not allow kcm_kscreen")
         if (tools.settingsModuleId("nightlight") !== "kcm_nightlight")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(nightlight) is not kcm_nightlight")
         if (!tools.launcher.settingsModuleSupported("kcm_nightlight"))

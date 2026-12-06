@@ -17,6 +17,7 @@ const QString kKWinPath = QStringLiteral("/KWin");
 const QString kKWinInterface = QStringLiteral("org.kde.KWin");
 const QString kConfigGroup = QStringLiteral("NightColor");
 constexpr int kConstantMode = 0;
+constexpr int kDarkLightMode = 1;
 constexpr int kMinimumTemperature = 1000;
 constexpr int kMaximumTemperature = 6500;
 constexpr int kDefaultTemperature = 4500;
@@ -81,7 +82,8 @@ void NightLightControl::setMonitoring(bool monitoring)
             connect(m_configWatcher.data(), &KConfigWatcher::configChanged, this,
                 [this](const KConfigGroup &group, const QByteArrayList &keys) {
                     if (group.name() == kConfigGroup
-                        && (keys.isEmpty() || keys.contains(QByteArrayLiteral("NightTemperature")))) {
+                        && (keys.isEmpty() || keys.contains(QByteArrayLiteral("NightTemperature"))
+                            || keys.contains(QByteArrayLiteral("Mode")))) {
                         readConfiguration();
                     }
                 });
@@ -106,8 +108,10 @@ void NightLightControl::readConfiguration()
     const KConfigGroup group(m_config, kConfigGroup);
     const int updatedStrength = strengthForTemperature(
         group.readEntry("NightTemperature", kDefaultTemperature));
-    if (m_strength != updatedStrength) {
+    const int updatedMode = qBound(kConstantMode, group.readEntry("Mode", kConstantMode), kDarkLightMode);
+    if (m_strength != updatedStrength || m_mode != updatedMode) {
         m_strength = updatedStrength;
+        m_mode = updatedMode;
         emit stateChanged();
     }
 }
@@ -136,6 +140,8 @@ void NightLightControl::refresh()
     m_targetTemperature = qBound(kMinimumTemperature,
         props.value(QStringLiteral("targetTemperature"), kMaximumTemperature).toInt(),
         kMaximumTemperature);
+    if (props.contains(QStringLiteral("mode")))
+        m_mode = qBound(kConstantMode, props.value(QStringLiteral("mode")).toInt(), kDarkLightMode);
     emit stateChanged();
 }
 
@@ -165,6 +171,8 @@ void NightLightControl::onPropertiesChanged(const QString &interfaceName,
         m_targetTemperature = qBound(kMinimumTemperature,
             changed.value(QStringLiteral("targetTemperature")).toInt(),
             kMaximumTemperature);
+    if (changed.contains(QStringLiteral("mode")))
+        m_mode = qBound(kConstantMode, changed.value(QStringLiteral("mode")).toInt(), kDarkLightMode);
     emit stateChanged();
 }
 
@@ -192,6 +200,25 @@ bool NightLightControl::setEnabled(bool enabled)
         m_running = false;
         m_inhibited = false;
     }
+    readConfiguration();
+    emit stateChanged();
+    requestKWinReconfigure();
+    return true;
+}
+
+bool NightLightControl::setMode(int mode)
+{
+    if ((mode != kConstantMode && mode != kDarkLightMode) || !m_available || m_busy || !m_config)
+        return false;
+    KConfigGroup group(m_config, kConfigGroup);
+    if (group.isEntryImmutable("Mode"))
+        return false;
+    group.writeEntry("Mode", mode, KConfig::Notify);
+    if (!group.sync())
+        return false;
+    m_mode = mode;
+    if (m_hasOwnedCookie)
+        releaseOwnedCookie();
     emit stateChanged();
     requestKWinReconfigure();
     return true;

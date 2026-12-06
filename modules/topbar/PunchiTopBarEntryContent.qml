@@ -78,6 +78,7 @@ Flickable {
             nightLight: root.controls ? root.controls.nightLight : null
             reducedMotion: root.reducedMotion
             onBackRequested: root.backRequested()
+            onDisplaySettingsRequested: root.settingsRequested("display")
             onSettingsRequested: root.settingsRequested("nightlight")
         }
     }

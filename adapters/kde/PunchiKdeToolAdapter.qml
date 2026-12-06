@@ -26,6 +26,7 @@ QtObject {
         case "storage": return "kcm_device_automounter"
         case "notifications": return "kcm_notifications"
         case "energy": return "kcm_powerdevilprofilesconfig"
+        case "display": return "kcm_kscreen"
         case "nightlight": return "kcm_nightlight"
         case "theme": return "kcm_lookandfeel"
         case "about": return "kcm_about-distro"
