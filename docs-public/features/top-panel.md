@@ -6,18 +6,22 @@ saving and discarding follow the same draft, Apply, Accept and Close rules as th
 rest of the settings window, without restarting Punchi.
 
 ```text
-[Punchi]                                  [Search] [Quick controls] [Clock]
-    └─ About, System Settings, Discover,           └─ Wi-Fi, Bluetooth, DND
-       Recent, Monitor, Dock settings,                brightness, volume,
-       Suspend/Restart/Shutdown,                      media, storage, energy
-       Lock/Log out
-                                                          └─ Calendar
+[Punchi]            [ 21:46 | Sat 5 Dec · CPU · EQ ]       [Search] [Quick controls]
+    └─ About, System Settings, Discover,   │                    └─ Wi-Fi, Bluetooth, DND
+       Recent, Monitor, Dock settings,     │                       brightness, volume,
+       Suspend/Restart/Shutdown,           │                       media, storage, energy
+       Lock/Log out                        └─ Clock Balloon (Dashboard, Performance,
+                                              Media + PipeWire Spectrum, Desktops)
+                                              or classic Calendar
 ```
 
 The bar follows the active Plasma palette and icon theme. It is a separate
-Quickshell layer surface, not a Plasma panel: Plasma keeps owning its panels, the
-system tray, notifications and polkit, and Punchi never loads a private tray
-container or registers a second session service.
+Quickshell layer surface, not a Plasma panel: Plasma keeps owning its panels,
+`org.kde.StatusNotifierWatcher` system tray host, notifications and polkit, and
+Punchi never claims watcher ownership or registers a second session service. An
+opt-in top-bar tray strip (`topBarThirdPartyTrayEnabled`, off by default) can
+connect strictly as a passive `StatusNotifierHost` client for third-party
+desktop apps without replacing Plasma's tray.
 
 ## Placement and lifecycle
 
@@ -55,7 +59,7 @@ container or registers a second session service.
 | **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name and passive right-aligned KDE global shortcut keycap pills joined by `+` read from `KGlobalAccel` when assigned) |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
 | **Quick controls** | A compact card with Wi-Fi and Bluetooth, a paginated row of rectangular shortcut tiles (Do Not Disturb, **Storage** with device count, optional Spectacle capture/recording, Clipboard and **Power and battery** when shown), brightness and volume bands, and contextual MPRIS playback. KDE settings links sit beside the control they configure |
-| **Clock** | Time and date from the system locale and time zone, with configurable formats and a monthly calendar that starts on the current month and offers Previous, Next and Today |
+| **Clock** | Time and date from the system locale and time zone, configurable in position (**Center** Clock Well or **Right**) and popup mode (segmented 4-tab **Balloon** by default or classic **Calendar**), with optional CPU `%` and active MPRIS equalizer standby pills inside the Clock Well |
 
 The quick-controls card is pinned to the right margin of its screen and groups
 connectivity, state, level bands and conditional context into quiet sections. Any open
@@ -148,8 +152,47 @@ short, numeric long to numeric short) and then time only;
 the stored preference does not change. Existing regional defaults keep time only
 on narrow bars. The tooltip keeps the full selected timestamp when a date is
 selected; a hidden date keeps the full regional timestamp available in the tooltip.
-The accessible name always carries the full regional date and time. The clock still opens the calendar by pointer or keyboard,
+The accessible name always carries the full regional date and time. The clock still opens its configured popup by pointer or keyboard,
 and the other bar actions keep their positions while the seconds change.
+
+### Clock Well & Telemetry Balloon
+
+By default the bar places a recessed **Clock Well** in the center (`center`
+alignment) opening the segmented **Clock Balloon** (`balloon` popup mode).
+Users who prefer the classic layout can switch **Clock position** to **Right**
+or **Clock popup** to **Calendar** in **Settings → Panel → Clock**; saved
+profiles that explicitly configured an older layout keep their choice and
+changes apply live without a restart.
+
+In recessed mode, two lightweight standby indicators sit alongside the time
+when enabled in **Settings → Panel → Clock**:
+
+- **CPU pill**: displays the live CPU percentage sampled only while the bar is
+  mapped and the pill is enabled.
+- **Media equalizer pill**: three theme-colored animated bars shown while an
+  MPRIS player is actively playing (static under reduced motion).
+
+The **Clock Balloon** organizes four tabs using KDE theme surfaces:
+
+1. **Dashboard**: system summary card (distribution logo, OS name, desktop
+   session and live uptime sampled natively when opened), interactive compact
+   calendar, Performance CPU/Memory tile (switches to **Performance**),
+   MPRIS playback summary tile (switches to **Media**), virtual desktop quick
+   switcher (switches to **Desktops**), plus **System Monitor**, **Dock
+   Settings**, **Lock** and **Power** shortcuts.
+2. **Performance**: native CPU, Memory, Root Disk and optional GPU ring gauges
+   with load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
+   reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon`, `QStorageInfo` and
+   Linux DRM/NVIDIA sysfs telemetry strictly while an active visible consumer
+   requests it.
+3. **Media**: expanded album artwork, track/artist/player metadata, guarded
+   seeking on `PunchiTopBarMediaProgressTrack`, transport controls, and a
+   real-time 24-band PipeWire audio monitor spectrum (`PW_KEY_STREAM_MONITOR`
+   in `AudioSpectrumControl`) that attaches passively to the default output
+   monitor and runs **only** while the **Media** tab is open and playing.
+4. **Desktops**: interactive workspace grid backed by KWin's
+   `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)
+   to switch, create and remove Plasma virtual desktops.
 
 ### Control centre size
 
@@ -293,8 +336,9 @@ the KDE pairing wizard.
   Wayland selection flow; **System Monitor…** is the honest fallback. Session
   action confirmation, physical suspend, real About/Discover/System Monitor
   launches and recent-application activation are manual checks.
-- The application global menu, notifications and additional widgets remain
-  later phases and are not part of this panel.
+- Notifications (notification history/server replacement), application global menu
+  and additional third-party Plasma applets remain outside this panel. Notification
+  status stays limited to read-only DND state and opening `kcm_notifications`.
 - The panel does not read or change plasma-pa's amplification preference: it
   mirrors a boost the provider already reports and never introduces a higher
   maximum by itself.
@@ -379,7 +423,26 @@ session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
 The top-panel system-tray / quick-controls module uses KDE's native
 [`plasma-workspace`](https://invent.kde.org/plasma/plasma-workspace) repository
 as a design and capability reference (specifically and only for this module),
-while keeping Plasma's own tray, panels, notifications and polkit untouched.
+while keeping Plasma's own tray (`org.kde.StatusNotifierWatcher`), panels,
+notifications and polkit untouched.
+
+### Opt-in third-party tray strip
+
+**Settings → Panel** includes an optional **Third-party tray apps** switch
+(`topBarThirdPartyTrayEnabled`, **off by default**). When enabled:
+
+- `SystemTrayHostControl` connects strictly as a passive SNI host
+  (`org.kde.StatusNotifierHost-<pid>`) registered with `kded6`'s existing
+  `org.kde.StatusNotifierWatcher`. It never claims `StatusNotifierWatcher`
+  ownership and never starts or replaces Plasma's tray.
+- Built-in KDE/Plasma status items (such as Klipper, Discover updates, Network,
+  Bluetooth, Audio, Battery, Keyboard/Input, or KMail) and `Passive` items are
+  filtered out so duplicate system indicators do not compete with Quick
+  controls; remaining third-party desktop apps (for example Steam, Discord,
+  ChatGPT or Electron apps) appear next to the right-side triggers.
+- Both theme icons and raw `IconPixmap` bitmaps are supported, along with left
+  click (`Activate`), middle click (`SecondaryActivate`) and `com.canonical.dbusmenu`
+  context menus anchored in a themed Punchi popup.
 
 Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.
@@ -498,10 +561,12 @@ The supplied local demo informs hierarchy and transport emphasis. The native
 progress slider retains its handle, keyboard input and guarded seeking. Its
 elapsed portion displays a decorative traveling wave while playing; paused,
 hidden and reduced-motion cards stop that animation. The remaining track stays
-flat. This wave is not a spectrum or audio analysis. One render-thread translation
-moves bounded static geometry, without per-frame provider calls. Native
-playback/seek dispatch is covered using an owned MPRIS server; physical player and multi-output acceptance
-remain separate from fake-provider visual checks.
+flat. This traveling MPRIS wave is decorative (the real 24-band PipeWire monitor
+spectrum lives separately in **Clock Balloon → Media** and stays dormant unless
+that tab is open and playing). One render-thread translation moves bounded static
+geometry, without per-frame provider calls. Native playback/seek dispatch is covered
+using an owned MPRIS server; physical player and multi-output acceptance remain
+separate from fake-provider visual checks.
 
 ## Keep open
 

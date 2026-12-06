@@ -9,6 +9,25 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add the centered **Clock Well** trigger (`PunchiTopBarClockTrigger`) with
+  optional live CPU `%` and active MPRIS equalizer standby pills and a
+  4-tab **Clock Balloon** (`PunchiTopBarClockBalloon`: **Dashboard**,
+  **Performance**, **Media**, and **Desktops**), while preserving classic
+  **Right** alignment and standalone **Calendar** popup options in **Dock
+  settings → Panel → Clock** without restart.
+- Add gated native host and telemetry controls (`DistributionInfo`
+  session/uptime, `SystemTelemetryControl` sampling `/proc`, `/sys`, and
+  `QStorageInfo` only while an open view subscribes), KWin
+  `org.kde.KWin.VirtualDesktopManager` switching/create/remove controls
+  (`VirtualDesktopControl`), and a gated 24-band PipeWire monitor spectrum
+  analyzer (`AudioSpectrumControl`, `PW_KEY_STREAM_MONITOR`) active only while
+  the **Media** tab is open and playing.
+- Add an opt-in **Third-party tray apps** top-bar strip
+  (`topBarThirdPartyTrayEnabled`, off by default) backed by a strictly passive
+  `StatusNotifierHost-<pid>` client (`SystemTrayHostControl`) that leaves
+  `org.kde.StatusNotifierWatcher` and Plasma's tray untouched and supports theme
+  icons, `IconPixmap`, `Activate`, `SecondaryActivate`, and `DBusMenu`.
+
 - Group **Brightness and Color** (`PunchiTopBarBrightnessDetail`) into clean
   cards with a multi-display **Sync** toggle, a header **Display configuration**
   button (`kcm_kscreen`), and a semantic `neutralTextColor` Night Light card
