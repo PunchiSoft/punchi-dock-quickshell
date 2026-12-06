@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 ListView {
     id: root
@@ -14,15 +15,12 @@ ListView {
     cacheBuffer: 0
     boundsBehavior: Flickable.StopAtBounds
     spacing: Kirigami.Units.smallSpacing
-    ScrollBar.vertical: ScrollBar {
+    ScrollBar.vertical: PunchiVerticalScrollBar {
         id: verticalScrollBar
         objectName: "audioScrollBar-" + root.kind
     }
-    readonly property bool scrollBarNeeded: root.contentHeight > root.height + 1
-        || (verticalScrollBar.visible && verticalScrollBar.size < 1.0)
-    readonly property real scrollBarWidth: Math.max(verticalScrollBar.width, verticalScrollBar.implicitWidth)
-    readonly property real scrollBarClearance: root.scrollBarNeeded && root.scrollBarWidth > 0
-        ? root.scrollBarWidth + Kirigami.Units.smallSpacing : 0
+    readonly property alias scrollBarNeeded: verticalScrollBar.needed
+    readonly property alias scrollBarClearance: verticalScrollBar.clearance
     Accessible.role: Accessible.List
     delegate: PunchiTopBarAudioRow {
         required property var model

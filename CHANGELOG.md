@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Share `PunchiVerticalScrollBar` across scrollable top-bar connectivity,
+  audio, entry, and Control Centre containers so right-aligned row status
+  labels and switches never overlap the vertical scrollbar track.
+
 - Prevent vertical scrollbars in the Sound volume detail from overlapping row
   option buttons and percentage labels, and size device lists and rows cleanly
   so standard output/input sets fit without clipping.
