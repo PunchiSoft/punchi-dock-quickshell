@@ -22,6 +22,13 @@ Popup {
     property real primaryContentHeight: contentColumn.implicitHeight
     property real inset: Kirigami.Units.largeSpacing
     property real tailHeight: Kirigami.Units.largeSpacing
+    // Standard minimum clearance between any panel bar/trigger and its balloon
+    // tail tip across Menu, Clock Balloon, Calendar, Control Centre, and Tray,
+    // matching PunchiTooltipStyle.gap.
+    property real anchorGap: Kirigami.Units.largeSpacing
+    // Panel surface bottom edge so inset triggers (e.g. Clock Well or tray
+    // icons) never pull a popup's tail into or flush against the bar chrome.
+    property real minimumAnchorBottomY: 0
     // Optional bounds for a card that must stay inside the usable screen area
     // (the quick controls). The defaults reproduce the previous window bounds
     // for the shared menu and calendar popups.
@@ -69,10 +76,12 @@ Popup {
             + root.anchorItem.width * 0 + root.anchorItem.x * 0
         : root.screenMargin
     readonly property real anchorCenterX: (root.anchorLeftX + root.anchorRightX) / 2
-    readonly property real anchorBottomY: root.anchorItem && root.parent
+    readonly property real rawAnchorBottomY: root.anchorItem && root.parent
         ? root.anchorItem.mapToItem(root.parent, 0, root.anchorItem.height).y
             + root.anchorItem.y * 0 + root.anchorItem.height * 0
         : 0
+    readonly property real anchorBottomY: Math.max(root.minimumAnchorBottomY,
+        root.rawAnchorBottomY)
     readonly property int primaryWidth: Math.round(Math.min(root.preferredWidth,
         root.boundsWidth))
     readonly property real primaryOffset: root.extendLeft ? root.sideExtension : 0
@@ -89,7 +98,7 @@ Popup {
     readonly property real maximumContentHeight: root.contentMaximumHeight >= 0
         ? root.contentMaximumHeight
         : Math.max(root.minimumContentHeight,
-            root.windowHeight - root.anchorBottomY - root.screenMargin * 2
+            root.windowHeight - (root.anchorBottomY + root.anchorGap) - root.screenMargin
                 - root.tailHeight - root.inset * 2)
     readonly property real pointerX: Math.max(Kirigami.Units.gridUnit,
         Math.min(root.primaryWidth - Kirigami.Units.gridUnit, root.anchorCenterX - root.primaryScreenX))
@@ -106,13 +115,13 @@ Popup {
     width: root.primaryWidth + root.sideExtension
     height: Math.round(Math.min(contentItem.implicitHeight,
         Math.max(0, root.availableBottom - (root.keepBelowAnchor
-            ? root.anchorBottomY + Kirigami.Units.smallSpacing : root.screenMargin))))
+            ? root.anchorBottomY + root.anchorGap : root.screenMargin))))
     x: root.primaryScreenX - root.primaryOffset
     y: Math.round(root.keepBelowAnchor
-        ? root.anchorBottomY + Kirigami.Units.smallSpacing
+        ? root.anchorBottomY + root.anchorGap
         : Math.max(root.screenMargin,
             Math.min(root.availableBottom - root.height,
-                root.anchorBottomY + Kirigami.Units.smallSpacing)))
+                root.anchorBottomY + root.anchorGap)))
     onAboutToShow: {
         root.openRequested = true
         root.suppressFocusRestore = false
