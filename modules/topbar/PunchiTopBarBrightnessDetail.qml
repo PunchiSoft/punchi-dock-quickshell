@@ -389,7 +389,7 @@ ColumnLayout {
                     Accessible.description: qsTr("%1%").arg(Math.round(value))
                     background: Item {
                         implicitWidth: Kirigami.Units.gridUnit * 8
-                        implicitHeight: Math.max(6, Math.round(Kirigami.Units.smallSpacing * 1.5))
+                        implicitHeight: Math.max(18, Kirigami.Units.iconSizes.small + 2)
                         Rectangle {
                             objectName: "nightLightThermalTrack"
                             x: nightLightStrengthSlider.leftPadding
@@ -407,6 +407,24 @@ ColumnLayout {
                                 GradientStop { position: 1.0; color: Kirigami.Theme.neutralTextColor }
                             }
                         }
+                    }
+                    handle: Rectangle {
+                        objectName: "nightLightStrengthHandle"
+                        x: nightLightStrengthSlider.leftPadding + Math.round(
+                            nightLightStrengthSlider.visualPosition
+                            * Math.max(0, nightLightStrengthSlider.availableWidth - width))
+                        y: nightLightStrengthSlider.topPadding
+                            + Math.round((nightLightStrengthSlider.availableHeight - height) / 2)
+                        implicitWidth: Math.max(18, Kirigami.Units.iconSizes.small + 2)
+                        implicitHeight: implicitWidth
+                        radius: width / 2
+                        color: nightLightStrengthSlider.pressed
+                            ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.neutralTextColor, 0.20))
+                            : Kirigami.Theme.backgroundColor
+                        border.width: nightLightStrengthSlider.activeFocus || nightLightStrengthSlider.pressed ? 2 : 1
+                        border.color: nightLightStrengthSlider.activeFocus
+                            || nightLightStrengthSlider.pressed || nightLightStrengthSlider.hovered
+                            ? Kirigami.Theme.neutralTextColor : Qt.alpha(Kirigami.Theme.textColor, 0.35)
                     }
                     onMoved: {
                         if (!root.nightLight) return
