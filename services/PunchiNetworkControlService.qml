@@ -94,11 +94,16 @@ QtObject {
     signal changed()
     readonly property Connections providerChanges: Connections {
         target: root.provider
+        ignoreUnknownSignals: true
         function onChanged() {
             if (root.pending && root.provider.wirelessEnabled === root.requestedValue)
                 root.finish(true, "")
             root.evaluatePendingConnect()
             root.changed()
+        }
+        function onConnectRequestFailed(network, errorCode) {
+            if (root.connectPending && (!network || network === root.pendingConnectTarget))
+                root.finishConnect(false, String(errorCode || "rejected"))
         }
     }
     onNetworksChanged: root.evaluatePendingConnect()
@@ -142,10 +147,33 @@ QtObject {
             root.connectErrorName = targetName
         }
     }
+    function connectMode(network): string {
+        if (!root.available || !root.hardwareEnabled || !root.enabled || !network
+                || network.connected === true)
+            return "none"
+        if (root.provider && typeof root.provider.connectMode === "function")
+            return String(root.provider.connectMode(network) || "none")
+        const openUnsaved = network.known !== true && !root.isSecure(network)
+        if (network.known === true || openUnsaved) {
+            if (root.provider && typeof root.provider.canConnectNetwork === "function")
+                return root.provider.canConnectNetwork(network) ? "direct" : "none"
+            return root.switchSupported ? "direct" : "none"
+        }
+        if (root.provider && typeof root.provider.connectNetworkWithPassphrase === "function") {
+            if (typeof root.provider.requiresPassphrase !== "function"
+                    || root.provider.requiresPassphrase(network))
+                return "passphrase"
+            return "settings"
+        }
+        return "none"
+    }
     function canConnectNetwork(network): bool {
         if (!root.available || !root.hardwareEnabled || !root.enabled || !network)
             return false
-        if (network.connected === true || network.known !== true) return false
+        if (network.connected === true) return false
+        if (root.provider && typeof root.provider.connectMode === "function")
+            return root.provider.connectMode(network) === "direct"
+        if (network.known !== true && root.isSecure(network)) return false
         if (root.provider && typeof root.provider.canConnectNetwork === "function")
             return root.provider.canConnectNetwork(network)
         return root.switchSupported
@@ -167,11 +195,40 @@ QtObject {
         root.evaluatePendingConnect()
         return true
     }
+    function connectWithPassphrase(network, passphrase): bool {
+        if (root.connectPending || root.connectMode(network) !== "passphrase") return false
+        const secret = String(passphrase || "")
+        if (secret.length === 0) {
+            root.pendingConnectTarget = network
+            root.pendingConnectName = String(network.name || "")
+            root.finishConnect(false, "auth")
+            return false
+        }
+        if (!root.provider || typeof root.provider.connectNetworkWithPassphrase !== "function")
+            return false
+        root.clearConnectError()
+        root.pendingConnectTarget = network
+        root.pendingConnectName = String(network.name || "")
+        root.pendingSawChanging = network.stateChanging === true
+        if (!root.provider.connectNetworkWithPassphrase(network, secret)) {
+            if (root.connectPending)
+                root.finishConnect(false, "auth")
+            return false
+        }
+        root.connectTimer.restart()
+        root.evaluatePendingConnect()
+        return true
+    }
     function evaluatePendingConnect(): void {
         const target = root.pendingConnectTarget
         if (!target) return
         if (!root.available || !root.hardwareEnabled || !root.enabled) {
             root.finishConnect(false, "unavailable")
+            return
+        }
+        if (root.connected && root.pendingConnectName.length > 0
+                && root.connectionName === root.pendingConnectName) {
+            root.finishConnect(true, "")
             return
         }
         if (root.networks.indexOf(target) === -1) {

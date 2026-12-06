@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQml
 import Quickshell.Networking
+import Punchi.Kde as Native
 
 // Wi-Fi state of NetworkManager through Quickshell's networking provider. The
 // adapter is the only place that touches the NetworkManager model; the service
@@ -55,7 +56,18 @@ QtObject {
     readonly property bool connecting: !root.connected && root.networks.some(
         network => network && network.stateChanging === true)
     property var trackedNetwork: null
+    readonly property Native.WifiConnector connector: Native.WifiConnector {}
     readonly property bool networkConnectSupported: root.wifiDevice !== null
+    readonly property bool passphraseConnectSupported: root.wifiDevice !== null
+        && String(root.wifiDevice.name || "").length > 0
+    signal connectRequestFailed(var network, string errorCode)
+    readonly property Connections connectorChanges: Connections {
+        target: root.connector
+        function onRequestFinished(accepted, errorCode) {
+            if (!accepted && root.trackedNetwork)
+                root.connectRequestFailed(root.trackedNetwork, errorCode)
+        }
+    }
     readonly property Connections connectedNetworkChanges: Connections {
         target: root.connectedNetwork
         function onSignalStrengthChanged() { root.changed() }
@@ -85,15 +97,40 @@ QtObject {
     function isSecure(network): bool {
         return !!network && network.security !== WifiSecurityType.Open
     }
+    function isOpenNetwork(network): bool {
+        return !!network && (network.security === WifiSecurityType.Open
+            || network.security === WifiSecurityType.Owe)
+    }
+    function requiresPassphrase(network): bool {
+        return !!network && (network.security === WifiSecurityType.Wpa2Psk
+            || network.security === WifiSecurityType.WpaPsk
+            || network.security === WifiSecurityType.Sae)
+    }
+    function keyMgmtFor(network): string {
+        if (!network) return ""
+        if (network.security === WifiSecurityType.Sae) return "sae"
+        if (network.security === WifiSecurityType.Wpa2Psk
+                || network.security === WifiSecurityType.WpaPsk)
+            return "wpa-psk"
+        return ""
+    }
     function securityName(network): string {
         return network ? WifiSecurityType.toString(network.security) : ""
     }
+    function connectMode(network): string {
+        if (!root.available || !root.wirelessEnabled || !root.wirelessHardwareEnabled
+                || root.wifiDevice === null || !network
+                || root.networks.indexOf(network) === -1
+                || network.connected === true)
+            return "none"
+        if (network.known === true || root.isOpenNetwork(network))
+            return typeof network.connect === "function" ? "direct" : "none"
+        if (root.requiresPassphrase(network))
+            return root.passphraseConnectSupported ? "passphrase" : "settings"
+        return "settings"
+    }
     function canConnectNetwork(network): bool {
-        return root.available && root.wirelessEnabled && root.wirelessHardwareEnabled
-            && root.wifiDevice !== null && !!network
-            && root.networks.indexOf(network) !== -1
-            && network.connected !== true && network.known === true
-            && typeof network.connect === "function"
+        return root.connectMode(network) === "direct"
     }
     function connectFailureCode(network): string {
         if (!network || network.nmReason === undefined || network.nmReason === null) return ""
@@ -121,6 +158,18 @@ QtObject {
         root.changed()
         return true
     }
+    function connectNetworkWithPassphrase(network, passphrase): bool {
+        if (root.connectMode(network) !== "passphrase") return false
+        const deviceName = root.wifiDevice ? String(root.wifiDevice.name || "") : ""
+        const ssid = String(network.name || "")
+        const keyMgmt = root.keyMgmtFor(network)
+        if (deviceName.length === 0 || ssid.length === 0 || keyMgmt.length === 0) return false
+        root.trackedNetwork = network
+        if (!root.connector.connectWithPassphrase(deviceName, ssid, keyMgmt, String(passphrase || "")))
+            return false
+        root.changed()
+        return true
+    }
     readonly property Connections networkingChanges: Connections {
         target: Networking
         function onWifiEnabledChanged() { root.changed() }
@@ -139,6 +188,7 @@ QtObject {
     // Disabling the top panel destroys the consumers before a detail can call
     // setScanning(false); stop the provider that outlives the view.
     onActiveChanged: if (!root.active) {
+        root.connector.cancel()
         root.trackedNetwork = null
         root.setScannerEnabled(false)
     }

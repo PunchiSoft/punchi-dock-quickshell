@@ -113,8 +113,12 @@ TestCase {
         property bool devicePresent: true
         property int scannerCalls: 0
         property bool networkConnectSupported: true
+        property bool passphraseSupported: true
         property var connectRequests: []
         property bool connectReturnValue: true
+        property var passphraseRequests: []
+        property bool passphraseReturnValue: true
+        signal connectRequestFailed(var network, string errorCode)
         function setWirelessEnabled(enabled) { lastRequest = enabled; return true }
         function setScannerEnabled(enabled) {
             if (!scannerSupported || (enabled && !devicePresent)) return false
@@ -122,11 +126,23 @@ TestCase {
             scannerEnabled = enabled
             return true
         }
+        function hasNetwork(network) {
+            if (!network) return false
+            if (networks.indexOf(network) !== -1) return true
+            const targetName = String(network.name || "")
+            return targetName.length > 0 && networks.some(item => item && String(item.name || "") === targetName)
+        }
+        function connectMode(network) {
+            if (!available || !wirelessEnabled || !wirelessHardwareEnabled || !network
+                    || !hasNetwork(network) || network.connected === true)
+                return "none"
+            if (network.known === true || network.secure === false)
+                return networkConnectSupported ? "direct" : "none"
+            if (network.eapNetwork === true) return "settings"
+            return passphraseSupported ? "passphrase" : "none"
+        }
         function canConnectNetwork(network) {
-            return networkConnectSupported && available && wirelessEnabled
-                && wirelessHardwareEnabled && !!network
-                && networks.indexOf(network) !== -1
-                && network.connected !== true && network.known === true
+            return connectMode(network) === "direct"
         }
         function connectFailureCode(network) {
             return network && network.failureCode ? String(network.failureCode) : ""
@@ -135,6 +151,11 @@ TestCase {
             if (!canConnectNetwork(network)) return false
             connectRequests.push(network)
             return connectReturnValue
+        }
+        function connectNetworkWithPassphrase(network, passphrase) {
+            if (connectMode(network) !== "passphrase") return false
+            passphraseRequests.push({network: network, passphrase: String(passphrase || "")})
+            return passphraseReturnValue
         }
         function isSecure(network) { return !!network && network.secure !== false }
         function securityName(network) {
@@ -224,6 +245,7 @@ TestCase {
             property bool secure: true
             property bool stateChanging: false
             property string failureCode: ""
+            property bool eapNetwork: false
         }
     }
     function makeWifiNetwork(parentObj, props) {
@@ -317,8 +339,11 @@ TestCase {
         networkProvider.devicePresent = true
         networkProvider.scannerCalls = 0
         networkProvider.networkConnectSupported = true
+        networkProvider.passphraseSupported = true
         networkProvider.connectRequests = []
         networkProvider.connectReturnValue = true
+        networkProvider.passphraseRequests = []
+        networkProvider.passphraseReturnValue = true
         bluetoothProvider.powered = false
         bluetoothProvider.blocked = false
         bluetoothProvider.available = true
@@ -2116,5 +2141,165 @@ TestCase {
         mouseMove(volumeSettings, volumeSettings.width / 2, volumeSettings.height / 2)
         verify(keepOpen.activeFocus)
         verify(!volumeSettings.activeFocus)
+    }
+    function test_unsavedOpenWifiConnectsDirectlyAndConfirmsReplacedInstance(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const cafeOpen = makeWifiNetwork(view, {name: "Cafe Open", connected: false, known: false, signalStrength: 0.75, secure: false})
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = false
+        networkProvider.networks = [cafeOpen]
+        openControls(view)
+        mouseClick(findItem(findItem(view, "topBarWifiSection"), "topBarControlTitle"))
+        const detail = findItem(view, "topBarConnectivityDetail")
+        tryCompare(detail, "enabled", true)
+        verify(waitForRendering(view))
+        const list = findItem(detail, "topBarConnectivityEntries")
+        tryCompare(list, "count", 1)
+        tryVerify(() => list.itemAtIndex(0) !== null)
+        verify(waitForRendering(view))
+
+        const cafeContainer = list.itemAtIndex(0)
+        const cafeRow = findItem(cafeContainer, "topBarConnectivityRow")
+        verify(cafeRow !== null)
+        verify(cafeRow.canDirectConnect)
+        verify(!cafeRow.canPassphrasePrompt)
+
+        mouseClick(cafeRow)
+        compare(networkProvider.connectRequests.length, 1)
+        verify(networkProvider.connectRequests[0] === cafeOpen)
+        verify(fakeControls.network.connectPending)
+        verify(findItem(cafeContainer, "topBarNetworkBusy").visible)
+        compare(findItem(cafeContainer, "topBarNetworkState").text, "Connecting")
+
+        // NetworkManager replaces the WifiNetwork instance once the open profile connects.
+        const cafeSaved = makeWifiNetwork(view, {name: "Cafe Open", connected: true, known: true, signalStrength: 0.75, secure: false})
+        networkProvider.connected = true
+        networkProvider.connectionName = "Cafe Open"
+        networkProvider.networks = [cafeSaved]
+        networkProvider.changed()
+        tryCompare(fakeControls.network, "connectPending", false)
+        compare(findItem(detail, "topBarWifiConnectFeedback").visible, false)
+        tryCompare(findItem(findItem(detail, "topBarWifiConnectedCard"), "topBarNetworkName"), "text", "Cafe Open")
+        networkProvider.networks = []
+    }
+    function test_unsavedPassphraseWifiPromptValidationFailureConnectAndEapSettings(): void {
+        resetFakes()
+        networkProvider.passphraseSupported = true
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const home = makeWifiNetwork(view, {name: "Home", connected: true, known: true, signalStrength: 0.8, secure: true})
+        const neighbor = makeWifiNetwork(view, {name: "Neighbor-5G", connected: false, known: false, signalStrength: 0.7, secure: true})
+        const corp = makeWifiNetwork(view, {name: "Corp-EAP", connected: false, known: false, signalStrength: 0.6, secure: true, eapNetwork: true})
+        networkProvider.wirelessEnabled = true
+        networkProvider.connected = true
+        networkProvider.connectionName = "Home"
+        networkProvider.networks = [home, neighbor, corp]
+        openControls(view)
+        mouseClick(findItem(findItem(view, "topBarWifiSection"), "topBarControlTitle"))
+        const detail = findItem(view, "topBarConnectivityDetail")
+        tryCompare(detail, "enabled", true)
+        verify(waitForRendering(view))
+        const list = findItem(detail, "topBarConnectivityEntries")
+        tryCompare(list, "count", 2)
+        tryVerify(() => list.itemAtIndex(0) !== null && list.itemAtIndex(1) !== null)
+        verify(waitForRendering(view))
+
+        const neighborContainer = list.itemAtIndex(0)
+        const neighborRow = findItem(neighborContainer, "topBarConnectivityRow")
+        verify(neighborRow.canPassphrasePrompt)
+        verify(!neighborRow.canDirectConnect)
+        compare(neighborContainer.passphraseExpanded, false)
+
+        // Clicking an unsaved PSK/SAE row expands the passphrase form without sending secrets.
+        mouseClick(neighborRow)
+        tryCompare(neighborContainer, "passphraseExpanded", true)
+        compare(networkProvider.passphraseRequests.length, 0)
+        const box = findItem(neighborContainer, "topBarWifiPassphraseBox")
+        const field = findItem(neighborContainer, "topBarWifiPassphraseField")
+        const reveal = findItem(neighborContainer, "topBarWifiPassphraseReveal")
+        const cancelBtn = findItem(neighborContainer, "topBarWifiPassphraseCancel")
+        const connectBtn = findItem(neighborContainer, "topBarWifiPassphraseConnect")
+        verify(box.visible)
+        tryCompare(field, "activeFocus", true)
+        compare(connectBtn.enabled, false)
+        compare(field.echoMode, TextInput.Password)
+
+        mouseClick(reveal)
+        compare(field.echoMode, TextInput.Normal)
+        field.text = "short7"
+        compare(connectBtn.enabled, false)
+
+        mouseClick(cancelBtn)
+        tryCompare(neighborContainer, "passphraseExpanded", false)
+        compare(field.text, "")
+        compare(reveal.checked, false)
+
+        // Escape cancels cleanly and clears any typed secret.
+        mouseClick(neighborRow)
+        tryCompare(neighborContainer, "passphraseExpanded", true)
+        tryCompare(field, "activeFocus", true)
+        field.text = "partial-secret"
+        keyClick(Qt.Key_Escape)
+        tryCompare(neighborContainer, "passphraseExpanded", false)
+        compare(field.text, "")
+
+        // Submitting >= 8 chars passes the secret once, clears the field, and handles async auth errors.
+        mouseClick(neighborRow)
+        tryCompare(neighborContainer, "passphraseExpanded", true)
+        tryCompare(field, "activeFocus", true)
+        field.text = "supersecret"
+        tryCompare(connectBtn, "enabled", true)
+        mouseClick(connectBtn)
+        compare(networkProvider.passphraseRequests.length, 1)
+        verify(networkProvider.passphraseRequests[0].network === neighbor)
+        compare(networkProvider.passphraseRequests[0].passphrase, "supersecret")
+        compare(field.text, "")
+        compare(neighborContainer.passphraseExpanded, false)
+        verify(fakeControls.network.connectPending)
+
+        networkProvider.connectRequestFailed(neighbor, "auth")
+        tryCompare(fakeControls.network, "connectPending", false)
+        compare(findItem(detail, "topBarWifiConnectFeedback").visible, true)
+        compare(findItem(detail, "topBarWifiConnectFeedbackText").text, "Authentication required for Neighbor-5G")
+        compare(findItem(detail, "topBarWifiFeedbackSettings").visible, true)
+
+        // Successful retry transitions the connected card once NM publishes the saved profile.
+        mouseClick(neighborRow)
+        tryCompare(neighborContainer, "passphraseExpanded", true)
+        tryCompare(field, "activeFocus", true)
+        field.text = "correctpass"
+        mouseClick(connectBtn)
+        compare(networkProvider.passphraseRequests.length, 2)
+        const neighborConnected = makeWifiNetwork(view, {name: "Neighbor-5G", connected: true, known: true, signalStrength: 0.7, secure: true})
+        home.connected = false
+        networkProvider.connectionName = "Neighbor-5G"
+        networkProvider.networks = [home, neighborConnected, corp]
+        networkProvider.changed()
+        tryCompare(fakeControls.network, "connectPending", false)
+        compare(findItem(detail, "topBarWifiConnectFeedback").visible, false)
+        tryCompare(findItem(findItem(detail, "topBarWifiConnectedCard"), "topBarNetworkName"), "text", "Neighbor-5G")
+
+        // Enterprise/unsupported network rows route directly to KDE Network Settings.
+        let corpRow = null
+        tryVerify(() => {
+            for (let i = 0; i < list.count; ++i) {
+                const candidate = findItem(list.itemAtIndex(i), "topBarConnectivityRow")
+                if (candidate && candidate.displayName === "Corp-EAP") {
+                    corpRow = candidate
+                    return true
+                }
+            }
+            return false
+        })
+        verify(waitForRendering(view))
+        compare(corpRow.connectMode, "settings")
+        verify(corpRow.canFallbackSettings)
+        const spy = createTemporaryObject(spyComponent, test)
+        spy.target = view
+        spy.signalName = "settingsModuleRequested"
+        mouseClick(corpRow)
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0], "network")
+        networkProvider.networks = []
     }
 }
