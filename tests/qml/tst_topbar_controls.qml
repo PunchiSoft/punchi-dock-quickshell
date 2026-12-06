@@ -2302,4 +2302,45 @@ TestCase {
         compare(spy.signalArguments[0][0], "network")
         networkProvider.networks = []
     }
+    function test_scrollableConnectivityAndControlsReserveVerticalScrollBarClearance(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true, height: 320})
+        const list = []
+        for (let i = 0; i < 12; ++i)
+            list.push(makeWifiNetwork(view, {name: "CorpNet-" + i, connected: false, known: true, signalStrength: 0.7 - i * 0.02, secure: true}))
+        networkProvider.networks = list
+
+        // Short screen forces Control Centre primary Flickable to scroll without clipping switches.
+        openControls(view)
+        const flick = findItem(view, "topBarControlsBody").parent
+        const controlsBar = findItem(view, "topBarControlsScrollBar")
+        verify(flick !== null && controlsBar !== null)
+        tryCompare(controlsBar, "needed", true)
+        verify(controlsBar.clearance > 0)
+        const wifiSwitch = findItem(view, "topBarWifiSwitch")
+        verify(wifiSwitch !== null)
+        const switchRight = wifiSwitch.mapToItem(flick, wifiSwitch.width, 0).x
+        verify(switchRight <= flick.width - controlsBar.clearance + 1,
+            "Wi-Fi switch must stay left of the Control Centre vertical scrollbar")
+
+        // Tall Wi-Fi Available list reserves clearance so right-aligned status labels stay unobstructed.
+        mouseClick(findItem(findItem(view, "topBarWifiSection"), "topBarControlTitle"))
+        const detail = findItem(view, "topBarConnectivityDetail")
+        tryCompare(detail, "enabled", true)
+        verify(waitForRendering(view))
+        const entries = findItem(detail, "topBarConnectivityEntries")
+        const entriesBar = findItem(detail, "topBarConnectivityScrollBar")
+        verify(entries !== null && entriesBar !== null)
+        tryCompare(entriesBar, "needed", true)
+        verify(entriesBar.clearance > 0)
+        tryVerify(() => entries.itemAtIndex(0) !== null)
+        verify(waitForRendering(view))
+        const stateLabel = findItem(entries.itemAtIndex(0), "topBarNetworkState")
+        verify(stateLabel !== null && stateLabel.visible)
+        const stateRight = stateLabel.mapToItem(entries, stateLabel.width, 0).x
+        verify(stateRight <= entries.width - entriesBar.clearance + 1,
+            "Network state label must stay left of the connectivity vertical scrollbar")
+        networkProvider.networks = []
+    }
 }

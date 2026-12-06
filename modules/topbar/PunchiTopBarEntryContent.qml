@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
+import "../../components"
 
 // Only one detail is mounted; native provider instances are injected and shared.
 Flickable {
@@ -21,7 +22,10 @@ Flickable {
     contentHeight: content.implicitHeight
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    ScrollBar.vertical: ScrollBar {}
+    ScrollBar.vertical: PunchiVerticalScrollBar {
+        id: contentScrollBar
+        objectName: "topBarEntryScrollBar"
+    }
     readonly property var loadedControl: content.item
     function focusFirst(): void {
         if (!root.active || !root.enabled) return
@@ -30,7 +34,7 @@ Flickable {
     }
     Loader {
         id: content
-        width: root.width
+        width: Math.max(0, root.width - contentScrollBar.clearance)
         active: root.active
         sourceComponent: {
             switch (root.entryId) {

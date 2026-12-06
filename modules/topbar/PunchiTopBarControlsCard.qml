@@ -179,11 +179,14 @@ RowLayout {
         clip: true
         interactive: !root.detailOpen && contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: PunchiVerticalScrollBar {
+            id: flickScrollBar
+            objectName: "topBarControlsScrollBar"
+        }
         ColumnLayout {
             id: body
             objectName: "topBarControlsBody"
-            width: flick.width
+            width: Math.max(0, flick.width - flickScrollBar.clearance)
             opacity: 1 - root.detailProgress
             visible: root.detailProgress < 1
             enabled: root.detailSection.length === 0
@@ -332,15 +335,21 @@ RowLayout {
         contentHeight: context.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {}
-        ColumnLayout { id: secondaryBody; width: secondary.width }
+        ScrollBar.vertical: PunchiVerticalScrollBar {
+            id: secondaryScrollBar
+            objectName: "controlCenterSecondaryScrollBar"
+        }
+        ColumnLayout {
+            id: secondaryBody
+            width: Math.max(0, secondary.width - secondaryScrollBar.clearance)
+        }
     }
     PunchiTopBarContextColumn {
         omittedEntries: root.omittedEntries
         reducedMotion: root.reducedMotion
         id: context
         parent: root.split ? secondaryBody : body
-        Layout.preferredWidth: root.split ? secondary.width : flick.width
+        Layout.preferredWidth: root.split ? secondaryBody.width : body.width
         Layout.fillWidth: true
         controls: root.controls
         itemModes: root.itemModes

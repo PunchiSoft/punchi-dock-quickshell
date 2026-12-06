@@ -456,7 +456,10 @@ FocusScope {
                 ? (root.control ? root.control.devices || [] : [])
                 : root.filteredAvailableNetworks
             Accessible.name: root.bluetooth ? qsTr("Bluetooth devices") : qsTr("Available Wi-Fi networks")
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: PunchiVerticalScrollBar {
+                id: entriesScrollBar
+                objectName: "topBarConnectivityScrollBar"
+            }
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab
                         || event.key === Qt.Key_Up || event.key === Qt.Key_Down)
@@ -471,7 +474,7 @@ FocusScope {
                 readonly property alias canFallbackSettings: entry.canFallbackSettings
                 readonly property alias passphraseExpanded: entry.passphraseExpanded
                 objectName: "topBarConnectivityRowContainer"
-                width: entries.width
+                width: Math.max(0, entries.width - entriesScrollBar.clearance)
                 implicitHeight: entryColumn.implicitHeight
                 height: implicitHeight
                 ColumnLayout {
