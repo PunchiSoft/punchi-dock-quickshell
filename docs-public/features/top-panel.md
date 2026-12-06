@@ -159,6 +159,8 @@ and the other bar actions keep their positions while the seconds change.
 
 By default the bar places a recessed **Clock Well** in the center (`center`
 alignment) opening the segmented **Clock Balloon** (`balloon` popup mode).
+Its padding and pill heights adapt to the bar's interactive interior height so
+top and bottom clearance stay proportional across manual bar sizes.
 Users who prefer the classic layout can switch **Clock position** to **Right**
 or **Clock popup** to **Calendar** in **Settings → Panel → Clock**; saved
 profiles that explicitly configured an older layout keep their choice and
@@ -174,24 +176,33 @@ when enabled in **Settings → Panel → Clock**:
 
 The **Clock Balloon** organizes four tabs using KDE theme surfaces:
 
-1. **Dashboard**: system summary card (distribution logo, OS name, desktop
-   session and live uptime sampled natively when opened), interactive compact
-   calendar, Performance CPU/Memory tile (switches to **Performance**),
-   MPRIS playback summary tile (switches to **Media**), virtual desktop quick
-   switcher (switches to **Desktops**), plus **System Monitor**, **Dock
-   Settings**, **Lock** and **Power** shortcuts.
+1. **Dashboard**: system summary card (distribution logo, universal OS name,
+   KDE Plasma and Wayland/session summary sampled via `DistributionInfo`, live
+   `up <time>` shortcut to System Monitor, and a 2×2 host grid for Kernel,
+   Host, Compositor/Qt version, and Shell), interactive compact calendar,
+   Performance CPU/Memory tile (switches to **Performance**), MPRIS playback
+   summary tile (switches to **Media**), virtual desktop quick switcher
+   (switches to **Desktops**), plus **System Monitor**, **Dock Settings**,
+   **Lock** and **Power** shortcuts.
 2. **Performance**: native CPU, Memory, Root Disk and optional GPU ring gauges
    with load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
    reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon`, `QStorageInfo` and
    Linux DRM/NVIDIA sysfs telemetry strictly while an active visible consumer
    requests it.
-3. **Media**: expanded album artwork, track/artist/player metadata, guarded
-   seeking on `PunchiTopBarMediaProgressTrack`, transport controls, and a
-   real-time 24-band PipeWire audio monitor spectrum (`PW_KEY_STREAM_MONITOR`
-   in `AudioSpectrumControl`) that attaches passively to the default output
-   monitor and runs **only** while the **Media** tab is open and playing, using
-   a multicolor Plasma-theme frequency gradient by default (or monochrome
-   accent in **Settings → Panel → Clock**).
+3. **Media**: active player chip with quick multi-player switching,
+   capability-gated **Open** button (`canRaise` with desktop-entry Wayland
+   activation fallback), expanded album artwork, track/artist/album/player
+   metadata, guarded seeking on `PunchiTopBarMediaProgressTrack` (with a `4×15 px`
+   handle and `6 px` wave clearance), capability-gated **Shuffle** and 3-state
+   **Repeat** (**None** / **Track** / **Playlist**) controls, and an optional
+   real-time 24-band PipeWire audio monitor spectrum (`PW_KEY_STREAM_MONITOR`,
+   labeled `"Punchi Dock Audio Visualizer"` in `AudioSpectrumControl`) that
+   attaches passively to the default output monitor and runs **only** while the
+   **Media** tab is open, playing, and **Audio spectrum in Media tab** is
+   enabled, using a multicolor Plasma-theme frequency gradient by default (or
+   monochrome accent in **Settings → Panel → Clock**). **Settings → Panel →
+   Clock** notes alongside the spectrum toggles that the PipeWire monitor is
+   read-only and does not activate any physical microphone.
 4. **Desktops**: interactive workspace grid backed by KWin's
    `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)
    to switch, create and remove Plasma virtual desktops using proportional
@@ -300,8 +311,8 @@ an explicit short result instead of claiming success.
 | **Volume and mute** | Quickshell's PipeWire service (`Pipewire.defaultAudioSink`) | Acts on the ready default sink, reflects external volume and mute changes, keeps mute independent from volume, mirrors an amplification the provider already reports, and refuses a late slider value when the sink identity changed during the gesture |
 | **Now playing** | Quickshell's public MPRIS service | Picks a playing player first, otherwise the first controllable one; shows its announced title/artist and only the transport actions it reports; the section disappears when no player exists |
 | **Do Not Disturb** | Plasma's `org.freedesktop.Notifications` `Inhibited` property + `plasmanotifyrc` (`[DoNotDisturb] Until`) | Shows On or Off only after an asynchronous read returns a boolean for the current service owner, and toggles persistent manual Do Not Disturb via `plasmanotifyrc` without modifying external app/fullscreen inhibitors. Keeps Plasma's notification server ownership and opens `kcm_notifications` for rules and exceptions |
-| **Wi-Fi** | Quickshell's NetworkManager provider (`Quickshell.Networking`) | Reflects the confirmed radio state, hardware block, connection and network name. While its detail is open it enables NetworkManager scanning and lists the visible networks with signal, security and saved/connected state; **Scan for networks** restarts the scan. Connecting an unsaved network, passwords and credentials stay in Plasma |
-| **Bluetooth** | Quickshell's BlueZ provider (`Quickshell.Bluetooth`) | Reflects adapter presence, power and the provider's Blocked state, handles several adapters through the provider default or first adapter; **Pair** opens KDE's pairing wizard, so discovery and the BlueZ agent stay in KDE |
+| **Wi-Fi** | Quickshell's NetworkManager provider (`Quickshell.Networking`) + `WifiConnector` (`org.freedesktop.NetworkManager` D-Bus) | Reflects the confirmed radio state, hardware block, connection, active **Disconnect** action, and network name. While its detail is open it enables NetworkManager scanning and lists visible networks with signal, security and saved/connected state; **Scan for networks** restarts the scan. Saved/open networks connect directly, unsaved WPA/PSK/SAE networks expand an integrated passphrase card (show/hide toggle, length hint, **Auto-connect** checkbox, **Authenticating…** state, and preserved input on rejection), and EAP/unsupported networks open KDE Network Settings |
+| **Bluetooth** | Quickshell's BlueZ provider (`Quickshell.Bluetooth`) | Reflects adapter presence, power (`Switch` in both card and detail), discovery status (`discovering` toggle in detail header), and Blocked state, handles several adapters through the provider default or first adapter; lists devices sorted Connected → Paired → Available with device icons, reported battery percentage, inline **Disconnect**, expandable **Connect**/**Forget**/**Pair & Connect** drawers, and header **Pair new device…** opening KDE's pairing wizard so BlueZ agent PIN prompts stay in KDE |
 | **Removable storage** | UDisks2 D-Bus | Lists provider-identified removable drives with a visible filesystem; **Unmount** removes one mounted visible filesystem, while **Safe to remove** unmounts every visible mounted filesystem of a drive and is unavailable while a hidden or system volume remains mounted |
 
 The brightness and volume sliders keep one clean track: the per-step tick
@@ -352,10 +363,12 @@ the KDE pairing wizard.
   `plasmanotifyrc` (`KConfigWatcher` / `KConfig::Notify`) so external app or
   fullscreen inhibitors remain untouched, and delegates full rules to
   `kcm_notifications`.
-- The Wi-Fi detail lists networks but does not connect to them or collect
-  passwords. Quickshell 0.2.1 has no NetworkManager authentication agent, so
-  connecting an unsaved network and entering its credentials remain in Plasma's
-  network settings. The scanner runs only while the detail is open.
+- Standard WPA/PSK/SAE passphrase connections use NetworkManager's
+  `AddAndActivateConnection` D-Bus flow via `WifiConnector` (honoring the
+  card's **Auto-connect** toggle without claiming secret-agent ownership), while
+  enterprise EAP/802.1X connections and advanced profile editing remain
+  delegated to `kcm_networkmanagement`. The scanner runs only while the detail is
+  open.
 - The no-scanner and unavailable-provider fallbacks are covered by injected
   provider tests; they have not been exercised on a Debian 13 machine. Debian 13
   carries Quickshell 0.3.0, whose Networking API is not validated by this
@@ -369,9 +382,13 @@ the KDE pairing wizard.
 - Brightness comes from PowerDevil; Punchi never writes `/sys/class/backlight`.
   An external display appears only when PowerDevil reports a controllable range
   for it, and a session without PowerDevil disables the row.
-- Physical USB removal, real Bluetooth pairing and a physical audio-device swap
-  are not automated by the test suite. Hardware block, adapter absence and
-  adapter power are observed through the providers.
+- Physical USB removal, real Bluetooth pairing, live `StatusNotifierItem`
+  apps, live NetworkManager WPA joins, live PipeWire app-name attribution and
+  a physical audio-device swap are not automated by the headless test suite (they
+  use injected QtTest doubles, mock D-Bus fixtures and synthetic `DBusMenu`
+  payloads; visual inspection in a live Plasma/KWin Wayland session remains
+  separate). Hardware block, adapter absence and adapter power are observed
+  through the providers.
 - The bar coexists with the running Plasma panel on the tested session, which is
   not at the top edge; a Plasma panel at the top edge and multi-screen hot-plug
   remain manual session observations, not claimed here.
@@ -443,9 +460,12 @@ notifications and polkit untouched.
   filtered out so duplicate system indicators do not compete with Quick
   controls; remaining third-party desktop apps (for example Steam, Discord,
   ChatGPT or Electron apps) appear next to the right-side triggers.
-- Both theme icons and raw `IconPixmap` bitmaps are supported, along with left
-  click (`Activate`), middle click (`SecondaryActivate`) and `com.canonical.dbusmenu`
-  context menus anchored in a themed Punchi popup.
+- Both theme icons (`OverlayIconName` / `NeedsAttention` awareness) and raw
+  `IconPixmap` bitmaps are supported, along with left click (`Activate` or
+  `ContextMenu` when menu-only), middle click (`SecondaryActivate`), wheel
+  scroll (`Scroll`), and recursive `com.canonical.dbusmenu` context menus
+  (separators, disabled header rows, `AboutToShow` refresh, check/radio state,
+  and nested/lateral submenus) anchored in a themed Punchi popup balloon.
 
 Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.

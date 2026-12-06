@@ -31,7 +31,7 @@ AbstractButton {
     property bool pointerHovered: root.hovered
     readonly property bool hoverEmphasis: root.pointerHovered && !root.selectionActive
     readonly property color contentColor: root.enabled
-        ? (root.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor)
+        ? Kirigami.Theme.textColor
         : Kirigami.Theme.disabledTextColor
     objectName: "topBarButton"
     focusPolicy: Qt.StrongFocus

@@ -268,13 +268,35 @@ PunchiSettingsCard {
     }
     PunchiSettingsRow {
         Layout.fillWidth: true
+        text: qsTr("Show audio spectrum in Media tab")
+        Switch {
+            objectName: "topBarClockMediaSpectrumEnabled"
+            Accessible.name: qsTr("Show audio spectrum in Media tab")
+            checked: root.settings.topBarClockMediaSpectrumEnabled
+            onCheckedChanged: root.settings.topBarClockMediaSpectrumEnabled = checked
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
         text: qsTr("Multicolor audio spectrum")
         Switch {
             objectName: "topBarClockMediaSpectrumMulticolor"
             Accessible.name: qsTr("Multicolor audio spectrum")
+            enabled: root.settings.topBarClockMediaSpectrumEnabled
             checked: root.settings.topBarClockMediaSpectrumMulticolor
             onCheckedChanged: root.settings.topBarClockMediaSpectrumMulticolor = checked
         }
+    }
+    Label {
+        objectName: "topBarClockMediaSpectrumNotice"
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        text: qsTr("The Media spectrum monitors system playback output only while the Media tab is open and playing; it never activates or records your microphone, though Plasma's tray indicator may label the process as using audio input.")
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
     }
     PunchiSettingsRow {
         Layout.fillWidth: true

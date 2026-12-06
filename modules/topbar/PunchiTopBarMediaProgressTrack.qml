@@ -10,9 +10,12 @@ Item {
     property bool playing: false
     property bool reducedMotion: false
     property bool mirrored: false
+    property real handleClearance: 0
     property color activeColor: Kirigami.Theme.highlightColor
     property color inactiveColor: Qt.alpha(Kirigami.Theme.textColor, 0.22)
     readonly property real fraction: Number.isFinite(position) ? Math.max(0, Math.min(1, position)) : 0
+    readonly property real activeExtent: Math.max(0, width * fraction - Math.max(0, handleClearance))
+    readonly property real inactiveOffset: Math.min(width, width * fraction + Math.max(0, handleClearance))
     readonly property real wavelength: Kirigami.Units.gridUnit * 2
     readonly property int cycleDuration: Kirigami.Units.veryLongDuration * 3
     readonly property bool waveActive: visible && playing && !reducedMotion
@@ -57,15 +60,17 @@ Item {
         anchors.fill: parent
         transform: Scale { origin.x: root.width / 2; xScale: root.mirrored ? -1 : 1 }
         Rectangle {
-            x: parent.width * root.fraction
-            width: parent.width - x
+            objectName: "topBarMediaInactiveTrack"
+            x: root.inactiveOffset
+            width: Math.max(0, parent.width - x)
             height: Kirigami.Units.smallSpacing / 2
             anchors.verticalCenter: parent.verticalCenter
             radius: height / 2
             color: root.inactiveColor
         }
         Item {
-            width: parent.width * root.fraction
+            objectName: "topBarMediaActiveClip"
+            width: root.activeExtent
             height: parent.height
             clip: true
             Rectangle {

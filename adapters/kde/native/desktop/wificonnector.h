@@ -28,7 +28,7 @@ public:
     QString lastError() const { return m_lastError; }
 
     Q_INVOKABLE bool connectWithPassphrase(const QString &deviceName, const QString &ssid,
-        const QString &keyMgmt, const QString &passphrase);
+        const QString &keyMgmt, const QString &passphrase, bool autoConnect = true);
     Q_INVOKABLE void cancel();
 
     static bool isValidDeviceName(const QString &deviceName);

@@ -16,6 +16,7 @@ Flickable {
     property real maximumHeight: Kirigami.Units.gridUnit * 24
     signal backRequested()
     signal settingsRequested(string module)
+    signal bluetoothPairingRequested()
     objectName: "topBarEntryContent"
     implicitHeight: Math.min(root.maximumHeight, content.implicitHeight)
     contentWidth: width
@@ -57,8 +58,10 @@ Flickable {
             implicitHeight: Kirigami.Units.gridUnit * 20
             bluetooth: root.entryId === "bluetooth"
             control: root.controls ? (bluetooth ? root.controls.bluetooth : root.controls.network) : null
+            reducedMotion: root.reducedMotion
             onBackRequested: root.backRequested()
             onSettingsRequested: root.settingsRequested(bluetooth ? "bluetooth" : "network")
+            onBluetoothPairingRequested: root.bluetoothPairingRequested()
         }
     }
     Component {

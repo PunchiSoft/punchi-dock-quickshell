@@ -11,6 +11,7 @@
 #include <QDateTime>
 #include <QSet>
 #include <algorithm>
+#include <functional>
 
 namespace {
 constexpr auto kWatcherService = "org.kde.StatusNotifierWatcher";
@@ -20,18 +21,13 @@ constexpr auto kItemIface = "org.kde.StatusNotifierItem";
 constexpr auto kMenuIface = "com.canonical.dbusmenu";
 constexpr auto kPropsIface = "org.freedesktop.DBus.Properties";
 constexpr int kMaxTrayItems = 48;
-constexpr int kMaxMenuItems = 64;
+constexpr int kMaxMenuDepth = 4;
+constexpr int kMaxMenuNodes = 256;
 
 struct SniPixmap {
     int width = 0;
     int height = 0;
     QByteArray bytes;
-};
-
-struct DBusMenuNode {
-    int id = 0;
-    QVariantMap properties;
-    QList<QVariant> children;
 };
 
 QDBusArgument &operator<<(QDBusArgument &arg, const SniPixmap &p)
@@ -107,6 +103,103 @@ QString extractTooltipText(const QVariant &raw)
     return cleanTitle.isEmpty() ? cleanBody : cleanTitle;
 }
 
+QVariantList parseDBusMenuChildren(const QDBusArgument &childrenArray, int depth, int &budget);
+
+QVariantMap parseDBusMenuNode(const QDBusArgument &nodeArg, int depth, int &budget)
+{
+    if (budget <= 0 || depth > kMaxMenuDepth || nodeArg.currentType() != QDBusArgument::StructureType)
+        return {};
+
+    int nodeId = 0;
+    QVariantMap props;
+    QVariantList children;
+    nodeArg.beginStructure();
+    nodeArg >> nodeId >> props;
+    if (nodeArg.currentType() == QDBusArgument::ArrayType)
+        children = parseDBusMenuChildren(nodeArg, depth + 1, budget);
+    nodeArg.endStructure();
+
+    if (!props.value(QStringLiteral("visible"), true).toBool())
+        return {};
+
+    const QString type = props.value(QStringLiteral("type")).toString();
+    if (type == QLatin1String("separator")) {
+        --budget;
+        return QVariantMap{
+            {QStringLiteral("id"), nodeId},
+            {QStringLiteral("separator"), true},
+            {QStringLiteral("label"), QString()},
+            {QStringLiteral("enabled"), false},
+            {QStringLiteral("hasSubmenu"), false},
+            {QStringLiteral("children"), QVariantList{}},
+            {QStringLiteral("toggleType"), QString()},
+            {QStringLiteral("toggleState"), -1},
+            {QStringLiteral("iconSource"), QString()},
+            {QStringLiteral("shortcut"), QString()},
+            {QStringLiteral("disposition"), QString()},
+        };
+    }
+
+    const QString rawLabel = props.value(QStringLiteral("label")).toString();
+    const QString label = TrayParser::unescapeMenuMnemonic(rawLabel);
+    if (label.isEmpty())
+        return {};
+
+    --budget;
+    const bool enabled = props.value(QStringLiteral("enabled"), true).toBool();
+    const QString childrenDisplay = props.value(QStringLiteral("children-display")).toString();
+    const bool hasSubmenu = (childrenDisplay == QLatin1String("submenu")) || !children.isEmpty();
+    const QString toggleType = props.value(QStringLiteral("toggle-type")).toString();
+    const int toggleState = props.value(QStringLiteral("toggle-state"), -1).toInt();
+
+    QString iconSource = props.value(QStringLiteral("icon-name")).toString().trimmed();
+    if (iconSource.isEmpty() && props.contains(QStringLiteral("icon-data"))) {
+        iconSource = TrayParser::encodePngBytesToDataUri(
+            props.value(QStringLiteral("icon-data")).toByteArray());
+    }
+    const QString shortcut = props.contains(QStringLiteral("shortcut"))
+        ? TrayParser::formatMenuShortcut(props.value(QStringLiteral("shortcut")))
+        : QString();
+    const QString disposition = props.value(QStringLiteral("disposition")).toString();
+
+    return QVariantMap{
+        {QStringLiteral("id"), nodeId},
+        {QStringLiteral("separator"), false},
+        {QStringLiteral("label"), label},
+        {QStringLiteral("enabled"), enabled},
+        {QStringLiteral("hasSubmenu"), hasSubmenu},
+        {QStringLiteral("children"), children},
+        {QStringLiteral("toggleType"), toggleType},
+        {QStringLiteral("toggleState"), toggleState},
+        {QStringLiteral("iconSource"), iconSource},
+        {QStringLiteral("shortcut"), shortcut},
+        {QStringLiteral("disposition"), disposition},
+    };
+}
+
+QVariantList parseDBusMenuChildren(const QDBusArgument &childrenArray, int depth, int &budget)
+{
+    QVariantList items;
+    if (childrenArray.currentType() != QDBusArgument::ArrayType)
+        return items;
+    childrenArray.beginArray();
+    while (!childrenArray.atEnd()) {
+        QDBusVariant childVar;
+        childrenArray >> childVar;
+        if (budget <= 0 || depth > kMaxMenuDepth)
+            continue;
+        const QVariant inner = childVar.variant();
+        if (!inner.canConvert<QDBusArgument>())
+            continue;
+        const QDBusArgument childArg = inner.value<QDBusArgument>();
+        const QVariantMap node = parseDBusMenuNode(childArg, depth, budget);
+        if (!node.isEmpty())
+            items.append(node);
+    }
+    childrenArray.endArray();
+    return items;
+}
+
 QVariantList parseDBusMenuLayout(const QVariant &raw)
 {
     QVariantList items;
@@ -117,58 +210,54 @@ QVariantList parseDBusMenuLayout(const QVariant &raw)
         return items;
     int rootId = 0;
     QVariantMap rootProps;
+    int budget = kMaxMenuNodes;
     rootArg.beginStructure();
     rootArg >> rootId >> rootProps;
-    if (rootArg.currentType() == QDBusArgument::ArrayType) {
-        rootArg.beginArray();
-        while (!rootArg.atEnd() && items.size() < kMaxMenuItems) {
-            QDBusVariant childVar;
-            rootArg >> childVar;
-            const QVariant inner = childVar.variant();
-            if (!inner.canConvert<QDBusArgument>())
-                continue;
-            const QDBusArgument childArg = inner.value<QDBusArgument>();
-            if (childArg.currentType() != QDBusArgument::StructureType)
-                continue;
-            int childId = 0;
-            QVariantMap props;
-            childArg.beginStructure();
-            childArg >> childId >> props;
-            if (childArg.currentType() == QDBusArgument::ArrayType) {
-                childArg.beginArray();
-                while (!childArg.atEnd()) {
-                    QDBusVariant skip;
-                    childArg >> skip;
-                }
-                childArg.endArray();
-            }
-            childArg.endStructure();
-
-            if (!props.value(QStringLiteral("visible"), true).toBool())
-                continue;
-            const QString type = props.value(QStringLiteral("type")).toString();
-            const QString rawLabel = props.value(QStringLiteral("label")).toString();
-            const QString label = TrayParser::cleanDisplayText(rawLabel).replace(QLatin1Char('_'), QLatin1Char('\0')).remove(QLatin1Char('\0'));
-            const bool enabled = props.value(QStringLiteral("enabled"), true).toBool();
-            if (type == QLatin1String("separator")) {
-                items.append(QVariantMap{{QStringLiteral("id"), childId},
-                                         {QStringLiteral("separator"), true},
-                                         {QStringLiteral("label"), QString()},
-                                         {QStringLiteral("enabled"), false}});
-                continue;
-            }
-            if (label.isEmpty())
-                continue;
-            items.append(QVariantMap{{QStringLiteral("id"), childId},
-                                     {QStringLiteral("separator"), false},
-                                     {QStringLiteral("label"), label},
-                                     {QStringLiteral("enabled"), enabled}});
-        }
-        rootArg.endArray();
-    }
+    if (rootArg.currentType() == QDBusArgument::ArrayType)
+        items = parseDBusMenuChildren(rootArg, 1, budget);
     rootArg.endStructure();
     return items;
 }
+
+bool patchSubmenuChildren(QVariantList &nodes, int targetId, const QVariantList &children)
+{
+    for (int i = 0; i < nodes.size(); ++i) {
+        QVariantMap node = nodes.at(i).toMap();
+        if (node.value(QStringLiteral("id")).toInt() == targetId) {
+            node.insert(QStringLiteral("hasSubmenu"), true);
+            node.insert(QStringLiteral("children"), children);
+            nodes[i] = node;
+            return true;
+        }
+        QVariantList nested = node.value(QStringLiteral("children")).toList();
+        if (!nested.isEmpty() && patchSubmenuChildren(nested, targetId, children)) {
+            node.insert(QStringLiteral("children"), nested);
+            nodes[i] = node;
+            return true;
+        }
+    }
+    return false;
+}
+
+class TrayItemSignalRelay : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TrayItemSignalRelay(std::function<void()> callback, QObject *parent = nullptr)
+        : QObject(parent)
+        , m_callback(std::move(callback))
+    {}
+
+public slots:
+    void trigger()
+    {
+        if (m_callback)
+            m_callback();
+    }
+
+private:
+    std::function<void()> m_callback;
+};
 }
 
 SystemTrayHostControl::SystemTrayHostControl(QObject *parent, const QDBusConnection &bus)
@@ -205,6 +294,9 @@ void SystemTrayHostControl::startHost()
         connect(m_watcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() { refresh(); });
         connect(m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this]() {
             m_available = false;
+            for (auto it = m_itemWatchers.begin(); it != m_itemWatchers.end(); ++it)
+                it.value()->deleteLater();
+            m_itemWatchers.clear();
             m_records.clear();
             m_order.clear();
             m_items.clear();
@@ -237,6 +329,10 @@ void SystemTrayHostControl::startHost()
 
 void SystemTrayHostControl::stopHost()
 {
+    closeMenu();
+    for (auto it = m_itemWatchers.begin(); it != m_itemWatchers.end(); ++it)
+        it.value()->deleteLater();
+    m_itemWatchers.clear();
     if (!m_hostServiceName.isEmpty()) {
         m_bus.unregisterService(m_hostServiceName);
         m_hostServiceName.clear();
@@ -247,11 +343,6 @@ void SystemTrayHostControl::stopHost()
     if (!m_items.isEmpty()) {
         m_items.clear();
         emit itemsChanged();
-    }
-    if (!m_menuItems.isEmpty() || !m_menuItemId.isEmpty()) {
-        m_menuItems.clear();
-        m_menuItemId.clear();
-        emit menuItemsChanged();
     }
 }
 
@@ -272,6 +363,9 @@ void SystemTrayHostControl::refresh()
         QDBusPendingReply<QDBusVariant> reply = *watcher;
         if (reply.isError()) {
             m_available = false;
+            for (auto it = m_itemWatchers.begin(); it != m_itemWatchers.end(); ++it)
+                it.value()->deleteLater();
+            m_itemWatchers.clear();
             m_records.clear();
             m_order.clear();
             rebuildItems();
@@ -288,6 +382,7 @@ void SystemTrayHostControl::refresh()
         }
         for (auto it = m_records.begin(); it != m_records.end();) {
             if (!incoming.contains(it.key())) {
+                unwatchItemSignals(it.key());
                 m_order.removeAll(it.key());
                 it = m_records.erase(it);
             } else {
@@ -310,6 +405,9 @@ void SystemTrayHostControl::onItemUnregistered(const QString &registration)
 {
     if (!m_records.contains(registration))
         return;
+    if (m_menuItemId == registration)
+        closeMenu(registration);
+    unwatchItemSignals(registration);
     m_records.remove(registration);
     m_order.removeAll(registration);
     rebuildItems();
@@ -341,12 +439,25 @@ void SystemTrayHostControl::fetchItem(const QString &registration)
         const QString title = TrayParser::cleanDisplayText(props.value(QStringLiteral("Title")).toString());
         const QString tooltip = extractTooltipText(props.value(QStringLiteral("ToolTip")));
         rec.title = !title.isEmpty() ? title : (!tooltip.isEmpty() ? tooltip : rec.itemId);
+        rec.tooltipText = !tooltip.isEmpty() ? tooltip : rec.title;
         rec.status = props.value(QStringLiteral("Status"), QStringLiteral("Active")).toString();
+
         rec.iconName = props.value(QStringLiteral("IconName")).toString().trimmed();
         if (rec.iconName.isEmpty()) {
             rec.iconDataUri = TrayParser::encodePixmapsToDataUri(
                 extractPixmaps(props.value(QStringLiteral("IconPixmap"))));
         }
+        rec.attentionIconName = props.value(QStringLiteral("AttentionIconName")).toString().trimmed();
+        if (rec.attentionIconName.isEmpty()) {
+            rec.attentionIconDataUri = TrayParser::encodePixmapsToDataUri(
+                extractPixmaps(props.value(QStringLiteral("AttentionIconPixmap"))));
+        }
+        rec.overlayIconName = props.value(QStringLiteral("OverlayIconName")).toString().trimmed();
+        if (rec.overlayIconName.isEmpty()) {
+            rec.overlayIconDataUri = TrayParser::encodePixmapsToDataUri(
+                extractPixmaps(props.value(QStringLiteral("OverlayIconPixmap"))), 16);
+        }
+
         rec.menuPath = props.value(QStringLiteral("Menu")).value<QDBusObjectPath>().path();
         if (rec.menuPath.isEmpty())
             rec.menuPath = props.value(QStringLiteral("Menu")).toString();
@@ -363,12 +474,73 @@ void SystemTrayHostControl::fetchItem(const QString &registration)
 
 void SystemTrayHostControl::watchItemSignals(const QString &service, const QString &path, const QString &key)
 {
-    if (m_records.contains(key))
+    if (m_itemWatchers.contains(key))
         return;
-    for (const char *sig : {"NewTitle", "NewIcon", "NewStatus", "NewToolTip"}) {
+    auto *relay = new TrayItemSignalRelay([this, key]() {
+        if (m_active)
+            fetchItem(key);
+    }, this);
+    for (const char *sig : {"NewTitle", "NewIcon", "NewAttentionIcon", "NewOverlayIcon",
+                            "NewStatus", "NewToolTip", "NewMenu"}) {
         m_bus.connect(service, path, QString::fromLatin1(kItemIface), QString::fromLatin1(sig),
-                      this, SLOT(refresh()));
+                      relay, SLOT(trigger()));
     }
+    m_itemWatchers.insert(key, relay);
+}
+
+void SystemTrayHostControl::unwatchItemSignals(const QString &key)
+{
+    QObject *relay = m_itemWatchers.take(key);
+    if (relay)
+        relay->deleteLater();
+}
+
+void SystemTrayHostControl::watchMenuSignals(const QString &service, const QString &menuPath)
+{
+    if (m_watchedMenuService == service && m_watchedMenuPath == menuPath)
+        return;
+    unwatchMenuSignals();
+    m_watchedMenuService = service;
+    m_watchedMenuPath = menuPath;
+    m_bus.connect(service, menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("LayoutUpdated"),
+                  this, SLOT(onMenuLayoutUpdated(uint,int)));
+    m_bus.connect(service, menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("ItemsPropertiesUpdated"),
+                  this, SLOT(onMenuItemsPropertiesUpdated(QVariantList,QVariantList)));
+}
+
+void SystemTrayHostControl::unwatchMenuSignals()
+{
+    if (m_watchedMenuService.isEmpty() || m_watchedMenuPath.isEmpty())
+        return;
+    m_bus.disconnect(m_watchedMenuService, m_watchedMenuPath, QString::fromLatin1(kMenuIface),
+                     QStringLiteral("LayoutUpdated"), this, SLOT(onMenuLayoutUpdated(uint,int)));
+    m_bus.disconnect(m_watchedMenuService, m_watchedMenuPath, QString::fromLatin1(kMenuIface),
+                     QStringLiteral("ItemsPropertiesUpdated"),
+                     this, SLOT(onMenuItemsPropertiesUpdated(QVariantList,QVariantList)));
+    m_watchedMenuService.clear();
+    m_watchedMenuPath.clear();
+}
+
+void SystemTrayHostControl::onMenuLayoutUpdated(uint, int parentId)
+{
+    if (!m_active || m_menuItemId.isEmpty() || !m_records.contains(m_menuItemId))
+        return;
+    const TrayRecord rec = m_records.value(m_menuItemId);
+    if (rec.menuPath.isEmpty() || rec.menuPath == QLatin1String("/"))
+        return;
+    const quint64 serial = ++m_menuRequestSerial;
+    fetchMenuLayout(m_menuItemId, rec.service, rec.menuPath, parentId, serial, parentId != 0);
+}
+
+void SystemTrayHostControl::onMenuItemsPropertiesUpdated(const QVariantList &, const QVariantList &)
+{
+    if (!m_active || m_menuItemId.isEmpty() || !m_records.contains(m_menuItemId))
+        return;
+    const TrayRecord rec = m_records.value(m_menuItemId);
+    if (rec.menuPath.isEmpty() || rec.menuPath == QLatin1String("/"))
+        return;
+    const quint64 serial = ++m_menuRequestSerial;
+    fetchMenuLayout(m_menuItemId, rec.service, rec.menuPath, 0, serial, false);
 }
 
 void SystemTrayHostControl::rebuildItems()
@@ -378,12 +550,25 @@ void SystemTrayHostControl::rebuildItems()
         const TrayRecord rec = m_records.value(key);
         if (!rec.visible)
             continue;
+        const bool needsAttention = rec.status.compare(QLatin1String("NeedsAttention"), Qt::CaseInsensitive) == 0;
+        const QString normalIcon = !rec.iconName.isEmpty() ? rec.iconName : rec.iconDataUri;
+        const QString attentionIcon = !rec.attentionIconName.isEmpty()
+            ? rec.attentionIconName : rec.attentionIconDataUri;
+        const QString effectiveIcon = needsAttention && !attentionIcon.isEmpty() ? attentionIcon : normalIcon;
+        const QString overlayIcon = !rec.overlayIconName.isEmpty()
+            ? rec.overlayIconName : rec.overlayIconDataUri;
+
         QVariantMap map;
         map.insert(QStringLiteral("id"), rec.key);
         map.insert(QStringLiteral("itemId"), rec.itemId);
         map.insert(QStringLiteral("title"), rec.title.isEmpty() ? rec.service : rec.title);
+        map.insert(QStringLiteral("toolTipText"), rec.tooltipText.isEmpty()
+            ? (rec.title.isEmpty() ? rec.service : rec.title) : rec.tooltipText);
+        map.insert(QStringLiteral("status"), rec.status);
+        map.insert(QStringLiteral("needsAttention"), needsAttention);
         map.insert(QStringLiteral("iconName"), rec.iconName);
-        map.insert(QStringLiteral("iconSource"), !rec.iconName.isEmpty() ? rec.iconName : rec.iconDataUri);
+        map.insert(QStringLiteral("iconSource"), effectiveIcon);
+        map.insert(QStringLiteral("overlayIconSource"), overlayIcon);
         map.insert(QStringLiteral("hasMenu"), !rec.menuPath.isEmpty() && rec.menuPath != QLatin1String("/"));
         map.insert(QStringLiteral("itemIsMenu"), rec.itemIsMenu);
         next.append(map);
@@ -418,6 +603,76 @@ bool SystemTrayHostControl::secondaryActivate(const QString &key, int x, int y)
     return true;
 }
 
+bool SystemTrayHostControl::contextMenu(const QString &key, int x, int y)
+{
+    if (!m_active || !m_records.contains(key))
+        return false;
+    const TrayRecord rec = m_records.value(key);
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        rec.service, rec.path, QString::fromLatin1(kItemIface), QStringLiteral("ContextMenu"));
+    msg << x << y;
+    m_bus.asyncCall(msg);
+    return true;
+}
+
+bool SystemTrayHostControl::scroll(const QString &key, int delta, bool horizontal)
+{
+    if (!m_active || !m_records.contains(key) || delta == 0)
+        return false;
+    const TrayRecord rec = m_records.value(key);
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        rec.service, rec.path, QString::fromLatin1(kItemIface), QStringLiteral("Scroll"));
+    msg << delta << (horizontal ? QStringLiteral("horizontal") : QStringLiteral("vertical"));
+    m_bus.asyncCall(msg);
+    return true;
+}
+
+void SystemTrayHostControl::sendMenuEvent(const QString &service, const QString &menuPath,
+                                          int commandId, const QString &eventId)
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        service, menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("Event"));
+    const uint timestamp = static_cast<uint>(QDateTime::currentSecsSinceEpoch());
+    msg << commandId << eventId << QVariant::fromValue(QDBusVariant(QString())) << timestamp;
+    m_bus.asyncCall(msg);
+}
+
+void SystemTrayHostControl::fetchMenuLayout(const QString &key, const QString &service,
+                                            const QString &menuPath, int parentId,
+                                            quint64 serial, bool isSubmenu)
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        service, menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("GetLayout"));
+    msg << parentId << -1 << QStringList{};
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(msg), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, watcher, key, service, menuPath, parentId, serial, isSubmenu]() {
+        watcher->deleteLater();
+        if (!m_active || serial != m_menuRequestSerial || watcher->isError())
+            return;
+        const QList<QVariant> args = watcher->reply().arguments();
+        if (args.size() < 2)
+            return;
+        const QVariantList parsed = parseDBusMenuLayout(args.at(1));
+        if (isSubmenu && parentId != 0) {
+            if (m_menuItemId == key) {
+                patchSubmenuChildren(m_menuItems, parentId, parsed);
+                ++m_menuSerial;
+                emit submenuLoaded(key, parentId, parsed);
+                emit menuItemsChanged();
+            }
+            sendMenuEvent(service, menuPath, parentId, QStringLiteral("opened"));
+            return;
+        }
+        m_menuItemId = key;
+        m_menuItems = parsed;
+        ++m_menuSerial;
+        watchMenuSignals(service, menuPath);
+        sendMenuEvent(service, menuPath, 0, QStringLiteral("opened"));
+        emit menuItemsChanged();
+    });
+}
+
 bool SystemTrayHostControl::requestMenu(const QString &key)
 {
     if (!m_active || !m_records.contains(key))
@@ -426,25 +681,40 @@ bool SystemTrayHostControl::requestMenu(const QString &key)
     if (rec.menuPath.isEmpty() || rec.menuPath == QLatin1String("/"))
         return false;
 
+    const quint64 serial = ++m_menuRequestSerial;
     QDBusMessage about = QDBusMessage::createMethodCall(
         rec.service, rec.menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("AboutToShow"));
     about << 0;
-    m_bus.asyncCall(about);
+    auto *aboutWatcher = new QDBusPendingCallWatcher(m_bus.asyncCall(about), this);
+    connect(aboutWatcher, &QDBusPendingCallWatcher::finished, this,
+            [this, aboutWatcher, key, rec, serial]() {
+        aboutWatcher->deleteLater();
+        if (!m_active || serial != m_menuRequestSerial)
+            return;
+        fetchMenuLayout(key, rec.service, rec.menuPath, 0, serial, false);
+    });
+    return true;
+}
 
-    QDBusMessage msg = QDBusMessage::createMethodCall(
-        rec.service, rec.menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("GetLayout"));
-    msg << 0 << 1 << QStringList{};
-    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(msg), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, key]() {
-        watcher->deleteLater();
-        if (watcher->isError())
+bool SystemTrayHostControl::requestSubmenu(const QString &key, int menuId)
+{
+    if (!m_active || !m_records.contains(key) || menuId == 0)
+        return false;
+    const TrayRecord rec = m_records.value(key);
+    if (rec.menuPath.isEmpty() || rec.menuPath == QLatin1String("/"))
+        return false;
+
+    const quint64 serial = ++m_menuRequestSerial;
+    QDBusMessage about = QDBusMessage::createMethodCall(
+        rec.service, rec.menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("AboutToShow"));
+    about << menuId;
+    auto *aboutWatcher = new QDBusPendingCallWatcher(m_bus.asyncCall(about), this);
+    connect(aboutWatcher, &QDBusPendingCallWatcher::finished, this,
+            [this, aboutWatcher, key, rec, menuId, serial]() {
+        aboutWatcher->deleteLater();
+        if (!m_active || serial != m_menuRequestSerial)
             return;
-        const QList<QVariant> args = watcher->reply().arguments();
-        if (args.size() < 2)
-            return;
-        m_menuItemId = key;
-        m_menuItems = parseDBusMenuLayout(args.at(1));
-        emit menuItemsChanged();
+        fetchMenuLayout(key, rec.service, rec.menuPath, menuId, serial, true);
     });
     return true;
 }
@@ -456,10 +726,31 @@ bool SystemTrayHostControl::triggerMenuItem(const QString &key, int commandId)
     const TrayRecord rec = m_records.value(key);
     if (rec.menuPath.isEmpty())
         return false;
-    QDBusMessage msg = QDBusMessage::createMethodCall(
-        rec.service, rec.menuPath, QString::fromLatin1(kMenuIface), QStringLiteral("Event"));
-    const uint timestamp = static_cast<uint>(QDateTime::currentSecsSinceEpoch());
-    msg << commandId << QStringLiteral("clicked") << QVariant::fromValue(QDBusVariant(QString())) << timestamp;
-    m_bus.asyncCall(msg);
+    sendMenuEvent(rec.service, rec.menuPath, commandId, QStringLiteral("clicked"));
     return true;
 }
+
+void SystemTrayHostControl::closeMenu(const QString &key)
+{
+    ++m_menuRequestSerial;
+    const QString targetKey = key.isEmpty() ? m_menuItemId : key;
+    if (!targetKey.isEmpty() && m_records.contains(targetKey)) {
+        const TrayRecord rec = m_records.value(targetKey);
+        if (!rec.menuPath.isEmpty() && rec.menuPath != QLatin1String("/"))
+            sendMenuEvent(rec.service, rec.menuPath, 0, QStringLiteral("closed"));
+    }
+    unwatchMenuSignals();
+    if (!m_menuItems.isEmpty() || !m_menuItemId.isEmpty()) {
+        m_menuItems.clear();
+        m_menuItemId.clear();
+        ++m_menuSerial;
+        emit menuItemsChanged();
+    }
+}
+
+void SystemTrayHostControl::cancelPendingMenu()
+{
+    ++m_menuRequestSerial;
+}
+
+#include "systemtrayhostcontrol.moc"

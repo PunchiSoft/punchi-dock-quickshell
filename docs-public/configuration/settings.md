@@ -50,8 +50,10 @@ chooses the time and date formats independently and previews the combination
 with a fixed sample date; see [Clock formats](../features/top-panel.md#clock-formats).
 It also configures the centered **Clock Well** vs right alignment, the
 4-tab **Balloon** vs standalone **Calendar** popup, the CPU `%` and MPRIS
-equalizer standby pills, the **Multicolor audio spectrum** switch, and the
-**Show third-party system tray apps** strip.
+equalizer standby pills, the **Audio spectrum in Media tab** and **Multicolor
+audio spectrum** switches (with an explanatory note that the PipeWire audio
+monitor is capture-only and does not turn on any microphone), and the **Show
+third-party system tray apps** strip.
 The control centre
 offers Auto, Small, Medium, Large and Full height, plus a Custom switch and a
 75–150 % width slider. The selected profile and the Custom percentage apply live
@@ -93,7 +95,7 @@ catalogue and the values restored by **Reset defaults**:
 | Reduced motion | Local override off; KDE animation preferences still apply |
 | Icons | The user's icon theme, including live KDE theme-change notifications |
 | Fullscreen menu | Search button and session controls: Normal, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, menu over the dock, dock menu button shown, close button on the right, no global shortcut |
-| Top panel | Off; when enabled, it uses the dock's screen selection and appears on every desktop and activity of those screens. Clock Well is centered with the 4-tab Balloon, CPU/Media standby pills on, multicolor audio spectrum bars on, regional time/date formats, and the passive third-party SNI tray strip on |
+| Top panel | Off; when enabled, it uses the dock's screen selection and appears on every desktop and activity of those screens. Clock Well is centered with the 4-tab Balloon, CPU/Media standby pills on, Audio spectrum in Media tab and multicolor audio spectrum bars on, regional time/date formats, and the passive third-party SNI tray strip on |
 
 These are prototype defaults, not a guarantee that every preset application is
 installed. **Browser** names a role instead of an application: the item opens the

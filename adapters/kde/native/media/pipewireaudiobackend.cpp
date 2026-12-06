@@ -59,6 +59,7 @@ public:
                                                  PW_KEY_MEDIA_ROLE, "DSP",
                                                  PW_KEY_NODE_NAME, "org.punchi.dock.spectrum",
                                                  PW_KEY_NODE_DESCRIPTION, "Punchi Dock audio visualizer",
+                                                 PW_KEY_APP_NAME, "Punchi Dock audio visualizer",
                                                  PW_KEY_NODE_PASSIVE, "true",
                                                  PW_KEY_STREAM_CAPTURE_SINK, "true",
                                                  PW_KEY_STREAM_MONITOR, "true",

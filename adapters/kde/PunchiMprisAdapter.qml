@@ -35,4 +35,51 @@ QtObject {
         default: return "stopped"
         }
     }
+    function loopStateName(player): string {
+        if (!player || player.loopSupported !== true) return "none"
+        switch (player.loopState) {
+        case MprisLoopState.Track: return "track"
+        case MprisLoopState.Playlist: return "playlist"
+        default: return "none"
+        }
+    }
+    function setLoopState(player, stateName: string): bool {
+        if (!root.active || root.players.indexOf(player) < 0 || !player
+            || player.canControl === false || player.loopSupported !== true) return false
+        if (stateName === "track") player.loopState = MprisLoopState.Track
+        else if (stateName === "playlist") player.loopState = MprisLoopState.Playlist
+        else if (stateName === "none") player.loopState = MprisLoopState.None
+        else return false
+        return true
+    }
+    function setShuffle(player, enabled: bool): bool {
+        if (!root.active || root.players.indexOf(player) < 0 || !player
+            || player.canControl === false || player.shuffleSupported !== true) return false
+        player.shuffle = enabled
+        return true
+    }
+    function raisePlayer(player): bool {
+        if (!root.active || root.players.indexOf(player) < 0 || !player || player.canRaise !== true)
+            return false
+        player.raise()
+        return true
+    }
+    function playerKey(player): string {
+        if (!player) return ""
+        return String(player.dbusName || player.uniqueId || player.identity || "")
+    }
+    function playerDesktopEntry(player): string {
+        if (!player) return ""
+        return String(player.desktopEntry || "").trim()
+    }
+    function playerIconName(player): string {
+        if (!player) return "multimedia-player"
+        const entry = String(player.desktopEntry || "").trim().replace(/\.desktop$/i, "")
+        if (entry.length > 0) return entry.toLowerCase()
+        const dbus = String(player.dbusName || "").replace(/^org\.mpris\.MediaPlayer2\./i, "")
+        const base = dbus.split(".")[0].trim().toLowerCase()
+        if (base.length > 0) return base
+        const id = String(player.identity || "").trim().toLowerCase().replace(/\s+/g, "-")
+        return id.length > 0 ? id : "multimedia-player"
+    }
 }

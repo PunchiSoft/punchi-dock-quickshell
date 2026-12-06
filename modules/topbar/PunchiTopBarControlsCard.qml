@@ -172,8 +172,10 @@ RowLayout {
         Layout.minimumWidth: 0
         Layout.alignment: Qt.AlignTop
         Layout.preferredHeight: implicitHeight
+        readonly property real detailMinimumHeight: root.detailSection.length > 0
+            ? Math.max(body.implicitHeight, Kirigami.Units.gridUnit * 22) : body.implicitHeight
         implicitHeight: root.fillHeight ? root.maximumHeight
-            : Math.min(body.implicitHeight, root.maximumHeight)
+            : Math.min(detailMinimumHeight, root.maximumHeight)
         contentWidth: width
         contentHeight: body.implicitHeight
         clip: true
@@ -318,8 +320,10 @@ RowLayout {
             enabled: root.detailOpen && root.detailProgress === 1
             bluetooth: root.detailSection === "bluetooth"
             control: root.controls ? (detail.bluetooth ? root.controls.bluetooth : root.controls.network) : null
+            reducedMotion: root.reducedMotion
             onBackRequested: root.closeDetail()
             onSettingsRequested: root.settingsRequested(detail.bluetooth ? "bluetooth" : "network")
+            onBluetoothPairingRequested: root.bluetoothPairingRequested()
         }
     }
     Flickable {

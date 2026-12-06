@@ -25,6 +25,26 @@ AbstractButton {
     property bool spectrumMulticolor: true
     property bool mediaAvailable: false
     property bool mediaPlaying: false
+    property real availableBarHeight: 0
+    readonly property int verticalMargin: root.availableBarHeight > 0
+        ? (root.recessed
+            ? Math.max(3, Math.round(root.availableBarHeight * 0.14))
+            : Math.max(2, Math.round(root.availableBarHeight * 0.10)))
+        : 0
+    readonly property real maxWellHeight: root.availableBarHeight > 0
+        ? Math.max(18, root.availableBarHeight - root.verticalMargin * 2)
+        : Number.POSITIVE_INFINITY
+    readonly property real preferredWellHeight: root.availableBarHeight > 0
+        ? Math.min(Kirigami.Units.gridUnit * 2.2,
+            Math.max(Kirigami.Units.gridUnit * 1.45, Math.round(root.availableBarHeight * 0.72)))
+        : Kirigami.Units.gridUnit * 1.75
+    readonly property int adaptiveVerticalPadding: root.availableBarHeight > 0
+        ? Math.max(1, Math.min(Kirigami.Units.smallSpacing,
+            Math.floor((root.maxWellHeight - contentRow.implicitHeight) / 2)))
+        : Kirigami.Units.smallSpacing
+    readonly property real adaptivePillHeight: root.availableBarHeight > 0
+        ? Math.max(14, Math.min(Kirigami.Units.gridUnit * 1.08, root.maxWellHeight - 6))
+        : Math.max(Kirigami.Units.gridUnit * 1.05, cpuPillLabel.implicitHeight + 4)
     readonly property bool focusVisible: root.activeFocus && root.Window.active
     property bool selected: false
     property bool selectionActive: root.selected
@@ -36,7 +56,7 @@ AbstractButton {
         (root.cpuPillVisible ? cpuPill.implicitWidth + contentRow.spacing : 0)
         + (root.mediaPillVisible ? mediaPill.implicitWidth + contentRow.spacing : 0)
     readonly property color contentColor: root.enabled
-        ? (root.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor)
+        ? Kirigami.Theme.textColor
         : Kirigami.Theme.disabledTextColor
 
     objectName: "topBarClock"
@@ -45,14 +65,17 @@ AbstractButton {
     padding: Kirigami.Units.smallSpacing
     leftPadding: root.recessed ? Kirigami.Units.mediumSpacing * 1.2 : Kirigami.Units.mediumSpacing
     rightPadding: root.recessed ? Kirigami.Units.mediumSpacing * 1.2 : Kirigami.Units.mediumSpacing
-    topPadding: Kirigami.Units.smallSpacing
-    bottomPadding: Kirigami.Units.smallSpacing
+    topPadding: root.adaptiveVerticalPadding
+    bottomPadding: root.adaptiveVerticalPadding
     implicitWidth: (root.showLabel && root.text.length > 0
         ? Math.min(root.maximumLabelWidth,
             Math.max(root.reservedLabelWidth, clockLabel.implicitWidth))
         : 0) + root.standbyChromeWidth + leftPadding + rightPadding
-    implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.75,
-        contentRow.implicitHeight + topPadding + bottomPadding)
+    implicitHeight: root.availableBarHeight > 0
+        ? Math.min(root.maxWellHeight,
+            Math.max(contentRow.implicitHeight + topPadding + bottomPadding, root.preferredWellHeight))
+        : Math.max(Kirigami.Units.gridUnit * 1.75,
+            contentRow.implicitHeight + topPadding + bottomPadding)
     font: Kirigami.Theme.defaultFont
     Accessible.name: root.accessibleName.length > 0 ? root.accessibleName : root.text
     Accessible.role: Accessible.Button
@@ -88,21 +111,35 @@ AbstractButton {
             id: cpuPill
             objectName: "topBarClockCpuPill"
             visible: root.cpuPillVisible
-            implicitWidth: cpuPillLabel.implicitWidth + Kirigami.Units.smallSpacing * 2
-            implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.05, cpuPillLabel.implicitHeight + 4)
+            implicitWidth: cpuPillRow.implicitWidth + Kirigami.Units.smallSpacing * 2
+            implicitHeight: Math.max(root.adaptivePillHeight, cpuPillLabel.implicitHeight + 2)
             radius: height / 2
             color: root.selected
-                ? Qt.alpha(Kirigami.Theme.highlightedTextColor, 0.18)
-                : Qt.alpha(Kirigami.Theme.textColor, 0.08)
+                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.24)
+                : Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
             Layout.alignment: Qt.AlignVCenter
 
-            Label {
-                id: cpuPillLabel
+            Row {
+                id: cpuPillRow
                 anchors.centerIn: parent
-                text: root.cpuPercent >= 0 ? qsTr("%1%").arg(Math.round(root.cpuPercent)) : ""
-                font: Kirigami.Theme.smallFont
-                color: root.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
-                textFormat: Text.PlainText
+                spacing: Math.max(3, Math.round(Kirigami.Units.smallSpacing * 0.75))
+
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Kirigami.Theme.highlightColor
+                    Accessible.ignored: true
+                }
+
+                Label {
+                    id: cpuPillLabel
+                    text: root.cpuPercent >= 0 ? qsTr("%1%").arg(Math.round(root.cpuPercent)) : ""
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.textColor
+                    textFormat: Text.PlainText
+                }
             }
         }
 
@@ -111,7 +148,8 @@ AbstractButton {
             objectName: "topBarClockMediaPill"
             visible: root.mediaPillVisible
             implicitWidth: barsRow.implicitWidth + Kirigami.Units.smallSpacing * 2
-            implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.05, Kirigami.Units.iconSizes.small)
+            implicitHeight: Math.max(root.adaptivePillHeight,
+                Math.min(root.adaptivePillHeight, Kirigami.Units.iconSizes.small))
             radius: height / 2
             color: root.mediaPlaying
                 ? Qt.alpha(Kirigami.Theme.highlightColor, root.selected ? 0.35 : 0.16)
@@ -165,15 +203,13 @@ AbstractButton {
                                 : eqSlot.modelData.rest)))
                             radius: width / 2
                             color: root.mediaPlaying
-                                ? (root.selected
-                                    ? Kirigami.Theme.highlightedTextColor
-                                    : (root.spectrumMulticolor
-                                        ? (eqSlot.index === 1
-                                            ? Kirigami.Theme.positiveTextColor
-                                            : (eqSlot.index === 2
-                                                ? Kirigami.Theme.neutralTextColor
-                                                : Kirigami.Theme.highlightColor))
-                                        : Kirigami.Theme.highlightColor))
+                                ? (root.spectrumMulticolor
+                                    ? (eqSlot.index === 1
+                                        ? Kirigami.Theme.positiveTextColor
+                                        : (eqSlot.index === 2
+                                            ? Kirigami.Theme.neutralTextColor
+                                            : Kirigami.Theme.highlightColor))
+                                    : Kirigami.Theme.highlightColor)
                                 : Kirigami.Theme.disabledTextColor
                         }
                     }

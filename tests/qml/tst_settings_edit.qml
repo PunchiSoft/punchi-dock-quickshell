@@ -752,10 +752,15 @@ TestCase {
         const mode = control(window, "topBarClockPopupMode")
         const cpuPill = control(window, "topBarClockShowCpuPill")
         const mediaPill = control(window, "topBarClockShowMediaPill")
+        const spectrumEnabled = control(window, "topBarClockMediaSpectrumEnabled")
         const spectrumMulticolor = control(window, "topBarClockMediaSpectrumMulticolor")
+        const spectrumNotice = control(window, "topBarClockMediaSpectrumNotice")
         const trayEnabled = control(window, "topBarThirdPartyTrayEnabled")
         verify(align !== null && mode !== null && cpuPill !== null && mediaPill !== null
-            && spectrumMulticolor !== null && trayEnabled !== null)
+            && spectrumEnabled !== null && spectrumMulticolor !== null
+            && spectrumNotice !== null && trayEnabled !== null)
+        compare(spectrumNotice.text,
+            "The Media spectrum monitors system playback output only while the Media tab is open and playing; it never activates or records your microphone, though Plasma's tray indicator may label the process as using audio input.")
 
         compare(align.currentIndex, 0)
         compare(mode.currentIndex, 0)
@@ -764,11 +769,13 @@ TestCase {
         cpuPill.toggle()
         mediaPill.toggle()
         spectrumMulticolor.toggle()
+        spectrumEnabled.toggle()
         trayEnabled.toggle()
         compare(view.settings.topBarClockAlignment, "right")
         compare(view.settings.topBarClockPopupMode, "calendar")
         compare(view.settings.topBarClockShowCpuPill, false)
         compare(view.settings.topBarClockShowMediaPill, false)
+        compare(view.settings.topBarClockMediaSpectrumEnabled, false)
         compare(view.settings.topBarClockMediaSpectrumMulticolor, false)
         compare(view.settings.topBarThirdPartyTrayEnabled, false)
         // Draft stays isolated until Apply.
@@ -778,6 +785,7 @@ TestCase {
         compare(window.settings.topBarClockPopupMode, "calendar")
         compare(window.settings.topBarClockShowCpuPill, false)
         compare(window.settings.topBarClockShowMediaPill, false)
+        compare(window.settings.topBarClockMediaSpectrumEnabled, false)
         compare(window.settings.topBarClockMediaSpectrumMulticolor, false)
         compare(window.settings.topBarThirdPartyTrayEnabled, false)
     }

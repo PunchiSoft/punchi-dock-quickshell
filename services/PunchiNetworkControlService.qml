@@ -60,6 +60,10 @@ QtObject {
     readonly property bool connectPending: root.pendingConnectTarget !== null
     property string connectError: ""
     property string connectErrorName: ""
+    property var connectErrorTarget: null
+    readonly property bool disconnectSupported: root.provider !== null
+        && (typeof root.provider.disconnectNetwork === "function"
+            || (root.connectedNetwork !== null && typeof root.connectedNetwork.disconnect === "function"))
     readonly property bool switchSupported: root.provider !== null
         && typeof root.provider.connectNetwork === "function"
         && (root.provider.networkConnectSupported === undefined || root.provider.networkConnectSupported === true)
@@ -133,8 +137,10 @@ QtObject {
     function clearConnectError(): void {
         root.connectError = ""
         root.connectErrorName = ""
+        root.connectErrorTarget = null
     }
     function finishConnect(success: bool, error: string): void {
+        const target = root.pendingConnectTarget
         const targetName = root.pendingConnectName
         root.pendingConnectTarget = null
         root.pendingConnectName = ""
@@ -145,6 +151,7 @@ QtObject {
         } else {
             root.connectError = error
             root.connectErrorName = targetName
+            root.connectErrorTarget = target
         }
     }
     function connectMode(network): string {
@@ -195,7 +202,18 @@ QtObject {
         root.evaluatePendingConnect()
         return true
     }
-    function connectWithPassphrase(network, passphrase): bool {
+    function disconnectNetwork(network): bool {
+        const target = network || root.connectedNetwork
+        if (!target || target.connected !== true) return false
+        if (root.provider && typeof root.provider.disconnectNetwork === "function")
+            return root.provider.disconnectNetwork(target)
+        if (typeof target.disconnect === "function") {
+            target.disconnect()
+            return true
+        }
+        return false
+    }
+    function connectWithPassphrase(network, passphrase, autoConnect): bool {
         if (root.connectPending || root.connectMode(network) !== "passphrase") return false
         const secret = String(passphrase || "")
         if (secret.length === 0) {
@@ -210,7 +228,11 @@ QtObject {
         root.pendingConnectTarget = network
         root.pendingConnectName = String(network.name || "")
         root.pendingSawChanging = network.stateChanging === true
-        if (!root.provider.connectNetworkWithPassphrase(network, secret)) {
+        const persist = autoConnect === undefined ? true : autoConnect === true
+        const dispatched = root.provider.connectNetworkWithPassphrase.length >= 3
+            ? root.provider.connectNetworkWithPassphrase(network, secret, persist)
+            : root.provider.connectNetworkWithPassphrase(network, secret)
+        if (!dispatched) {
             if (root.connectPending)
                 root.finishConnect(false, "auth")
             return false

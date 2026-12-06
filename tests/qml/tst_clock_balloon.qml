@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import "../../modules/topbar"
 
@@ -80,6 +81,11 @@ TestCase {
                 property string name: "Fedora Linux 45"
                 property string logo: "fedora-logo-icon"
                 property string sessionName: "plasma · wayland"
+                property string sessionSummary: "KDE Plasma 6.8.4 · Wayland"
+                property string kernelVersion: "7.3.6-300.fc45"
+                property string hostName: "fedora-laptop"
+                property string compositorLabel: "KWin · Qt 6.11"
+                property string shellLabel: "Quickshell"
                 property string uptimeText: "up 1h 23m"
                 function refreshUptime(): void {}
             }
@@ -103,7 +109,20 @@ TestCase {
             property bool playing: true
             property string title: "Last Resort"
             property string artist: "Papa Roach"
+            property string album: "Infest"
             property string playerName: "Spotify"
+            property string playerIconName: "spotify"
+            property int playerCount: 2
+            property int activePlayerIndex: 0
+            property bool canOpenApp: true
+            property bool shuffleSupported: true
+            property bool shuffle: false
+            property bool loopSupported: true
+            property string loopState: "none"
+            property bool positionSupported: true
+            property real position: 60
+            property real length: 180
+            property bool canSeek: true
             property string statusText: "Playing"
             property string artwork: ""
             property bool canPlayPause: true
@@ -111,6 +130,19 @@ TestCase {
             property bool canNext: true
             property var dispatched: []
             function dispatch(action: string): void { dispatched.push(action) }
+            function cyclePlayer(): void {
+                activePlayerIndex = (activePlayerIndex + 1) % playerCount
+                playerName = activePlayerIndex === 1 ? "Firefox" : "Spotify"
+                dispatched.push("cyclePlayer")
+            }
+            function raisePlayer(): bool { dispatched.push("raisePlayer"); return true }
+            function toggleShuffle(): bool { shuffle = !shuffle; dispatched.push("shuffle:" + shuffle); return true }
+            function cycleLoopState(): bool {
+                loopState = loopState === "none" ? "playlist" : (loopState === "playlist" ? "track" : "none")
+                dispatched.push("loop:" + loopState)
+                return true
+            }
+            function seekTo(): bool { return true }
         }
     }
 
@@ -122,6 +154,7 @@ TestCase {
                 id: "s1",
                 itemId: "steam",
                 title: "Steam",
+                toolTipText: "Steam",
                 iconSource: "steam",
                 hasMenu: true,
                 itemIsMenu: false
@@ -129,24 +162,78 @@ TestCase {
                 id: "s2",
                 itemId: "chatgpt",
                 title: "ChatGPT",
+                toolTipText: "ChatGPT",
                 // Valid 1x1 PNG data URI simulating SNI IconPixmap payload.
                 iconSource: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
                 hasMenu: true,
                 itemIsMenu: false
+            }, {
+                id: "s3",
+                itemId: "nomenu",
+                title: "NoMenuApp",
+                toolTipText: "NoMenuApp",
+                iconSource: "application-x-executable",
+                hasMenu: false,
+                itemIsMenu: false
             }]
             property var menuItems: []
             property string menuItemId: ""
+            property int menuSerial: 0
             property var calls: []
             function activate(id: string, x: real, y: real): bool {
                 calls.push("activate:" + id)
                 return true
             }
-            function secondaryActivate(id: string, x: real, y: real): bool { return true }
-            function requestMenu(id: string): bool {
-                calls.push("menu:" + id)
+            function secondaryActivate(id: string, x: real, y: real): bool {
+                calls.push("secondary:" + id)
                 return true
             }
-            function triggerMenuItem(id: string, c: int): bool { return true }
+            function contextMenu(id: string, x: real, y: real): bool {
+                calls.push("contextMenu:" + id)
+                return true
+            }
+            function scroll(id: string, delta: int, horizontal: bool): bool {
+                calls.push("scroll:" + id + ":" + delta + ":" + horizontal)
+                return true
+            }
+            function requestMenu(id: string): bool {
+                calls.push("menu:" + id)
+                menuItemId = id
+                menuItems = [
+                    { id: 101, separator: false, label: "Recent", enabled: false, hasSubmenu: false, children: [] },
+                    { id: 102, separator: false, label: "Chat 1", enabled: true, hasSubmenu: false, children: [] },
+                    {
+                        id: 115,
+                        separator: false,
+                        label: "More",
+                        enabled: true,
+                        hasSubmenu: true,
+                        children: [
+                            { id: 105, separator: false, label: "Older Chat", enabled: true, hasSubmenu: false, children: [] }
+                        ]
+                    },
+                    { id: 116, separator: true, label: "", enabled: false, hasSubmenu: false, children: [] },
+                    { id: 117, separator: false, label: "New Chat", enabled: true, hasSubmenu: false, children: [] },
+                    { id: 118, separator: true, label: "", enabled: false, hasSubmenu: false, children: [] },
+                    { id: 119, separator: false, label: "Open ChatGPT", enabled: true, hasSubmenu: false, children: [] },
+                    { id: 120, separator: true, label: "", enabled: false, hasSubmenu: false, children: [] },
+                    { id: 121, separator: false, label: "Quit", enabled: true, hasSubmenu: false, children: [] }
+                ]
+                menuSerial += 1
+                return true
+            }
+            function requestSubmenu(id: string, menuId: int): bool {
+                calls.push("submenu:" + id + ":" + menuId)
+                return true
+            }
+            function triggerMenuItem(id: string, c: int): bool {
+                calls.push("trigger:" + id + ":" + c)
+                return true
+            }
+            function closeMenu(id: string): void {
+                calls.push("close:" + id)
+            }
+            function cancelPendingMenu(): void {}
         }
     }
 
@@ -198,6 +285,16 @@ TestCase {
         verify(!cpuPill.visible)
         verify(!mediaPill.visible)
         compare(trigger.standbyChromeWidth, 0)
+
+        // Adaptive vertical margin keeps recessed capsule inside bar interior across heights.
+        trigger.recessed = true
+        trigger.showCpuPill = true
+        trigger.showMediaPill = true
+        for (const barInterior of [24, 36, 52, 84]) {
+            trigger.availableBarHeight = barInterior
+            verify(waitForRendering(trigger))
+            verify(trigger.implicitHeight <= barInterior - 6)
+        }
     }
 
     function test_balloonTabsDashboardHostCalendarAndMpris(): void {
@@ -216,7 +313,11 @@ TestCase {
         verify(!perfTab.visible && !mediaTab.visible && !deskTab.visible)
 
         compare(findChild(balloon, "clockDashboardDistroName").text, "Fedora Linux 45")
-        compare(findChild(balloon, "clockDashboardHostMeta").text, "plasma · wayland · up 1h 23m")
+        compare(findChild(balloon, "clockDashboardHostMeta").text, "KDE Plasma 6.8.4 · Wayland")
+        compare(findChild(balloon, "clockDashboardHostValue-kernel").text, "7.3.6-300.fc45")
+        compare(findChild(balloon, "clockDashboardHostValue-host").text, "fedora-laptop")
+        compare(findChild(balloon, "clockDashboardHostValue-compositor").text, "KWin · Qt 6.11")
+        compare(findChild(balloon, "clockDashboardHostValue-shell").text, "Quickshell")
         compare(findChild(balloon, "clockDashboardMediaTitle").text, "Last Resort")
         compare(findChild(balloon, "clockDashboardMediaSubtitle").text, "Papa Roach")
 
@@ -345,6 +446,39 @@ TestCase {
         const mediaTab = findChild(balloon, "clockMediaTab")
         verify(mediaTab !== null && mediaTab.visible)
         compare(findChild(mediaTab, "clockMediaTitle").text, "Last Resort")
+        compare(findChild(mediaTab, "clockMediaAlbum").text, "Infest")
+        const chip = findChild(mediaTab, "clockMediaPlayerChip")
+        const openApp = findChild(mediaTab, "clockMediaOpenApp")
+        const shuffleBtn = findChild(mediaTab, "clockMediaShuffle")
+        const repeatBtn = findChild(mediaTab, "clockMediaRepeat")
+        const handle = findChild(mediaTab, "clockMediaProgressHandle")
+        const infoBtn = findChild(mediaTab, "clockMediaSpectrumInfo")
+        verify(chip !== null && chip.visible && chip.enabled)
+        verify(openApp !== null && openApp.visible)
+        verify(shuffleBtn !== null && shuffleBtn.visible)
+        verify(repeatBtn !== null && repeatBtn.visible)
+        verify(handle !== null && handle.width === 4 && handle.height === 15)
+        verify(infoBtn !== null && infoBtn.visible)
+        compare(infoBtn.ToolTip.text, "Monitors playback output only while Media is open; does not use your microphone.")
+
+        mouseClick(chip)
+        compare(media.playerName, "Firefox")
+        mouseClick(openApp)
+        mouseClick(shuffleBtn)
+        compare(media.shuffle, true)
+        mouseClick(repeatBtn)
+        compare(media.loopState, "playlist")
+        mouseClick(repeatBtn)
+        compare(media.loopState, "track")
+        mouseClick(repeatBtn)
+        compare(media.loopState, "none")
+
+        // Unsupported player hides Shuffle/Repeat cleanly.
+        media.shuffleSupported = false
+        media.loopSupported = false
+        verify(!shuffleBtn.visible)
+        verify(!repeatBtn.visible)
+
         const bars = findChild(mediaTab, "clockMediaSpectrumBars")
         verify(bars !== null && bars.visible)
         compare(mediaTab.multicolorSpectrum, true)
@@ -362,7 +496,7 @@ TestCase {
         verify(!bars.visible)
 
         mouseClick(findChild(mediaTab, "clockMediaNext"))
-        compare(media.dispatched, ["next"])
+        verify(media.dispatched.indexOf("next") >= 0)
     }
 
     function test_optInThirdPartyTrayStripStaysHiddenWhenDisabledAndActivatesWhenEnabled(): void {
@@ -388,6 +522,48 @@ TestCase {
         tryVerify(() => pixmapImg.status === Image.Ready && pixmapImg.visible)
         mouseClick(steamBtn)
         compare(tray.calls, ["activate:s1"])
+
+        // Right-click opens balloon tray menu with separators, disabled row, and submenu.
+        mouseClick(chatBtn, chatBtn.width / 2, chatBtn.height / 2, Qt.RightButton)
+        const trayPopup = findChild(view, "topBarTrayMenuPopup")
+        verify(trayPopup !== null)
+        tryCompare(trayPopup, "visible", true)
+        verify(view.popupOpen)
+        verify(view.popupRegion.width > 0 && view.popupRegion.height > 0)
+
+        const recentRow = findChild(trayPopup.contentItem, "topBarTrayMenuRow-101")
+        const sepRow = findChild(trayPopup.contentItem, "topBarTrayMenuSeparator-116")
+        const moreRow = findChild(trayPopup.contentItem, "topBarTrayMenuRow-115")
+        verify(recentRow !== null && !recentRow.enabled)
+        verify(sepRow !== null && sepRow.visible)
+        verify(moreRow !== null && moreRow.enabled)
+
+        // Clicking More opens lateral submenu and sets submenuRegion.
+        verify(waitForRendering(trayPopup.contentItem))
+        mouseClick(moreRow)
+        const submenuPanel = findChild(trayPopup.contentItem, "topBarTraySubmenu")
+        verify(submenuPanel !== null)
+        tryCompare(submenuPanel, "visible", true)
+        verify(waitForRendering(submenuPanel))
+        verify(view.submenuRegion.width > 0 && view.submenuRegion.height > 0)
+        verify(tray.calls.indexOf("submenu:s2:115") >= 0)
+
+        // Clicking submenu child triggers DBusMenu command and closes balloon.
+        const olderChatRow = findChild(trayPopup.contentItem, "topBarTraySubmenuRow-105")
+        verify(olderChatRow !== null)
+        mouseClick(olderChatRow)
+        tryCompare(trayPopup, "visible", false)
+        verify(tray.calls.indexOf("trigger:s2:105") >= 0)
+
+        // Middle-click dispatches SecondaryActivate; right-click without menu dispatches ContextMenu; wheel dispatches Scroll.
+        const noMenuBtn = findChild(view, "topBarTrayItem-nomenu")
+        verify(noMenuBtn !== null)
+        mouseClick(noMenuBtn, noMenuBtn.width / 2, noMenuBtn.height / 2, Qt.MiddleButton)
+        verify(tray.calls.indexOf("secondary:s3") >= 0)
+        mouseClick(noMenuBtn, noMenuBtn.width / 2, noMenuBtn.height / 2, Qt.RightButton)
+        verify(tray.calls.indexOf("contextMenu:s3") >= 0)
+        mouseWheel(noMenuBtn, noMenuBtn.width / 2, noMenuBtn.height / 2, 0, 120)
+        verify(tray.calls.indexOf("scroll:s3:120:false") >= 0)
     }
 
     function test_topBarClockAlignmentAndPopupModes(): void {

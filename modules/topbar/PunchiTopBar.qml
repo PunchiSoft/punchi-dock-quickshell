@@ -221,6 +221,7 @@ PanelWindow {
         controlCenterCustom: root.settings ? root.settings.controlCenterCustom : false
         controlCenterScale: root.settings ? root.settings.controlCenterScale : 100
         workArea: root.workArea
+        screenGeometry: root.screenGeometry
         reducedMotion: root.settings.effectiveReducedMotion
         screenName: root.screenKey
         onDockSettingsRequested: root.settingsRequested()
@@ -242,6 +243,21 @@ PanelWindow {
         onDiscoverRequested: {
             if (!applicationLauncher.launch("org.kde.discover.desktop"))
                 console.warn("Punchi Dock Quickshell: Discover launch rejected")
+        }
+        Connections {
+            target: root.services && root.services.media ? root.services.media : null
+            ignoreUnknownSignals: true
+            function onOpenPlayerFallbackRequested(desktopEntry, playerName) {
+                const candidate = String(desktopEntry || "").trim()
+                if (candidate.length > 0) {
+                    const desktopId = candidate.endsWith(".desktop") ? candidate : candidate + ".desktop"
+                    if (applicationLauncher.launch(desktopId))
+                        return
+                }
+                const lower = String(playerName || "").trim().toLowerCase().replace(/\s+/g, "-")
+                if (lower.length > 0)
+                    applicationLauncher.launch(lower + ".desktop")
+            }
         }
         onSystemMonitorRequested: if (root.services) root.services.openSystemMonitor()
         onRecentFileRequested: function(resource) {

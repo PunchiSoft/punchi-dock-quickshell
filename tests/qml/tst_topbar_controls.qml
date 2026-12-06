@@ -127,6 +127,8 @@ TestCase {
         property bool passphraseSupported: true
         property var connectRequests: []
         property bool connectReturnValue: true
+        property var disconnectRequests: []
+        property bool disconnectReturnValue: true
         property var passphraseRequests: []
         property bool passphraseReturnValue: true
         signal connectRequestFailed(var network, string errorCode)
@@ -163,9 +165,17 @@ TestCase {
             connectRequests.push(network)
             return connectReturnValue
         }
-        function connectNetworkWithPassphrase(network, passphrase) {
+        function disconnectNetwork(network) {
+            disconnectRequests.push(network)
+            return disconnectReturnValue
+        }
+        function connectNetworkWithPassphrase(network, passphrase, autoConnect) {
             if (connectMode(network) !== "passphrase") return false
-            passphraseRequests.push({network: network, passphrase: String(passphrase || "")})
+            passphraseRequests.push({
+                network: network,
+                passphrase: String(passphrase || ""),
+                autoConnect: autoConnect === undefined ? true : autoConnect === true
+            })
             return passphraseReturnValue
         }
         function isSecure(network) { return !!network && network.secure !== false }
@@ -181,9 +191,25 @@ TestCase {
         property string adapterName: "hci0"
         property bool powered: false
         property bool blocked: false
+        property bool discovering: false
         property var devices: []
         property bool lastRequest: false
+        property var discoverRequests: []
+        property var connectRequests: []
+        property var disconnectRequests: []
+        property var pairRequests: []
+        property var cancelPairRequests: []
+        property var forgetRequests: []
         function setPowered(powered) { lastRequest = powered; return true }
+        function setDiscovering(enabled) { discoverRequests.push(enabled); discovering = enabled; return true }
+        function connectDevice(device) { connectRequests.push(device); return true }
+        function disconnectDevice(device) { disconnectRequests.push(device); return true }
+        function pairDevice(device) { pairRequests.push(device); return true }
+        function cancelPairDevice(device) { cancelPairRequests.push(device); return true }
+        function forgetDevice(device) { forgetRequests.push(device); return true }
+        function deviceIconName(device) {
+            return device && device.icon ? String(device.icon) : "bluetooth"
+        }
         signal changed()
     }
     QtObject {
@@ -261,6 +287,22 @@ TestCase {
     }
     function makeWifiNetwork(parentObj, props) {
         return createTemporaryObject(wifiNetworkComponent, parentObj, props)
+    }
+    Component {
+        id: bluetoothDeviceComponent
+        QtObject {
+            property string name: ""
+            property string address: ""
+            property bool connected: false
+            property bool paired: false
+            property bool pairing: false
+            property string icon: "bluetooth"
+            property bool batteryAvailable: false
+            property real battery: -1
+        }
+    }
+    function makeBluetoothDevice(parentObj, props) {
+        return createTemporaryObject(bluetoothDeviceComponent, parentObj, props)
     }
     Component {
         id: fixture
@@ -357,13 +399,26 @@ TestCase {
         networkProvider.passphraseSupported = true
         networkProvider.connectRequests = []
         networkProvider.connectReturnValue = true
+        networkProvider.disconnectRequests = []
+        networkProvider.disconnectReturnValue = true
         networkProvider.passphraseRequests = []
         networkProvider.passphraseReturnValue = true
         bluetoothProvider.powered = false
         bluetoothProvider.blocked = false
+        bluetoothProvider.discovering = false
         bluetoothProvider.available = true
         bluetoothProvider.devices = []
         bluetoothProvider.lastRequest = false
+        bluetoothProvider.discoverRequests = []
+        bluetoothProvider.connectRequests = []
+        bluetoothProvider.disconnectRequests = []
+        bluetoothProvider.pairRequests = []
+        bluetoothProvider.cancelPairRequests = []
+        bluetoothProvider.forgetRequests = []
+        fakeControls.bluetooth.finish(true, "")
+        fakeControls.bluetooth.finishDevice(true, "")
+        fakeControls.network.finish(true, "")
+        fakeControls.network.finishConnect(true, "")
         storageFake.devices = [{
             id: "/org/freedesktop/UDisks2/drives/Test",
             name: "Test stick",
@@ -391,6 +446,7 @@ TestCase {
             {name: "Test Wi-Fi", connected: true},
             {name: "Guest Wi-Fi", connected: false}
         ]
+        bluetoothProvider.powered = true
         bluetoothProvider.devices = [{name: "Test Bluetooth", connected: false, paired: true}]
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         openControls(view)
@@ -851,6 +907,8 @@ TestCase {
             compare(names.filter(id=>findItem(view,id).selected).length <= 1,true)
         }
         tryCompare(view,"popupOpen",false)
+        mouseMove(findItem(view, "topBarSearch"))
+        tryCompare(findItem(view, "topBarSearch"), "hoverEmphasis", true)
         mouseMove(view,view.width/2,view.height*0.75)
         verify(waitForRendering(view))
         for (const name of names) {
@@ -2036,7 +2094,8 @@ TestCase {
         const btViewport = findItem(btView, "topBarEntryContent")
         tryVerify(() => btViewport !== null && btViewport.loadedControl !== null)
         const btDetail = btViewport.loadedControl
-        compare(findItem(btDetail, "topBarWifiSearchButton").visible, false)
+        compare(findItem(btDetail, "topBarWifiSearchButton").visible, true)
+        compare(findItem(btDetail, "topBarBluetoothRadioRow").visible, true)
         compare(findItem(btDetail, "topBarWifiRadioRow").visible, false)
         compare(findItem(btDetail, "topBarWifiConnectedCard").visible, false)
         compare(findItem(btDetail, "topBarConnectivityEntries").count, 1)
@@ -2363,6 +2422,7 @@ TestCase {
         // Clicking an unsaved PSK/SAE row expands the passphrase form without sending secrets.
         mouseClick(neighborRow)
         tryCompare(neighborContainer, "passphraseExpanded", true)
+        verify(waitForRendering(view))
         compare(networkProvider.passphraseRequests.length, 0)
         const box = findItem(neighborContainer, "topBarWifiPassphraseBox")
         const field = findItem(neighborContainer, "topBarWifiPassphraseField")
@@ -2387,39 +2447,50 @@ TestCase {
         // Escape cancels cleanly and clears any typed secret.
         mouseClick(neighborRow)
         tryCompare(neighborContainer, "passphraseExpanded", true)
+        verify(waitForRendering(view))
         tryCompare(field, "activeFocus", true)
         field.text = "partial-secret"
         keyClick(Qt.Key_Escape)
         tryCompare(neighborContainer, "passphraseExpanded", false)
         compare(field.text, "")
 
-        // Submitting >= 8 chars passes the secret once, clears the field, and handles async auth errors.
+        // Submitting >= 8 chars passes secret + autoConnect once, keeps card/text on failure, and shows inline error.
+        const autoConnect = findItem(neighborContainer, "topBarWifiAutoConnect")
+        verify(autoConnect !== null && autoConnect.checked)
         mouseClick(neighborRow)
         tryCompare(neighborContainer, "passphraseExpanded", true)
+        verify(waitForRendering(view))
         tryCompare(field, "activeFocus", true)
         field.text = "supersecret"
+        mouseClick(autoConnect)
+        compare(autoConnect.checked, false)
         tryCompare(connectBtn, "enabled", true)
         mouseClick(connectBtn)
         compare(networkProvider.passphraseRequests.length, 1)
         verify(networkProvider.passphraseRequests[0].network === neighbor)
         compare(networkProvider.passphraseRequests[0].passphrase, "supersecret")
-        compare(field.text, "")
-        compare(neighborContainer.passphraseExpanded, false)
+        compare(networkProvider.passphraseRequests[0].autoConnect, false)
+        compare(field.text, "supersecret")
+        compare(neighborContainer.passphraseExpanded, true)
+        compare(findItem(neighborContainer, "topBarWifiPassphraseInlineError").text, "Authenticating…")
         verify(fakeControls.network.connectPending)
 
         networkProvider.connectRequestFailed(neighbor, "auth")
         tryCompare(fakeControls.network, "connectPending", false)
+        compare(neighborContainer.passphraseExpanded, true)
+        compare(field.text, "supersecret")
+        compare(findItem(neighborContainer, "topBarWifiPassphraseInlineError").text,
+            "Incorrect password or authentication rejected")
         compare(findItem(detail, "topBarWifiConnectFeedback").visible, true)
         compare(findItem(detail, "topBarWifiConnectFeedbackText").text, "Authentication required for Neighbor-5G")
         compare(findItem(detail, "topBarWifiFeedbackSettings").visible, true)
 
-        // Successful retry transitions the connected card once NM publishes the saved profile.
-        mouseClick(neighborRow)
-        tryCompare(neighborContainer, "passphraseExpanded", true)
-        tryCompare(field, "activeFocus", true)
+        // Successful retry transitions the connected card and exposes Disconnect on the active card.
         field.text = "correctpass"
+        mouseClick(autoConnect)
         mouseClick(connectBtn)
         compare(networkProvider.passphraseRequests.length, 2)
+        compare(networkProvider.passphraseRequests[1].autoConnect, true)
         const neighborConnected = makeWifiNetwork(view, {name: "Neighbor-5G", connected: true, known: true, signalStrength: 0.7, secure: true})
         home.connected = false
         networkProvider.connectionName = "Neighbor-5G"
@@ -2427,7 +2498,13 @@ TestCase {
         networkProvider.changed()
         tryCompare(fakeControls.network, "connectPending", false)
         compare(findItem(detail, "topBarWifiConnectFeedback").visible, false)
-        tryCompare(findItem(findItem(detail, "topBarWifiConnectedCard"), "topBarNetworkName"), "text", "Neighbor-5G")
+        const connectedCard = findItem(detail, "topBarWifiConnectedCard")
+        tryCompare(findItem(connectedCard, "topBarNetworkName"), "text", "Neighbor-5G")
+        const disconnectBtn = findItem(connectedCard, "topBarWifiDisconnect")
+        verify(disconnectBtn !== null && disconnectBtn.visible)
+        mouseClick(disconnectBtn)
+        compare(networkProvider.disconnectRequests.length, 1)
+        verify(networkProvider.disconnectRequests[0] === neighborConnected)
 
         // Enterprise/unsupported network rows route directly to KDE Network Settings.
         let corpRow = null
@@ -2492,5 +2569,136 @@ TestCase {
         verify(stateRight <= entries.width - entriesBar.clearance + 1,
             "Network state label must stay left of the connectivity vertical scrollbar")
         networkProvider.networks = []
+    }
+    function test_bluetoothDetailControlsAndDeviceActions(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        const buds = makeBluetoothDevice(view, {
+            name: "Earbuds X8i", address: "11:22:33:44:55:66",
+            connected: true, paired: true, icon: "audio-headphones",
+            batteryAvailable: true, battery: 0.85
+        })
+        const speaker = makeBluetoothDevice(view, {
+            name: "BLIK-FEEL 250", address: "22:33:44:55:66:77",
+            connected: false, paired: true, icon: "audio-speakers",
+            batteryAvailable: false, battery: -1
+        })
+        const mouse = makeBluetoothDevice(view, {
+            name: "MX Anywhere", address: "33:44:55:66:77:88",
+            connected: false, paired: false, icon: "input-mouse",
+            batteryAvailable: false, battery: -1
+        })
+        bluetoothProvider.devices = [mouse, speaker, buds]
+        bluetoothProvider.powered = true
+        openControls(view)
+        mouseClick(findItem(findItem(view, "topBarBluetoothSection"), "topBarControlDetails"))
+        const detail = findItem(view, "topBarConnectivityDetail")
+        tryCompare(detail, "enabled", true)
+        verify(waitForRendering(view))
+
+        const btSwitch = findItem(detail, "topBarConnectivityBluetoothSwitch")
+        const btStatus = findItem(detail, "topBarBluetoothStatus")
+        const scanBtn = findItem(detail, "topBarWifiScanButton")
+        const searchBtn = findItem(detail, "topBarWifiSearchButton")
+        const pairWizardBtn = findItem(detail, "topBarBluetoothPairWizard")
+        verify(btSwitch !== null && btSwitch.checked)
+        compare(btStatus.text, "hci0")
+        verify(scanBtn !== null && scanBtn.visible && searchBtn !== null && searchBtn.visible)
+        verify(pairWizardBtn !== null && pairWizardBtn.visible)
+
+        // Pair wizard button signals host desktop integration.
+        const pairSpy = createTemporaryObject(spyComponent, test)
+        pairSpy.target = view
+        pairSpy.signalName = "bluetoothPairingRequested"
+        mouseClick(pairWizardBtn)
+        compare(pairSpy.count, 1)
+
+        // Scan button toggles adapter discovery.
+        mouseClick(scanBtn)
+        compare(bluetoothProvider.discoverRequests.length, 1)
+        compare(bluetoothProvider.discoverRequests[0], true)
+        tryCompare(btStatus, "text", "Discovering…")
+        mouseClick(scanBtn)
+        compare(bluetoothProvider.discoverRequests.length, 2)
+        compare(bluetoothProvider.discoverRequests[1], false)
+
+        // Devices are sorted Connected -> Paired -> Available with inline battery & actions.
+        const list = findItem(detail, "topBarConnectivityEntries")
+        tryCompare(list, "count", 3)
+        tryVerify(() => list.itemAtIndex(0) !== null && list.itemAtIndex(1) !== null && list.itemAtIndex(2) !== null)
+        verify(waitForRendering(view))
+
+        function findDeviceContainer(name) {
+            let found = null
+            tryVerify(() => {
+                for (let i = 0; i < list.count; ++i) {
+                    const candidate = list.itemAtIndex(i)
+                    if (candidate && findItem(candidate, "topBarNetworkName").text === name) {
+                        found = candidate
+                        return true
+                    }
+                }
+                return false
+            })
+            verify(waitForRendering(view))
+            return found
+        }
+
+        const connectedItem = list.itemAtIndex(0)
+        compare(findItem(connectedItem, "topBarNetworkName").text, "Earbuds X8i")
+        compare(findItem(connectedItem, "topBarNetworkState").text, "Connected · 85%")
+        const disconnectBtn = findItem(connectedItem, "topBarBluetoothDisconnect")
+        verify(disconnectBtn !== null && disconnectBtn.visible)
+        mouseClick(disconnectBtn)
+        compare(bluetoothProvider.disconnectRequests.length, 1)
+        verify(bluetoothProvider.disconnectRequests[0] === buds)
+        buds.connected = false
+        bluetoothProvider.changed()
+        tryCompare(fakeControls.bluetooth, "pendingDevice", null)
+
+        // Paired row expands Connect & Forget drawer.
+        const pairedItem = findDeviceContainer("BLIK-FEEL 250")
+        mouseClick(findItem(pairedItem, "topBarConnectivityRow"))
+        tryCompare(pairedItem, "btExpanded", true)
+        verify(waitForRendering(view))
+        const forgetBtn = findItem(pairedItem, "topBarBluetoothForget")
+        const btConnectBtn = findItem(pairedItem, "topBarBluetoothConnect")
+        verify(forgetBtn !== null && forgetBtn.visible)
+        verify(btConnectBtn !== null && btConnectBtn.visible)
+        mouseClick(btConnectBtn)
+        compare(bluetoothProvider.connectRequests.length, 1)
+        verify(bluetoothProvider.connectRequests[0] === speaker)
+        speaker.connected = true
+        bluetoothProvider.changed()
+        tryCompare(fakeControls.bluetooth, "pendingDevice", null)
+
+        // Available row expands Pair & Connect drawer and sends pairDevice().
+        const mxContainer = findDeviceContainer("MX Anywhere")
+        mouseClick(findItem(mxContainer, "topBarConnectivityRow"))
+        tryCompare(mxContainer, "btExpanded", true)
+        verify(waitForRendering(view))
+        const btPairBtn = findItem(mxContainer, "topBarBluetoothPair")
+        verify(btPairBtn !== null && btPairBtn.visible)
+        compare(findItem(mxContainer, "topBarBluetoothForget").visible, false)
+        mouseClick(btPairBtn)
+        compare(bluetoothProvider.pairRequests.length, 1)
+        verify(bluetoothProvider.pairRequests[0] === mouse)
+        mouse.paired = true
+        bluetoothProvider.changed()
+        tryCompare(fakeControls.bluetooth, "pendingDevice", null)
+
+        // Search filters devices by name, and Bluetooth switch turns off radio.
+        mouseClick(searchBtn)
+        const searchField = findItem(detail, "topBarWifiSearchField")
+        tryCompare(searchField, "activeFocus", true)
+        searchField.text = "earbuds"
+        tryCompare(list, "count", 1)
+        compare(findItem(list.itemAtIndex(0), "topBarNetworkName").text, "Earbuds X8i")
+        mouseClick(btSwitch)
+        compare(bluetoothProvider.lastRequest, false)
+        bluetoothProvider.powered = false
+        bluetoothProvider.changed()
+        tryCompare(fakeControls.bluetooth, "pending", false)
+        bluetoothProvider.devices = []
     }
 }

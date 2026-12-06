@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "trayparser.h"
 #include <QBuffer>
+#include <QDBusArgument>
 #include <QImage>
 #include <QRegularExpression>
 #include <QtEndian>
@@ -8,6 +9,7 @@
 
 namespace {
 constexpr int kMaxIconDimension = 256;
+constexpr qsizetype kMaxPngIconBytes = 262144;
 
 const QStringList &builtinNeedles()
 {
@@ -76,10 +78,91 @@ QString TrayParser::cleanDisplayText(const QString &raw, int maxLength)
     return text;
 }
 
+QString TrayParser::unescapeMenuMnemonic(const QString &raw, int maxLength)
+{
+    QString out;
+    out.reserve(raw.size());
+    for (int i = 0; i < raw.size(); ++i) {
+        if (raw.at(i) == QLatin1Char('_')) {
+            if (i + 1 < raw.size() && raw.at(i + 1) == QLatin1Char('_')) {
+                out.append(QLatin1Char('_'));
+                ++i;
+            }
+            continue;
+        }
+        out.append(raw.at(i));
+    }
+    return cleanDisplayText(out, maxLength);
+}
+
+QString TrayParser::formatMenuShortcut(const QVariant &rawShortcut)
+{
+    QStringList chord;
+    if (rawShortcut.canConvert<QDBusArgument>()) {
+        const QDBusArgument outer = rawShortcut.value<QDBusArgument>();
+        if (outer.currentType() == QDBusArgument::ArrayType) {
+            outer.beginArray();
+            if (!outer.atEnd()) {
+                if (outer.currentType() == QDBusArgument::ArrayType) {
+                    outer.beginArray();
+                    while (!outer.atEnd()) {
+                        QString token;
+                        outer >> token;
+                        if (!token.isEmpty())
+                            chord.append(token);
+                    }
+                    outer.endArray();
+                } else {
+                    while (!outer.atEnd()) {
+                        QString token;
+                        outer >> token;
+                        if (!token.isEmpty())
+                            chord.append(token);
+                    }
+                }
+            }
+            while (!outer.atEnd()) {
+                QVariant skip;
+                outer >> skip;
+            }
+            outer.endArray();
+        }
+    } else if (rawShortcut.canConvert<QStringList>()) {
+        chord = rawShortcut.toStringList();
+    }
+    if (chord.isEmpty())
+        return {};
+    for (QString &part : chord) {
+        const QString lower = part.toLower();
+        if (lower == QLatin1String("control") || lower == QLatin1String("ctrl"))
+            part = QStringLiteral("Ctrl");
+        else if (lower == QLatin1String("shift"))
+            part = QStringLiteral("Shift");
+        else if (lower == QLatin1String("alt"))
+            part = QStringLiteral("Alt");
+        else if (lower == QLatin1String("super") || lower == QLatin1String("meta"))
+            part = QStringLiteral("Meta");
+        else if (part.size() == 1)
+            part = part.toUpper();
+    }
+    return chord.join(QLatin1Char('+'));
+}
+
+QString TrayParser::encodePngBytesToDataUri(const QByteArray &pngBytes)
+{
+    if (pngBytes.isEmpty() || pngBytes.size() > kMaxPngIconBytes)
+        return {};
+    QImage img = QImage::fromData(pngBytes, "PNG");
+    if (img.isNull() || img.width() <= 0 || img.height() <= 0
+        || img.width() > kMaxIconDimension || img.height() > kMaxIconDimension) {
+        return {};
+    }
+    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(pngBytes.toBase64());
+}
+
 QString TrayParser::encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize)
 {
     const TrayPixmapData *best = nullptr;
-    int bestDiff = 1000000;
     for (const TrayPixmapData &entry : pixmaps) {
         if (entry.width <= 0 || entry.height <= 0
             || entry.width > kMaxIconDimension || entry.height > kMaxIconDimension) {
@@ -88,10 +171,20 @@ QString TrayParser::encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps,
         const qsizetype expectedBytes = static_cast<qsizetype>(entry.width) * entry.height * 4;
         if (entry.argbBytes.size() != expectedBytes)
             continue;
-        const int diff = std::abs(entry.width - preferredSize);
-        if (!best || diff < bestDiff) {
+        if (!best) {
             best = &entry;
-            bestDiff = diff;
+            continue;
+        }
+        const bool entryGe = entry.width >= preferredSize;
+        const bool bestGe = best->width >= preferredSize;
+        if (entryGe && !bestGe) {
+            best = &entry;
+        } else if (entryGe && bestGe) {
+            if (entry.width < best->width)
+                best = &entry;
+        } else if (!entryGe && !bestGe) {
+            if (entry.width > best->width)
+                best = &entry;
         }
     }
     if (!best)
