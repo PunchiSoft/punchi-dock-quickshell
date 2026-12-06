@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDBusServiceWatcher>
 #include <QObject>
 #include <QString>
@@ -47,9 +48,9 @@ signals:
 
 private slots:
     void onCurrentChanged(const QString &id);
-    void onDesktopCreated(const QString &id, const QVariant &entry);
+    void onDesktopCreated(const QDBusMessage &msg);
     void onDesktopRemoved(const QString &id);
-    void onDesktopDataChanged(const QString &id, const QVariant &entry);
+    void onDesktopDataChanged(const QDBusMessage &msg);
     void onRowsChanged(uint rows);
 
 private:

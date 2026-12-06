@@ -140,13 +140,13 @@ void VirtualDesktopControl::connectWatcher()
                   this, SLOT(onCurrentChanged(QString)));
     m_bus.connect(QString::fromLatin1(kKWinService), QString::fromLatin1(kManagerPath),
                   QString::fromLatin1(kManagerIface), QStringLiteral("desktopCreated"),
-                  this, SLOT(onDesktopCreated(QString,QVariant)));
+                  this, SLOT(onDesktopCreated(QDBusMessage)));
     m_bus.connect(QString::fromLatin1(kKWinService), QString::fromLatin1(kManagerPath),
                   QString::fromLatin1(kManagerIface), QStringLiteral("desktopRemoved"),
                   this, SLOT(onDesktopRemoved(QString)));
     m_bus.connect(QString::fromLatin1(kKWinService), QString::fromLatin1(kManagerPath),
                   QString::fromLatin1(kManagerIface), QStringLiteral("desktopDataChanged"),
-                  this, SLOT(onDesktopDataChanged(QString,QVariant)));
+                  this, SLOT(onDesktopDataChanged(QDBusMessage)));
     m_bus.connect(QString::fromLatin1(kKWinService), QString::fromLatin1(kManagerPath),
                   QString::fromLatin1(kManagerIface), QStringLiteral("rowsChanged"),
                   this, SLOT(onRowsChanged(uint)));
@@ -331,7 +331,7 @@ void VirtualDesktopControl::onCurrentChanged(const QString &id)
     emit stateChanged();
 }
 
-void VirtualDesktopControl::onDesktopCreated(const QString &, const QVariant &)
+void VirtualDesktopControl::onDesktopCreated(const QDBusMessage &)
 {
     refresh();
 }
@@ -341,7 +341,7 @@ void VirtualDesktopControl::onDesktopRemoved(const QString &)
     refresh();
 }
 
-void VirtualDesktopControl::onDesktopDataChanged(const QString &, const QVariant &)
+void VirtualDesktopControl::onDesktopDataChanged(const QDBusMessage &)
 {
     refresh();
 }
