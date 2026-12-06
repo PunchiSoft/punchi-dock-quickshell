@@ -250,8 +250,10 @@ RowLayout {
                 screenCaptureAvailable: root.screenCaptureAvailable
                 storageDeviceCount: root.controls && root.controls.storage
                     ? root.controls.storage.devices.length : 0
+                reducedMotion: root.reducedMotion
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
                 onScreenCaptureRequested: recording => root.screenCaptureRequested(recording)
+                onConfigureRequested: root.panelSettingsRequested()
             }
             PunchiTopBarSection {
                 objectName: "topBarThemeSection"

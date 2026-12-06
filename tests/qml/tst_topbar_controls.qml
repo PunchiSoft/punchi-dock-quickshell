@@ -671,7 +671,7 @@ TestCase {
             verify(tile.x + tile.width <= strip.width)
             const icon = findItem(tile, "controlCenterTileIcon")
             const label = findItem(tile, "controlCenterTileLabel")
-            verify(icon !== null && icon.isMask)
+            verify(icon !== null && !icon.isMask)
             verify(label !== null)
             compare(tile.Accessible.name, label.text)
             verify(!label.truncated, "Tile label must fit without truncation: " + label.text
@@ -706,6 +706,77 @@ TestCase {
         for (const tile of firstRow) {
             if (tile.visible) verify(tile.x + tile.width <= strip.width)
         }
+    }
+
+    function test_tilesUseThemeIconsAddPlaceholdersAndElasticWheelPaging(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            screenCaptureAvailable: true,
+            controlCenterShowAll: true,
+            controlCenterLayout: "compact"
+        })
+        openControls(view)
+        const strip = findItem(view, "controlCenterTiles")
+        const viewport = findItem(view, "controlCenterTileViewport")
+        tryCompare(strip, "pageSize", 4)
+        compare(strip.pageCount, 2)
+        compare(strip.emptySlotCount, 2)
+
+        const expectedIcons = {
+            dnd: "preferences-desktop-notification-bell",
+            storage: "drive-removable-media",
+            screenshot: "spectacle",
+            record: "media-record",
+            clipboard: "klipper",
+            energy: "preferences-system-power-management"
+        }
+        for (const id of Object.keys(expectedIcons)) {
+            const tile = findItem(view, "controlCenterTile-" + id)
+            const icon = findItem(tile, "controlCenterTileIcon")
+            verify(icon !== null)
+            compare(icon.isMask, false)
+            compare(icon.source, expectedIcons[id])
+        }
+        notificationProvider.inhibited = true
+        tryCompare(findItem(findItem(view, "controlCenterTile-dnd"), "controlCenterTileIcon"),
+            "source", "notifications-disabled")
+
+        // Wheel down switches from page 0 to page 1 and clamps at last page; wheel up returns to page 0.
+        compare(strip.currentPage, 0)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
+        compare(strip.currentPage, 1)
+        compare(viewport.visualPage, 1)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
+        compare(strip.currentPage, 1)
+
+        // Remaining page slots show centered "+" and "Add" placeholders with same geometry as real tiles.
+        const addTile0 = findItem(view, "controlCenterTileAdd-0")
+        const addTile1 = findItem(view, "controlCenterTileAdd-1")
+        verify(addTile0 !== null && addTile0.visible)
+        verify(addTile1 !== null && addTile1.visible)
+        compare(addTile0.width, strip.tileWidth)
+        compare(addTile0.height, strip.tileHeight)
+        compare(addTile0.Accessible.name, "Add")
+        compare(findItem(addTile0, "controlCenterTileAddIcon").source, "list-add")
+        compare(findItem(addTile0, "controlCenterTileAddLabel").text, "Add")
+
+        // Elastic wheel paging settles smoothly when reducedMotion is disabled.
+        view.reducedMotion = false
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, 120)
+        tryCompare(strip, "currentPage", 0)
+        tryCompare(viewport, "visualPage", 0)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
+        tryCompare(strip, "currentPage", 1)
+        tryCompare(viewport, "visualPage", 1)
+
+        // Clicking an "Add" placeholder forwards to Dock configuration.
+        const dockSpy = createTemporaryObject(spyComponent, test, {
+            target: view,
+            signalName: "dockSettingsRequested"
+        })
+        mouseClick(addTile0)
+        tryCompare(dockSpy, "count", 1)
     }
 
     function test_captureTilesDispatchAfterClosingTheCentre(): void {
