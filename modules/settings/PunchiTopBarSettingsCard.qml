@@ -71,32 +71,48 @@ PunchiSettingsCard {
             onCheckedChanged: root.settings.topBarEnabled = checked
         }
     }
-    PunchiSettingsRow {
+    PunchiSettingsScaleControl {
         Layout.fillWidth: true
-        text: qsTr("Panel height")
-        SpinBox {
-            objectName: "topBarHeight"
-            Accessible.name: qsTr("Panel height")
-            from: 36
-            to: 96
-            stepSize: 4
-            value: root.settings.topBarHeight
-            onValueModified: root.settings.topBarHeight = value
-        }
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        title: qsTr("Panel height")
+        showValue: true
+        valueUnit: "px"
+        minimumText: qsTr("Minimum")
+        nearMinimumText: qsTr("Recommended")
+        nearMinimumPosition: (PunchiDefaultProfile.profile.topBarHeight - 36) / (96 - 36)
+        maximumText: qsTr("Maximum")
+        controlName: "topBarHeight"
+        from: 36
+        to: 96
+        stepSize: 4
+        value: root.settings.topBarHeight
+        onMoved: function(value) { root.settings.topBarHeight = Math.round(value) }
     }
-    PunchiSettingsRow {
+    PunchiSettingsSeparator { Layout.fillWidth: true }
+    PunchiSettingsScaleControl {
         Layout.fillWidth: true
-        text: qsTr("Icon size")
-        SpinBox {
-            objectName: "topBarIconSize"
-            Accessible.name: qsTr("Panel icon size")
-            from: 16
-            to: 40
-            stepSize: 2
-            value: root.settings.topBarIconSize
-            onValueModified: root.settings.topBarIconSize = value
-        }
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        title: qsTr("Icon size")
+        showValue: true
+        valueUnit: "px"
+        minimumText: qsTr("Minimum")
+        nearMinimumText: qsTr("Recommended")
+        nearMinimumPosition: (PunchiDefaultProfile.profile.topBarIconSize - 16) / (40 - 16)
+        maximumText: qsTr("Maximum")
+        controlName: "topBarIconSize"
+        from: 16
+        to: 40
+        stepSize: 2
+        value: root.settings.topBarIconSize
+        onMoved: function(value) { root.settings.topBarIconSize = Math.round(value) }
     }
+    PunchiSettingsSeparator { Layout.fillWidth: true }
     PunchiSettingsRow {
         Layout.fillWidth: true
         text: qsTr("Visibility")
