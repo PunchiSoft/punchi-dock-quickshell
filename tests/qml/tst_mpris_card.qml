@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import QtTest
 import "../../modules/topbar"
 import "../../services"
@@ -170,9 +171,16 @@ TestCase {
         const track=createTemporaryObject(trackFixture,test,{position:0.5,playing:true})
         verify(waitForRendering(track))
         const points=track.wavePoints
+        const wave=findChild(track,"topBarMediaWave")
+        const wavePath=findChild(track,"topBarMediaWavePath")
+        verify(wave !== null && wavePath !== null)
+        compare(wave.preferredRendererType,Shape.CurveRenderer)
+        compare(wave.layer.enabled,false)
+        verify(wavePath.path.indexOf(" C") > 0)
         verify(points.length <= 513)
         track.position=0.75
         compare(track.wavePoints,points)
+        compare(wavePath.path,track.waveSvgPath)
         track.position=NaN
         compare(track.fraction,0)
         verify(!track.waveActive)
@@ -181,6 +189,7 @@ TestCase {
         track.width=100000
         verify(track.wavePoints.length <= 513)
         track.width=0
+        compare(track.waveSvgPath,"")
         verify(!track.waveActive)
     }
     Component {

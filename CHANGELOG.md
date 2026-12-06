@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Switch the traveling MPRIS progress wave (`PunchiTopBarMediaProgressTrack`)
+  to Qt Quick Shapes' analytical `Shape.CurveRenderer` over cubic Bézier paths
+  so curved progress segments render smoothly without custom shaders or MSAA
+  layers.
+
 - Replace the **Panel height** and **Icon size** `SpinBox` controls in
   **Dock settings → Panel → Top panel** with safe-range sliders displaying
   **Minimum**, **Recommended**, and **Maximum** markers alongside live pixel
