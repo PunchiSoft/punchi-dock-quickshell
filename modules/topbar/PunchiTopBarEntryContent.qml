@@ -76,6 +76,7 @@ Flickable {
             brightness: root.controls ? root.controls.brightness : null
             keyboardBrightness: root.controls ? root.controls.keyboardBrightness : null
             nightLight: root.controls ? root.controls.nightLight : null
+            reducedMotion: root.reducedMotion
             onBackRequested: root.backRequested()
             onSettingsRequested: root.settingsRequested("nightlight")
         }

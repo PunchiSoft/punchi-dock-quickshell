@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Group **Brightness and Color** (`PunchiTopBarBrightnessDetail`) into clean
+  cards with a multi-display **Sync** toggle, single header Night Light settings
+  button, and a semantic `neutralTextColor` Night Light card featuring a warm
+  gradient slider and smooth collapsible reveal.
+
 - Convert Control Centre quick tiles and `+` placeholder slots to clean
   icon-only cards with centered high-resolution icons and hover tooltips (`Add`
   on placeholders) replacing inline labels.
