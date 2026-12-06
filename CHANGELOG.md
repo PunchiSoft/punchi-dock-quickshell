@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Split the Panel settings category into **Top panel** and **Control centre**
+  tabs, grouping Top panel bar/clock/menu/placement controls separately from
+  Control centre layout, sizing, and entry visibility settings.
+
 - Keep the bottom dock's default inter-icon spacing on both sides of an open
   window preview by scaling out the proximity wave as the preview expands and
   measuring neighbour displacement from the resting icon footprint.

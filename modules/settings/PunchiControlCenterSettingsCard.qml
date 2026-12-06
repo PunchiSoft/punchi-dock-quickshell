@@ -5,13 +5,24 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../config"
+import "../../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "../../config/PunchiPanelItems.js" as PunchiPanelItems
 
 PunchiSettingsCard {
     id: root
     required property PunchiShellSettings settings
-    title: qsTr("Panel entries")
+    objectName: "controlCenterCard"
+    title: qsTr("Layout")
     Layout.fillWidth: true
+
+    readonly property var controlCenterOptions: [
+        {value: "auto", text: qsTr("Auto")},
+        {value: "small", text: qsTr("Small")},
+        {value: "medium", text: qsTr("Medium")},
+        {value: "large", text: qsTr("Large")},
+        {value: "full", text: qsTr("Full height")}
+    ]
+    readonly property var controlCenterScaleRange: PunchiDefaultProfile.limits.controlCenterScale
     readonly property var entries: [
         {id: "wifi", text: qsTr("Wi-Fi")},
         {id: "bluetooth", text: qsTr("Bluetooth")},
@@ -28,10 +39,22 @@ PunchiSettingsCard {
         qsTr("Always show"),
         qsTr("Only in control centre")
     ]
+
+    function optionIndex(options, value): int {
+        for (let index = 0; index < options.length; ++index)
+            if (options[index].value === value) return index
+        return 0
+    }
+
+    function focusFirst(): void {
+        layoutSelector.forceActiveFocus(Qt.TabFocusReason)
+    }
+
     PunchiSettingsRow {
         Layout.fillWidth: true
         text: qsTr("Design")
         ComboBox {
+            id: layoutSelector
             objectName: "controlCenterLayout"
             Accessible.name: qsTr("Control centre design")
             model: [qsTr("A · Compact"), qsTr("B · Split")]
@@ -47,6 +70,73 @@ PunchiSettingsCard {
         Layout.leftMargin: Kirigami.Units.largeSpacing
         Layout.rightMargin: Kirigami.Units.largeSpacing
         split: !!(root.settings && root.settings.controlCenterLayout === "split")
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Size")
+        ComboBox {
+            id: modeSelector
+            objectName: "controlCenterMode"
+            Accessible.name: qsTr("Control centre size mode")
+            enabled: !(root.settings && root.settings.controlCenterCustom)
+            model: root.controlCenterOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.controlCenterOptions,
+                root.settings ? root.settings.controlCenterMode : "auto")
+            onActivated: function(index) {
+                if (root.settings)
+                    root.settings.controlCenterMode = root.controlCenterOptions[index].value
+            }
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Custom")
+        Switch {
+            id: customSwitch
+            objectName: "controlCenterCustom"
+            Accessible.name: qsTr("Custom control centre size")
+            checked: !!(root.settings && root.settings.controlCenterCustom)
+            onCheckedChanged: if (root.settings) root.settings.controlCenterCustom = checked
+        }
+    }
+    PunchiSettingsScaleControl {
+        id: customScale
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        visible: !!(root.settings && root.settings.controlCenterCustom)
+        title: qsTr("Custom width")
+        showValue: true
+        minimumText: qsTr("%1 %").arg(root.controlCenterScaleRange.minimum)
+        maximumText: qsTr("%1 %").arg(root.controlCenterScaleRange.maximum)
+        controlName: "controlCenterScale"
+        from: root.controlCenterScaleRange.minimum
+        to: root.controlCenterScaleRange.maximum
+        stepSize: 5
+        value: root.settings ? root.settings.controlCenterScale : 100
+        onMoved: function(value) {
+            if (root.settings) root.settings.controlCenterScale = Math.round(value)
+        }
+    }
+    Connections {
+        target: root.settings
+        function onControlCenterCustomChanged() {
+            // A disabled selector or a hidden slider must not keep focus.
+            if (root.settings.controlCenterCustom && modeSelector.activeFocus)
+                customSwitch.forceActiveFocus(Qt.TabFocusReason)
+            else if (!root.settings.controlCenterCustom && customScale.controlHasFocus)
+                customSwitch.forceActiveFocus(Qt.TabFocusReason)
+        }
+    }
+    Label {
+        text: qsTr("Panel entries")
+        font.weight: Font.DemiBold
+        color: Kirigami.Theme.textColor
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
     }
     PunchiSettingsRow {
         Layout.fillWidth: true
