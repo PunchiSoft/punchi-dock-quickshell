@@ -74,11 +74,15 @@ function chooseAuto(availableWidth, availableBelowAnchor, gridUnit, chromeHeight
 // between the trigger bottom and the usable bottom edge, margins included;
 // `chromeHeight` is the tail plus the popup's two insets, and `anchorGap` is the
 // space between the anchor and the popup. Each is subtracted once here.
+// `headerReserve` is optional space inside the popup body above the scrollable
+// card (for example `controlCenterHeader`), subtracted from `contentHeight`
+// without altering the documented tail+insets Auto threshold.
 function resolve(mode, customActive, scale, availableWidth, availableBelowAnchor,
-                 gridUnit, chromeHeight, anchorGap, layout, columnGap) {
+                 gridUnit, chromeHeight, anchorGap, layout, columnGap, headerReserve) {
     const effective = effectiveMode(mode, customActive)
     const contentHeight = Math.max(0, Math.max(0, availableBelowAnchor)
-        - Math.max(0, anchorGap) - Math.max(0, chromeHeight))
+        - Math.max(0, anchorGap) - Math.max(0, chromeHeight)
+        - Math.max(0, headerReserve || 0))
     let resolvedMode = effective
     let profile = profiles[effective] || profiles.small
     if (effective === "auto") {

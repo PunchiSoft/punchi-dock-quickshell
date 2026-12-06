@@ -53,6 +53,7 @@ Item {
     property bool panelShowAll: false
     property string entryId: ""
     property bool entryFromCentre: false
+    property Item entryFromCentreOrigin: null
     readonly property bool windowActive: root.Window.active
     property var controlCenterItemModes: ({})
     property bool controlCenterShowAll: false
@@ -82,6 +83,7 @@ Item {
     readonly property int interactiveInterior: root.floatingMode === "panel"
         && !(root.visibilityMode === "reserve" && root.contact)
         ? Math.max(0, root.barHeight - root.edgeMargin * 2) : root.barHeight
+    readonly property real popupAnchorFloorY: barSurface.y + barSurface.height
     readonly property int effectiveIconSize: Math.max(12,
         Math.min(root.configuredIconSize, root.interactiveInterior - 8))
     // The quick-controls card opts into the usable bounds; the shared menu and
@@ -91,13 +93,13 @@ Item {
         Math.max(0, quickControlsPopup.availableRight - quickControlsPopup.availableLeft),
         Math.max(0, quickControlsPopup.availableBottom - quickControlsPopup.anchorBottomY),
         Kirigami.Units.gridUnit,
-        quickControlsPopup.tailHeight + quickControlsPopup.inset * 2
-            + controlCenterHeader.implicitHeight + Kirigami.Units.smallSpacing,
-        Kirigami.Units.smallSpacing,
+        quickControlsPopup.tailHeight + quickControlsPopup.inset * 2,
+        quickControlsPopup.anchorGap,
         (root.centreOmissions.media
                 && !ControlCenterItems.forced(root.controlCenterItemModes, root.controlCenterShowAll, "media"))
             ? "compact" : root.controlCenterLayout,
-        quickControlsPopup.inset * 2 + Kirigami.Units.largeSpacing)
+        quickControlsPopup.inset * 2 + Kirigami.Units.largeSpacing,
+        controlCenterHeader.implicitHeight + Kirigami.Units.smallSpacing)
     readonly property real controlCenterWidth: root.controlCenterSize.popupWidth
     readonly property bool showLabels: root.width >= Kirigami.Units.gridUnit * 32
     readonly property PunchiClockFormat clockFormat: PunchiClockFormat {}
@@ -260,6 +262,16 @@ Item {
         return button.contains(button.mapFromItem(barSurface,
             position.x + tracked * 0, position.y))
     }
+    function entryPanelAnchor(id: string): Item {
+        const children = indicatorStrip.children || []
+        const targetName = "panelIndicator-" + id
+        for (let index = 0; index < children.length; ++index) {
+            const child = children[index]
+            if (child && child.objectName === targetName && child.visible)
+                return child
+        }
+        return quickControlsButton
+    }
     function openEntry(id: string, anchor: Item): void {
         if (PanelItems.ids.indexOf(id) < 0) return
         if (id === "clipboard") {
@@ -269,17 +281,22 @@ Item {
             }
             return
         }
-        if (entryPopup.openRequested && root.entryId === id && entryPopup.anchorItem === anchor) {
+        if (entryPopup.openRequested && root.entryId === id
+                && (entryPopup.anchorItem === anchor || root.entryFromCentreOrigin === anchor)) {
             entryPopup.close()
             return
         }
-        root.entryFromCentre = quickControlsPopup.openRequested
+        const fromTile = quickControlsPopup.openRequested
             && anchor !== null && anchor.objectName.indexOf("controlCenterTile-") === 0
+        root.entryFromCentre = fromTile
+        root.entryFromCentreOrigin = fromTile ? anchor : null
         root.preparePopupSwitch(entryPopup)
         if (id === "storage" && root.controls && root.controls.storage && !root.controls.storage.pending)
             root.controls.storage.clearResult()
         root.entryId = id
-        entryPopup.anchorItem = anchor
+        // Keep the balloon anchored to a visible trigger on the panel bar rather
+        // than a tile inside the closing quick-controls popup.
+        entryPopup.anchorItem = fromTile ? root.entryPanelAnchor(id) : anchor
         entryPopup.open()
     }
     function openMenu(): void {
@@ -543,6 +560,7 @@ Item {
         objectName: "topBarMenuPopup"
         parent: root
         anchorItem: punchiButton
+        minimumAnchorBottomY: root.popupAnchorFloorY
         preferredWidth: Kirigami.Units.gridUnit * 17
         readonly property real rightRoom: menuPopup.windowWidth - menuPopup.screenMargin
             - menuPopup.primaryScreenX - menuPopup.primaryWidth
@@ -596,6 +614,7 @@ Item {
         property var pendingCapture: null
         parent: root
         anchorItem: quickControlsButton
+        minimumAnchorBottomY: root.popupAnchorFloorY
         alignment: "right"
         preferredWidth: root.controlCenterWidth
         availableLeft: Math.max(Kirigami.Units.smallSpacing,
@@ -694,10 +713,12 @@ Item {
         id: entryPopup
         objectName: "topBarEntryPopup"
         parent: root
+        minimumAnchorBottomY: root.popupAnchorFloorY
         onClosed: {
+            const origin = root.entryFromCentreOrigin || entryPopup.anchorItem
+            root.entryFromCentreOrigin = null
             if (!root.entryFromCentre || entryPopup.suppressFocusRestore || !root.windowActive) return
             root.entryFromCentre = false
-            const origin = entryPopup.anchorItem
             Qt.callLater(function() {
                 if (root.activePopup) return
                 root.openQuickControls()
@@ -737,6 +758,7 @@ Item {
         objectName: "topBarCalendarPopup"
         parent: root
         anchorItem: clockButton
+        minimumAnchorBottomY: root.popupAnchorFloorY
         alignment: root.clockCentered ? "center" : "right"
         preferredWidth: root.clockPopupMode === "balloon"
             ? Math.min(Kirigami.Units.gridUnit * 31, Math.max(Kirigami.Units.gridUnit * 20, calendarPopup.boundsWidth))
@@ -813,6 +835,7 @@ Item {
         id: trayMenuPopup
         objectName: "topBarTrayMenuPopup"
         parent: root
+        minimumAnchorBottomY: root.popupAnchorFloorY
         alignment: "center"
         preferredWidth: trayMenuContent.desiredPrimaryWidth + trayMenuPopup.inset * 2
         revealOnOpen: true

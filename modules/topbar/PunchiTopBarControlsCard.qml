@@ -252,6 +252,7 @@ RowLayout {
                 screenCaptureAvailable: root.screenCaptureAvailable
                 storageDeviceCount: root.controls && root.controls.storage
                     ? root.controls.storage.devices.length : 0
+                dndControl: root.controls ? root.controls.dnd : null
                 reducedMotion: root.reducedMotion
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
                 onScreenCaptureRequested: recording => root.screenCaptureRequested(recording)
