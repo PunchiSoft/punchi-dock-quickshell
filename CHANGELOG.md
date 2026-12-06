@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Replace the **Panel height** and **Icon size** `SpinBox` controls in
+  **Dock settings → Panel → Top panel** with safe-range sliders displaying
+  **Minimum**, **Recommended**, and **Maximum** markers alongside live pixel
+  readouts.
+
 - Upgrade Control Centre quick tiles with theme-colored icons, `+` / **Add**
   placeholder tiles filling remaining page slots toward future configuration,
   and elastic mouse-wheel page switching.
