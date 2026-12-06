@@ -186,6 +186,11 @@ PanelWindow {
         configuredIconSize: root.settings ? root.settings.topBarIconSize : 22
         clockTimeFormat: root.settings ? root.settings.topBarClockTimeFormat : "system"
         clockDateFormat: root.settings ? root.settings.topBarClockDateFormat : "system"
+        clockAlignment: root.settings ? root.settings.topBarClockAlignment : "center"
+        clockPopupMode: root.settings ? root.settings.topBarClockPopupMode : "balloon"
+        clockShowCpuPill: root.settings ? root.settings.topBarClockShowCpuPill : true
+        clockShowMediaPill: root.settings ? root.settings.topBarClockShowMediaPill : true
+        hostInfo: root.services ? root.services.distributionInfo : null
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""

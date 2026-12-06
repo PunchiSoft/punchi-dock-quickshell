@@ -297,6 +297,14 @@ if(BUILD_TESTING)
     add_executable(profile_file_test tests/profile_file_test.cpp adapters/kde/native/profile/profilefile.cpp)
     target_include_directories(profile_file_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(profile_file_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml)
+    add_executable(distribution_info_test tests/distribution_info_test.cpp adapters/kde/native/profile/distributioninfo.cpp)
+    target_include_directories(distribution_info_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(distribution_info_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml KF6::CoreAddons)
+    add_test(NAME distribution_info COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:distribution_info_test>)
+    set_tests_properties(distribution_info PROPERTIES TIMEOUT 45)
     add_executable(storage_control_test tests/storage_control_test.cpp
         adapters/kde/native/storage/storageparser.cpp)
     target_include_directories(storage_control_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -605,6 +613,7 @@ if(BUILD_TESTING)
         recent_applications_tracking
         autohide_edge
         profile_file
+        distribution_info
         storage_control
         energy_control
         night_light_control

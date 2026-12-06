@@ -45,7 +45,7 @@ function utf8ByteLength(text) {
 const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "recentApplicationsEnabled", "updateBadgeEnabled", "runningMarkersFollowDesktop",
     "avoidInnerEdgeAutoHide", "topBarEnabled", "controlCenterCustom",
-    "topBarMenuButtonShowText",
+    "topBarMenuButtonShowText", "topBarClockShowCpuPill", "topBarClockShowMediaPill",
     "menuBackgroundBlurEnabled",
     "menuShowDistributionName",
     "menuShowScrollBar", "menuShowLabels", "menuShowDock", "menuShowDockButton",
@@ -175,6 +175,12 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "topBarClockDateFormat")
             && !PunchiClockPresets.validDatePreset(profile.topBarClockDateFormat))
+        return "invalid-field"
+    if (own(profile, "topBarClockAlignment")
+            && ["center", "right"].indexOf(profile.topBarClockAlignment) < 0)
+        return "invalid-field"
+    if (own(profile, "topBarClockPopupMode")
+            && ["balloon", "calendar"].indexOf(profile.topBarClockPopupMode) < 0)
         return "invalid-field"
     if (own(profile, "topBarMenuButtonIcon")
             && (typeof profile.topBarMenuButtonIcon !== "string"

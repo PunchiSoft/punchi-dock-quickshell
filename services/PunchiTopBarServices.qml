@@ -43,6 +43,7 @@ QtObject {
         active: root.active
     }
     readonly property PunchiUserProfile userProfile: PunchiUserProfile {}
+    readonly property PunchiDistributionInfo distributionInfo: PunchiDistributionInfo {}
     readonly property var shortcutHints: shortcutHintsLoader.item
     // The session provider imports org.kde.kworkspace, which is a separate QML
     // module in some installations. Loading it from a source keeps a missing

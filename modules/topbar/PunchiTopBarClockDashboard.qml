@@ -1,0 +1,481 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import "../../components"
+
+// Dashboard tab inside the Clock Balloon. Pairs host identity and the compact
+// monthly calendar in the left column with system telemetry preview, mini
+// MPRIS playback controls, and desktop overview cards in the right column.
+GridLayout {
+    id: root
+    property date now: new Date()
+    property var hostInfo: null
+    property var media: null
+    property var telemetry: null
+    property var desktops: null
+    property bool reducedMotion: false
+
+    signal tabRequested(int index)
+    signal systemMonitorRequested()
+
+    objectName: "clockDashboardTab"
+    readonly property bool wideLayout: width >= Kirigami.Units.gridUnit * 24
+    columns: root.wideLayout ? 2 : 1
+    columnSpacing: Kirigami.Units.smallSpacing * 1.5
+    rowSpacing: Kirigami.Units.smallSpacing * 1.5
+
+    function openCurrentMonth(): void {
+        calendar.openCurrentMonth()
+    }
+    function focusFirst(): void {
+        calendar.focusFirst()
+    }
+
+    function synchronizePrimary(): void {
+        if (!playSurface || !playMorph) return
+        if (root.reducedMotion || !root.visible) {
+            playMorph.stop()
+            playSurface.radius = playSurface.targetRadius
+        } else {
+            playMorph.to = playSurface.targetRadius
+            if (!playMorph.running) playMorph.start()
+        }
+    }
+
+    onReducedMotionChanged: synchronizePrimary()
+    onVisibleChanged: synchronizePrimary()
+
+    SpringAnimation {
+        id: playMorph
+        target: playSurface
+        property: "radius"
+        spring: 3.9
+        damping: 0.34
+        epsilon: 0.1
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.alignment: Qt.AlignTop
+        spacing: Kirigami.Units.smallSpacing * 1.5
+
+        PunchiTopBarSection {
+            objectName: "clockDashboardHostCard"
+            Layout.fillWidth: true
+            padding: Kirigami.Units.mediumSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Icon {
+                    source: root.hostInfo && root.hostInfo.logo ? root.hostInfo.logo : "distributor-logo"
+                    fallback: "distributor-logo"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    Accessible.ignored: true
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    spacing: 2
+
+                    Label {
+                        objectName: "clockDashboardDistroName"
+                        text: root.hostInfo && root.hostInfo.name ? root.hostInfo.name : qsTr("KDE Plasma")
+                        font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                    }
+
+                    Label {
+                        objectName: "clockDashboardHostMeta"
+                        readonly property string sessionPart: root.hostInfo && root.hostInfo.sessionName
+                            ? root.hostInfo.sessionName : ""
+                        readonly property string uptimePart: root.hostInfo && root.hostInfo.uptimeText
+                            ? root.hostInfo.uptimeText : ""
+                        text: sessionPart.length > 0 && uptimePart.length > 0
+                            ? sessionPart + " · " + uptimePart
+                            : (sessionPart.length > 0 ? sessionPart : uptimePart)
+                        visible: text.length > 0
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                    }
+                }
+
+                ToolButton {
+                    objectName: "clockDashboardMonitorButton"
+                    PunchiPointerCursor {}
+                    icon.name: "utilities-system-monitor"
+                    Accessible.name: qsTr("Open System Monitor")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Kirigami.Units.toolTipDelay
+                    ToolTip.text: qsTr("System Monitor")
+                    onClicked: root.systemMonitorRequested()
+                }
+            }
+        }
+
+        PunchiTopBarSection {
+            objectName: "clockDashboardCalendarCard"
+            Layout.fillWidth: true
+            padding: Kirigami.Units.mediumSpacing
+
+            PunchiTopBarCalendar {
+                id: calendar
+                now: root.now
+                compact: true
+                Layout.fillWidth: true
+            }
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.alignment: Qt.AlignTop
+        spacing: Kirigami.Units.smallSpacing * 1.5
+
+        PunchiTopBarSection {
+            objectName: "clockDashboardTelemetryCard"
+            Layout.fillWidth: true
+            padding: Kirigami.Units.mediumSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Label {
+                    text: qsTr("Telemetry")
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    font.weight: Font.DemiBold
+                    color: Kirigami.Theme.disabledTextColor
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
+                ToolButton {
+                    objectName: "clockDashboardOpenPerformance"
+                    PunchiPointerCursor {}
+                    icon.name: "go-next"
+                    Accessible.name: qsTr("Open performance details")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Kirigami.Units.toolTipDelay
+                    ToolTip.text: qsTr("Performance")
+                    onClicked: root.tabRequested(1)
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Repeater {
+                    model: [
+                        {
+                            key: "cpu",
+                            label: qsTr("CPU"),
+                            value: root.telemetry && root.telemetry.available && root.telemetry.cpuPercent >= 0
+                                ? Math.round(root.telemetry.cpuPercent) : -1
+                        },
+                        {
+                            key: "ram",
+                            label: qsTr("RAM"),
+                            value: root.telemetry && root.telemetry.available && root.telemetry.memoryPercent >= 0
+                                ? Math.round(root.telemetry.memoryPercent) : -1
+                        },
+                        {
+                            key: "disk",
+                            label: qsTr("Disk"),
+                            value: root.telemetry && root.telemetry.available && root.telemetry.rootDiskPercent >= 0
+                                ? Math.round(root.telemetry.rootDiskPercent) : -1
+                        }
+                    ]
+                    delegate: ColumnLayout {
+                        id: metricCol
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 3
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: metricCol.modelData.label
+                                font.family: Kirigami.Theme.smallFont.family
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                color: Kirigami.Theme.disabledTextColor
+                                Layout.fillWidth: true
+                                textFormat: Text.PlainText
+                            }
+                            Label {
+                                text: metricCol.modelData.value >= 0
+                                    ? qsTr("%1%").arg(metricCol.modelData.value) : qsTr("—")
+                                font.family: Kirigami.Theme.smallFont.family
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                font.weight: Font.DemiBold
+                                textFormat: Text.PlainText
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(5, Math.round(Kirigami.Units.smallSpacing * 1.4))
+                            radius: height / 2
+                            color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
+
+                            Rectangle {
+                                width: metricCol.modelData.value >= 0
+                                    ? Math.max(0, Math.min(parent.width,
+                                        parent.width * (metricCol.modelData.value / 100)))
+                                    : 0
+                                height: parent.height
+                                radius: parent.radius
+                                color: metricCol.modelData.key === "ram"
+                                    ? Kirigami.Theme.positiveTextColor
+                                    : (metricCol.modelData.key === "disk"
+                                        ? Kirigami.Theme.neutralTextColor
+                                        : Kirigami.Theme.highlightColor)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        PunchiTopBarSection {
+            objectName: "clockDashboardMediaCard"
+            Layout.fillWidth: true
+            padding: Kirigami.Units.mediumSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Item {
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5
+                    Layout.preferredHeight: width
+
+                    Image {
+                        id: miniArtwork
+                        objectName: "clockDashboardMediaArtwork"
+                        anchors.fill: parent
+                        source: root.visible && root.media ? root.media.artwork : ""
+                        sourceSize: Qt.size(Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 3)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        visible: status === Image.Ready
+                        Accessible.ignored: true
+                    }
+
+                    Kirigami.Icon {
+                        anchors.fill: parent
+                        anchors.margins: Kirigami.Units.smallSpacing * 0.5
+                        source: "audio-x-generic"
+                        visible: miniArtwork.status !== Image.Ready
+                        Accessible.ignored: true
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    spacing: 2
+
+                    Label {
+                        objectName: "clockDashboardMediaTitle"
+                        text: root.media && root.media.available && root.media.title
+                            ? root.media.title : qsTr("No active media")
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                    }
+
+                    Label {
+                        objectName: "clockDashboardMediaSubtitle"
+                        text: root.media && root.media.available
+                            ? (root.media.artist || root.media.playerName || root.media.statusText)
+                            : qsTr("Start a player to control playback")
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                    }
+                }
+
+                ToolButton {
+                    objectName: "clockDashboardOpenMedia"
+                    PunchiPointerCursor {}
+                    icon.name: "go-next"
+                    Accessible.name: qsTr("Open media tab")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Kirigami.Units.toolTipDelay
+                    ToolTip.text: qsTr("Media")
+                    onClicked: root.tabRequested(2)
+                }
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: Kirigami.Units.smallSpacing
+
+                ToolButton {
+                    objectName: "clockDashboardMediaPrevious"
+                    PunchiPointerCursor {}
+                    icon.name: "media-skip-backward"
+                    Accessible.name: qsTr("Previous track")
+                    enabled: !!(root.media && root.media.canPrevious)
+                    onClicked: if (root.media) root.media.dispatch("previous")
+                }
+
+                ToolButton {
+                    id: playButton
+                    objectName: "clockDashboardMediaPlayPause"
+                    PunchiPointerCursor {}
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 2.4
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 1.9
+                    icon.name: root.media && root.media.playing ? "media-playback-pause" : "media-playback-start"
+                    Accessible.name: root.media && root.media.playing ? qsTr("Pause") : qsTr("Play")
+                    enabled: !!(root.media && root.media.canPlayPause)
+                    onClicked: if (root.media) root.media.dispatch("play-pause")
+                    contentItem: Kirigami.Icon {
+                        source: playButton.icon.name
+                        color: playButton.enabled ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
+                        implicitWidth: Kirigami.Units.iconSizes.small
+                        implicitHeight: implicitWidth
+                        Accessible.ignored: true
+                    }
+                    background: Rectangle {
+                        id: playSurface
+                        objectName: "clockDashboardMediaPlaySurface"
+                        readonly property real targetRadius: root.media && root.media.playing
+                            ? Kirigami.Units.cornerRadius * 1.5 : height / 2
+                        color: playButton.enabled
+                            ? Kirigami.Theme.highlightColor
+                            : Kirigami.Theme.alternateBackgroundColor
+                        radius: Kirigami.Units.cornerRadius * 1.5
+                        onTargetRadiusChanged: root.synchronizePrimary()
+                        border.width: playButton.activeFocus ? 1 : 0
+                        border.color: Kirigami.Theme.highlightedTextColor
+                    }
+                }
+
+                ToolButton {
+                    objectName: "clockDashboardMediaNext"
+                    PunchiPointerCursor {}
+                    icon.name: "media-skip-forward"
+                    Accessible.name: qsTr("Next track")
+                    enabled: !!(root.media && root.media.canNext)
+                    onClicked: if (root.media) root.media.dispatch("next")
+                }
+            }
+        }
+
+        PunchiTopBarSection {
+            objectName: "clockDashboardDesktopsCard"
+            Layout.fillWidth: true
+            padding: Kirigami.Units.mediumSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Label {
+                    text: qsTr("Desktops")
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    font.weight: Font.DemiBold
+                    color: Kirigami.Theme.disabledTextColor
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
+                ToolButton {
+                    objectName: "clockDashboardOpenDesktops"
+                    PunchiPointerCursor {}
+                    icon.name: "go-next"
+                    Accessible.name: qsTr("Open desktops tab")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Kirigami.Units.toolTipDelay
+                    ToolTip.text: qsTr("Desktops")
+                    onClicked: root.tabRequested(3)
+                }
+            }
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+                visible: !!(root.desktops && root.desktops.desktops && root.desktops.desktops.length > 0)
+
+                Repeater {
+                    model: root.desktops && root.desktops.desktops
+                        ? root.desktops.desktops.slice(0, 4) : []
+                    delegate: ToolButton {
+                        id: desktopBtn
+                        required property var modelData
+                        readonly property bool isCurrent: root.desktops
+                            && root.desktops.currentDesktopId === modelData.id
+                        objectName: "clockDashboardDesktopTile-" + modelData.id
+                        PunchiPointerCursor {}
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.preferredHeight: implicitHeight
+                        implicitHeight: Math.max(Math.round(Kirigami.Units.gridUnit * 1.6),
+                            desktopTileLabel.implicitHeight + Kirigami.Units.smallSpacing * 1.5)
+                        text: modelData.name || qsTr("Desktop %1").arg(modelData.position || 1)
+                        Accessible.name: text
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checked: isCurrent
+                        onClicked: if (root.desktops && typeof root.desktops.switchDesktop === "function")
+                            root.desktops.switchDesktop(modelData.id)
+                        contentItem: Label {
+                            id: desktopTileLabel
+                            text: desktopBtn.text
+                            font: Kirigami.Theme.smallFont
+                            color: desktopBtn.isCurrent ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+                        background: Rectangle {
+                            radius: Kirigami.Units.cornerRadius
+                            color: desktopBtn.isCurrent
+                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.16)
+                                : (desktopBtn.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.08)
+                                    : Qt.alpha(Kirigami.Theme.backgroundColor, 0.45))
+                            border.width: 1
+                            border.color: desktopBtn.isCurrent || desktopBtn.visualFocus
+                                ? Kirigami.Theme.highlightColor
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                        }
+                    }
+                }
+            }
+
+            Label {
+                visible: !(root.desktops && root.desktops.desktops && root.desktops.desktops.length > 0)
+                text: qsTr("Virtual desktops overview becomes interactive once connected.")
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+            }
+        }
+    }
+}
