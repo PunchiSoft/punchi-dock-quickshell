@@ -94,7 +94,7 @@ TestCase {
 
     Component {
         id: detailComponent
-        PunchiTopBarBrightnessDetail { width: 360 }
+        PunchiTopBarBrightnessDetail { width: 360; reducedMotion: true }
     }
 
     Component {
@@ -135,22 +135,26 @@ TestCase {
         const nlIntensity = findByObjectName(detail, "nightLightIntensitySection")
         const nlSlider = findByObjectName(detail, "nightLightStrengthSlider")
         const nlStrengthLabel = findByObjectName(detail, "nightLightStrengthLabel")
-        const cfgBtn = findByObjectName(detail, "nightLightConfigureButton")
+        const cfgBtn = findByObjectName(detail, "brightnessDetailSettings")
         const card = findByObjectName(detail, "nightLightControlsCard")
+        const displaysCard = findByObjectName(detail, "brightnessDisplaysCard")
+        verify(displaysCard !== null && displaysCard.visible)
+        compare(findByObjectName(detail, "nightLightConfigureButton"), null)
 
-        // Initially Off: switch is visible and unchecked, intensity slider is hidden, configure button visible.
+        // Initially Off: switch is visible and unchecked, intensity slider is hidden, header settings button visible.
         compare(nlStatus.text, "Off")
         verify(nlSwitch.visible && !nlSwitch.checked)
         verify(!nlIntensity.visible)
         verify(cfgBtn.visible)
 
-        // Turning Night Light on reveals the conditional intensity slider and keeps inline configure button accessible.
+        // Turning Night Light on reveals the conditional intensity slider and keeps header configure button accessible.
         mouseClick(nlSwitch)
         compare(nl.enableCalls, 1)
         verify(nl.enabled)
         verify(nlSwitch.checked)
         compare(nlStatus.text, "4500 K")
         verify(nlIntensity.visible)
+        verify(findByObjectName(detail, "nightLightThermalTrack") !== null)
         verify(cfgBtn.visible)
         compare(nlStrengthLabel.text, "36%")
         verify(card.width <= detail.width)
@@ -204,7 +208,7 @@ TestCase {
         verify(waitForRendering(detail))
         verify(nlIntensity.visible)
         verify(card.implicitWidth <= detail.width || card.width <= detail.width)
-        verify(cfgBtn.x + cfgBtn.width <= card.width + 0.5)
+        verify(cfgBtn.x + cfgBtn.width <= detail.width + 0.5)
 
         let backCount = 0
         let settingsCount = 0
@@ -216,6 +220,56 @@ TestCase {
         compare(settingsCount, 1)
         mouseClick(findByObjectName(detail, "brightnessDetailBack"))
         compare(backCount, 1)
+    }
+
+    function test_syncDisplaysAndThermalNightLightDrawer(): void {
+        const provider = createTemporaryObject(providerComponent, test)
+        const brightness = createTemporaryObject(brightnessComponent, test, { provider: provider })
+        const nl = createTemporaryObject(nlComponent, test)
+        const detail = createTemporaryObject(detailComponent, test, {
+            brightness: brightness,
+            nightLight: nl,
+            reducedMotion: false
+        })
+        verify(waitForRendering(detail))
+
+        const syncBtn = findByObjectName(detail, "brightnessSyncToggle")
+        const slider0 = findByObjectName(detail, "brightnessDisplaySlider-0")
+        const slider1 = findByObjectName(detail, "brightnessDisplaySlider-1")
+        verify(syncBtn !== null && syncBtn.visible && !syncBtn.checked)
+
+        // With Sync off, adjusting display 0 updates only display 0.
+        slider0.value = 55
+        slider0.moved()
+        compare(provider.calls.length, 1)
+        compare(provider.calls[0].id, "eDP-1")
+        compare(provider.calls[0].percent, 55)
+
+        // Turning Sync on sends updates for all controllable displays.
+        mouseClick(syncBtn)
+        verify(syncBtn.checked)
+        slider1.value = 72
+        slider1.moved()
+        compare(provider.calls.length, 3)
+        compare(provider.calls[1].id, "eDP-1")
+        compare(provider.calls[1].percent, 72)
+        compare(provider.calls[2].id, "HDMI-A-1")
+        compare(provider.calls[2].percent, 72)
+
+        // Animated Night Light drawer expands and collapses smoothly when reducedMotion is false.
+        const nlSwitch = findByObjectName(detail, "nightLightSwitch")
+        const nlIntensity = findByObjectName(detail, "nightLightIntensitySection")
+        verify(!nlIntensity.visible)
+        mouseClick(nlSwitch)
+        tryCompare(nlIntensity, "drawerProgress", 1)
+        verify(nlIntensity.visible)
+        mouseClick(nlSwitch)
+        tryCompare(nlIntensity, "drawerProgress", 0)
+        verify(!nlIntensity.visible)
+
+        // Single-display layouts hide the Sync toggle.
+        brightness.displays = [{ id: "eDP-1", label: "Built-in Screen", percent: 80, maximum: 100, internal: true }]
+        verify(!syncBtn.visible)
     }
 
     function test_themeModeToggleAndSettings(): void {
