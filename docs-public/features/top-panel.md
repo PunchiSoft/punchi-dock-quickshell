@@ -87,13 +87,16 @@ The **Brightness and Color** panel detail (`PunchiTopBarBrightnessDetail`)
 groups per-display brightness sliders from PowerDevil (with a **Sync** toggle
 when multiple controllable displays exist), a **Keyboard Backlight** card
 (`org.kde.Solid.PowerManagement.Actions.KeyboardBrightnessControl`) when
-hardware support is reported, and a **Night Light** card with semantic warm
-status emphasis, enable/disable toggle, collapsible thermal intensity slider
-(`0–100%` mapped to `6500 K–1000 K` with live KWin preview), and header
-settings (`kcm_nightlight`) via `org.kde.KWin.NightLight` and `kwinrc`
-(`[NightColor]`). The intensity slider appears only while Night Light is active
-and uninhibited; closing the view stops any active preview. When Night Light is
-actively running, the panel indicator switches to `redshift-status-on-symbolic`.
+hardware support is reported, a header **Display configuration** action
+(`kcm_kscreen`), and a **Night Light** card with semantic warm status
+emphasis, enable/disable toggle, collapsible thermal intensity slider
+(`0–100%` mapped to `6500 K–1000 K` with live KWin preview), **Schedule** /
+**Always On** / **Pause** mode controls (`kwinrc [NightColor] Mode`), and
+footer **Night Light** settings (`kcm_nightlight`) via `org.kde.KWin.NightLight`
+and `kwinrc` (`[NightColor]`). The Night Light controls expand while Night Light
+is enabled (disabling the thermal slider while paused), and closing the view
+stops any active preview. When Night Light is actively running, the panel
+indicator switches to `redshift-status-on-symbolic`.
 
 The Control Centre includes an extra **Dark mode** toggle (`PunchiTopBarThemeControl`)
 backed by `kdeglobals` (`DefaultLightLookAndFeel` / `DefaultDarkLookAndFeel`),

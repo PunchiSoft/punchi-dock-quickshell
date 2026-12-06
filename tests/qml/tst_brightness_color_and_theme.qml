@@ -53,9 +53,12 @@ TestCase {
             property bool busy: false
             property int currentTemperature: 6500
             property int strength: 36
+            property int mode: 0
             property bool allowResume: true
             property int enableCalls: 0
             property int inhibitCalls: 0
+            property int setModeCalls: 0
+            property var modeRequests: []
             property int previewCalls: 0
             property int lastPreviewStrength: -1
             property int setStrengthCalls: 0
@@ -72,6 +75,13 @@ TestCase {
                 inhibitCalls++
                 if (!v && !allowResume) return false
                 inhibited = v
+                return true
+            }
+            function setMode(v: int): bool {
+                setModeCalls++
+                modeRequests.push(v)
+                if (v !== 0 && v !== 1) return false
+                mode = v
                 return true
             }
             function previewStrength(v: int): bool { previewCalls++; lastPreviewStrength = v; return true }
@@ -136,24 +146,38 @@ TestCase {
         const nlSlider = findByObjectName(detail, "nightLightStrengthSlider")
         const nlStrengthLabel = findByObjectName(detail, "nightLightStrengthLabel")
         const cfgBtn = findByObjectName(detail, "brightnessDetailSettings")
+        const nlCfgBtn = findByObjectName(detail, "nightLightConfigureButton")
+        const modeBar = findByObjectName(detail, "nightLightModeBar")
+        const modeSchedule = findByObjectName(detail, "nightLightModeSchedule")
+        const modeAlwaysOn = findByObjectName(detail, "nightLightModeAlwaysOn")
+        const modePause = findByObjectName(detail, "nightLightModePause")
+        const modeCaption = findByObjectName(detail, "nightLightModeCaption")
         const card = findByObjectName(detail, "nightLightControlsCard")
         const displaysCard = findByObjectName(detail, "brightnessDisplaysCard")
         verify(displaysCard !== null && displaysCard.visible)
-        compare(findByObjectName(detail, "nightLightConfigureButton"), null)
+        verify(nlCfgBtn !== null)
+        verify(modeBar !== null && modeSchedule !== null && modeAlwaysOn !== null && modePause !== null && modeCaption !== null)
 
-        // Initially Off: switch is visible and unchecked, intensity slider is hidden, header settings button visible.
+        // Initially Off: switch is visible and unchecked, drawer is hidden, header display settings button visible.
         compare(nlStatus.text, "Off")
         verify(nlSwitch.visible && !nlSwitch.checked)
         verify(!nlIntensity.visible)
         verify(cfgBtn.visible)
 
-        // Turning Night Light on reveals the conditional intensity slider and keeps header configure button accessible.
+        // Turning Night Light on reveals the conditional drawer (slider, mode buttons, Night Light settings gear).
         mouseClick(nlSwitch)
         compare(nl.enableCalls, 1)
         verify(nl.enabled)
         verify(nlSwitch.checked)
         compare(nlStatus.text, "4500 K")
         verify(nlIntensity.visible)
+        verify(waitForRendering(detail))
+        verify(nlSlider.enabled)
+        verify(nlCfgBtn.visible)
+        verify(modeAlwaysOn.checked)
+        verify(!modeSchedule.checked)
+        verify(!modePause.checked)
+        verify(modeCaption.text.length > 0)
         verify(findByObjectName(detail, "nightLightThermalTrack") !== null)
         const nlHandle = findByObjectName(detail, "nightLightStrengthHandle")
         verify(nlHandle !== null && nlHandle.visible)
@@ -164,6 +188,18 @@ TestCase {
         compare(nlStrengthLabel.text, "36%")
         verify(card.width <= detail.width)
 
+        // Switching Night Light mode between Schedule (1) and Always On (0) invokes setMode.
+        mouseClick(modeSchedule)
+        compare(nl.mode, 1)
+        verify(modeSchedule.checked)
+        verify(!modeAlwaysOn.checked)
+        mouseClick(modeAlwaysOn)
+        compare(nl.mode, 0)
+        verify(modeAlwaysOn.checked)
+        compare(nl.modeRequests.length, 2)
+        compare(nl.modeRequests[0], 1)
+        compare(nl.modeRequests[1], 0)
+
         // Adjusting intensity previews and commits the new strength.
         nlSlider.value = 60
         nlSlider.moved()
@@ -173,34 +209,49 @@ TestCase {
         compare(nl.lastSetStrength, 60)
         compare(nlStrengthLabel.text, "60%")
 
-        // Rejected resume must leave switch unchecked and status Paused.
+        // Rejected resume must leave switch unchecked, drawer visible with Pause selected and slider disabled.
         nl.inhibited = true
         nl.allowResume = false
         compare(nlStatus.text, "Paused")
-        verify(!nlIntensity.visible)
+        verify(nlIntensity.visible)
+        verify(!nlSlider.enabled)
+        verify(modePause.checked)
         verify(!nlSwitch.checked)
         verify(cfgBtn.visible)
+        verify(nlCfgBtn.visible)
         mouseClick(nlSwitch)
         compare(nl.inhibitCalls, 1)
         verify(nl.inhibited)
         verify(!nlSwitch.checked)
         compare(nlStatus.text, "Paused")
 
-        // Accepted resume restores active state and intensity slider.
+        // Accepted resume restores active state and interactive slider.
         nl.allowResume = true
         mouseClick(nlSwitch)
         compare(nl.inhibitCalls, 2)
         verify(!nl.inhibited)
         verify(nlIntensity.visible)
+        verify(nlSlider.enabled)
+        verify(!modePause.checked)
 
-        // Turning Night Light off hides the intensity slider and keeps Configure button visible.
+        // Pause button toggles pause and resume directly.
+        mouseClick(modePause)
+        compare(nl.inhibitCalls, 3)
+        verify(nl.inhibited)
+        verify(!nlSlider.enabled)
+        mouseClick(modePause)
+        compare(nl.inhibitCalls, 4)
+        verify(!nl.inhibited)
+        verify(nlSlider.enabled)
+
+        // Turning Night Light off hides the conditional drawer and keeps Display settings button visible.
         mouseClick(nlSwitch)
         compare(nl.enableCalls, 2)
         verify(!nl.enabled)
         verify(!nlIntensity.visible)
         verify(cfgBtn.visible)
 
-        // Unavailable state reflects status, disables switch, and preserves Configure route.
+        // Unavailable state reflects status, disables switch, and preserves Display settings route.
         nl.available = false
         compare(nlStatus.text, "Unavailable")
         verify(!nlSwitch.enabled)
@@ -216,13 +267,18 @@ TestCase {
         verify(cfgBtn.x + cfgBtn.width <= detail.width + 0.5)
 
         let backCount = 0
-        let settingsCount = 0
+        let displaySettingsCount = 0
+        let nightLightSettingsCount = 0
         detail.backRequested.connect(() => { backCount++ })
-        detail.settingsRequested.connect(() => { settingsCount++ })
+        detail.displaySettingsRequested.connect(() => { displaySettingsCount++ })
+        detail.settingsRequested.connect(() => { nightLightSettingsCount++ })
         cfgBtn.forceActiveFocus(Qt.TabFocusReason)
         verify(cfgBtn.activeFocus)
         mouseClick(cfgBtn)
-        compare(settingsCount, 1)
+        compare(displaySettingsCount, 1)
+        compare(nightLightSettingsCount, 0)
+        mouseClick(nlCfgBtn)
+        compare(nightLightSettingsCount, 1)
         mouseClick(findByObjectName(detail, "brightnessDetailBack"))
         compare(backCount, 1)
     }

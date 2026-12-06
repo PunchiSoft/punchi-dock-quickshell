@@ -10,9 +10,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 ## Unreleased
 
 - Group **Brightness and Color** (`PunchiTopBarBrightnessDetail`) into clean
-  cards with a multi-display **Sync** toggle, single header Night Light settings
-  button, and a semantic `neutralTextColor` Night Light card featuring a warm
-  gradient slider and smooth collapsible reveal.
+  cards with a multi-display **Sync** toggle, a header **Display configuration**
+  button (`kcm_kscreen`), and a semantic `neutralTextColor` Night Light card
+  featuring a warm gradient slider, **Schedule** / **Always On** / **Pause** mode
+  controls (`Mode = DarkLight | Constant` and KWin inhibition), and an expanded
+  Night Light settings button (`kcm_nightlight`).
 
 - Convert Control Centre quick tiles and `+` placeholder slots to clean
   icon-only cards with centered high-resolution icons and hover tooltips (`Add`

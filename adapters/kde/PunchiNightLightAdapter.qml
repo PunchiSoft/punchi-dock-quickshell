@@ -18,8 +18,10 @@ QtObject {
     readonly property int currentTemperature: root.control.currentTemperature
     readonly property int targetTemperature: root.control.targetTemperature
     readonly property int strength: root.control.strength
+    readonly property int mode: root.control.mode
     function refresh(): void { root.control.refresh() }
     function setEnabled(enabled: bool): bool { return root.control.setEnabled(enabled) }
+    function setMode(mode: int): bool { return root.control.setMode(mode) }
     function setInhibited(inhibit: bool): bool { return root.control.setInhibited(inhibit) }
     function previewStrength(strength: int): bool { return root.control.previewStrength(strength) }
     function setStrength(strength: int): bool { return root.control.setStrength(strength) }

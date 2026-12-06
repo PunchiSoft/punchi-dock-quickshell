@@ -24,6 +24,7 @@ class NightLightControl : public QObject
     Q_PROPERTY(int currentTemperature READ currentTemperature NOTIFY stateChanged)
     Q_PROPERTY(int targetTemperature READ targetTemperature NOTIFY stateChanged)
     Q_PROPERTY(int strength READ strength NOTIFY stateChanged)
+    Q_PROPERTY(int mode READ mode NOTIFY stateChanged)
 
 public:
     explicit NightLightControl(QObject *parent = nullptr);
@@ -39,9 +40,11 @@ public:
     int currentTemperature() const { return m_currentTemperature; }
     int targetTemperature() const { return m_targetTemperature; }
     int strength() const { return m_strength; }
+    int mode() const { return m_mode; }
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool setEnabled(bool enabled);
+    Q_INVOKABLE bool setMode(int mode);
     Q_INVOKABLE bool setInhibited(bool inhibit);
     Q_INVOKABLE bool previewStrength(int strength);
     Q_INVOKABLE bool setStrength(int strength);
@@ -78,6 +81,7 @@ private:
     int m_currentTemperature = 6500;
     int m_targetTemperature = 6500;
     int m_strength = 36;
+    int m_mode = 0;
     bool m_hasOwnedCookie = false;
     quint32 m_ownedCookie = 0;
 };
