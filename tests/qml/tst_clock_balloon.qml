@@ -125,6 +125,14 @@ TestCase {
                 iconSource: "steam",
                 hasMenu: true,
                 itemIsMenu: false
+            }, {
+                id: "s2",
+                itemId: "chatgpt",
+                title: "ChatGPT",
+                // Valid 1x1 PNG data URI simulating SNI IconPixmap payload.
+                iconSource: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                hasMenu: true,
+                itemIsMenu: false
             }]
             property var menuItems: []
             property string menuItemId: ""
@@ -358,6 +366,11 @@ TestCase {
         verify(strip.visible)
         const steamBtn = findChild(view, "topBarTrayItem-steam")
         verify(steamBtn !== null && steamBtn.visible)
+        const chatBtn = findChild(view, "topBarTrayItem-chatgpt")
+        verify(chatBtn !== null && chatBtn.visible)
+        const pixmapImg = findChild(chatBtn, "topBarTrayPixmapImage")
+        verify(pixmapImg !== null)
+        tryVerify(() => pixmapImg.status === Image.Ready && pixmapImg.visible)
         mouseClick(steamBtn)
         compare(tray.calls, ["activate:s1"])
     }

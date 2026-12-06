@@ -40,6 +40,9 @@ RowLayout {
             required property var modelData
             readonly property string itemId: String(modelData.id || "")
             readonly property string iconSourceText: String(modelData.iconSource || "")
+            readonly property bool isBitmapSource: iconSourceText.startsWith("data:")
+                || iconSourceText.startsWith("file:")
+                || iconSourceText.startsWith("/")
             objectName: "topBarTrayItem-" + String(modelData.itemId || trayButton.itemId)
             PunchiPointerCursor {}
             Layout.preferredWidth: Math.max(root.iconSize + Kirigami.Units.mediumSpacing, Kirigami.Units.gridUnit * 1.5)
@@ -51,14 +54,35 @@ RowLayout {
             ToolTip.text: Accessible.name
 
             contentItem: Item {
-                Kirigami.Icon {
+                implicitWidth: root.iconSize
+                implicitHeight: root.iconSize
+
+                Image {
+                    id: pixmapImage
+                    objectName: "topBarTrayPixmapImage"
                     anchors.centerIn: parent
                     width: root.iconSize
                     height: root.iconSize
-                    source: trayButton.iconSourceText.length > 0
+                    sourceSize: Qt.size(root.iconSize, root.iconSize)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: trayButton.isBitmapSource ? trayButton.iconSourceText : ""
+                    visible: trayButton.isBitmapSource && status === Image.Ready
+                    Accessible.ignored: true
+                }
+
+                Kirigami.Icon {
+                    objectName: "topBarTrayThemeIcon"
+                    anchors.centerIn: parent
+                    width: root.iconSize
+                    height: root.iconSize
+                    source: !trayButton.isBitmapSource && trayButton.iconSourceText.length > 0
                         ? trayButton.iconSourceText : "application-x-executable"
                     fallback: "application-x-executable"
                     isMask: false
+                    visible: !trayButton.isBitmapSource
+                        || pixmapImage.status === Image.Error
+                        || pixmapImage.status === Image.Null
                     Accessible.ignored: true
                 }
             }
