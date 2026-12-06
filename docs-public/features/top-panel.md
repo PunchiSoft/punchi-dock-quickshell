@@ -479,9 +479,12 @@ cannot fit remain accessible from the centre; the gear and clock remain usable.
 
 Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media, removable storage
 and Power and battery share the existing native providers. Panel indicators open
-their own balloon anchored to the clicked icon. Centre tiles for Do Not Disturb,
-storage and Power and battery open those same destinations. Brightness and volume
-retain their direct bands.
+their own balloon anchored to the clicked icon. In the Control Centre, the
+**Do Not Disturb** tile toggles manual Do Not Disturb directly in place using a
+monochrome symbolic bell icon (`notifications` / `notifications-disabled`)
+without opening a separate dialog; **Storage** and **Power and battery** open
+their balloons anchored to the top bar and return tile focus on Escape.
+Brightness and volume retain their direct bands.
 Entry balloon viewports fill the available width so loaded controls remain
 visible and clickable. A selected popup suppresses competing panel hover fills;
 keyboard focus keeps its own outline. Centre tiles paint one accessible label.

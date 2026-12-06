@@ -16,6 +16,7 @@ ColumnLayout {
     property bool showAll: false
     property bool screenCaptureAvailable: false
     property int storageDeviceCount: 0
+    property var dndControl: null
     property int currentPage: 0
     property bool reducedMotion: false
     property real wheelAccumulator: 0
@@ -63,7 +64,7 @@ ColumnLayout {
     function colorfulGlyph(id: string, entryObj: var, dndActive: bool): string {
         switch (id) {
         case "dnd":
-            return dndActive ? "notifications-disabled" : "preferences-desktop-notification-bell"
+            return dndActive ? "notifications-disabled" : "notifications"
         case "storage":
             return "drive-removable-media"
         case "screenshot":
@@ -153,7 +154,12 @@ ColumnLayout {
                 readonly property int columnIndex: position >= 0 ? position % root.pageSize : 0
                 readonly property var entry: root.entries.find(item => item.id === tile.modelData)
                 readonly property bool capture: modelData === "screenshot" || modelData === "record"
-                readonly property bool dndActive: modelData === "dnd" && !!entry && entry.relevant === true
+                readonly property bool isDnd: modelData === "dnd"
+                readonly property bool dndActive: tile.isDnd
+                    && ((root.dndControl && root.dndControl.active === true)
+                        || (!!entry && entry.relevant === true))
+                readonly property bool dndInteractive: !tile.isDnd
+                    || !root.dndControl || root.dndControl.canToggle === true
                 readonly property int deviceCount: modelData === "storage" ? root.storageDeviceCount : 0
                 readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
@@ -165,7 +171,7 @@ ColumnLayout {
                 PunchiPointerCursor {}
                 visible: position >= 0 && (pageIndex === root.currentPage || viewport.animatingPage)
                 activeFocusOnTab: activeFocus || (visible && pageIndex === root.currentPage)
-                enabled: !entry || entry.enabled !== false
+                enabled: (!entry || entry.enabled !== false) && tile.dndInteractive
                 x: pageIndex >= 0
                     ? columnIndex * (root.tileWidth + root.gap)
                         + (pageIndex - viewport.visualPage) * viewport.pageStride
@@ -183,10 +189,13 @@ ColumnLayout {
                 bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
                 hoverEnabled: true
                 Accessible.name: label
+                Accessible.checkable: tile.isDnd
+                Accessible.checked: tile.isDnd && tile.dndActive
                 Accessible.description: modelData === "storage"
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)
                         : qsTr("Removable storage"))
-                    : modelData === "dnd" && entry ? (entry.status || "") : ""
+                    : tile.isDnd && root.dndControl ? (root.dndControl.statusText || "")
+                    : tile.isDnd && entry ? (entry.status || "") : ""
                 ToolTip.visible: hovered && !pressed && !viewport.animatingPage && label.length > 0
                 ToolTip.delay: Kirigami.Units.toolTipDelay
                 ToolTip.text: label
@@ -197,8 +206,14 @@ ColumnLayout {
                     else if (event.key === Qt.Key_End) event.accepted = root.focusTile(root.visibleCount - 1, -1)
                 }
                 onClicked: {
-                    if (capture) root.screenCaptureRequested(modelData === "record")
-                    else root.entryRequested(modelData, tile)
+                    if (capture) {
+                        root.screenCaptureRequested(modelData === "record")
+                    } else if (tile.isDnd) {
+                        if (root.dndControl && root.dndControl.canToggle)
+                            root.dndControl.setManualEnabled(!root.dndControl.manualActive)
+                    } else {
+                        root.entryRequested(modelData, tile)
+                    }
                 }
 
                 background: Rectangle {
@@ -219,7 +234,8 @@ ColumnLayout {
                         height: root.tileIconSize
                         smooth: true
                         source: tile.glyph
-                        isMask: false
+                        isMask: tile.isDnd
+                        color: tile.dndActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
                         Accessible.ignored: true
                     }
