@@ -212,11 +212,15 @@ FocusScope {
                 icon.name: "view-refresh-symbolic"
                 icon.color: checked ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                 Accessible.name: root.bluetooth ? qsTr("Scan for Bluetooth devices") : qsTr("Scan for networks")
-                ToolTip.visible: hovered
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: root.bluetooth
-                    ? (checked ? qsTr("Stop scanning") : qsTr("Scan for devices"))
-                    : qsTr("Refresh networks")
+                PunchiBalloonTooltip {
+                    objectName: "connectivityScanTooltip"
+                    targetItem: scanButton
+                    preferredEdge: "bottom"
+                    text: root.bluetooth
+                        ? (scanButton.checked ? qsTr("Stop scanning") : qsTr("Scan for devices"))
+                        : qsTr("Refresh networks")
+                    visible: scanButton.hovered
+                }
                 onClicked: {
                     if (!root.control) return
                     if (root.bluetooth && typeof root.control.setDiscovering === "function")
@@ -233,9 +237,13 @@ FocusScope {
                 icon.name: "list-add-symbolic"
                 icon.color: Kirigami.Theme.textColor
                 Accessible.name: qsTr("Pair new device")
-                ToolTip.visible: hovered
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: qsTr("Pair new device…")
+                PunchiBalloonTooltip {
+                    objectName: "bluetoothPairTooltip"
+                    targetItem: btPairWizardButton
+                    preferredEdge: "bottom"
+                    text: qsTr("Pair new device…")
+                    visible: btPairWizardButton.hovered
+                }
                 onClicked: root.bluetoothPairingRequested()
             }
             ToolButton {

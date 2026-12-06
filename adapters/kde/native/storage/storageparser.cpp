@@ -59,10 +59,11 @@ namespace PunchiStorage {
 
 bool isRemovable(const QVariantMap &driveProperties)
 {
-    // UDisks2 exposes the removable hint of the drive and of its media; KDE's
-    // device notifier filters with the same drive-level hints.
+    // UDisks2 exposes removable hints for flash media and ConnectionBus "usb" for
+    // USB enclosures/docks whose underlying disk reports Removable = false.
     return driveProperties.value(QStringLiteral("Removable")).toBool()
-        || driveProperties.value(QStringLiteral("MediaRemovable")).toBool();
+        || driveProperties.value(QStringLiteral("MediaRemovable")).toBool()
+        || driveProperties.value(QStringLiteral("ConnectionBus")).toString() == QStringLiteral("usb");
 }
 
 QVariantList drivesFromManagedObjects(const QVariantMap &managedObjects)
@@ -100,19 +101,24 @@ QVariantList drivesFromManagedObjects(const QVariantMap &managedObjects)
         // Hidden and system volumes are not rows, but their mounts still decide
         // whether the whole drive may be announced as safe to remove.
         const bool protectedVolume = block.value(QStringLiteral("HintIgnore")).toBool()
+            || block.value(QStringLiteral("HintSystem")).toBool()
             || points.contains(QStringLiteral("/"));
         if (!points.isEmpty()) {
             ++drives[driveId].mountedCount;
             if (protectedVolume) ++drives[driveId].protectedMountedCount;
         }
         if (protectedVolume) continue;
-        QString label = stringValue(block.value(QStringLiteral("IdLabel")));
+        const QString rawLabel = stringValue(block.value(QStringLiteral("IdLabel")));
+        QString label = rawLabel;
         const QString device = stringValue(block.value(QStringLiteral("PreferredDevice")));
         if (label.isEmpty()) label = baseName(device);
         if (label.isEmpty()) label = baseName(object.key());
         QVariantMap volume;
         volume.insert(QStringLiteral("path"), object.key());
         volume.insert(QStringLiteral("label"), label);
+        volume.insert(QStringLiteral("hasLabel"), !rawLabel.isEmpty());
+        volume.insert(QStringLiteral("fsType"), stringValue(block.value(QStringLiteral("IdType"))));
+        volume.insert(QStringLiteral("mountPoint"), points.isEmpty() ? QString() : points.first());
         volume.insert(QStringLiteral("mounted"), !points.isEmpty());
         volume.insert(QStringLiteral("size"), block.value(QStringLiteral("Size")).toLongLong());
         drives[driveId].volumes.append(volume);
@@ -188,6 +194,7 @@ QString confirmDriveRemoval(const QVariantMap &managedObjects, const QString &dr
         const QStringList points = mountPoints(filesystem.value(QStringLiteral("MountPoints")));
         if (points.isEmpty()) continue;
         if (block.value(QStringLiteral("HintIgnore")).toBool()
+                || block.value(QStringLiteral("HintSystem")).toBool()
                 || points.contains(QStringLiteral("/")))
             protectedMounted = true;
         else
@@ -204,6 +211,8 @@ QString classifyError(const QString &errorName)
     if (errorName.endsWith(QStringLiteral("DeviceBusy"))
             || errorName.endsWith(QStringLiteral("AlreadyUnmounting")))
         return QStringLiteral("busy");
+    if (errorName.endsWith(QStringLiteral("AlreadyMounted")))
+        return QStringLiteral("already-mounted");
     if (errorName.endsWith(QStringLiteral("NotMounted")))
         return QStringLiteral("not-mounted");
     if (errorName.endsWith(QStringLiteral("TimedOut")))

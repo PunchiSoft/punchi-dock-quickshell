@@ -2,7 +2,7 @@
 .pragma library
 .import "PunchiControlCenterItems.js" as LegacyItems
 
-const ids = LegacyItems.ids.concat(["clipboard"])
+const ids = LegacyItems.ids.slice()
 const modes = ["auto", "shown", "hidden"]
 
 function valid(value) {
@@ -28,10 +28,12 @@ function symbolicIcon(name) {
     return name.endsWith("-symbolic") ? name : name + "-symbolic"
 }
 
-// Only contextual controls currently use exclusive Automatic placement.
+// Only contextual media uses exclusive Automatic placement so a split control
+// centre does not reserve an empty media column when media is shown on the
+// panel; pinned action tiles remain anchored in Control Centre.
 function centreOmissions(value, visibleIds) {
     const result = {}
-    for (const id of ["media", "dnd", "storage", "clipboard", "energy"])
-        if (mode(value,id) === "auto" && visibleIds.indexOf(id) >= 0) result[id] = true
+    if (mode(value, "media") === "auto" && visibleIds.indexOf("media") >= 0)
+        result.media = true
     return result
 }

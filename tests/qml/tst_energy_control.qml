@@ -285,14 +285,14 @@ TestCase {
     function test_controlCenterTileFallbackAndMiddleClick(): void {
         const modes = { energy: "auto" }
         const omittedWhenRelevant = PanelItems.centreOmissions(modes, ["energy"])
-        verify(omittedWhenRelevant.energy === true)
+        verify(!omittedWhenRelevant.energy)
 
         const omittedWhenIdle = PanelItems.centreOmissions(modes, [])
         verify(!omittedWhenIdle.energy)
 
         const tiles = createTemporaryObject(tilesComponent, test, {
             entries: [{ id: "energy", text: "Power and battery", icon: "speedometer", status: "Balanced" }],
-            omittedEntries: omittedWhenIdle,
+            omittedEntries: omittedWhenRelevant,
             itemModes: modes
         })
         waitForRendering(tiles)

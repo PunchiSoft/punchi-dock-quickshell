@@ -37,7 +37,11 @@ QtObject {
         {id: "media", text: qsTr("Media"), icon: media ? media.iconName : "media-playback-stopped",
             relevant: !!(media && media.available && media.playbackStatus !== "stopped"), status: media ? media.title : ""},
         {id: "storage", text: qsTr("Removable storage"), icon: "device-notifier",
-            relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)), status: ""},
+            relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)),
+            status: !storage || !storage.devices || storage.devices.length === 0 ? ""
+                : (storage.devices.length === 1
+                    ? String(storage.devices[0].name || "")
+                    : qsTr("%n device(s)", "", storage.devices.length))},
         {id: "energy", text: qsTr("Power and battery"), icon: energy ? energy.iconName : "speedometer",
             relevant: !!(energy && energy.autoRelevant), status: energy ? energy.statusText : ""},
         {id: "clipboard", text: qsTr("Clipboard"), icon: "klipper-symbolic",

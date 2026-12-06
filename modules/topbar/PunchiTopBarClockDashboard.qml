@@ -140,9 +140,12 @@ GridLayout {
                     Accessible.name: qsTr("Open System Monitor")
                     Accessible.description: uptimeLabel
                     Accessible.role: Accessible.Button
-                    ToolTip.visible: hovered
-                    ToolTip.delay: Kirigami.Units.toolTipDelay
-                    ToolTip.text: qsTr("Open System Monitor")
+                    PunchiBalloonTooltip {
+                        objectName: "clockDashboardMonitorTooltip"
+                        targetItem: uptimeMonitorButton
+                        text: qsTr("Open System Monitor")
+                        visible: uptimeMonitorButton.hovered
+                    }
                     onClicked: root.systemMonitorRequested()
                     contentItem: Label {
                         id: uptimePillLabel
@@ -286,13 +289,17 @@ GridLayout {
                     textFormat: Text.PlainText
                 }
                 ToolButton {
+                    id: openPerformanceBtn
                     objectName: "clockDashboardOpenPerformance"
                     PunchiPointerCursor {}
                     icon.name: "go-next"
                     Accessible.name: qsTr("Open performance details")
-                    ToolTip.visible: hovered
-                    ToolTip.delay: Kirigami.Units.toolTipDelay
-                    ToolTip.text: qsTr("Performance")
+                    PunchiBalloonTooltip {
+                        objectName: "clockDashboardPerformanceTooltip"
+                        targetItem: openPerformanceBtn
+                        text: qsTr("Performance")
+                        visible: openPerformanceBtn.hovered
+                    }
                     onClicked: root.tabRequested(1)
                 }
             }
@@ -438,13 +445,17 @@ GridLayout {
                 }
 
                 ToolButton {
+                    id: openMediaBtn
                     objectName: "clockDashboardOpenMedia"
                     PunchiPointerCursor {}
                     icon.name: "go-next"
                     Accessible.name: qsTr("Open media tab")
-                    ToolTip.visible: hovered
-                    ToolTip.delay: Kirigami.Units.toolTipDelay
-                    ToolTip.text: qsTr("Media")
+                    PunchiBalloonTooltip {
+                        objectName: "clockDashboardMediaTooltip"
+                        targetItem: openMediaBtn
+                        text: qsTr("Media")
+                        visible: openMediaBtn.hovered
+                    }
                     onClicked: root.tabRequested(2)
                 }
             }
@@ -526,13 +537,17 @@ GridLayout {
                     textFormat: Text.PlainText
                 }
                 ToolButton {
+                    id: openDesktopsBtn
                     objectName: "clockDashboardOpenDesktops"
                     PunchiPointerCursor {}
                     icon.name: "go-next"
                     Accessible.name: qsTr("Open desktops tab")
-                    ToolTip.visible: hovered
-                    ToolTip.delay: Kirigami.Units.toolTipDelay
-                    ToolTip.text: qsTr("Desktops")
+                    PunchiBalloonTooltip {
+                        objectName: "clockDashboardDesktopsTooltip"
+                        targetItem: openDesktopsBtn
+                        text: qsTr("Desktops")
+                        visible: openDesktopsBtn.hovered
+                    }
                     onClicked: root.tabRequested(3)
                 }
             }

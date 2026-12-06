@@ -234,6 +234,27 @@ TestCase {
         property bool lastSuccess: false
         property string lastError: ""
         property var calls: []
+        function mountVolume(path) {
+            calls.push("mount:" + path)
+            lastOperation = "mount"
+            lastTarget = path
+            lastSuccess = true
+            return true
+        }
+        function mountAndOpenVolume(path) {
+            calls.push("mount-open:" + path)
+            lastOperation = "mount-open"
+            lastTarget = path
+            lastSuccess = true
+            return true
+        }
+        function openVolume(path) {
+            calls.push("open:" + path)
+            lastOperation = "open"
+            lastTarget = path
+            lastSuccess = true
+            return true
+        }
         function unmountVolume(path) {
             calls.push("unmount:" + path)
             lastOperation = "unmount"
@@ -702,8 +723,12 @@ TestCase {
             compare(tile.text, "", "The native style must not paint a button label")
             verify(tile.label.length > 0)
             compare(tile.Accessible.name, tile.label)
-            compare(tile.ToolTip.text, tile.label)
-            compare(tile.ToolTip.delay, Kirigami.Units.toolTipDelay)
+            const tip = findItem(tile, "controlCenterTileTooltip")
+            verify(tip !== null)
+            compare(tip.text, tile.label)
+            compare(tip.delay, Kirigami.Units.toolTipDelay)
+            compare(tip.focus, false)
+            verify(tip.background && tip.background.tailHeight > 0)
             compare(findItem(tile, "controlCenterTileLabel"), null)
         }
     }
@@ -734,7 +759,7 @@ TestCase {
             compare(icon.width, icon.height)
             compare(findItem(tile, "controlCenterTileLabel"), null)
             compare(tile.Accessible.name, tile.label)
-            compare(tile.ToolTip.text, tile.label)
+            compare(findItem(tile, "controlCenterTileTooltip").text, tile.label)
             const center = icon.mapToItem(tile, icon.width / 2, icon.height / 2)
             fuzzyCompare(center.x, tile.width / 2, 1.0)
             fuzzyCompare(center.y, tile.height / 2, 1.0)
@@ -818,8 +843,11 @@ TestCase {
         compare(addTile0.width, strip.tileWidth)
         compare(addTile0.height, strip.tileHeight)
         compare(addTile0.Accessible.name, "Add")
-        compare(addTile0.ToolTip.text, "Add")
-        compare(addTile0.ToolTip.delay, Kirigami.Units.toolTipDelay)
+        const addTip0 = findItem(addTile0, "controlCenterTileAddTooltip")
+        verify(addTip0 !== null)
+        compare(addTip0.text, "Add")
+        compare(addTip0.delay, Kirigami.Units.toolTipDelay)
+        verify(addTip0.background && addTip0.background.tailHeight > 0)
         compare(findItem(addTile0, "controlCenterTileAddLabel"), null)
         const addIcon0 = findItem(addTile0, "controlCenterTileAddIcon")
         compare(addIcon0.source, "list-add")
@@ -828,20 +856,27 @@ TestCase {
         fuzzyCompare(addCenter.x, addTile0.width / 2, 1.0)
         fuzzyCompare(addCenter.y, addTile0.height / 2, 1.0)
 
-        // Hovering a tile shows its label in a delayed tooltip and hiding/leaving dismisses it.
+        // Hovering a tile shows its label in a delayed speech-balloon tooltip and hiding/leaving dismisses it.
         const dndTile = findItem(view, "controlCenterTile-dnd")
+        const dndTip = findItem(dndTile, "controlCenterTileTooltip")
+        verify(dndTip !== null)
         mouseMove(viewport, 4, viewport.height / 2)
         mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, 120)
         tryCompare(strip, "currentPage", 0)
         mouseMove(dndTile, dndTile.width / 2, dndTile.height / 2)
-        tryCompare(dndTile.ToolTip, "visible", true)
+        tryCompare(dndTip, "opened", true)
+        verify(dndTip.background && dndTip.background.tailHeight > 0)
+        verify(dndTip.effectiveTailEdge === "bottom" || dndTip.effectiveTailEdge === "top")
+        const tipWindowPos = dndTip.parent.mapToItem(view.Window.contentItem, dndTip.x, dndTip.y)
+        verify(tipWindowPos.x >= dndTip.edgeMargin)
+        verify(tipWindowPos.x + dndTip.width <= view.Window.contentItem.width - dndTip.edgeMargin)
         mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
         tryCompare(strip, "currentPage", 1)
-        tryCompare(dndTile.ToolTip, "visible", false)
+        tryCompare(dndTip, "opened", false)
         mouseMove(addTile0, addTile0.width / 2, addTile0.height / 2)
-        tryCompare(addTile0.ToolTip, "visible", true)
+        tryCompare(addTip0, "opened", true)
         mouseMove(view, 4, view.height - 4)
-        tryCompare(addTile0.ToolTip, "visible", false)
+        tryCompare(addTip0, "opened", false)
 
         // Elastic wheel paging settles smoothly when reducedMotion is disabled.
         view.reducedMotion = false
@@ -997,25 +1032,29 @@ TestCase {
     function test_dndTileTogglesDirectlyWithoutSeparateDialog(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {
-            reducedMotion: true,
-            controlCenterItemModes: {dnd: "shown"}
+            reducedMotion: true
         })
         openControls(view)
         const quickPopup = findItem(view, "topBarQuickControlsPopup")
         const entryPopup = findItem(view, "topBarEntryPopup")
+        const dndIndicator = findItem(view, "panelIndicator-dnd")
         const tile = findItem(view, "controlCenterTile-dnd")
         const icon = findItem(tile, "controlCenterTileIcon")
         verify(tile !== null && tile.visible && tile.enabled)
+        compare(dndIndicator.visible, false)
         compare(icon.isMask, true)
         compare(icon.source, "notifications")
         compare(tile.Accessible.checkable, true)
         compare(tile.Accessible.checked, false)
 
-        // Clicking DND in Control Centre toggles directly without opening an entry dialog.
+        // Clicking DND in Control Centre toggles directly without opening an entry dialog
+        // and keeps the tile anchored in Control Centre even while the panel indicator appears.
         mouseClick(tile)
         compare(notificationProvider.manualRequests, [true])
         compare(quickPopup.visible, true)
         compare(entryPopup.visible, false)
+        tryCompare(dndIndicator, "visible", true)
+        compare(tile.visible, true)
         compare(icon.source, "notifications-disabled")
         compare(tile.Accessible.checked, true)
 
@@ -1023,6 +1062,8 @@ TestCase {
         compare(notificationProvider.manualRequests, [true, false])
         compare(quickPopup.visible, true)
         compare(entryPopup.visible, false)
+        tryCompare(dndIndicator, "visible", false)
+        compare(tile.visible, true)
         compare(icon.source, "notifications")
         compare(tile.Accessible.checked, false)
 
@@ -1046,26 +1087,26 @@ TestCase {
         const view=createTemporaryObject(fixture,test,{reducedMotion:true,controlCenterLayout:"split"})
         openControls(view)
         verify(!view.controlCenterSize.split,"Automatic placement must not leave an empty media column")
-        const targets={media:"topBarMediaSection",dnd:"controlCenterTile-dnd",storage:"controlCenterTile-storage",clipboard:"controlCenterTile-clipboard"}
-        for(const id of Object.keys(targets)) {
+        verify(findItem(view,"panelIndicator-media").visible)
+        verify(!findItem(view,"topBarMediaSection").visible)
+        for(const id of ["dnd","storage","clipboard"]) {
             verify(findItem(view,"panelIndicator-"+id).visible)
-            verify(!findItem(view,targets[id]).visible)
+            verify(findItem(view,"controlCenterTile-"+id).visible,
+                "Pinned Control Centre tile must stay anchored while its panel indicator is shown: " + id)
         }
         for(const id of ["topBarWifiSection","topBarBrightnessSection","topBarVolumeSection"])
             verify(findItem(view,id).visible)
         view.width=380
         verify(waitForRendering(view))
-        let overflow=0
-        for(const id of Object.keys(targets)) {
-            const inPanel=findItem(view,"panelIndicator-"+id).visible
-            compare(findItem(view,targets[id]).visible,!inPanel)
-            if(!inPanel) overflow++
-        }
-        verify(overflow>0)
+        compare(findItem(view,"topBarMediaSection").visible,!findItem(view,"panelIndicator-media").visible)
+        for(const id of ["dnd","storage","clipboard"])
+            verify(findItem(view,"controlCenterTile-"+id).visible)
         view.width=1280
         view.panelItemModes={media:"shown",storage:"hidden",dnd:"shown",clipboard:"hidden"}
         verify(waitForRendering(view))
-        for(const id of Object.keys(targets)) verify(findItem(view,targets[id]).visible)
+        verify(findItem(view,"topBarMediaSection").visible)
+        for(const id of ["dnd","storage","clipboard"])
+            verify(findItem(view,"controlCenterTile-"+id).visible)
     }
     function test_dynamicPlacementPreservesVisibleFocus(): void {
         resetFakes()
@@ -1081,6 +1122,9 @@ TestCase {
         tile.forceActiveFocus(Qt.TabFocusReason)
         tryCompare(tile,"activeFocus",true)
         notificationProvider.inhibited=true
+        tryCompare(tile,"visible",true)
+        verify(tile.activeFocus,"Toggling DND must keep the tile anchored and focused")
+        view.controlCenterItemModes={dnd:"disabled"}
         tryCompare(tile,"visible",false)
         tryVerify(function(){const item=view.Window.window.activeFocusItem;return item && item.visible},2000)
     }
@@ -1115,17 +1159,18 @@ TestCase {
         const dndTile = findItem(view, "controlCenterTile-dnd")
         const storageTile = findItem(view, "controlCenterTile-storage")
         const clipboardTile = findItem(view, "controlCenterTile-clipboard")
-        verify(!mediaSection.visible && !dndTile.visible && !storageTile.visible && !clipboardTile.visible)
+        verify(!mediaSection.visible)
+        verify(dndTile.visible && storageTile.visible && clipboardTile.visible)
         compare(view.controlCenterSize.split, false)
         view.controlCenterItemModes = {media: "shown", dnd: "shown"}
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         compare(view.controlCenterSize.split, true)
-        compare(storageTile.visible, false)
-        compare(clipboardTile.visible, false)
+        compare(storageTile.visible, true)
+        compare(clipboardTile.visible, true)
         view.controlCenterItemModes = ({})
         tryCompare(mediaSection, "visible", false)
-        tryCompare(dndTile, "visible", false)
+        tryCompare(dndTile, "visible", true)
         compare(view.controlCenterSize.split, false)
         view.controlCenterShowAll = true
         tryCompare(mediaSection, "visible", true)
@@ -1202,7 +1247,8 @@ TestCase {
         tryCompare(networkProvider, "scannerEnabled", true)
         view.controlCenterItemModes = {wifi: "disabled", bluetooth: "disabled",
             dnd: "disabled", brightness: "disabled", volume: "disabled",
-            media: "disabled", storage: "disabled", energy: "disabled"}
+            media: "disabled", storage: "disabled", clipboard: "disabled",
+            energy: "disabled"}
         tryCompare(networkProvider, "scannerEnabled", false)
         const card = findItem(view, "topBarControlsCard")
         compare(card.detailOpen, false)
@@ -1930,16 +1976,45 @@ TestCase {
         wait(10)
         compare(card.outcomeText, "")
         const remove = findItem(card, "topBarStorageRemove")
+        const openBtn = findItem(card, "topBarStorageOpen")
         const unmount = findItem(card, "topBarStorageUnmount")
-        verify(remove !== null && unmount !== null)
+        verify(remove !== null && openBtn !== null && unmount !== null)
         compare(remove.enabled, true)
+        compare(openBtn.visible, true)
+        compare(unmount.visible, true)
         remove.clicked()
         compare(storageFake.calls[0], "remove:/org/freedesktop/UDisks2/drives/Test")
         compare(findItem(view, "topBarStorageOutcome").text, "Safe to remove")
-        // Only the mounted volume offers unmounting.
+        openBtn.clicked()
+        compare(storageFake.calls[1], "open:/org/freedesktop/UDisks2/block_devices/sdb1")
+        // Mounted volume offers Open + Unmount; unmounted volume offers Mount and open + Mount.
         unmount.clicked()
-        compare(storageFake.calls[1], "unmount:/org/freedesktop/UDisks2/block_devices/sdb1")
+        compare(storageFake.calls[2], "unmount:/org/freedesktop/UDisks2/block_devices/sdb1")
         compare(findItem(view, "topBarStorageOutcome").text, "Unmounted")
+        let mountOpenBtn = null
+        let mountBtn = null
+        const volumes = []
+        function collectVolumes(item) {
+            if (!item) return
+            if (item.objectName === "topBarStorageVolume") volumes.push(item)
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; ++i) collectVolumes(kids[i])
+        }
+        collectVolumes(card)
+        compare(volumes.length, 2)
+        mountOpenBtn = findItem(volumes[1], "topBarStorageMountAndOpen")
+        mountBtn = findItem(volumes[1], "topBarStorageMount")
+        verify(mountOpenBtn !== null && mountOpenBtn.visible)
+        verify(mountBtn !== null && mountBtn.visible)
+        mountOpenBtn.clicked()
+        compare(storageFake.calls[3], "mount-open:/org/freedesktop/UDisks2/block_devices/sdb2")
+        compare(findItem(view, "topBarStorageOutcome").text, "Mounted")
+        mountBtn.clicked()
+        compare(storageFake.calls[4], "mount:/org/freedesktop/UDisks2/block_devices/sdb2")
+        compare(findItem(view, "topBarStorageOutcome").text, "Mounted")
+
+        const storageBtn = findItem(view, "panelIndicator-storage")
+        verify(storageBtn !== null && storageBtn.toolTipText.indexOf("Test stick") >= 0)
     }
     function test_storageDisconnectedSurvivesLastDeviceAndClearsOnReopen(): void {
         resetFakes()
@@ -2001,10 +2076,12 @@ TestCase {
         const remove = findItem(card, "topBarStorageRemove")
         verify(remove !== null)
         compare(remove.enabled, false)
-        // The visible volume is unmounted, so it has no per-volume action.
+        // The visible volume is unmounted, so it offers Mount / Mount and open instead of Unmount.
         const unmount = findItem(card, "topBarStorageUnmount")
-        verify(unmount !== null)
+        const mountAndOpen = findItem(card, "topBarStorageMountAndOpen")
+        verify(unmount !== null && mountAndOpen !== null)
         compare(unmount.visible, false)
+        compare(mountAndOpen.visible, true)
     }
     function test_storageBusyResultKeepsTheDeviceAndNamesTheFailure(): void {
         resetFakes()
@@ -2292,30 +2369,37 @@ TestCase {
         const volumeBtn = findItem(view, "panelIndicator-volume")
         const clockBtn = findItem(view, "topBarClock")
         verify(brightnessBtn !== null && volumeBtn !== null && clockBtn !== null)
-        compare(brightnessBtn.ToolTip.delay, Kirigami.Units.toolTipDelay)
-        compare(clockBtn.ToolTip.delay, Kirigami.Units.toolTipDelay)
+        const brightnessTip = findItem(brightnessBtn, "topBarButtonTooltip")
+        const clockTip = findItem(clockBtn, "topBarClockTooltip")
+        verify(brightnessTip !== null && clockTip !== null)
+        compare(brightnessTip.delay, Kirigami.Units.toolTipDelay)
+        compare(clockTip.delay, Kirigami.Units.toolTipDelay)
+        compare(brightnessTip.preferredEdge, "bottom")
+        compare(clockTip.preferredEdge, "bottom")
 
         mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
-        tryCompare(brightnessBtn.ToolTip, "visible", true)
+        tryCompare(brightnessTip, "opened", true)
+        compare(brightnessTip.effectiveTailEdge, "top")
+        verify(brightnessTip.background && brightnessTip.background.tailHeight > 0)
 
         mouseClick(volumeBtn)
         const entryPopup = findItem(view, "topBarEntryPopup")
         tryCompare(entryPopup, "visible", true)
         mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
-        compare(brightnessBtn.ToolTip.visible, false)
-        compare(clockBtn.ToolTip.visible, false)
+        compare(brightnessTip.visible, false)
+        compare(clockTip.visible, false)
 
         // Closing transition keeps visible true briefly; tooltip stays suppressed until closed.
         keyClick(Qt.Key_Escape)
         if (entryPopup.visible) {
             mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
-            compare(brightnessBtn.ToolTip.visible, false)
+            compare(brightnessTip.visible, false)
         }
         tryCompare(entryPopup, "visible", false)
         mouseMove(brightnessBtn, brightnessBtn.width / 2, brightnessBtn.height / 2)
-        tryCompare(brightnessBtn.ToolTip, "visible", true)
+        tryCompare(brightnessTip, "opened", true)
         mouseMove(view, 4, view.height - 4)
-        tryCompare(brightnessBtn.ToolTip, "visible", false)
+        tryCompare(brightnessTip, "opened", false)
     }
     function cursorHandlerFor(item) {
         if (!item) return null

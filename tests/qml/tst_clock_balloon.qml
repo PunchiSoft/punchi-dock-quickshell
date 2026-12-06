@@ -459,7 +459,10 @@ TestCase {
         verify(repeatBtn !== null && repeatBtn.visible)
         verify(handle !== null && handle.width === 4 && handle.height === 15)
         verify(infoBtn !== null && infoBtn.visible)
-        compare(infoBtn.ToolTip.text, "Monitors playback output only while Media is open; does not use your microphone.")
+        const infoTip = findChild(infoBtn, "clockMediaSpectrumInfoTooltip")
+        verify(infoTip !== null)
+        compare(infoTip.text, "Monitors playback output only while Media is open; does not use your microphone.")
+        verify(infoTip.background && infoTip.background.tailHeight > 0)
 
         mouseClick(chip)
         compare(media.playerName, "Firefox")

@@ -18,6 +18,7 @@ AbstractButton {
     property real reservedLabelWidth: 0
     property bool motionEnabled: true
     property string toolTipText: ""
+    property real tooltipAnchorFloorY: 0
     property bool recessed: true
     property bool showCpuPill: false
     property real cpuPercent: -1
@@ -80,9 +81,14 @@ AbstractButton {
     Accessible.name: root.accessibleName.length > 0 ? root.accessibleName : root.text
     Accessible.role: Accessible.Button
     Accessible.onPressAction: root.clicked()
-    ToolTip.visible: root.hoverEmphasis && root.toolTipText.length > 0
-    ToolTip.delay: Kirigami.Units.toolTipDelay
-    ToolTip.text: root.toolTipText
+    PunchiBalloonTooltip {
+        objectName: "topBarClockTooltip"
+        targetItem: root
+        preferredEdge: "bottom"
+        anchorBottomFloorY: root.tooltipAnchorFloorY
+        text: root.toolTipText
+        visible: root.hoverEmphasis && root.toolTipText.length > 0
+    }
 
     PunchiPointerCursor {
         objectName: "topBarClockCursor"

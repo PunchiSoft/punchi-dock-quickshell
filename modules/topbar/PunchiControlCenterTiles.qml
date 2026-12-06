@@ -196,9 +196,12 @@ ColumnLayout {
                         : qsTr("Removable storage"))
                     : tile.isDnd && root.dndControl ? (root.dndControl.statusText || "")
                     : tile.isDnd && entry ? (entry.status || "") : ""
-                ToolTip.visible: hovered && !pressed && !viewport.animatingPage && label.length > 0
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: label
+                PunchiBalloonTooltip {
+                    objectName: "controlCenterTileTooltip"
+                    targetItem: tile
+                    text: tile.label
+                    visible: tile.hovered && !tile.pressed && !viewport.animatingPage && tile.label.length > 0
+                }
                 Keys.onLeftPressed: event => { event.accepted = root.focusTile(position - 1, -1) }
                 Keys.onRightPressed: event => { event.accepted = root.focusTile(position + 1, 1) }
                 Keys.onPressed: event => {
@@ -290,9 +293,12 @@ ColumnLayout {
                 bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
                 hoverEnabled: true
                 Accessible.name: qsTr("Add")
-                ToolTip.visible: hovered && !pressed && !viewport.animatingPage
-                ToolTip.delay: Kirigami.Units.toolTipDelay
-                ToolTip.text: qsTr("Add")
+                PunchiBalloonTooltip {
+                    objectName: "controlCenterTileAddTooltip"
+                    targetItem: addTile
+                    text: qsTr("Add")
+                    visible: addTile.hovered && !addTile.pressed && !viewport.animatingPage
+                }
                 onClicked: root.configureRequested()
 
                 background: Rectangle {

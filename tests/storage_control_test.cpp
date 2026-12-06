@@ -61,6 +61,7 @@ private slots:
     void unavailableMediaIsExcluded();
     void unknownDriveBlockIsExcluded();
     void drivesKeepAStableOrder();
+    void usbConnectionBusAndHintSystemVolumeBehavior();
     void errorNamesMapToThePresentedCodes();
 };
 
@@ -221,10 +222,47 @@ void StorageControlTest::drivesKeepAStableOrder()
         QStringLiteral("SanDisk Ultra"));
 }
 
+void StorageControlTest::usbConnectionBusAndHintSystemVolumeBehavior()
+{
+    QVariantMap objects;
+    QVariantMap usbDrive = driveObject(false);
+    QVariantMap properties = usbDrive.value(kDriveInterface).toMap();
+    properties.insert(QStringLiteral("ConnectionBus"), QStringLiteral("usb"));
+    usbDrive.insert(kDriveInterface, properties);
+    objects.insert(kDrivePath, usbDrive);
+
+    QVariantMap unlabelled = blockObject(kDrivePath, QString(), {});
+    QVariantMap unlabelledBlock = unlabelled.value(kBlockInterface).toMap();
+    unlabelledBlock.insert(QStringLiteral("PreferredDevice"), QByteArray("/dev/sda3"));
+    unlabelledBlock.insert(QStringLiteral("IdType"), QStringLiteral("ext4"));
+    unlabelled.insert(kBlockInterface, unlabelledBlock);
+    objects.insert(kBlockOne, unlabelled);
+
+    QVariantMap systemPartition = blockObject(kDrivePath, QStringLiteral("Boot"),
+        {QStringLiteral("/mnt/boot")});
+    QVariantMap systemBlock = systemPartition.value(kBlockInterface).toMap();
+    systemBlock.insert(QStringLiteral("HintSystem"), true);
+    systemPartition.insert(kBlockInterface, systemBlock);
+    objects.insert(kBlockTwo, systemPartition);
+
+    const QVariantList drives = drivesFromManagedObjects(objects);
+    QCOMPARE(drives.size(), 1);
+    const QVariantMap drive = drives.first().toMap();
+    QCOMPARE(drive.value(QStringLiteral("protectedMounted")).toBool(), true);
+    QCOMPARE(drive.value(QStringLiteral("canRemove")).toBool(), false);
+    const QVariantList volumes = drive.value(QStringLiteral("volumes")).toList();
+    QCOMPARE(volumes.size(), 1);
+    QCOMPARE(volumes.first().toMap().value(QStringLiteral("hasLabel")).toBool(), false);
+    QCOMPARE(volumes.first().toMap().value(QStringLiteral("fsType")).toString(), QStringLiteral("ext4"));
+    QCOMPARE(confirmDriveRemoval(objects, kDrivePath), QStringLiteral("protected"));
+}
+
 void StorageControlTest::errorNamesMapToThePresentedCodes()
 {
     QCOMPARE(classifyError(QStringLiteral("org.freedesktop.UDisks2.Error.DeviceBusy")),
         QStringLiteral("busy"));
+    QCOMPARE(classifyError(QStringLiteral("org.freedesktop.UDisks2.Error.AlreadyMounted")),
+        QStringLiteral("already-mounted"));
     QCOMPARE(classifyError(QStringLiteral("org.freedesktop.UDisks2.Error.NotMounted")),
         QStringLiteral("not-mounted"));
     QCOMPARE(classifyError(QStringLiteral("org.freedesktop.UDisks2.Error.NotAuthorized")),
