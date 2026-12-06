@@ -486,9 +486,15 @@ ColumnLayout {
                 }
 
                 Rectangle {
+                    id: nightLightModeBar
                     objectName: "nightLightModeBar"
+                    readonly property real minimumBarHeight: Math.max(
+                        Math.round(Kirigami.Units.gridUnit * 1.6),
+                        modeButtonsRow.implicitHeight + 4)
                     Layout.fillWidth: true
-                    implicitHeight: modeButtonsRow.implicitHeight + 4
+                    Layout.minimumHeight: minimumBarHeight
+                    Layout.preferredHeight: minimumBarHeight
+                    implicitHeight: minimumBarHeight
                     radius: Kirigami.Units.cornerRadius
                     color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.45)
                     border.width: 1
@@ -496,8 +502,11 @@ ColumnLayout {
 
                     RowLayout {
                         id: modeButtonsRow
-                        anchors.fill: parent
-                        anchors.margins: 2
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 2
+                        anchors.rightMargin: 2
                         spacing: 2
 
                         Repeater {
@@ -516,14 +525,43 @@ ColumnLayout {
                                 objectName: modelData.obj
                                 PunchiPointerCursor {}
                                 Layout.fillWidth: true
+                                Layout.fillHeight: true
                                 Layout.minimumWidth: 0
+                                Layout.preferredHeight: implicitHeight
                                 enabled: nightLightSectionRoot.isEnabled && !(root.nightLight && root.nightLight.busy)
                                 checkable: true
                                 checked: activeOption
                                 text: modelData.label
                                 font: Kirigami.Theme.smallFont
+                                topPadding: Math.round(Kirigami.Units.smallSpacing * 0.75)
+                                bottomPadding: Math.round(Kirigami.Units.smallSpacing * 0.75)
+                                leftPadding: Kirigami.Units.smallSpacing
+                                rightPadding: Kirigami.Units.smallSpacing
+                                implicitWidth: modeBtnLabel.implicitWidth + leftPadding + rightPadding
+                                implicitHeight: Math.max(
+                                    Math.round(Kirigami.Units.gridUnit * 1.4),
+                                    modeBtnLabel.implicitHeight + topPadding + bottomPadding)
                                 Accessible.name: modelData.label
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.checked: activeOption
+                                ToolTip.visible: hovered && modeBtnLabel.truncated
+                                ToolTip.delay: Kirigami.Units.toolTipDelay
+                                ToolTip.text: modelData.label
                                 onClicked: nightLightSectionRoot.selectModeAction(modelData.id)
+                                contentItem: Label {
+                                    id: modeBtnLabel
+                                    text: modeBtn.text
+                                    font: modeBtn.font
+                                    color: !modeBtn.enabled
+                                        ? Kirigami.Theme.disabledTextColor
+                                        : (modeBtn.activeOption
+                                            ? Kirigami.Theme.neutralTextColor
+                                            : Kirigami.Theme.textColor)
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                    textFormat: Text.PlainText
+                                }
                                 background: Rectangle {
                                     radius: Math.max(2, Kirigami.Units.cornerRadius - 2)
                                     color: modeBtn.activeOption
