@@ -45,6 +45,8 @@ TestCase {
         compare(parsed.profile.topBarClockPopupMode, "balloon")
         compare(parsed.profile.topBarClockShowCpuPill, true)
         compare(parsed.profile.topBarClockShowMediaPill, true)
+        compare(parsed.profile.topBarClockMediaSpectrumMulticolor, true)
+        compare(parsed.profile.topBarThirdPartyTrayEnabled, true)
         compare(parsed.profile.topBarMenuButtonIcon, "start-here-kde")
         compare(parsed.profile.topBarMenuButtonShowText, true)
         compare(parsed.profile.topBarMenuButtonText, "")

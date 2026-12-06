@@ -22,6 +22,7 @@ AbstractButton {
     property bool showCpuPill: false
     property real cpuPercent: -1
     property bool showMediaPill: false
+    property bool spectrumMulticolor: true
     property bool mediaAvailable: false
     property bool mediaPlaying: false
     readonly property bool focusVisible: root.activeFocus && root.Window.active
@@ -130,6 +131,7 @@ AbstractButton {
                     ]
                     delegate: Item {
                         id: eqSlot
+                        required property int index
                         required property var modelData
                         readonly property real maxBarHeight: Math.max(8, mediaPill.implicitHeight - 6)
                         property real level: eqSlot.modelData.rest
@@ -163,7 +165,15 @@ AbstractButton {
                                 : eqSlot.modelData.rest)))
                             radius: width / 2
                             color: root.mediaPlaying
-                                ? (root.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.highlightColor)
+                                ? (root.selected
+                                    ? Kirigami.Theme.highlightedTextColor
+                                    : (root.spectrumMulticolor
+                                        ? (eqSlot.index === 1
+                                            ? Kirigami.Theme.positiveTextColor
+                                            : (eqSlot.index === 2
+                                                ? Kirigami.Theme.neutralTextColor
+                                                : Kirigami.Theme.highlightColor))
+                                        : Kirigami.Theme.highlightColor))
                                 : Kirigami.Theme.disabledTextColor
                         }
                     }

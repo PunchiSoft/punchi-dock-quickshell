@@ -429,13 +429,19 @@ GridLayout {
                         required property var modelData
                         readonly property bool isCurrent: root.desktops
                             && root.desktops.currentDesktopId === modelData.id
+                        readonly property real screenAspectRatio: root.Screen.width > 0 && root.Screen.height > 0
+                            ? Math.max(4 / 3, Math.min(21 / 9, root.Screen.width / root.Screen.height))
+                            : (16 / 9)
+                        readonly property real targetHeight: Math.max(
+                            Math.round(Kirigami.Units.gridUnit * 2.8),
+                            Math.round((width > 0 ? width : Kirigami.Units.gridUnit * 6.5) / screenAspectRatio))
                         objectName: "clockDashboardDesktopTile-" + modelData.id
                         PunchiPointerCursor {}
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        Layout.preferredHeight: implicitHeight
-                        implicitHeight: Math.max(Math.round(Kirigami.Units.gridUnit * 1.6),
-                            desktopTileLabel.implicitHeight + Kirigami.Units.smallSpacing * 1.5)
+                        Layout.minimumHeight: targetHeight
+                        Layout.preferredHeight: targetHeight
+                        implicitHeight: targetHeight
                         text: modelData.name || qsTr("Desktop %1").arg(modelData.position || 1)
                         Accessible.name: text
                         Accessible.role: Accessible.RadioButton

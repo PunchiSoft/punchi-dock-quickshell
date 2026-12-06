@@ -67,6 +67,7 @@ Item {
     property string clockPopupMode: "balloon"
     property bool clockShowCpuPill: true
     property bool clockShowMediaPill: true
+    property bool clockMediaSpectrumMulticolor: true
     property bool trayEnabled: false
     property var hostInfo: null
     readonly property bool clockCentered: root.clockAlignment === "center"
@@ -479,6 +480,7 @@ Item {
             cpuPercent: root.controls && root.controls.telemetry && root.controls.telemetry.available
                 ? root.controls.telemetry.cpuPercent : -1
             showMediaPill: root.clockShowMediaPill
+            spectrumMulticolor: root.clockMediaSpectrumMulticolor
             mediaAvailable: !!(root.controls && root.controls.media && root.controls.media.available)
             mediaPlaying: !!(root.controls && root.controls.media && root.controls.media.playing)
             maximumLabelWidth: root.clockAvailableTextWidth
@@ -725,6 +727,7 @@ Item {
                 hostInfo: root.hostInfo
                 media: root.controls ? root.controls.media : null
                 spectrum: root.controls && root.controls.spectrum ? root.controls.spectrum : null
+                mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
                 reducedMotion: root.reducedMotion

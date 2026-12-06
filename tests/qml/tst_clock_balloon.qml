@@ -304,18 +304,24 @@ TestCase {
         verify(balloon !== null)
         verify(waitForRendering(balloon))
 
-        // Dashboard 2x2 desktop tile switches active desktop.
+        // Dashboard 2x2 desktop tile switches active desktop and keeps screen aspect ratio.
         const dashTile2 = findChild(balloon, "clockDashboardDesktopTile-d2")
         verify(dashTile2 !== null && dashTile2.visible)
+        verify(dashTile2.width > dashTile2.height)
+        verify(dashTile2.height >= Math.round(dashTile2.width / 2.4) - 4)
         mouseClick(dashTile2)
         compare(desktops.currentDesktopId, "d2")
 
-        // Desktops tab switches, creates, and removes desktops cleanly.
+        // Desktops tab switches, creates, removes desktops and sizes tiles proportionally.
         mouseClick(findChild(balloon, "clockBalloonTab-desktops"))
         verify(waitForRendering(balloon))
         const deskTab = findChild(balloon, "clockDesktopsTab")
         verify(deskTab !== null && deskTab.visible)
         compare(findChild(deskTab, "clockDesktopsHeading").text, "Virtual desktops (2)")
+        const deskTile1 = findChild(deskTab, "clockDesktopsTile-d1")
+        verify(deskTile1 !== null && deskTile1.visible)
+        verify(deskTile1.width > deskTile1.height)
+        verify(deskTile1.height >= Math.round(deskTile1.width / deskTab.screenAspectRatio) - 4)
 
         mouseClick(findChild(deskTab, "clockDesktopsTile-d1"))
         compare(desktops.currentDesktopId, "d1")
@@ -341,6 +347,15 @@ TestCase {
         compare(findChild(mediaTab, "clockMediaTitle").text, "Last Resort")
         const bars = findChild(mediaTab, "clockMediaSpectrumBars")
         verify(bars !== null && bars.visible)
+        compare(mediaTab.multicolorSpectrum, true)
+        const bar0 = findChild(mediaTab, "clockMediaSpectrumBar-0")
+        const bar3 = findChild(mediaTab, "clockMediaSpectrumBar-3")
+        verify(bar0 !== null && bar3 !== null)
+        verify(!Qt.colorEqual(bar0.color, bar3.color))
+
+        mediaTab.multicolorSpectrum = false
+        verify(Qt.colorEqual(bar0.color, bar3.color))
+        mediaTab.multicolorSpectrum = true
 
         // When playback stops, the spectrum visualizer hides cleanly.
         media.playing = false

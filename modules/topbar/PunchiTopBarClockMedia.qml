@@ -14,6 +14,7 @@ ColumnLayout {
     id: root
     property var control: null
     property var spectrum: null
+    property bool multicolorSpectrum: true
     property bool reducedMotion: false
 
     property var observedControl: null
@@ -29,6 +30,30 @@ ColumnLayout {
     onCurrentPlayerChanged: if (progress && progress.pressed) progress.gestureStale = true
     onCurrentTrackChanged: if (progress && progress.pressed) progress.gestureStale = true
 
+    function lerpChannel(a: real, b: real, t: real): real {
+        return a + (b - a) * t
+    }
+    function bandColor(bandIndex: int, bandCount: int): color {
+        if (!root.spectrum || !root.spectrum.active)
+            return Qt.alpha(Kirigami.Theme.textColor, 0.25)
+        if (!root.multicolorSpectrum)
+            return Kirigami.Theme.highlightColor
+        const norm = bandCount > 1 ? Math.max(0, Math.min(1, bandIndex / (bandCount - 1))) : 0
+        const scaled = norm * 3.0
+        const idx = Math.min(2, Math.floor(scaled))
+        const frac = scaled - idx
+        const c1 = idx === 0
+            ? Kirigami.Theme.highlightColor
+            : (idx === 1 ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.neutralTextColor)
+        const c2 = idx === 0
+            ? Kirigami.Theme.positiveTextColor
+            : (idx === 1 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.negativeTextColor)
+        return Qt.rgba(
+            lerpChannel(c1.r, c2.r, frac),
+            lerpChannel(c1.g, c2.g, frac),
+            lerpChannel(c1.b, c2.b, frac),
+            1.0)
+    }
     function timeText(seconds: real): string {
         const value = Math.max(0, Math.floor(seconds))
         return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0")
@@ -160,19 +185,20 @@ ColumnLayout {
                 model: root.spectrumActive ? root.spectrum.levels : []
                 delegate: Item {
                     id: bandSlot
+                    required property int index
                     required property real modelData
                     Layout.fillWidth: true
                     Layout.minimumWidth: 2
                     Layout.fillHeight: true
 
                     Rectangle {
+                        objectName: "clockMediaSpectrumBar-" + bandSlot.index
                         anchors.bottom: parent.bottom
                         width: parent.width
                         height: Math.max(3, Math.round(parent.height * Math.max(0.08, Math.min(1.0, bandSlot.modelData))))
                         radius: Math.min(width / 2, 2)
-                        color: root.spectrum && root.spectrum.active
-                            ? Kirigami.Theme.highlightColor
-                            : Qt.alpha(Kirigami.Theme.textColor, 0.25)
+                        color: root.bandColor(bandSlot.index,
+                            root.spectrum && root.spectrum.levels ? root.spectrum.levels.length : 1)
                     }
                 }
             }

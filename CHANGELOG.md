@@ -19,14 +19,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   session/uptime, `SystemTelemetryControl` sampling `/proc`, `/sys`, and
   `QStorageInfo` only while an open view subscribes), KWin
   `org.kde.KWin.VirtualDesktopManager` switching/create/remove controls
-  (`VirtualDesktopControl`), and a gated 24-band PipeWire monitor spectrum
-  analyzer (`AudioSpectrumControl`, `PW_KEY_STREAM_MONITOR`) active only while
-  the **Media** tab is open and playing.
-- Add an opt-in **Third-party tray apps** top-bar strip
-  (`topBarThirdPartyTrayEnabled`, off by default) backed by a strictly passive
-  `StatusNotifierHost-<pid>` client (`SystemTrayHostControl`) that leaves
-  `org.kde.StatusNotifierWatcher` and Plasma's tray untouched and supports theme
-  icons, `IconPixmap`, `Activate`, `SecondaryActivate`, and `DBusMenu`.
+  (`VirtualDesktopControl`) with screen-proportioned (`16:9`) desktop cards,
+  and a gated 24-band PipeWire monitor spectrum analyzer (`AudioSpectrumControl`,
+  `PW_KEY_STREAM_MONITOR`) active only while the **Media** tab is open and
+  playing with a multicolor Plasma-theme gradient by default (configurable back
+  to monochrome).
+- Add a **Show third-party system tray apps** top-bar strip
+  (`topBarThirdPartyTrayEnabled`, enabled by default and toggleable in Settings)
+  backed by a strictly passive `StatusNotifierHost-<pid>` client
+  (`SystemTrayHostControl`) that leaves `org.kde.StatusNotifierWatcher` and
+  Plasma's tray untouched and supports theme icons, `IconPixmap` data URIs,
+  `Activate`, `SecondaryActivate`, and `DBusMenu`.
 
 - Group **Brightness and Color** (`PunchiTopBarBrightnessDetail`) into clean
   cards with a multi-display **Sync** toggle, a header **Display configuration**

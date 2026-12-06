@@ -14,6 +14,7 @@ ColumnLayout {
     property var hostInfo: null
     property var media: null
     property var spectrum: null
+    property bool mediaSpectrumMulticolor: true
     property var telemetry: null
     property var desktops: null
     property bool reducedMotion: false
@@ -163,6 +164,7 @@ ColumnLayout {
             visible: root.currentTab === 2
             control: root.media
             spectrum: root.spectrum
+            multicolorSpectrum: root.mediaSpectrumMulticolor
             reducedMotion: root.reducedMotion
         }
 

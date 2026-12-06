@@ -752,7 +752,10 @@ TestCase {
         const mode = control(window, "topBarClockPopupMode")
         const cpuPill = control(window, "topBarClockShowCpuPill")
         const mediaPill = control(window, "topBarClockShowMediaPill")
-        verify(align !== null && mode !== null && cpuPill !== null && mediaPill !== null)
+        const spectrumMulticolor = control(window, "topBarClockMediaSpectrumMulticolor")
+        const trayEnabled = control(window, "topBarThirdPartyTrayEnabled")
+        verify(align !== null && mode !== null && cpuPill !== null && mediaPill !== null
+            && spectrumMulticolor !== null && trayEnabled !== null)
 
         compare(align.currentIndex, 0)
         compare(mode.currentIndex, 0)
@@ -760,10 +763,14 @@ TestCase {
         mode.activated(1)
         cpuPill.toggle()
         mediaPill.toggle()
+        spectrumMulticolor.toggle()
+        trayEnabled.toggle()
         compare(view.settings.topBarClockAlignment, "right")
         compare(view.settings.topBarClockPopupMode, "calendar")
         compare(view.settings.topBarClockShowCpuPill, false)
         compare(view.settings.topBarClockShowMediaPill, false)
+        compare(view.settings.topBarClockMediaSpectrumMulticolor, false)
+        compare(view.settings.topBarThirdPartyTrayEnabled, false)
         // Draft stays isolated until Apply.
         compare(window.settings.topBarClockAlignment, "center")
         mouseClick(control(window, "applyDockSettings"))
@@ -771,6 +778,8 @@ TestCase {
         compare(window.settings.topBarClockPopupMode, "calendar")
         compare(window.settings.topBarClockShowCpuPill, false)
         compare(window.settings.topBarClockShowMediaPill, false)
+        compare(window.settings.topBarClockMediaSpectrumMulticolor, false)
+        compare(window.settings.topBarThirdPartyTrayEnabled, false)
     }
 
     function test_controlCenterControlsAreKeyboardOperableAndKeepFocus(): void {

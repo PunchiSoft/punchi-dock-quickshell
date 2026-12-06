@@ -268,6 +268,16 @@ PunchiSettingsCard {
     }
     PunchiSettingsRow {
         Layout.fillWidth: true
+        text: qsTr("Multicolor audio spectrum")
+        Switch {
+            objectName: "topBarClockMediaSpectrumMulticolor"
+            Accessible.name: qsTr("Multicolor audio spectrum")
+            checked: root.settings.topBarClockMediaSpectrumMulticolor
+            onCheckedChanged: root.settings.topBarClockMediaSpectrumMulticolor = checked
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
         text: qsTr("Show third-party system tray apps")
         Switch {
             objectName: "topBarThirdPartyTrayEnabled"

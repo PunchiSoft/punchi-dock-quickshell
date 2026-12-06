@@ -18,10 +18,10 @@ rest of the settings window, without restarting Punchi.
 The bar follows the active Plasma palette and icon theme. It is a separate
 Quickshell layer surface, not a Plasma panel: Plasma keeps owning its panels,
 `org.kde.StatusNotifierWatcher` system tray host, notifications and polkit, and
-Punchi never claims watcher ownership or registers a second session service. An
-opt-in top-bar tray strip (`topBarThirdPartyTrayEnabled`, off by default) can
-connect strictly as a passive `StatusNotifierHost` client for third-party
-desktop apps without replacing Plasma's tray.
+Punchi never claims watcher ownership or registers a second session service. A
+passive top-bar tray strip (`topBarThirdPartyTrayEnabled`, on by default and
+configurable in Settings) connects strictly as a `StatusNotifierHost` client
+for third-party desktop apps without replacing Plasma's tray.
 
 ## Placement and lifecycle
 
@@ -189,10 +189,13 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    seeking on `PunchiTopBarMediaProgressTrack`, transport controls, and a
    real-time 24-band PipeWire audio monitor spectrum (`PW_KEY_STREAM_MONITOR`
    in `AudioSpectrumControl`) that attaches passively to the default output
-   monitor and runs **only** while the **Media** tab is open and playing.
+   monitor and runs **only** while the **Media** tab is open and playing, using
+   a multicolor Plasma-theme frequency gradient by default (or monochrome
+   accent in **Settings → Panel → Clock**).
 4. **Desktops**: interactive workspace grid backed by KWin's
    `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)
-   to switch, create and remove Plasma virtual desktops.
+   to switch, create and remove Plasma virtual desktops using proportional
+   screen-aspect cards (`16:9` default or active screen aspect ratio).
 
 ### Control centre size
 
@@ -426,10 +429,10 @@ as a design and capability reference (specifically and only for this module),
 while keeping Plasma's own tray (`org.kde.StatusNotifierWatcher`), panels,
 notifications and polkit untouched.
 
-### Opt-in third-party tray strip
+### Third-party tray strip
 
-**Settings → Panel** includes an optional **Third-party tray apps** switch
-(`topBarThirdPartyTrayEnabled`, **off by default**). When enabled:
+**Settings → Panel** includes a **Show third-party system tray apps** switch
+(`topBarThirdPartyTrayEnabled`, **on by default**). When enabled:
 
 - `SystemTrayHostControl` connects strictly as a passive SNI host
   (`org.kde.StatusNotifierHost-<pid>`) registered with `kded6`'s existing
