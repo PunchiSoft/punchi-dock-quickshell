@@ -102,7 +102,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/tray/systemtrayhostcontrol.h adapters/kde/native/tray/systemtrayhostcontrol.cpp
         adapters/kde/native/weather/weatherparser.h adapters/kde/native/weather/weatherparser.cpp
         adapters/kde/native/weather/weatherclient.h adapters/kde/native/weather/weatherclient.cpp)
-target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent Qt6::Network KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
+target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent Qt6::Network KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::CoreAddons KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
 # The QML plugin loads the implementation library from a relative path so that
 # the user-local copy and the packaging layout never resolve it through the
 # source build directory, which is replaced on every rebuild.
@@ -333,7 +333,7 @@ if(BUILD_TESTING)
         adapters/kde/native/storage/storageparser.cpp)
     target_include_directories(storage_control_test PRIVATE ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
-    target_link_libraries(storage_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
+    target_link_libraries(storage_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus KF6::ConfigCore KF6::CoreAddons)
     add_test(NAME storage_control COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:storage_control_test>)

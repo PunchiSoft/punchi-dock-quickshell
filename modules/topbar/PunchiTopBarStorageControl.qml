@@ -16,8 +16,13 @@ ColumnLayout {
     property var control: null
     property bool forceVisible: false
     property bool showHeader: true
+    property string expandedVolumePath: ""
     objectName: "topBarStorageControl"
     readonly property var devices: root.control ? root.control.devices : []
+    readonly property var volumeActions: root.control && root.control.volumeActions
+        && typeof root.control.volumeActions === "object"
+        && typeof root.control.volumeActions.length === "number"
+        ? root.control.volumeActions : []
     readonly property bool pending: root.control ? root.control.pending === true : false
     readonly property bool available: root.control ? root.control.available === true : false
     // Keep a disconnected result visible even after the provider removed the
@@ -30,7 +35,9 @@ ColumnLayout {
             if (root.control.lastOperation === "unmount") return qsTr("Unmounted")
             if (root.control.lastOperation === "mount"
                     || root.control.lastOperation === "mount-open") return qsTr("Mounted")
-            if (root.control.lastOperation === "open") return ""
+            if (root.control.lastOperation === "check") return qsTr("No errors found")
+            if (root.control.lastOperation === "open"
+                    || root.control.lastOperation === "action") return ""
             return qsTr("Safe to remove")
         }
         switch (root.control.lastError) {
@@ -41,12 +48,15 @@ ColumnLayout {
         case "protected": return qsTr("Protected volume mounted")
         case "not-mounted": return qsTr("Not mounted")
         case "already-mounted": return qsTr("Already mounted")
+        case "check-errors": return qsTr("Errors found")
+        case "action-failed": return qsTr("Could not launch action")
         case "open-failed": return qsTr("Could not open folder")
         default: return qsTr("Failed")
         }
     }
     spacing: Kirigami.Units.smallSpacing
     function clearTransientResult(): void {
+        root.expandedVolumePath = ""
         if (root.control && !root.pending) root.control.clearResult()
     }
     RowLayout {
@@ -121,11 +131,11 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     Kirigami.Icon {
-                        source: "device-notifier-symbolic"
-                        isMask: true
+                        objectName: "topBarStorageDriveIcon"
+                        source: "drive-removable-media-usb"
+                        fallback: "drive-removable-media"
                         Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                         Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                        color: Kirigami.Theme.textColor
                         Accessible.ignored: true
                     }
                     Label {
@@ -159,6 +169,8 @@ ColumnLayout {
                         delegate: Rectangle {
                             id: volumeDelegate
                             required property var modelData
+                            readonly property bool actionsExpanded: root.expandedVolumePath.length > 0
+                                && root.expandedVolumePath === String(volumeDelegate.modelData.path || "")
                             readonly property bool isMounted: volumeDelegate.modelData.mounted === true
                             readonly property real sizeBytes: Number(volumeDelegate.modelData.bytesTotal
                                 !== undefined ? volumeDelegate.modelData.bytesTotal
@@ -218,6 +230,17 @@ ColumnLayout {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: Kirigami.Units.smallSpacing
+                                    Kirigami.Icon {
+                                        objectName: "topBarStorageVolumeIcon"
+                                        source: "drive-harddisk-symbolic"
+                                        fallback: "drive-harddisk"
+                                        isMask: true
+                                        color: Kirigami.Theme.textColor
+                                        implicitWidth: Kirigami.Units.iconSizes.small
+                                        implicitHeight: implicitWidth
+                                        Layout.alignment: Qt.AlignVCenter
+                                        Accessible.ignored: true
+                                    }
                                     Label {
                                         objectName: "topBarStorageVolumeLabel"
                                         Layout.fillWidth: true
@@ -230,7 +253,7 @@ ColumnLayout {
                                     }
                                     Label {
                                         objectName: "topBarStorageVolumeMeta"
-                                        Layout.maximumWidth: Math.round(volumeColumn.width * 0.55)
+                                        Layout.maximumWidth: Math.round(volumeColumn.width * 0.50)
                                         visible: volumeDelegate.statusSummary.length > 0
                                         text: volumeDelegate.statusSummary
                                         textFormat: Text.PlainText
@@ -243,6 +266,7 @@ ColumnLayout {
 
                                 Rectangle {
                                     objectName: "topBarStorageCapacityRail"
+                                    visible: volumeDelegate.hasCapacity || volumeDelegate.isMounted
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 4
                                     radius: 2
@@ -260,10 +284,11 @@ ColumnLayout {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: Kirigami.Units.smallSpacing
-                                    ToolButton {
+                                    Button {
                                         objectName: "topBarStorageMountAndOpen"
                                         PunchiPointerCursor {}
-                                        icon.name: "folder-open-symbolic"
+                                        icon.name: "system-file-manager"
+                                        icon.color: "transparent"
                                         text: qsTr("Mount and open")
                                         font: Kirigami.Theme.smallFont
                                         visible: !volumeDelegate.isMounted
@@ -278,6 +303,7 @@ ColumnLayout {
                                         objectName: "topBarStorageMount"
                                         PunchiPointerCursor {}
                                         icon.name: "media-mount"
+                                        icon.color: "transparent"
                                         text: qsTr("Mount")
                                         font: Kirigami.Theme.smallFont
                                         visible: !volumeDelegate.isMounted
@@ -287,10 +313,11 @@ ColumnLayout {
                                         onClicked: if (root.control && typeof root.control.mountVolume === "function")
                                             root.control.mountVolume(volumeDelegate.modelData.path)
                                     }
-                                    ToolButton {
+                                    Button {
                                         objectName: "topBarStorageOpen"
                                         PunchiPointerCursor {}
-                                        icon.name: "folder-open-symbolic"
+                                        icon.name: "system-file-manager"
+                                        icon.color: "transparent"
                                         text: qsTr("Open")
                                         font: Kirigami.Theme.smallFont
                                         visible: volumeDelegate.isMounted
@@ -303,6 +330,8 @@ ColumnLayout {
                                     ToolButton {
                                         objectName: "topBarStorageUnmount"
                                         PunchiPointerCursor {}
+                                        icon.name: "media-eject"
+                                        icon.color: "transparent"
                                         text: qsTr("Unmount")
                                         font: Kirigami.Theme.smallFont
                                         enabled: !root.pending && root.control !== null
@@ -312,6 +341,103 @@ ColumnLayout {
                                             root.control.unmountVolume(volumeDelegate.modelData.path)
                                     }
                                     Item { Layout.fillWidth: true }
+                                    ToolButton {
+                                        id: moreActionsBtn
+                                        objectName: "topBarStorageMoreActions"
+                                        PunchiPointerCursor {}
+                                        icon.name: "overflow-menu"
+                                        checkable: true
+                                        checked: volumeDelegate.actionsExpanded
+                                        visible: !volumeDelegate.isMounted || root.volumeActions.length > 0
+                                        Accessible.name: volumeDelegate.actionsExpanded
+                                            ? qsTr("Hide more actions for %1").arg(volumeDelegate.displayLabel)
+                                            : qsTr("More actions for %1").arg(volumeDelegate.displayLabel)
+                                        PunchiBalloonTooltip {
+                                            objectName: "topBarStorageMoreActionsTooltip"
+                                            targetItem: moreActionsBtn
+                                            text: qsTr("More actions")
+                                            visible: moreActionsBtn.hovered
+                                        }
+                                        onClicked: {
+                                            const path = String(volumeDelegate.modelData.path || "")
+                                            root.expandedVolumePath = volumeDelegate.actionsExpanded ? "" : path
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    id: actionsDrawer
+                                    objectName: "topBarStorageActionsDrawer"
+                                    visible: volumeDelegate.actionsExpanded
+                                    Layout.fillWidth: true
+                                    spacing: 2
+
+                                    MenuSeparator {
+                                        Layout.fillWidth: true
+                                    }
+
+                                    ItemDelegate {
+                                        objectName: "topBarStorageCheckErrors"
+                                        PunchiPointerCursor {}
+                                        Layout.fillWidth: true
+                                        visible: !volumeDelegate.isMounted
+                                        enabled: !root.pending && root.control !== null
+                                            && typeof root.control.checkVolume === "function"
+                                        Accessible.name: qsTr("Check for errors on %1").arg(volumeDelegate.displayLabel)
+                                        onClicked: if (root.control && typeof root.control.checkVolume === "function")
+                                            root.control.checkVolume(volumeDelegate.modelData.path)
+                                        contentItem: RowLayout {
+                                            spacing: Kirigami.Units.smallSpacing
+                                            Kirigami.Icon {
+                                                source: "tools-wizard"
+                                                implicitWidth: Kirigami.Units.iconSizes.small
+                                                implicitHeight: implicitWidth
+                                                Accessible.ignored: true
+                                            }
+                                            Label {
+                                                text: qsTr("Check for errors")
+                                                font: Kirigami.Theme.smallFont
+                                                color: Kirigami.Theme.textColor
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                                textFormat: Text.PlainText
+                                            }
+                                        }
+                                    }
+
+                                    Repeater {
+                                        model: root.volumeActions
+                                        delegate: ItemDelegate {
+                                            id: actionDelegate
+                                            required property var modelData
+                                            objectName: "topBarStorageAction-" + actionDelegate.modelData.id
+                                            PunchiPointerCursor {}
+                                            Layout.fillWidth: true
+                                            enabled: !root.pending && root.control !== null
+                                                && typeof root.control.triggerVolumeAction === "function"
+                                            Accessible.name: String(actionDelegate.modelData.label || "")
+                                            onClicked: if (root.control && typeof root.control.triggerVolumeAction === "function")
+                                                root.control.triggerVolumeAction(volumeDelegate.modelData.path, actionDelegate.modelData.id)
+                                            contentItem: RowLayout {
+                                                spacing: Kirigami.Units.smallSpacing
+                                                Kirigami.Icon {
+                                                    source: String(actionDelegate.modelData.iconName || "system-run")
+                                                    fallback: "system-run"
+                                                    implicitWidth: Kirigami.Units.iconSizes.small
+                                                    implicitHeight: implicitWidth
+                                                    Accessible.ignored: true
+                                                }
+                                                Label {
+                                                    text: String(actionDelegate.modelData.label || "")
+                                                    font: Kirigami.Theme.smallFont
+                                                    color: Kirigami.Theme.textColor
+                                                    elide: Text.ElideRight
+                                                    Layout.fillWidth: true
+                                                    textFormat: Text.PlainText
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

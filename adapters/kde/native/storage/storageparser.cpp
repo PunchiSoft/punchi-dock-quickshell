@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "storageparser.h"
 
+#include <KConfigGroup>
+#include <KDesktopFile>
+#include <KShell>
 #include <QDBusArgument>
 #include <QDBusObjectPath>
 #include <QDir>
 #include <QFileInfo>
 #include <QHash>
+#include <QSet>
+#include <QStandardPaths>
 #include <QStorageInfo>
 #include <QStringList>
 
@@ -177,8 +182,9 @@ QVariantList drivesFromManagedObjects(const QVariantMap &managedObjects)
         if (protectedVolume) continue;
         const QString rawLabel = stringValue(block.value(QStringLiteral("IdLabel")));
         QString label = rawLabel;
-        const QString device = stringValue(block.value(QStringLiteral("PreferredDevice")));
-        if (label.isEmpty()) label = baseName(device);
+        QString deviceNode = stringValue(block.value(QStringLiteral("PreferredDevice")));
+        if (deviceNode.isEmpty()) deviceNode = stringValue(block.value(QStringLiteral("Device")));
+        if (label.isEmpty()) label = baseName(deviceNode);
         if (label.isEmpty()) label = baseName(object.key());
         QString mountPoint = points.isEmpty() ? QString() : points.first();
         qint64 volumeSize = block.value(QStringLiteral("Size")).toLongLong();
@@ -196,6 +202,7 @@ QVariantList drivesFromManagedObjects(const QVariantMap &managedObjects)
         }
         QVariantMap volume;
         volume.insert(QStringLiteral("path"), object.key());
+        volume.insert(QStringLiteral("deviceNode"), deviceNode);
         volume.insert(QStringLiteral("label"), label);
         volume.insert(QStringLiteral("hasLabel"), !rawLabel.isEmpty());
         volume.insert(QStringLiteral("fsType"), stringValue(block.value(QStringLiteral("IdType"))));
@@ -303,5 +310,159 @@ QString classifyError(const QString &errorName)
     if (errorName.contains(QStringLiteral("NotAuthorized")))
         return QStringLiteral("rejected");
     return QStringLiteral("failed");
+}
+
+namespace {
+bool predicateMatchesFilesystemVolume(const QString &predicate)
+{
+    if (!predicate.contains(QStringLiteral("StorageVolume.usage == 'FileSystem'")))
+        return false;
+    if (predicate.contains(QStringLiteral("OpticalDisc.availableContent")))
+        return false;
+    return true;
+}
+
+QString resolveExecutable(const QString &program, const QStringList &searchPaths)
+{
+    if (program.isEmpty()) return {};
+    if (QDir::isAbsolutePath(program)) {
+        const QFileInfo info(program);
+        return info.exists() && info.isFile() && info.isExecutable() ? info.canonicalFilePath() : QString();
+    }
+    return QStandardPaths::findExecutable(program, searchPaths);
+}
+
+bool tokensContainPlaceholder(const QStringList &tokens, const QString &placeholder)
+{
+    for (const QString &token : tokens) {
+        if (token.contains(placeholder)) return true;
+    }
+    return false;
+}
+}
+
+QList<SolidVolumeAction> solidVolumeActions(const QStringList &actionDirectories,
+    const QStringList &searchPaths)
+{
+    QList<SolidVolumeAction> actions;
+    QSet<QString> seenFiles;
+    for (const QString &dirPath : actionDirectories) {
+        const QDir dir(dirPath);
+        if (!dir.exists()) continue;
+        const QStringList files = dir.entryList({QStringLiteral("*.desktop")},
+            QDir::Files | QDir::Readable, QDir::Name);
+        for (const QString &fileName : files) {
+            if (seenFiles.contains(fileName)) continue;
+            seenFiles.insert(fileName);
+            // Primary Open / Mount and open controls already open in KDE's file manager.
+            if (fileName == QStringLiteral("openWithFileManager.desktop")) continue;
+
+            const QString fullPath = dir.filePath(fileName);
+            KDesktopFile desktop(fullPath);
+            const KConfigGroup top = desktop.desktopGroup();
+            if (top.readEntry(QStringLiteral("Type")) != QStringLiteral("Service"))
+                continue;
+            const QString predicate = top.readEntry(QStringLiteral("X-KDE-Solid-Predicate"));
+            if (!predicateMatchesFilesystemVolume(predicate))
+                continue;
+            const QStringList actionIds = desktop.readActions();
+            if (actionIds.isEmpty()) continue;
+
+            const bool skipMount = top.readEntry(QStringLiteral("X-KDE-SkipMount"), false);
+            const QString aliasFor = top.readEntry(QStringLiteral("X-KDE-AliasFor")).trimmed();
+            for (const QString &actionKey : actionIds) {
+                const KConfigGroup actionGroup = desktop.actionGroup(actionKey);
+                const QString label = actionGroup.readEntry(QStringLiteral("Name")).trimmed();
+                const QString execLine = actionGroup.readEntry(QStringLiteral("Exec")).trimmed();
+                if (label.isEmpty() || execLine.isEmpty()) continue;
+
+                KShell::Errors splitError = KShell::NoError;
+                QStringList tokens = KShell::splitArgs(execLine, KShell::NoOptions, &splitError);
+                if (splitError != KShell::NoError || tokens.isEmpty()) continue;
+
+                const QString resolved = resolveExecutable(tokens.first(), searchPaths);
+                if (resolved.isEmpty()) continue;
+
+                SolidVolumeAction entry;
+                entry.id = fileName.chopped(8) + QLatin1Char(':') + actionKey;
+                entry.label = label;
+                entry.iconName = actionGroup.readEntry(QStringLiteral("Icon")).trimmed();
+                if (entry.iconName.isEmpty()) entry.iconName = QStringLiteral("system-run");
+                entry.aliasFor = aliasFor;
+                entry.executable = resolved;
+                tokens.removeFirst();
+                entry.execTokens = tokens;
+                entry.skipMount = skipMount;
+                entry.requiresMount = !skipMount && tokensContainPlaceholder(tokens, QStringLiteral("%f"));
+                actions.append(entry);
+                break;
+            }
+        }
+    }
+    std::sort(actions.begin(), actions.end(), [](const SolidVolumeAction &a, const SolidVolumeAction &b) {
+        if (a.label == b.label) return a.id < b.id;
+        return QString::localeAwareCompare(a.label, b.label) < 0;
+    });
+    return actions;
+}
+
+QList<SolidVolumeAction> solidVolumeActions()
+{
+    const QStringList dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation,
+        QStringLiteral("solid/actions"), QStandardPaths::LocateDirectory);
+    return solidVolumeActions(dirs);
+}
+
+QStringList buildSolidActionArguments(const QStringList &execTokens,
+    const QString &mountPoint, const QString &deviceNode, const QString &udi, bool *ok)
+{
+    if (ok) *ok = false;
+    if (!udi.startsWith(QStringLiteral("/org/freedesktop/UDisks2/")))
+        return {};
+
+    QStringList args;
+    for (const QString &token : execTokens) {
+        if (token == QStringLiteral("%u") || token == QStringLiteral("%U")
+                || token == QStringLiteral("%F") || token == QStringLiteral("%c")
+                || token == QStringLiteral("%k") || token == QStringLiteral("%m")) {
+            continue;
+        }
+        if (token.contains(QStringLiteral("%f")) && mountPoint.isEmpty())
+            return {};
+        if (token.contains(QStringLiteral("%d")) && !deviceNode.startsWith(QStringLiteral("/dev/")))
+            return {};
+
+        QString out;
+        out.reserve(token.size() + 32);
+        for (int i = 0; i < token.size(); ++i) {
+            if (token.at(i) == QLatin1Char('%') && i + 1 < token.size()) {
+                const QChar code = token.at(i + 1);
+                if (code == QLatin1Char('f')) {
+                    out.append(mountPoint);
+                    ++i;
+                    continue;
+                }
+                if (code == QLatin1Char('d')) {
+                    out.append(deviceNode);
+                    ++i;
+                    continue;
+                }
+                if (code == QLatin1Char('i')) {
+                    out.append(udi);
+                    ++i;
+                    continue;
+                }
+                if (code == QLatin1Char('%')) {
+                    out.append(QLatin1Char('%'));
+                    ++i;
+                    continue;
+                }
+            }
+            out.append(token.at(i));
+        }
+        if (!out.isEmpty()) args.append(out);
+    }
+    if (ok) *ok = true;
+    return args;
 }
 }

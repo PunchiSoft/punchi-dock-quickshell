@@ -13,6 +13,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   demarshaling and NUL-terminated `MountPoints`/`PreferredDevice` byte arrays
   in `PunchiStorage` so removable USB drives and mount actions populate in
   Control Centre.
+- Add colorful native icons, a per-volume **`...`** expandable actions drawer
+  (**Check for errors** via `UDisks2.Filesystem.Check` and installed
+  `solid/actions/*.desktop` device actions launched via `KIO::CommandLauncherJob`),
+  and bounded scrollable height for the top-bar Storage balloon (`PunchiTopBarEntryContent`
+  + `PunchiTopBarStorageControl`).
 - Add **Power profile** switcher (`PunchiTopBarPowerProfileCard` inside
   `PunchiTopBarClockDashboard`), including live `KGlobalAccel`
   `org_kde_powerdevil/powerProfile` shortcut keycaps (`PunchiShortcutKeycaps`),

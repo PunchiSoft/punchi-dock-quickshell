@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "storageparser.h"
 #include <QDBusObjectPath>
 #include <QObject>
 #include <QSet>
@@ -25,6 +26,7 @@ class StorageControl : public QObject
     Q_PROPERTY(bool monitoring READ monitoring WRITE setMonitoring NOTIFY monitoringChanged)
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
     Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
+    Q_PROPERTY(QVariantList volumeActions READ volumeActions NOTIFY volumeActionsChanged)
     Q_PROPERTY(bool pending READ pending NOTIFY pendingChanged)
     Q_PROPERTY(QString pendingTarget READ pendingTarget NOTIFY pendingTargetChanged)
     Q_PROPERTY(QString lastOperation READ lastOperation NOTIFY lastResultChanged)
@@ -38,6 +40,7 @@ public:
     void setMonitoring(bool monitoring);
     bool available() const { return m_monitoring && m_available; }
     QVariantList devices() const { return m_devices; }
+    QVariantList volumeActions() const { return m_publicVolumeActions; }
     bool pending() const { return m_pending; }
     QString pendingTarget() const { return m_pendingTarget; }
     QString lastOperation() const { return m_lastOperation; }
@@ -50,6 +53,8 @@ public:
     Q_INVOKABLE bool mountAndOpenVolume(const QString &blockPath);
     Q_INVOKABLE bool openVolume(const QString &blockPath);
     Q_INVOKABLE bool unmountVolume(const QString &blockPath);
+    Q_INVOKABLE bool checkVolume(const QString &blockPath);
+    Q_INVOKABLE bool triggerVolumeAction(const QString &blockPath, const QString &actionId);
     Q_INVOKABLE bool removeDrive(const QString &drivePath);
     // Drop a displayed result when the popup is reopened. A pending request is
     // never cleared.
@@ -59,6 +64,7 @@ signals:
     void monitoringChanged();
     void availableChanged();
     void devicesChanged();
+    void volumeActionsChanged();
     void pendingChanged();
     void pendingTargetChanged();
     void lastResultChanged();
@@ -80,14 +86,22 @@ private:
     void refreshNow();
     void scheduleRefresh();
     void applyDevices(const QVariantList &devices);
+    void refreshVolumeActions();
     void setAvailable(bool available);
     void clearDevices();
     bool findVolume(const QString &blockPath, bool *mounted, QString *driveId,
-        QString *mountPoint = nullptr) const;
-    bool beginMount(const QString &blockPath, bool openAfterMount);
-    void startMount(const QString &blockPath, quint64 generation, bool openAfterMount);
+        QString *mountPoint = nullptr, QString *deviceNode = nullptr) const;
+    quint64 beginPendingOperation(const QString &kind, const QString &target);
+    bool beginMount(const QString &blockPath, bool openAfterMount,
+        const QString &pendingActionId = QString());
+    void startMount(const QString &blockPath, quint64 generation, bool openAfterMount,
+        const QString &pendingActionId = QString());
     void startUnmount(const QString &blockPath, quint64 generation);
+    void startCheck(const QString &blockPath, quint64 generation);
     bool launchFolder(const QString &mountPoint);
+    bool launchSolidAction(const PunchiStorage::SolidVolumeAction &action,
+        const QString &mountPoint, const QString &deviceNode, const QString &udi);
+    const PunchiStorage::SolidVolumeAction *findSolidAction(const QString &actionId) const;
     void advance();
     void confirmDriveRemoval(quint64 generation);
     void finishOperation(bool success, const QString &error);
@@ -98,6 +112,8 @@ private:
     bool m_hasInitialSnapshot = false;
     QSet<QString> m_knownDriveIds;
     QVariantList m_devices;
+    QList<PunchiStorage::SolidVolumeAction> m_solidActions;
+    QVariantList m_publicVolumeActions;
     QDBusServiceWatcher *m_watcher = nullptr;
     QSet<QString> m_subscribedPaths;
     QTimer m_refreshTimer;
@@ -107,6 +123,7 @@ private:
     QString m_pendingTarget;
     QString m_pendingKind;
     QString m_pendingDrive;
+    QString m_pendingActionId;
     QString m_currentBlock;
     QStringList m_remainingBlocks;
     quint64 m_generation = 0;

@@ -21,6 +21,7 @@ QtObject {
     }
     readonly property bool available: root.control.available
     readonly property var devices: root.control.devices
+    readonly property var volumeActions: root.control.volumeActions
     readonly property bool pending: root.control.pending
     readonly property string pendingTarget: root.control.pendingTarget
     readonly property string lastOperation: root.control.lastOperation
@@ -35,5 +36,9 @@ QtObject {
     function mountAndOpenVolume(blockPath: string): bool { return root.control.mountAndOpenVolume(blockPath) }
     function openVolume(blockPath: string): bool { return root.control.openVolume(blockPath) }
     function unmountVolume(blockPath: string): bool { return root.control.unmountVolume(blockPath) }
+    function checkVolume(blockPath: string): bool { return root.control.checkVolume(blockPath) }
+    function triggerVolumeAction(blockPath: string, actionId: string): bool {
+        return root.control.triggerVolumeAction(blockPath, actionId)
+    }
     function removeDrive(drivePath: string): bool { return root.control.removeDrive(drivePath) }
 }

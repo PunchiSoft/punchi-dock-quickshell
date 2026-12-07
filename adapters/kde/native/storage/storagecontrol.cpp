@@ -2,6 +2,7 @@
 #include "storagecontrol.h"
 #include "storageparser.h"
 
+#include <KIO/CommandLauncherJob>
 #include <KIO/OpenUrlJob>
 #include <KJob>
 #include <QDBusArgument>
@@ -54,6 +55,7 @@ void StorageControl::setMonitoring(bool monitoring)
         }
         setAvailable(bus.isConnected()
             && bus.interface()->isServiceRegistered(kService));
+        refreshVolumeActions();
         if (available()) {
             subscribe();
             refreshNow();
@@ -215,7 +217,7 @@ void StorageControl::clearDevices()
 }
 
 bool StorageControl::findVolume(const QString &blockPath, bool *mounted,
-    QString *driveId, QString *mountPoint) const
+    QString *driveId, QString *mountPoint, QString *deviceNode) const
 {
     for (const QVariant &device : m_devices) {
         const QVariantMap drive = device.toMap();
@@ -226,10 +228,73 @@ bool StorageControl::findVolume(const QString &blockPath, bool *mounted,
             if (mounted) *mounted = volume.value(QStringLiteral("mounted")).toBool();
             if (driveId) *driveId = drive.value(QStringLiteral("id")).toString();
             if (mountPoint) *mountPoint = volume.value(QStringLiteral("mountPoint")).toString();
+            if (deviceNode) *deviceNode = volume.value(QStringLiteral("deviceNode")).toString();
             return true;
         }
     }
     return false;
+}
+
+void StorageControl::refreshVolumeActions()
+{
+    const QList<PunchiStorage::SolidVolumeAction> discovered = PunchiStorage::solidVolumeActions();
+    QVariantList nextPublic;
+    nextPublic.reserve(discovered.size());
+    for (const auto &action : discovered) {
+        QVariantMap item;
+        item.insert(QStringLiteral("id"), action.id);
+        item.insert(QStringLiteral("label"), action.label);
+        item.insert(QStringLiteral("iconName"), action.iconName);
+        item.insert(QStringLiteral("requiresMount"), action.requiresMount);
+        nextPublic.append(item);
+    }
+    m_solidActions = discovered;
+    if (m_publicVolumeActions != nextPublic) {
+        m_publicVolumeActions = nextPublic;
+        emit volumeActionsChanged();
+    }
+}
+
+const PunchiStorage::SolidVolumeAction *StorageControl::findSolidAction(const QString &actionId) const
+{
+    for (const auto &action : m_solidActions) {
+        if (action.id == actionId) return &action;
+    }
+    return nullptr;
+}
+
+bool StorageControl::launchSolidAction(const PunchiStorage::SolidVolumeAction &action,
+    const QString &mountPoint, const QString &deviceNode, const QString &udi)
+{
+    bool ok = false;
+    const QStringList args = PunchiStorage::buildSolidActionArguments(
+        action.execTokens, mountPoint, deviceNode, udi, &ok);
+    if (!ok || action.executable.isEmpty()) return false;
+    auto *job = new KIO::CommandLauncherJob(action.executable, args, this);
+    if (!action.aliasFor.isEmpty())
+        job->setDesktopName(action.aliasFor);
+    job->setUiDelegate(nullptr);
+    job->start();
+    return true;
+}
+
+quint64 StorageControl::beginPendingOperation(const QString &kind, const QString &target)
+{
+    const quint64 generation = ++m_generation;
+    m_pendingKind = kind;
+    m_pendingTarget = target;
+    m_pendingDrive.clear();
+    m_pendingActionId.clear();
+    m_remainingBlocks.clear();
+    m_lastOperation = m_pendingKind;
+    m_lastTarget = m_pendingTarget;
+    m_lastSuccess = false;
+    m_lastError.clear();
+    m_pending = true;
+    emit pendingChanged();
+    emit pendingTargetChanged();
+    emit lastResultChanged();
+    return generation;
 }
 
 bool StorageControl::launchFolder(const QString &mountPoint)
@@ -275,7 +340,8 @@ bool StorageControl::openVolume(const QString &blockPath)
     return opened;
 }
 
-bool StorageControl::beginMount(const QString &blockPath, bool openAfterMount)
+bool StorageControl::beginMount(const QString &blockPath, bool openAfterMount,
+    const QString &pendingActionId)
 {
     if (!available() || m_pending) return false;
     bool mounted = false;
@@ -286,24 +352,16 @@ bool StorageControl::beginMount(const QString &blockPath, bool openAfterMount)
         if (!openAfterMount) return false;
         return openVolume(blockPath);
     }
-    const quint64 generation = ++m_generation;
-    m_pendingKind = openAfterMount ? QStringLiteral("mount-open") : QStringLiteral("mount");
-    m_pendingTarget = blockPath;
-    m_pendingDrive.clear();
-    m_remainingBlocks.clear();
-    m_lastOperation = m_pendingKind;
-    m_lastTarget = m_pendingTarget;
-    m_lastSuccess = false;
-    m_lastError.clear();
-    m_pending = true;
-    emit pendingChanged();
-    emit pendingTargetChanged();
-    emit lastResultChanged();
-    startMount(blockPath, generation, openAfterMount);
+    const QString kind = !pendingActionId.isEmpty() ? QStringLiteral("action")
+        : (openAfterMount ? QStringLiteral("mount-open") : QStringLiteral("mount"));
+    const quint64 generation = beginPendingOperation(kind, blockPath);
+    m_pendingActionId = pendingActionId;
+    startMount(blockPath, generation, openAfterMount, pendingActionId);
     return true;
 }
 
-void StorageControl::startMount(const QString &blockPath, quint64 generation, bool openAfterMount)
+void StorageControl::startMount(const QString &blockPath, quint64 generation, bool openAfterMount,
+    const QString &pendingActionId)
 {
     if (generation != m_generation) return;
     m_currentBlock = blockPath;
@@ -313,7 +371,7 @@ void StorageControl::startMount(const QString &blockPath, quint64 generation, bo
     auto *watcher = new QDBusPendingCallWatcher(
         QDBusConnection::systemBus().asyncCall(message, 30000), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-        [this, generation, blockPath, openAfterMount](QDBusPendingCallWatcher *call) {
+        [this, generation, blockPath, openAfterMount, pendingActionId](QDBusPendingCallWatcher *call) {
             call->deleteLater();
             if (!m_pending || !m_monitoring || generation != m_generation
                     || m_currentBlock != blockPath) return;
@@ -323,6 +381,19 @@ void StorageControl::startMount(const QString &blockPath, quint64 generation, bo
             }
             const QDBusPendingReply<QString> reply = *call;
             const QString mountPath = reply.isValid() ? reply.value() : QString();
+            if (!pendingActionId.isEmpty()) {
+                const auto *action = findSolidAction(pendingActionId);
+                QString deviceNode;
+                bool mounted = false;
+                QString driveId;
+                findVolume(blockPath, &mounted, &driveId, nullptr, &deviceNode);
+                if (!action || !launchSolidAction(*action, mountPath, deviceNode, blockPath)) {
+                    finishOperation(false, QStringLiteral("action-failed"));
+                    return;
+                }
+                finishOperation(true, QString());
+                return;
+            }
             if (openAfterMount && !launchFolder(mountPath)) {
                 finishOperation(false, QStringLiteral("open-failed"));
                 return;
@@ -331,25 +402,79 @@ void StorageControl::startMount(const QString &blockPath, quint64 generation, bo
         });
 }
 
+bool StorageControl::checkVolume(const QString &blockPath)
+{
+    if (!available() || m_pending) return false;
+    bool mounted = false;
+    QString driveId;
+    if (!findVolume(blockPath, &mounted, &driveId) || mounted) return false;
+    const quint64 generation = beginPendingOperation(QStringLiteral("check"), blockPath);
+    startCheck(blockPath, generation);
+    return true;
+}
+
+void StorageControl::startCheck(const QString &blockPath, quint64 generation)
+{
+    if (generation != m_generation) return;
+    m_currentBlock = blockPath;
+    QDBusMessage message = QDBusMessage::createMethodCall(kService, blockPath,
+        kFilesystem, QStringLiteral("Check"));
+    message << QVariantMap{};
+    auto *watcher = new QDBusPendingCallWatcher(
+        QDBusConnection::systemBus().asyncCall(message, 60000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, generation, blockPath](QDBusPendingCallWatcher *call) {
+            call->deleteLater();
+            if (!m_pending || !m_monitoring || generation != m_generation
+                    || m_currentBlock != blockPath) return;
+            if (call->isError()) {
+                finishOperation(false, PunchiStorage::classifyError(call->error().name()));
+                return;
+            }
+            const QDBusPendingReply<bool> reply = *call;
+            if (!reply.isValid()) {
+                finishOperation(false, QStringLiteral("failed"));
+                return;
+            }
+            if (!reply.value()) {
+                finishOperation(false, QStringLiteral("check-errors"));
+                return;
+            }
+            finishOperation(true, QString());
+        });
+}
+
+bool StorageControl::triggerVolumeAction(const QString &blockPath, const QString &actionId)
+{
+    if (!available() || m_pending) return false;
+    const auto *action = findSolidAction(actionId);
+    if (!action) return false;
+    bool mounted = false;
+    QString driveId;
+    QString mountPoint;
+    QString deviceNode;
+    if (!findVolume(blockPath, &mounted, &driveId, &mountPoint, &deviceNode)) return false;
+    if (action->requiresMount && !mounted)
+        return beginMount(blockPath, false, actionId);
+    const bool launched = launchSolidAction(*action, mountPoint, deviceNode, blockPath);
+    if (!launched) {
+        m_lastOperation = QStringLiteral("action");
+        m_lastTarget = blockPath;
+        m_lastSuccess = false;
+        m_lastError = QStringLiteral("action-failed");
+        emit lastResultChanged();
+        emit operationFinished(m_lastOperation, m_lastTarget, false, m_lastError);
+    }
+    return launched;
+}
+
 bool StorageControl::unmountVolume(const QString &blockPath)
 {
     if (!available() || m_pending) return false;
     bool mounted = false;
     QString driveId;
     if (!findVolume(blockPath, &mounted, &driveId) || !mounted) return false;
-    const quint64 generation = ++m_generation;
-    m_pendingKind = QStringLiteral("unmount");
-    m_pendingTarget = blockPath;
-    m_pendingDrive.clear();
-    m_remainingBlocks.clear();
-    m_lastOperation = m_pendingKind;
-    m_lastTarget = m_pendingTarget;
-    m_lastSuccess = false;
-    m_lastError.clear();
-    m_pending = true;
-    emit pendingChanged();
-    emit pendingTargetChanged();
-    emit lastResultChanged();
+    const quint64 generation = beginPendingOperation(QStringLiteral("unmount"), blockPath);
     startUnmount(blockPath, generation);
     return true;
 }
@@ -524,6 +649,7 @@ void StorageControl::resetOperation()
     m_pendingTarget.clear();
     m_pendingKind.clear();
     m_pendingDrive.clear();
+    m_pendingActionId.clear();
     m_currentBlock.clear();
     m_remainingBlocks.clear();
     if (wasPending) emit pendingChanged();

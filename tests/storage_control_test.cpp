@@ -7,6 +7,9 @@
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusVirtualObject>
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
 
 #include "storage/storageparser.h"
 
@@ -74,6 +77,8 @@ private slots:
     void drivesKeepAStableOrder();
     void usbConnectionBusAndHintSystemVolumeBehavior();
     void dbusWireManagedObjectsAndNulMountPoints();
+    void solidVolumeActionsDiscoversFilesystemActionsAndSkipsDuplicates();
+    void buildSolidActionArgumentsSubstitutesSafelyWithoutShell();
     void errorNamesMapToThePresentedCodes();
 };
 
@@ -370,6 +375,113 @@ void StorageControlTest::dbusWireManagedObjectsAndNulMountPoints()
     QCOMPARE(unlabelledVol.value(QStringLiteral("label")).toString(), QStringLiteral("sda3"));
     QCOMPARE(unlabelledVol.value(QStringLiteral("label")).toString().size(), 4);
     QCOMPARE(unlabelledVol.value(QStringLiteral("mounted")).toBool(), false);
+}
+
+void StorageControlTest::solidVolumeActionsDiscoversFilesystemActionsAndSkipsDuplicates()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    QDir root(tempDir.path());
+    QVERIFY(root.mkdir(QStringLiteral("actions")));
+    QVERIFY(root.mkdir(QStringLiteral("bin")));
+
+    auto writeExecutable = [&](const QString &name) {
+        QFile exe(root.filePath(QStringLiteral("bin/") + name));
+        QVERIFY(exe.open(QIODevice::WriteOnly));
+        exe.write("#!/bin/sh\nexit 0\n");
+        exe.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    };
+    writeExecutable(QStringLiteral("gwenview_importer"));
+    writeExecutable(QStringLiteral("partitionmanager"));
+    writeExecutable(QStringLiteral("vlc"));
+
+    auto writeDesktop = [&](const QString &fileName, const QByteArray &content) {
+        QFile file(root.filePath(QStringLiteral("actions/") + fileName));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(content);
+    };
+
+    writeDesktop(QStringLiteral("gwenview_importer.desktop"),
+        "[Desktop Entry]\n"
+        "X-KDE-Solid-Predicate=[ StorageVolume.ignored == false AND StorageVolume.usage == 'FileSystem' ]\n"
+        "X-KDE-AliasFor=org.kde.gwenview_importer\n"
+        "Type=Service\n"
+        "Actions=open;\n\n"
+        "[Desktop Action open]\n"
+        "Exec=gwenview_importer \"%f\" --udi \"%i\"\n"
+        "Icon=gwenview\n"
+        "Name=Download Photos with Gwenview\n");
+
+    writeDesktop(QStringLiteral("open_in_partitionmanager.desktop"),
+        "[Desktop Entry]\n"
+        "X-KDE-Solid-Predicate=[ IS_NOT OpticalDisc AND [ StorageVolume.ignored == false AND StorageVolume.usage == 'FileSystem' ] ]\n"
+        "X-KDE-AliasFor=org.kde.partitionmanager\n"
+        "X-KDE-SkipMount=true\n"
+        "Type=Service\n"
+        "Actions=open;\n\n"
+        "[Desktop Action open]\n"
+        "Exec=partitionmanager \"--device=%d\"\n"
+        "Icon=partitionmanager\n"
+        "Name=Format or Edit with Partition Manager\n");
+
+    // Duplicate file manager action, optical-only action, and missing binary must be excluded.
+    writeDesktop(QStringLiteral("openWithFileManager.desktop"),
+        "[Desktop Entry]\n"
+        "X-KDE-Solid-Predicate=[ StorageVolume.ignored == false AND StorageVolume.usage == 'FileSystem' ]\n"
+        "Type=Service\nActions=open;\n\n[Desktop Action open]\nExec=dolphin \"%f\"\nName=Open\n");
+    writeDesktop(QStringLiteral("vlc-opendvd.desktop"),
+        "[Desktop Entry]\n"
+        "X-KDE-Solid-Predicate=[ StorageVolume.ignored == false AND OpticalDisc.availableContent & 'VideoDvd' ]\n"
+        "Type=Service\nActions=open;\n\n[Desktop Action open]\nExec=vlc dvd://%d\nName=Play DVD\n");
+    writeDesktop(QStringLiteral("missing-app.desktop"),
+        "[Desktop Entry]\n"
+        "X-KDE-Solid-Predicate=[ StorageVolume.ignored == false AND StorageVolume.usage == 'FileSystem' ]\n"
+        "Type=Service\nActions=open;\n\n[Desktop Action open]\nExec=nonexistent-punchi-tool %f\nName=Missing\n");
+
+    const QList<SolidVolumeAction> actions = solidVolumeActions(
+        {root.filePath(QStringLiteral("actions"))},
+        {root.filePath(QStringLiteral("bin"))});
+    QCOMPARE(actions.size(), 2);
+    QCOMPARE(actions.at(0).id, QStringLiteral("gwenview_importer:open"));
+    QCOMPARE(actions.at(0).requiresMount, true);
+    QCOMPARE(actions.at(0).iconName, QStringLiteral("gwenview"));
+    QCOMPARE(actions.at(0).aliasFor, QStringLiteral("org.kde.gwenview_importer"));
+    QCOMPARE(actions.at(1).id, QStringLiteral("open_in_partitionmanager:open"));
+    QCOMPARE(actions.at(1).requiresMount, false);
+    QCOMPARE(actions.at(1).skipMount, true);
+}
+
+void StorageControlTest::buildSolidActionArgumentsSubstitutesSafelyWithoutShell()
+{
+    bool ok = false;
+    const QStringList pmArgs = buildSolidActionArguments(
+        {QStringLiteral("--device=%d")},
+        QString(), QStringLiteral("/dev/sda10"),
+        QStringLiteral("/org/freedesktop/UDisks2/block_devices/sda10"), &ok);
+    QVERIFY(ok);
+    QCOMPARE(pmArgs, QStringList({QStringLiteral("--device=/dev/sda10")}));
+
+    const QStringList gvArgs = buildSolidActionArguments(
+        {QStringLiteral("%f"), QStringLiteral("--udi"), QStringLiteral("%i")},
+        QStringLiteral("/run/media/user/My Drive"), QStringLiteral("/dev/sda10"),
+        QStringLiteral("/org/freedesktop/UDisks2/block_devices/sda10"), &ok);
+    QVERIFY(ok);
+    QCOMPARE(gvArgs, QStringList({
+        QStringLiteral("/run/media/user/My Drive"),
+        QStringLiteral("--udi"),
+        QStringLiteral("/org/freedesktop/UDisks2/block_devices/sda10")
+    }));
+
+    // Unmounted %f or malformed device/UDI fails closed.
+    buildSolidActionArguments({QStringLiteral("%f")}, QString(), QStringLiteral("/dev/sda10"),
+        QStringLiteral("/org/freedesktop/UDisks2/block_devices/sda10"), &ok);
+    QVERIFY(!ok);
+    buildSolidActionArguments({QStringLiteral("--device=%d")}, QString(), QStringLiteral("/tmp/evil"),
+        QStringLiteral("/org/freedesktop/UDisks2/block_devices/sda10"), &ok);
+    QVERIFY(!ok);
+    buildSolidActionArguments({QStringLiteral("%i")}, QString(), QStringLiteral("/dev/sda10"),
+        QStringLiteral("/invalid/udi"), &ok);
+    QVERIFY(!ok);
 }
 
 void StorageControlTest::errorNamesMapToThePresentedCodes()
