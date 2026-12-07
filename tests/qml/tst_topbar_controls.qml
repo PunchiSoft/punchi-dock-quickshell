@@ -2320,6 +2320,30 @@ TestCase {
         partBtn.clicked()
         compare(storageFake.calls[1], "action:/org/freedesktop/UDisks2/block_devices/sda2:open_in_partitionmanager:open")
     }
+    function test_storageDrawerReversesElasticMotionAndRespectsReducedMotion(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: false,
+            controlCenterShowAll: true
+        })
+        openControls(view)
+        const card = findItem(view, "topBarControlsCard")
+        const tile = findItem(view, "controlCenterTile-storage")
+        const slot = findItem(view, "controlCenterStorageDrawerSlot")
+        verify(card !== null && tile !== null && slot !== null)
+
+        mouseClick(tile)
+        tryVerify(() => card.storageDrawerOpen && card.storageDrawerProgress > 0.05)
+        // Reversing mid-flight settles cleanly at 0 with non-negative height.
+        mouseClick(tile)
+        compare(card.storageDrawerOpen, false)
+        tryCompare(card, "storageDrawerProgress", 0)
+        verify(slot.height >= 0)
+
+        view.reducedMotion = true
+        mouseClick(tile)
+        compare(card.storageDrawerProgress, 1)
+    }
     function test_wifiDetailSearchFiltersAvailableAndKeepsConnectedCardAndRestoresFocus(): void {
         resetFakes()
         networkProvider.wirelessEnabled = true

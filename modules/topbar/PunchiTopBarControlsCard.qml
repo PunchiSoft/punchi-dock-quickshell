@@ -93,9 +93,11 @@ RowLayout {
     Behavior on storageDrawerProgress {
         enabled: !root.reducedMotion && !root.resettingStorageDrawer
         NumberAnimation {
-            duration: Math.round(Kirigami.Units.longDuration * 1.35)
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: PunchiMotion.drawer
+            // Match the app's shared OutElastic rebound used by popups and tile paging.
+            duration: Math.round(Kirigami.Units.longDuration * 1.6)
+            easing.type: PunchiMotion.referenceOutElastic
+            easing.amplitude: PunchiMotion.expansionElasticAmplitude
+            easing.period: PunchiMotion.expansionElasticPeriod
         }
     }
     function keepFocusedControlVisible(): void {
@@ -329,9 +331,9 @@ RowLayout {
                     + (tiles.visible ? tiles.implicitHeight + body.spacing : 0)
                 readonly property real targetHeight: Math.max(Kirigami.Units.gridUnit * 10,
                     flick.height - topOffset)
-                Layout.preferredHeight: Math.round(targetHeight * root.storageDrawerProgress)
+                Layout.preferredHeight: Math.max(0, Math.round(targetHeight * root.storageDrawerProgress))
                 visible: root.storageDrawerProgress > 0.001
-                opacity: Math.min(1, root.storageDrawerProgress * 2.2)
+                opacity: Math.max(0, Math.min(1, root.storageDrawerProgress * 2.2))
                 clip: true
 
                 PunchiTopBarStorageDrawer {
@@ -349,7 +351,7 @@ RowLayout {
                 objectName: "controlCenterLowerControls"
                 Layout.fillWidth: true
                 spacing: body.spacing
-                opacity: Math.max(0, 1 - root.storageDrawerProgress * 2.2)
+                opacity: Math.max(0, Math.min(1, 1 - root.storageDrawerProgress * 2.2))
                 visible: opacity > 0.01
                 enabled: !root.storageDrawerOpen && root.detailSection.length === 0
 
