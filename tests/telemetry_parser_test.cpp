@@ -70,6 +70,61 @@ private slots:
         QCOMPARE(temps.gpuTempC, -1.0);
         QCOMPARE(qRound(TelemetryParser::readGpuBusyPercent(dir.path())), 42);
     }
+
+    void probesDrmGpuVendorsHwmonAndSuspendedNvidiaSafely()
+    {
+        QCOMPARE(TelemetryParser::vendorIdToSlug(QStringLiteral("0x1002")), QStringLiteral("amd"));
+        QCOMPARE(TelemetryParser::vendorIdToSlug(QStringLiteral("0x8086")), QStringLiteral("intel"));
+        QCOMPARE(TelemetryParser::vendorIdToSlug(QStringLiteral("0x10DE")), QStringLiteral("nvidia"));
+        QCOMPARE(TelemetryParser::vendorIdToSlug(QStringLiteral("0x9999")), QString());
+
+        QTemporaryDir amdDir;
+        QVERIFY(amdDir.isValid());
+        QDir amdRoot(amdDir.path());
+        QVERIFY(amdRoot.mkpath(QStringLiteral("card0/device/hwmon/hwmon2")));
+        auto writeText = [](const QString &path, const QByteArray &text) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(text);
+        };
+        writeText(amdDir.filePath(QStringLiteral("card0/device/vendor")), "0x1002\n");
+        writeText(amdDir.filePath(QStringLiteral("card0/device/uevent")), "DRIVER=amdgpu\n");
+        writeText(amdDir.filePath(QStringLiteral("card0/device/gpu_busy_percent")), "63\n");
+        writeText(amdDir.filePath(QStringLiteral("card0/device/hwmon/hwmon2/temp1_input")), "57000\n");
+
+        const TelemetryGpuInfo amdInfo = TelemetryParser::probeDrmGpu(amdDir.path(), amdDir.path());
+        QVERIFY(amdInfo.available);
+        QCOMPARE(amdInfo.vendor, QStringLiteral("amd"));
+        QCOMPARE(qRound(amdInfo.busyPercent), 63);
+        QCOMPARE(qRound(amdInfo.temperatureC), 57);
+        QVERIFY(!amdInfo.nvidiaDriverActive);
+
+        // Suspended NVIDIA card must not mark nvidiaDriverActive so D3cold dGPUs stay asleep.
+        QTemporaryDir nvDir;
+        QVERIFY(nvDir.isValid());
+        QDir nvRoot(nvDir.path());
+        QVERIFY(nvRoot.mkpath(QStringLiteral("card1/device/power")));
+        writeText(nvDir.filePath(QStringLiteral("card1/device/vendor")), "0x10de\n");
+        writeText(nvDir.filePath(QStringLiteral("card1/device/uevent")), "DRIVER=nvidia\n");
+        writeText(nvDir.filePath(QStringLiteral("card1/device/power/runtime_status")), "suspended\n");
+        const TelemetryGpuInfo nvSuspended = TelemetryParser::probeDrmGpu(nvDir.path(), nvDir.path());
+        QCOMPARE(nvSuspended.vendor, QStringLiteral("nvidia"));
+        QVERIFY(!nvSuspended.nvidiaDriverActive);
+
+        // Active Intel card reads i915 hwmon temperature cleanly.
+        QTemporaryDir intelDir;
+        QVERIFY(intelDir.isValid());
+        QDir intelRoot(intelDir.path());
+        QVERIFY(intelRoot.mkpath(QStringLiteral("card0/device/hwmon/hwmon1")));
+        writeText(intelDir.filePath(QStringLiteral("card0/device/vendor")), "0x8086\n");
+        writeText(intelDir.filePath(QStringLiteral("card0/device/uevent")), "DRIVER=i915\n");
+        writeText(intelDir.filePath(QStringLiteral("card0/device/hwmon/hwmon1/temp1_input")), "49000\n");
+        const TelemetryGpuInfo intelInfo = TelemetryParser::probeDrmGpu(intelDir.path(), intelDir.path());
+        QVERIFY(intelInfo.available);
+        QCOMPARE(intelInfo.vendor, QStringLiteral("intel"));
+        QCOMPARE(intelInfo.busyPercent, -1.0);
+        QCOMPARE(qRound(intelInfo.temperatureC), 49);
+    }
 };
 
 QTEST_MAIN(TelemetryParserTest)

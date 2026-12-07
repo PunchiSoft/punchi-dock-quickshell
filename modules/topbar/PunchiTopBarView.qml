@@ -821,7 +821,7 @@ Item {
         alignment: root.clockCentered ? "center" : "right"
         preferredWidth: root.clockPopupMode === "balloon"
             ? Math.min(Kirigami.Units.gridUnit * 35, Math.max(Kirigami.Units.gridUnit * 24, calendarPopup.boundsWidth))
-            : Kirigami.Units.gridUnit * 19
+            : Kirigami.Units.gridUnit * 20
         revealOnOpen: root.clockPopupMode === "balloon"
         reducedMotion: root.reducedMotion
         Flickable {

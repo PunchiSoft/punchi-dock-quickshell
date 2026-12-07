@@ -178,27 +178,32 @@ when enabled in **Settings → Panel → Clock**:
 
 The **Clock Balloon** organizes four tabs using KDE theme surfaces:
 
-1. **Dashboard**: system summary card (distribution logo, universal OS name,
-   KDE Plasma and Wayland/session summary sampled via `DistributionInfo`, live
-   `up <time>` shortcut to System Monitor, and a 2×2 host grid for Kernel,
-   Host, Compositor/Qt version, and Shell), interactive compact calendar,
-   Performance CPU/Memory tile (switches to **Performance**), **Power profile**
-   3-mode switcher (`PunchiTopBarPowerProfileCard`) backed by PowerDevil with
-   live `KGlobalAccel` shortcut keycaps (such as `Meta + B`), configurable
-   active mode tinting across Dashboard, Control Centre's Energy tile, and panel
-   indicator (`red` Performance, `normal` Balanced, `blue` Power Save by default
-   in **Settings → Panel → Dashboard**), and KDE Power Management link
-   (`kcm_powerdevilprofilesconfig`), **Weather** card (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
+1. **Dashboard**: full-width system summary card at the top (distribution logo,
+   universal OS name, KDE Plasma and Wayland/session summary sampled via
+   `DistributionInfo`, live `up <time>` shortcut to System Monitor, and a
+   4-column host row for Kernel, Host, Compositor/Qt version, and Shell),
+   paired below with an interactive compact calendar with ISO-8601 week
+   numbers (`PunchiTopBarCalendar`, also shown in classic Calendar popup mode)
+   on the left and the **Telemetry** (CPU/RAM/Disk plus optional vendor-colored
+   GPU and CPU/GPU temperatures), **Power profile**, and **Weather** cards on
+   the right. **Power profile** (`PunchiTopBarPowerProfileCard`) provides a
+   3-mode switcher backed by PowerDevil with live `KGlobalAccel` shortcut keycaps (such as `Meta + B`),
+   configurable active mode tinting across Dashboard, Control Centre's Energy
+   tile, and panel indicator (`red` Performance, `normal` Balanced, `blue`
+   Power Save by default in **Settings → Panel → Dashboard**), and KDE Power
+   Management link (`kcm_powerdevilprofilesconfig`), plus the **Weather** card
+   (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
    city/commune search, 3-day forecast, and direct buttons for KDE's native
    Weather widget (`plasmawindowed org.kde.plasma.weather`) and Regional
-   Settings (`kcm_regionandlang`), virtual desktop quick switcher
-   (switches to **Desktops**), plus **System Monitor**, **Dock Settings**,
-   **Lock** and **Power** shortcuts.
-2. **Performance**: native CPU, Memory, Root Disk and optional GPU ring gauges
-   with load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
-   reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon`, `QStorageInfo` and
-   Linux DRM/NVIDIA sysfs telemetry strictly while an active visible consumer
-   requests it.
+   Settings (`kcm_regionandlang`).
+2. **Performance**: native CPU, Memory, optional vendor-colored GPU (AMD red,
+   Intel blue, NVIDIA green), and Root Disk `/` ring gauges (four rings when a
+   GPU sensor is present, keeping Disk `/` visible) with CPU/GPU temperatures
+   and load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
+   reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon` (`amdgpu`,
+   `radeon`, `nouveau`, `i915`, `xe`), `QStorageInfo`, Linux DRM sysfs, and
+   lazy `libnvidia-ml.so.1` NVML telemetry (skipping suspended `D3cold`
+   dGPUs) strictly while an active visible consumer requests it.
 3. **Media**: active player chip with quick multi-player switching,
    capability-gated **Open** button (`canRaise` with desktop-entry Wayland
    activation fallback), selectable artwork frame in **Settings → Panel →

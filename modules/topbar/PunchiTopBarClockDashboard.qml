@@ -5,16 +5,16 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "PunchiTelemetryStyle.js" as TelemetryStyle
 
-// Dashboard tab inside the Clock Balloon. Pairs host identity and the compact
-// monthly calendar in the left column with system telemetry, power profile,
-// weather forecast, and desktop overview cards in the right column.
-GridLayout {
+// Dashboard tab inside the Clock Balloon. Places the host identity card across
+// the full top row and pairs the compact monthly calendar on the bottom left
+// with telemetry, power profile, and weather cards on the bottom right.
+ColumnLayout {
     id: root
     property date now: new Date()
     property var hostInfo: null
     property var telemetry: null
-    property var desktops: null
     property var energy: null
     property string powerProfileShortcut: ""
     property bool powerProfileColorEnabled: true
@@ -36,9 +36,7 @@ GridLayout {
 
     objectName: "clockDashboardTab"
     readonly property bool wideLayout: width >= Kirigami.Units.gridUnit * 26
-    columns: root.wideLayout ? 2 : 1
-    columnSpacing: Kirigami.Units.smallSpacing * 1.5
-    rowSpacing: Kirigami.Units.smallSpacing * 1.5
+    spacing: Kirigami.Units.smallSpacing * 1.5
 
     function openCurrentMonth(): void {
         calendar.openCurrentMonth()
@@ -47,24 +45,12 @@ GridLayout {
         calendar.focusFirst()
     }
 
-    ColumnLayout {
-        id: leftCol
+    PunchiTopBarSection {
+        objectName: "clockDashboardHostCard"
         Layout.fillWidth: true
-        Layout.fillHeight: root.wideLayout
-        Layout.minimumWidth: root.wideLayout
-            ? Math.max(calendar.calendarWidth + Kirigami.Units.mediumSpacing * 2,
-                Kirigami.Units.gridUnit * 13)
-            : 0
-        Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.44) : root.width
-        Layout.alignment: Qt.AlignTop
-        spacing: Kirigami.Units.smallSpacing * 1.5
-
-        PunchiTopBarSection {
-            objectName: "clockDashboardHostCard"
-            Layout.fillWidth: true
-            clip: true
-            padding: Kirigami.Units.mediumSpacing
-            spacing: Kirigami.Units.smallSpacing
+        clip: true
+        padding: Kirigami.Units.mediumSpacing
+        spacing: Kirigami.Units.smallSpacing
 
             RowLayout {
                 Layout.fillWidth: true
@@ -172,7 +158,7 @@ GridLayout {
                 id: hostGrid
                 objectName: "clockDashboardHostGrid"
                 Layout.fillWidth: true
-                columns: 2
+                columns: root.wideLayout ? 4 : 2
                 columnSpacing: Kirigami.Units.smallSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
 
@@ -247,10 +233,22 @@ GridLayout {
             }
         }
 
+    GridLayout {
+        Layout.fillWidth: true
+        columns: root.wideLayout ? 2 : 1
+        columnSpacing: Kirigami.Units.smallSpacing * 1.5
+        rowSpacing: Kirigami.Units.smallSpacing * 1.5
+
         PunchiTopBarSection {
             objectName: "clockDashboardCalendarCard"
             Layout.fillWidth: true
             Layout.fillHeight: root.wideLayout
+            Layout.minimumWidth: root.wideLayout
+                ? Math.max(calendar.calendarWidth + Kirigami.Units.mediumSpacing * 2,
+                    Kirigami.Units.gridUnit * 13)
+                : 0
+            Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.44) : root.width
+            Layout.alignment: Qt.AlignTop
             clip: true
             padding: Kirigami.Units.mediumSpacing
 
@@ -263,15 +261,14 @@ GridLayout {
                 Layout.fillHeight: root.wideLayout
             }
         }
-    }
 
-    ColumnLayout {
-        id: rightCol
-        Layout.fillWidth: true
-        Layout.minimumWidth: root.wideLayout ? Kirigami.Units.gridUnit * 15 : 0
-        Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.56) : root.width
-        Layout.alignment: Qt.AlignTop
-        spacing: Kirigami.Units.smallSpacing * 1.5
+        ColumnLayout {
+            id: rightCol
+            Layout.fillWidth: true
+            Layout.minimumWidth: root.wideLayout ? Kirigami.Units.gridUnit * 15 : 0
+            Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.56) : root.width
+            Layout.alignment: Qt.AlignTop
+            spacing: Kirigami.Units.smallSpacing * 1.5
 
         PunchiTopBarSection {
             objectName: "clockDashboardTelemetryCard"
@@ -307,34 +304,76 @@ GridLayout {
                 }
             }
 
-            RowLayout {
+            GridLayout {
+                id: telemetryGrid
+                objectName: "clockDashboardTelemetryGrid"
+                readonly property bool hasTelemetry: !!(root.telemetry && root.telemetry.available)
+                readonly property bool hasGpu: !!(root.telemetry && root.telemetry.gpuAvailable)
+                readonly property string gpuVendor: root.telemetry && root.telemetry.gpuVendor
+                    ? String(root.telemetry.gpuVendor) : ""
+                readonly property string gpuVendorLabel: TelemetryStyle.gpuVendorLabel(gpuVendor)
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                columns: hasGpu ? 2 : 3
+                columnSpacing: Kirigami.Units.smallSpacing * 1.5
+                rowSpacing: Kirigami.Units.smallSpacing
 
                 Repeater {
-                    model: [
-                        {
-                            key: "cpu",
-                            label: qsTr("CPU"),
-                            value: root.telemetry && root.telemetry.available && root.telemetry.cpuPercent >= 0
-                                ? Math.round(root.telemetry.cpuPercent) : -1
-                        },
-                        {
-                            key: "ram",
-                            label: qsTr("RAM"),
-                            value: root.telemetry && root.telemetry.available && root.telemetry.memoryPercent >= 0
-                                ? Math.round(root.telemetry.memoryPercent) : -1
-                        },
-                        {
+                    model: {
+                        const t = root.telemetry
+                        const hasTel = !!(t && t.available)
+                        const hasGpuNow = !!(t && t.gpuAvailable)
+                        const cpuPct = hasTel && t.cpuPercent >= 0 ? Math.round(t.cpuPercent) : -1
+                        const cpuTemp = hasTel && t.cpuTemperatureC >= 0 ? Math.round(t.cpuTemperatureC) : -1
+                        const ramPct = hasTel && t.memoryPercent >= 0 ? Math.round(t.memoryPercent) : -1
+                        const diskPct = hasTel && t.rootDiskPercent >= 0 ? Math.round(t.rootDiskPercent) : -1
+                        const items = [
+                            {
+                                key: "cpu",
+                                label: qsTr("CPU"),
+                                value: cpuPct,
+                                reading: cpuPct >= 0
+                                    ? (cpuTemp >= 0 ? qsTr("%1% · %2°").arg(cpuPct).arg(cpuTemp) : qsTr("%1%").arg(cpuPct))
+                                    : (cpuTemp >= 0 ? qsTr("%1°").arg(cpuTemp) : qsTr("—"))
+                            },
+                            {
+                                key: "ram",
+                                label: qsTr("RAM"),
+                                value: ramPct,
+                                reading: ramPct >= 0 ? qsTr("%1%").arg(ramPct) : qsTr("—")
+                            }
+                        ]
+                        if (hasGpuNow) {
+                            const gpuPct = t.gpuPercent >= 0 ? Math.round(t.gpuPercent) : -1
+                            const gpuTemp = t.gpuTemperatureC >= 0 ? Math.round(t.gpuTemperatureC) : -1
+                            items.push({
+                                key: "gpu",
+                                label: telemetryGrid.gpuVendorLabel.length > 0
+                                    ? qsTr("GPU · %1").arg(telemetryGrid.gpuVendorLabel) : qsTr("GPU"),
+                                value: gpuPct,
+                                reading: gpuPct >= 0
+                                    ? (gpuTemp >= 0 ? qsTr("%1% · %2°").arg(gpuPct).arg(gpuTemp) : qsTr("%1%").arg(gpuPct))
+                                    : (gpuTemp >= 0 ? qsTr("%1°").arg(gpuTemp) : qsTr("—"))
+                            })
+                        }
+                        items.push({
                             key: "disk",
                             label: qsTr("Disk"),
-                            value: root.telemetry && root.telemetry.available && root.telemetry.rootDiskPercent >= 0
-                                ? Math.round(root.telemetry.rootDiskPercent) : -1
-                        }
-                    ]
+                            value: diskPct,
+                            reading: diskPct >= 0 ? qsTr("%1%").arg(diskPct) : qsTr("—")
+                        })
+                        return items
+                    }
                     delegate: ColumnLayout {
                         id: metricCol
                         required property var modelData
+                        readonly property color barColor: modelData.key === "ram"
+                            ? Kirigami.Theme.positiveTextColor
+                            : (modelData.key === "disk"
+                                ? Kirigami.Theme.neutralTextColor
+                                : (modelData.key === "gpu"
+                                    ? TelemetryStyle.gpuVendorAccent(
+                                        telemetryGrid.gpuVendor, Kirigami.Theme.highlightColor)
+                                    : Kirigami.Theme.highlightColor))
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         spacing: 3
@@ -342,16 +381,19 @@ GridLayout {
                         RowLayout {
                             Layout.fillWidth: true
                             Label {
+                                objectName: "clockDashboardTelemetryLabel-" + metricCol.modelData.key
                                 text: metricCol.modelData.label
                                 font.family: Kirigami.Theme.smallFont.family
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 color: Kirigami.Theme.disabledTextColor
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                elide: Text.ElideRight
                                 textFormat: Text.PlainText
                             }
                             Label {
-                                text: metricCol.modelData.value >= 0
-                                    ? qsTr("%1%").arg(metricCol.modelData.value) : qsTr("—")
+                                objectName: "clockDashboardTelemetryValue-" + metricCol.modelData.key
+                                text: metricCol.modelData.reading
                                 font.family: Kirigami.Theme.smallFont.family
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 font.weight: Font.DemiBold
@@ -366,17 +408,14 @@ GridLayout {
                             color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
 
                             Rectangle {
+                                objectName: "clockDashboardTelemetryBar-" + metricCol.modelData.key
                                 width: metricCol.modelData.value >= 0
                                     ? Math.max(0, Math.min(parent.width,
                                         parent.width * (metricCol.modelData.value / 100)))
                                     : 0
                                 height: parent.height
                                 radius: parent.radius
-                                color: metricCol.modelData.key === "ram"
-                                    ? Kirigami.Theme.positiveTextColor
-                                    : (metricCol.modelData.key === "disk"
-                                        ? Kirigami.Theme.neutralTextColor
-                                        : Kirigami.Theme.highlightColor)
+                                color: metricCol.barColor
                             }
                         }
                     }
@@ -407,109 +446,6 @@ GridLayout {
             onKweatherRequested: root.kweatherRequested()
             onUnitPreferenceChanged: unit => root.weatherUnitChanged(unit)
         }
-
-        PunchiTopBarSection {
-            objectName: "clockDashboardDesktopsCard"
-            Layout.fillWidth: true
-            padding: Kirigami.Units.mediumSpacing
-            spacing: Kirigami.Units.smallSpacing
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                Label {
-                    text: qsTr("Desktops")
-                    font.family: Kirigami.Theme.smallFont.family
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    font.weight: Font.DemiBold
-                    color: Kirigami.Theme.disabledTextColor
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                }
-                ToolButton {
-                    id: openDesktopsBtn
-                    objectName: "clockDashboardOpenDesktops"
-                    PunchiPointerCursor {}
-                    icon.name: "go-next"
-                    Accessible.name: qsTr("Open desktops tab")
-                    PunchiBalloonTooltip {
-                        objectName: "clockDashboardDesktopsTooltip"
-                        targetItem: openDesktopsBtn
-                        text: qsTr("Desktops")
-                        visible: openDesktopsBtn.hovered
-                    }
-                    onClicked: root.tabRequested(3)
-                }
-            }
-
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                columnSpacing: Kirigami.Units.smallSpacing
-                rowSpacing: Kirigami.Units.smallSpacing
-                visible: !!(root.desktops && root.desktops.desktops && root.desktops.desktops.length > 0)
-
-                Repeater {
-                    model: root.desktops && root.desktops.desktops
-                        ? root.desktops.desktops.slice(0, 4) : []
-                    delegate: ToolButton {
-                        id: desktopBtn
-                        required property var modelData
-                        readonly property bool isCurrent: root.desktops
-                            && root.desktops.currentDesktopId === modelData.id
-                        readonly property real screenAspectRatio: root.Screen.width > 0 && root.Screen.height > 0
-                            ? Math.max(4 / 3, Math.min(21 / 9, root.Screen.width / root.Screen.height))
-                            : (16 / 9)
-                        readonly property real targetHeight: Math.max(
-                            Math.round(Kirigami.Units.gridUnit * 2.8),
-                            Math.round((width > 0 ? width : Kirigami.Units.gridUnit * 6.5) / screenAspectRatio))
-                        objectName: "clockDashboardDesktopTile-" + modelData.id
-                        PunchiPointerCursor {}
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        Layout.minimumHeight: targetHeight
-                        Layout.preferredHeight: targetHeight
-                        implicitHeight: targetHeight
-                        text: modelData.name || qsTr("Desktop %1").arg(modelData.position || 1)
-                        Accessible.name: text
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checked: isCurrent
-                        onClicked: if (root.desktops && typeof root.desktops.switchDesktop === "function")
-                            root.desktops.switchDesktop(modelData.id)
-                        contentItem: Label {
-                            id: desktopTileLabel
-                            text: desktopBtn.text
-                            font: Kirigami.Theme.smallFont
-                            color: desktopBtn.isCurrent ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                        }
-                        background: Rectangle {
-                            radius: Kirigami.Units.cornerRadius
-                            color: desktopBtn.isCurrent
-                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.16)
-                                : (desktopBtn.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.08)
-                                    : Qt.alpha(Kirigami.Theme.backgroundColor, 0.45))
-                            border.width: 1
-                            border.color: desktopBtn.isCurrent || desktopBtn.visualFocus
-                                ? Kirigami.Theme.highlightColor
-                                : Qt.alpha(Kirigami.Theme.textColor, 0.12)
-                        }
-                    }
-                }
-            }
-
-            Label {
-                visible: !(root.desktops && root.desktops.desktops && root.desktops.desktops.length > 0)
-                text: qsTr("Virtual desktops overview becomes interactive once connected.")
-                font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-                textFormat: Text.PlainText
-            }
         }
     }
 }

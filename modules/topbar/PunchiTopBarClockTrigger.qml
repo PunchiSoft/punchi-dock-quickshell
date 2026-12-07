@@ -169,6 +169,18 @@ AbstractButton {
                 : Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
             Layout.alignment: Qt.AlignVCenter
 
+            TextMetrics {
+                id: cpuMaxMetrics
+                font: cpuPillLabel.font
+                text: qsTr("%1%").arg(100)
+            }
+
+            TextMetrics {
+                id: cpuWideDigitMetrics
+                font: cpuPillLabel.font
+                text: "000%"
+            }
+
             Row {
                 id: cpuPillRow
                 anchors.centerIn: parent
@@ -185,10 +197,14 @@ AbstractButton {
 
                 Label {
                     id: cpuPillLabel
+                    objectName: "topBarClockCpuLabel"
                     text: root.cpuPercent >= 0 ? qsTr("%1%").arg(Math.round(root.cpuPercent)) : ""
                     font: Kirigami.Theme.smallFont
                     color: Kirigami.Theme.textColor
                     textFormat: Text.PlainText
+                    horizontalAlignment: Text.AlignRight
+                    width: Math.ceil(Math.max(implicitWidth,
+                        cpuMaxMetrics.advanceWidth, cpuWideDigitMetrics.advanceWidth))
                 }
             }
         }

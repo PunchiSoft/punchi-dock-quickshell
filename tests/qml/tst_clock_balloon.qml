@@ -35,6 +35,8 @@ TestCase {
             property bool gpuAvailable: false
             property real gpuPercent: -1
             property real gpuTemperatureC: -1
+            property string gpuVendor: ""
+            property string gpuName: ""
             property string loadAverageText: "1.12 · 0.98 · 0.85"
             function refresh(): void {}
         }
@@ -364,6 +366,16 @@ TestCase {
         verify(trigger.standbyChromeWidth > 0)
         verify(trigger.implicitWidth > baseWidth)
 
+        // CPU standby pill keeps a fixed width across 1-, 2-, and 3-digit percentages (0%..100%).
+        const stableCpuWidth = cpuPill.implicitWidth
+        const stableTriggerWidth = trigger.implicitWidth
+        for (const pct of [0, 4, 9, 37, 88, 100]) {
+            trigger.cpuPercent = pct
+            verify(waitForRendering(trigger))
+            compare(cpuPill.implicitWidth, stableCpuWidth)
+            compare(trigger.implicitWidth, stableTriggerWidth)
+        }
+
         // Plain mode hides standby pills.
         trigger.recessed = false
         verify(!cpuPill.visible)
@@ -403,6 +415,13 @@ TestCase {
         compare(findChild(balloon, "clockDashboardHostValue-compositor").text, "KWin · Qt 6.11")
         compare(findChild(balloon, "clockDashboardHostValue-shell").text, "Quickshell")
         compare(findChild(balloon, "clockDashboardMediaCard"), null)
+        const hostCard = findChild(balloon, "clockDashboardHostCard")
+        const hostGrid = findChild(balloon, "clockDashboardHostGrid")
+        const calCard = findChild(balloon, "clockDashboardCalendarCard")
+        verify(hostCard !== null && hostGrid !== null && calCard !== null)
+        compare(hostGrid.columns, 4)
+        verify(hostCard.width > calCard.width)
+        verify(hostCard.mapToItem(balloon, 0, hostCard.height).y <= calCard.mapToItem(balloon, 0, 0).y)
 
         // System monitor launcher signal.
         let monCount = 0
@@ -410,9 +429,15 @@ TestCase {
         mouseClick(findChild(balloon, "clockDashboardMonitorButton"))
         compare(monCount, 1)
 
-        // Calendar navigation inside Dashboard preserves month navigation.
+        // Calendar navigation inside Dashboard preserves month navigation and shows ISO week numbers.
         const cal = findChild(balloon, "topBarCalendar")
         verify(cal !== null && cal.visible)
+        verify(findChild(cal, "topBarCalendarWeekdayStrip") !== null)
+        verify(findChild(cal, "topBarCalendarWeekHeader") !== null)
+        verify(findChild(cal, "topBarCalendarWeekColumn") !== null)
+        compare(findChild(cal, "topBarCalendarWeekNumber-0").text, "49")
+        compare(findChild(cal, "topBarCalendarWeekNumber-4").text, "53")
+        compare(findChild(cal, "topBarCalendarWeekNumber-5").text, "1")
         compare(cal.displayedMonth, 11)
         mouseClick(findChild(cal, "topBarCalendarPrevious"))
         compare(cal.displayedMonth, 10)
@@ -445,6 +470,12 @@ TestCase {
         const telemetry = createTemporaryObject(telemetryComponent, test)
         const balloon = createTemporaryObject(balloonComponent, test, { telemetry: telemetry })
         verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        // Dashboard shows CPU temperature and hides GPU bar when unavailable.
+        compare(findChild(balloon, "clockDashboardTelemetryValue-cpu").text, "34% · 58°")
+        compare(findChild(balloon, "clockDashboardTelemetryBar-gpu"), null)
+
         mouseClick(findChild(balloon, "clockBalloonTab-performance"))
         verify(waitForRendering(balloon))
 
@@ -452,24 +483,47 @@ TestCase {
         verify(perfTab !== null && perfTab.visible)
         const cpuGauge = findChild(perfTab, "clockPerfCpuGauge")
         const memGauge = findChild(perfTab, "clockPerfMemoryGauge")
-        const thirdGauge = findChild(perfTab, "clockPerfThirdGauge")
-        verify(cpuGauge !== null && memGauge !== null && thirdGauge !== null)
+        const gpuGauge = findChild(perfTab, "clockPerfGpuGauge")
+        const diskGauge = findChild(perfTab, "clockPerfDiskGauge")
+        verify(cpuGauge !== null && memGauge !== null && gpuGauge !== null && diskGauge !== null)
         compare(Math.round(cpuGauge.animatedValue), 34)
         compare(Math.round(memGauge.animatedValue), 62)
-        compare(thirdGauge.title, "Disk /")
-        compare(Math.round(thirdGauge.animatedValue), 48)
+        verify(!gpuGauge.visible)
+        verify(diskGauge.visible)
+        compare(diskGauge.title, "Disk /")
+        compare(Math.round(diskGauge.animatedValue), 48)
         compare(findChild(perfTab, "clockPerfLoadAverage").text, "1.12 · 0.98 · 0.85")
         compare(findChild(perfTab, "clockPerfGpuStatus").text, "Unavailable")
 
-        // When GPU telemetry becomes available, third gauge switches to GPU.
+        // When GPU telemetry becomes available, 4 gauges appear (CPU, RAM, GPU, Disk /) with vendor accent.
         telemetry.gpuAvailable = true
         telemetry.gpuPercent = 71
         telemetry.gpuTemperatureC = 64
+        telemetry.gpuVendor = "nvidia"
         verify(waitForRendering(perfTab))
-        compare(thirdGauge.title, "GPU")
-        compare(Math.round(thirdGauge.animatedValue), 71)
-        compare(findChild(perfTab, "clockPerfGpuStatus").text, "71% · 64 °C")
+        verify(gpuGauge.visible)
+        verify(diskGauge.visible)
+        compare(gpuGauge.title, "GPU · NVIDIA")
+        compare(gpuGauge.accentColor, Qt.color("#76b900"))
+        compare(Math.round(gpuGauge.animatedValue), 71)
+        compare(Math.round(diskGauge.animatedValue), 48)
+        compare(findChild(perfTab, "clockPerfGpuStatus").text, "NVIDIA · 71% · 64 °C")
 
+        // AMD and Intel vendor colors update Dashboard bar and Performance gauge cleanly.
+        telemetry.gpuVendor = "amd"
+        mouseClick(findChild(balloon, "clockBalloonTab-dashboard"))
+        verify(waitForRendering(balloon))
+        compare(findChild(balloon, "clockDashboardTelemetryLabel-gpu").text, "GPU · AMD")
+        compare(findChild(balloon, "clockDashboardTelemetryValue-gpu").text, "71% · 64°")
+        compare(findChild(balloon, "clockDashboardTelemetryBar-gpu").color, Qt.color("#e01b24"))
+
+        telemetry.gpuVendor = "intel"
+        verify(waitForRendering(balloon))
+        compare(findChild(balloon, "clockDashboardTelemetryLabel-gpu").text, "GPU · Intel")
+        compare(findChild(balloon, "clockDashboardTelemetryBar-gpu").color, Qt.color("#0071c5"))
+
+        mouseClick(findChild(balloon, "clockBalloonTab-performance"))
+        verify(waitForRendering(balloon))
         let monCalls = 0
         balloon.systemMonitorRequested.connect(() => { monCalls++ })
         mouseClick(findChild(perfTab, "clockPerfSystemMonitor"))
@@ -482,13 +536,9 @@ TestCase {
         verify(balloon !== null)
         verify(waitForRendering(balloon))
 
-        // Dashboard 2x2 desktop tile switches active desktop and keeps screen aspect ratio.
-        const dashTile2 = findChild(balloon, "clockDashboardDesktopTile-d2")
-        verify(dashTile2 !== null && dashTile2.visible)
-        verify(dashTile2.width > dashTile2.height)
-        verify(dashTile2.height >= Math.round(dashTile2.width / 2.4) - 4)
-        mouseClick(dashTile2)
-        compare(desktops.currentDesktopId, "d2")
+        // Dashboard keeps focus on system cards without duplicating the Desktops switcher.
+        compare(findChild(balloon, "clockDashboardDesktopsCard"), null)
+        compare(findChild(balloon, "clockDashboardDesktopTile-d2"), null)
 
         // Desktops tab switches, creates, removes desktops and sizes tiles proportionally.
         mouseClick(findChild(balloon, "clockBalloonTab-desktops"))

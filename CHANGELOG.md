@@ -9,6 +9,24 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Reorganize the Clock Balloon **Dashboard** tab (`PunchiTopBarClockDashboard`)
+  to span the system info card across the full top row (`KERNEL`, `HOST`,
+  `COMPOSITOR`, `SHELL` in a 4-column row), remove the duplicate **Desktops**
+  card (keeping desktop management in the **Desktops** tab) so the lower
+  **Calendar** and right-hand **Telemetry** / **Power profile** / **Weather**
+  columns balance cleanly without stretching or empty space, and add a
+  contrasting ISO-8601 week column (`Wk`) and weekday header strip to
+  `PunchiTopBarCalendar` across both Dashboard and classic Calendar views.
+- Extend native GPU telemetry (`SystemTelemetryControl` / `TelemetryParser`)
+  to detect GPU vendor (`amd`, `intel`, `nvidia`) from `/sys/class/drm`, read
+  AMD/Intel/nouveau `hwmon` temperatures, and lazily query `libnvidia-ml.so.1`
+  (NVML) for active proprietary NVIDIA GPUs while skipping suspended `D3cold`
+  devices; keep all four rings (`CPU`, `RAM`, `GPU`, `Disk /`) in Performance
+  when a GPU sensor is available, show CPU/GPU temperatures in both Dashboard
+  and Performance, and tint GPU bars/gauges by vendor (`AMD`, `Intel`, `NVIDIA`).
+- Reserve three-digit (`100%`/`000%`) `TextMetrics` label width with right-aligned
+  text on the top-bar Clock Well CPU standby pill (`PunchiTopBarClockTrigger`)
+  so transitions across 1, 2, and 3 digits never resize the capsule.
 - Add selectable **Media** artwork styles (`topBarClockMediaArtworkStyle`:
   `rounded`, `cassette`, `cd`) in `PunchiTopBarMediaArtwork` (clipped in a
   single analytic SDF pass via `Kirigami.ShadowedTexture` and

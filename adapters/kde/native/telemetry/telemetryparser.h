@@ -21,6 +21,14 @@ struct TelemetryHwmonTemps {
     double gpuTempC = -1.0;
 };
 
+struct TelemetryGpuInfo {
+    bool available = false;
+    double busyPercent = -1.0;
+    double temperatureC = -1.0;
+    QString vendor;
+    bool nvidiaDriverActive = false;
+};
+
 namespace TelemetryParser {
 
 TelemetryCpuSample parseProcStatSample(const QByteArray &data);
@@ -29,5 +37,8 @@ TelemetryMemoryStats parseProcMeminfo(const QByteArray &data);
 QString formatLoadAverage(const QByteArray &data);
 TelemetryHwmonTemps readHwmonTemperatures(const QString &hwmonRoot = QStringLiteral("/sys/class/hwmon"));
 double readGpuBusyPercent(const QString &drmRoot = QStringLiteral("/sys/class/drm"));
+QString vendorIdToSlug(const QString &vendorHex);
+TelemetryGpuInfo probeDrmGpu(const QString &drmRoot = QStringLiteral("/sys/class/drm"),
+                             const QString &hwmonRoot = QStringLiteral("/sys/class/hwmon"));
 
 }
