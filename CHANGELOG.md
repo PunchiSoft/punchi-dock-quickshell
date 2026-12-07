@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix UDisks2 `ObjectManager.GetManagedObjects` (`a{oa{sa{sv}}}`) D-Bus
+  demarshaling and NUL-terminated `MountPoints`/`PreferredDevice` byte arrays
+  in `PunchiStorage` so removable USB drives and mount actions populate in
+  Control Centre.
 - Add **Power profile** switcher (`PunchiTopBarPowerProfileCard` inside
   `PunchiTopBarClockDashboard`), including live `KGlobalAccel`
   `org_kde_powerdevil/powerProfile` shortcut keycaps (`PunchiShortcutKeycaps`),

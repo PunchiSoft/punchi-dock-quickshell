@@ -31,20 +31,46 @@ QString stringValue(const QVariant &value)
 {
     if (value.metaType().id() == qMetaTypeId<QDBusObjectPath>())
         return value.value<QDBusObjectPath>().path();
-    if (value.metaType().id() == QMetaType::QByteArray)
-        return QString::fromUtf8(value.toByteArray());
+    if (value.metaType().id() == QMetaType::QByteArray) {
+        QByteArray bytes = value.toByteArray();
+        const int nul = bytes.indexOf('\0');
+        if (nul >= 0) bytes.truncate(nul);
+        return QString::fromUtf8(bytes);
+    }
     return value.toString();
 }
 
 QStringList mountPoints(const QVariant &value)
 {
-    QVariantList list = value.toList();
-    if (value.metaType().id() == qMetaTypeId<QDBusArgument>()) {
-        QDBusArgument argument = value.value<QDBusArgument>();
-        argument >> list;
-    }
     QStringList points;
-    for (const QVariant &entry : list) {
+    if (value.metaType().id() == qMetaTypeId<QDBusArgument>()) {
+        const QDBusArgument argument = value.value<QDBusArgument>();
+        if (argument.currentSignature() == QStringLiteral("aay")) {
+            QList<QByteArray> rawPoints;
+            argument >> rawPoints;
+            for (const QByteArray &raw : rawPoints) {
+                const QString point = stringValue(raw);
+                if (!point.isEmpty()) points.append(point);
+            }
+            return points;
+        }
+        QVariantList list;
+        argument >> list;
+        for (const QVariant &entry : list) {
+            const QString point = stringValue(entry);
+            if (!point.isEmpty()) points.append(point);
+        }
+        return points;
+    }
+    if (value.metaType() == QMetaType::fromType<QList<QByteArray>>()) {
+        const auto rawPoints = value.value<QList<QByteArray>>();
+        for (const QByteArray &raw : rawPoints) {
+            const QString point = stringValue(raw);
+            if (!point.isEmpty()) points.append(point);
+        }
+        return points;
+    }
+    for (const QVariant &entry : value.toList()) {
         const QString point = stringValue(entry);
         if (!point.isEmpty()) points.append(point);
     }
@@ -59,6 +85,44 @@ QString baseName(const QString &path)
 }
 
 namespace PunchiStorage {
+
+QVariantMap objectInterfacesFromVariant(const QVariant &value)
+{
+    return objectInterfaces(value);
+}
+
+QVariantMap managedObjectsFromVariant(const QVariant &argument)
+{
+    if (argument.metaType().id() != qMetaTypeId<QDBusArgument>())
+        return argument.toMap();
+    const QDBusArgument objects = argument.value<QDBusArgument>();
+    if (objects.currentType() != QDBusArgument::MapType)
+        return {};
+    QVariantMap result;
+    objects.beginMap();
+    while (!objects.atEnd()) {
+        QDBusObjectPath path;
+        objects.beginMapEntry();
+        objects >> path;
+        QVariantMap interfaces;
+        if (objects.currentType() == QDBusArgument::MapType) {
+            objects.beginMap();
+            while (!objects.atEnd()) {
+                QString interfaceName;
+                QVariantMap properties;
+                objects.beginMapEntry();
+                objects >> interfaceName >> properties;
+                objects.endMapEntry();
+                interfaces.insert(interfaceName, properties);
+            }
+            objects.endMap();
+        }
+        objects.endMapEntry();
+        result.insert(path.path(), interfaces);
+    }
+    objects.endMap();
+    return result;
+}
 
 bool isRemovable(const QVariantMap &driveProperties)
 {

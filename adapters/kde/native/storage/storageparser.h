@@ -9,6 +9,10 @@
 // removable drives with a filesystem volume, and it never derives an unmount
 // or ejection from an internal or system device.
 namespace PunchiStorage {
+// Normalizes a UDisks2 ObjectManager GetManagedObjects argument (a{oa{sa{sv}}})
+// or in-memory test map into QString object paths mapped to interface maps.
+QVariantMap managedObjectsFromVariant(const QVariant &argument);
+QVariantMap objectInterfacesFromVariant(const QVariant &value);
 QVariantList drivesFromManagedObjects(const QVariantMap &managedObjects);
 // Inspects every filesystem of a drive, including the volumes the panel hides.
 // Returns "confirmed" only when no relevant mount remains, "protected" when a
