@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a decoration-themed top-right **Close window** button (`PunchiDecorationButton`,
+  `role: "close"`, Aurorae theme SVG with contrasting `window-close` fallback) to
+  closable single-window dock previews (`PunchiDockWindowPreview` /
+  `PunchiDockView`), closing via `requestWindowAction(..., "close", null)` without
+  activating the launcher.
+- Rename the Media balloon raise button from **Open** (`window-new`) to **Focus**
+  (`window-focus` with `view-restore` fallback, tooltip `Bring <player> to front`)
+  to reflect bringing an already-running MPRIS player window to the front.
 - Add a direct **Block sleep and screen locking** (`inhibit`) shortcut tile in
   Control Centre (`PunchiControlCenterTiles`) before **Screenshot**, toggling
   PowerDevil manual inhibition in one click like Do Not Disturb without closing

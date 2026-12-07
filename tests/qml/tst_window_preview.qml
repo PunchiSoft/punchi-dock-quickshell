@@ -17,6 +17,7 @@ TestCase {
     property bool appRunning: true
     property int windowCount: 1
     property bool windowCountAvailable: true
+    property bool closable: true
     property string fixtureSource: Qt.resolvedUrl("../fixtures/window-preview.svg")
     property int releases: 0
 
@@ -30,6 +31,7 @@ TestCase {
             function isRunning(appId) { return test.appRunning }
             function windowCount(appId) { return test.windowCountAvailable ? test.windowCount : -1 }
             function desktopIdFor(appId) { return "org.test." + appId + desktopIdSuffix }
+            function windowActions(desktopId) { return { closable: test.closable } }
             function requestThumbnail(desktopId, maxWidth, maxHeight) {
                 lastRequest = nextRequest
                 nextRequest += 1
@@ -55,12 +57,14 @@ TestCase {
         }
     }
     SignalSpy { id: activation; signalName: "itemActivated" }
+    SignalSpy { id: closeSpy; signalName: "itemCloseRequested" }
 
     function init() {
         failOnWarning(/.*/)
         appRunning = true
         windowCount = 1
         windowCountAvailable = true
+        closable = true
         releases = 0
         mouseMove(test, 890, 480)
     }
@@ -73,6 +77,8 @@ TestCase {
         view.previewFixtureSource = fixtureSource
         activation.target = view
         activation.clear()
+        closeSpy.target = view
+        closeSpy.clear()
         return view
     }
     function tile(view, id) {
@@ -465,5 +471,39 @@ TestCase {
         tryCompare(view, "previewState", "open")
         const leftOfOkular = tile(view, view.entries.get(okular.index - 1).appId)
         fuzzyCompare(view.previewFrame.x - iconRight(leftOfOkular), expectedGap, 0.001)
+    }
+
+    function test_previewCloseButtonRespectsClosableAndClosesWindow() {
+        const view = createView()
+        view.reducedMotion = true
+
+        // Non-closable windows hide the top-right close button.
+        closable = false
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const previewItem = preview(view)
+        verify(previewItem !== null)
+        const closeBtn = findChild(previewItem, "previewCloseButton")
+        verify(closeBtn !== null)
+        compare(closeBtn.role, "close")
+        compare(closeBtn.fallbackIconName, "window-close")
+        verify(!closeBtn.visible)
+
+        mouseMove(test, 890, 480)
+        tryCompare(view, "previewState", "idle")
+
+        // Closable windows show the close button and close without activating.
+        closable = true
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        verify(closeBtn.visible)
+        const closePoint = closeBtn.mapToItem(test, closeBtn.width / 2, closeBtn.height / 2)
+        mouseMove(test, closePoint.x, closePoint.y)
+        tryCompare(view, "previewHovered", true)
+        mouseClick(test, closePoint.x, closePoint.y)
+        tryCompare(closeSpy, "count", 1)
+        compare(closeSpy.signalArguments[0][0], "kate")
+        compare(activation.count, 0)
+        tryCompare(view, "previewState", "idle")
     }
 }

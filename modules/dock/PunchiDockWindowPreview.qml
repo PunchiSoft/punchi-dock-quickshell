@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects as Effects
 import org.kde.kirigami as Kirigami
+import "../../adapters/kde"
 import "../../components"
 import "../../config"
 
@@ -54,10 +55,13 @@ Item {
         const t = (p - 0.25) / 0.55
         return t * t * (3 - 2 * t)
     }
-    property bool hovered: false
+    property bool closable: false
+    property bool decorationActive: true
+    readonly property bool hovered: pointer.hovered || closeButton.hovered
     signal activated()
     signal newWindowRequested()
     signal contextMenuRequested()
+    signal closeWindowRequested()
     signal imageFailed()
 
     x: root.frame.x
@@ -130,22 +134,64 @@ Item {
         enabled: root.visible
         blocking: false
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onHoveredChanged: root.hovered = hovered
     }
 
-    TapHandler {
-        acceptedButtons: Qt.LeftButton
-        enabled: root.interactive
-        onTapped: root.activated()
+    Item {
+        anchors.fill: parent
+        z: 0
+        Accessible.ignored: true
+
+        TapHandler {
+            acceptedButtons: Qt.LeftButton
+            enabled: root.interactive && !closeButton.hovered && !closeButton.down
+            onTapped: root.activated()
+        }
+        TapHandler {
+            acceptedButtons: Qt.MiddleButton
+            enabled: root.interactive
+            onTapped: root.newWindowRequested()
+        }
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            enabled: root.interactive
+            onTapped: root.contextMenuRequested()
+        }
     }
-    TapHandler {
-        acceptedButtons: Qt.MiddleButton
-        enabled: root.interactive
-        onTapped: root.newWindowRequested()
+
+    // Fallback icon stays legible over bright or dark thumbnails when the
+    // user's window decoration supplies no Aurorae button artwork.
+    Rectangle {
+        anchors.centerIn: closeButton
+        width: closeButton.width
+        height: closeButton.height
+        radius: width / 2
+        z: 1
+        visible: closeButton.visible && !closeButton.usingDecoration
+        opacity: closeButton.opacity
+        color: Qt.alpha(root.paletteValue ? root.paletteValue.window : Kirigami.Theme.backgroundColor, 0.85)
+        border.width: 1
+        border.color: Qt.alpha(root.paletteValue ? root.paletteValue.mid : Kirigami.Theme.disabledTextColor, 0.7)
+        Accessible.ignored: true
     }
-    TapHandler {
-        acceptedButtons: Qt.RightButton
-        enabled: root.interactive
-        onTapped: root.contextMenuRequested()
+
+    PunchiDecorationButton {
+        id: closeButton
+        objectName: "previewCloseButton"
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: Kirigami.Units.smallSpacing
+        z: 2
+        visible: root.interactive && root.closable
+        opacity: root.contentOpacity
+        role: "close"
+        decorationImagePath: decorationButtons.pathFor("close")
+        decorationButtonSize: decorationButtons.buttonSize
+        decorationActive: root.decorationActive
+        activePointerStates: true
+        fallbackIconName: "window-close"
+        text: qsTr("Close window")
+        Accessible.name: qsTr("Close window")
+        onClicked: root.closeWindowRequested()
     }
+    PunchiDecorationButtonProvider { id: decorationButtons }
 }

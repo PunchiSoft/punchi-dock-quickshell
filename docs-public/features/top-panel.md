@@ -205,8 +205,9 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    lazy `libnvidia-ml.so.1` NVML telemetry (skipping suspended `D3cold`
    dGPUs) strictly while an active visible consumer requests it.
 3. **Media**: active player chip with quick multi-player switching,
-   capability-gated **Open** button (`canRaise` with desktop-entry Wayland
-   activation fallback), selectable artwork frame in **Settings → Panel →
+   capability-gated **Focus** button (`canRaise` with desktop-entry Wayland
+   activation fallback to bring the playing application's window to the front,
+   tooltip `Bring <player> to front`), selectable artwork frame in **Settings → Panel →
    Dashboard** (**Default (rounded)**, **90s Cassette** with tape reels, or
    **2000s CD** spinning inside an un-rotated circular rim when playing, all
    clipped in a single analytic SDF pass via `Kirigami.ShadowedTexture` and
