@@ -89,9 +89,13 @@ room. The frame is a bounded static capture through KWin's
   edge margin. If the usable frame is below the theme minimum, the normal icon
   stays and no preview opens.
 - Clicking the frame performs the same action as clicking the icon: activate,
-  minimize, or launch. Middle-click keeps **New Window**, and right-click closes
-  the preview and opens the existing context menu. Hover never takes keyboard
-  focus; keyboard users keep the normal launcher path.
+  minimize, or launch. When the window allows closing (`windowActions(desktopId).closable`),
+  a top-right close button (`PunchiDecorationButton`, `role: "close"`) uses the
+  user's Aurorae window-decoration artwork (or a high-contrast `window-close`
+  fallback) and requests `windowActivation.requestWindowAction(..., "close", null)`
+  without activating the launcher. Middle-click keeps **New Window**, and
+  right-click closes the preview and opens the existing context menu. Hover
+  never takes keyboard focus; keyboard users keep the normal launcher path.
 - A minimized window shows a preview when KWin returns a static frame; an
   excluded/protected window, a missing frame, a capture timeout or a closed
   application leaves the normal icon. A late result is discarded when the icon
@@ -133,5 +137,6 @@ Task/window management beyond the documented actions is not ported. Close, Move
 and More require the dedicated window-detection backend and are not implied by the
 current menu. Drag-to-pin, drop targets and a separate task manager remain future
 work; see [Features](README.md#not-implemented-yet). Live window streaming,
-multi-window previews and preview actions beyond the launcher's existing click,
-middle-click and context-menu paths are not implemented.
+multi-window previews and preview actions beyond the close button and the
+launcher's existing click, middle-click and context-menu paths are not
+implemented.

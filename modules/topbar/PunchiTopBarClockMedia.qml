@@ -229,11 +229,11 @@ ColumnLayout {
                         implicitWidth: openRow.implicitWidth + leftPadding + rightPadding
                         implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.2,
                             openRow.implicitHeight + topPadding + bottomPadding)
-                        Accessible.name: qsTr("Open player application")
+                        Accessible.name: qsTr("Bring player window to front")
                         PunchiBalloonTooltip {
                             objectName: "clockMediaOpenAppTooltip"
                             targetItem: openAppButton
-                            text: qsTr("Open %1").arg(root.control && root.control.playerName
+                            text: qsTr("Bring %1 to front").arg(root.control && root.control.playerName
                                 ? root.control.playerName : qsTr("player"))
                             visible: openAppButton.hovered
                         }
@@ -253,15 +253,15 @@ ColumnLayout {
                             id: openRow
                             spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
                             Label {
-                                text: qsTr("Open")
+                                text: qsTr("Focus")
                                 font: Kirigami.Theme.smallFont
                                 color: openAppButton.hovered
                                     ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                                 textFormat: Text.PlainText
                             }
                             Kirigami.Icon {
-                                source: "window-new"
-                                fallback: "go-next"
+                                source: "window-focus"
+                                fallback: "view-restore"
                                 Layout.preferredWidth: Math.round(Kirigami.Units.iconSizes.small * 0.85)
                                 Layout.preferredHeight: Layout.preferredWidth
                                 color: openAppButton.hovered

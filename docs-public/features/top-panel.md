@@ -58,7 +58,7 @@ for third-party desktop apps without replacing Plasma's tray.
 | --- | --- |
 | **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name and passive right-aligned KDE global shortcut keycap pills joined by `+` read from `KGlobalAccel` when assigned) |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
-| **Quick controls** | A compact card with Wi-Fi and Bluetooth, a paginated row of rectangular shortcut tiles (Do Not Disturb, **Storage** with device count, optional Spectacle capture/recording, Clipboard and **Power and battery** when shown), brightness and volume bands, and contextual MPRIS playback. KDE settings links sit beside the control they configure |
+| **Quick controls** | A compact card with Wi-Fi and Bluetooth, a paginated row of rectangular shortcut tiles (Do Not Disturb, **Storage** with device count, **Block sleep and screen locking** quick toggle, optional Spectacle capture/recording, Clipboard and **Power and battery** when shown), brightness and volume bands, and contextual MPRIS playback. KDE settings links sit beside the control they configure |
 | **Clock** | Time and date from the system locale and time zone, configurable in position (**Center** Clock Well or **Right**) and popup mode (segmented 4-tab **Balloon** by default or classic **Calendar**), with optional CPU `%` and active MPRIS equalizer standby pills inside the Clock Well |
 
 The quick-controls card is pinned to the right margin of its screen and groups
@@ -205,8 +205,9 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    lazy `libnvidia-ml.so.1` NVML telemetry (skipping suspended `D3cold`
    dGPUs) strictly while an active visible consumer requests it.
 3. **Media**: active player chip with quick multi-player switching,
-   capability-gated **Open** button (`canRaise` with desktop-entry Wayland
-   activation fallback), selectable artwork frame in **Settings → Panel →
+   capability-gated **Focus** button (`canRaise` with desktop-entry Wayland
+   activation fallback to bring the playing application's window to the front,
+   tooltip `Bring <player> to front`), selectable artwork frame in **Settings → Panel →
    Dashboard** (**Default (rounded)**, **90s Cassette** with tape reels, or
    **2000s CD** spinning inside an un-rotated circular rim when playing, all
    clipped in a single analytic SDF pass via `Kirigami.ShadowedTexture` and

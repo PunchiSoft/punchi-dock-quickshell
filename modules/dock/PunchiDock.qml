@@ -721,6 +721,13 @@ PanelWindow {
             if (!appId.startsWith("item:")) activation.newWindow(appId)
             if (root.contextMenu) root.contextMenu.dismiss()
         }
+        onItemCloseRequested: function(appId) {
+            const desktopId = root.services.runningApplications.desktopIdFor(appId) || appId
+            if (desktopId.length > 0
+                    && root.services.runningApplications.windowActivation.requestWindowAction(
+                        desktopId, "close", null) === 0)
+                console.warn("Punchi Dock Quickshell: window action request rejected:", "close")
+        }
         onCloseRequested: if (!root.configuring) root.requestedVisible = false
     }
 }

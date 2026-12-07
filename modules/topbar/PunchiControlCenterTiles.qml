@@ -32,9 +32,14 @@ ColumnLayout {
     signal screenCaptureRequested(bool recording)
     signal configureRequested()
 
-    readonly property var tileIds: ["dnd", "storage", "screenshot", "record", "clipboard", "energy"]
+    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "clipboard", "energy"]
     readonly property var visibleIds: root.tileIds.filter(id =>
         id === "screenshot" || id === "record" ? root.screenCaptureAvailable
+        : id === "inhibit"
+            ? !root.omittedEntries.inhibit
+                && (LegacyItems.forced(root.itemModes, root.showAll, "energy")
+                    || (LegacyItems.visible(root.itemModes, root.showAll, "energy", true)
+                        && !!(root.energyControl && root.energyControl.manualInhibitionAvailable === true)))
         : (LegacyItems.forced(root.itemModes, root.showAll, id) || !root.omittedEntries[id])
             && LegacyItems.visible(root.itemModes, root.showAll, id, true))
     readonly property int visibleCount: root.visibleIds.length
@@ -69,12 +74,14 @@ ColumnLayout {
         return true
     }
 
-    function colorfulGlyph(id: string, entryObj: var, dndActive: bool): string {
+    function colorfulGlyph(id: string, entryObj: var, dndActive: bool, inhibitActive: bool): string {
         switch (id) {
         case "dnd":
             return dndActive ? "notifications-disabled" : "notifications"
         case "storage":
             return "device-notifier-symbolic"
+        case "inhibit":
+            return inhibitActive ? "system-suspend-inhibited-symbolic" : "system-suspend-uninhibited-symbolic"
         case "screenshot":
             return "spectacle"
         case "record":
@@ -174,10 +181,13 @@ ColumnLayout {
                 readonly property bool capture: modelData === "screenshot" || modelData === "record"
                 readonly property bool isDnd: modelData === "dnd"
                 readonly property bool isStorage: modelData === "storage"
+                readonly property bool isInhibit: modelData === "inhibit"
                 readonly property bool isEnergy: modelData === "energy"
                 readonly property bool dndActive: tile.isDnd
                     && ((root.dndControl && root.dndControl.active === true)
                         || (!!entry && entry.relevant === true))
+                readonly property bool inhibitActive: tile.isInhibit
+                    && !!(root.energyControl && root.energyControl.manuallyInhibited === true)
                 readonly property string energyActiveProfile: tile.isEnergy && root.energyControl
                     && root.energyControl.powerProfilesAvailable
                     ? String(root.energyControl.activeProfile || "") : ""
@@ -194,24 +204,29 @@ ColumnLayout {
                     : Kirigami.Theme.highlightColor
                 readonly property bool dndInteractive: !tile.isDnd
                     || !root.dndControl || root.dndControl.canToggle === true
+                readonly property bool inhibitInteractive: !tile.isInhibit
+                    || !!(root.energyControl && root.energyControl.manualInhibitionAvailable === true
+                        && root.energyControl.inhibitionPending !== true)
                 readonly property int deviceCount: tile.isStorage ? root.storageDeviceCount : 0
                 readonly property bool hasDevices: tile.isStorage && tile.deviceCount > 0
                 readonly property bool tileActive: tile.dndActive
+                    || tile.inhibitActive
                     || (tile.isStorage && root.storageDrawerOpen)
                 readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
                     : tile.isStorage ? qsTr("Storage")
+                    : tile.isInhibit ? qsTr("Block sleep and screen locking")
                     : entry ? entry.text : ""
                 readonly property string tooltipLabel: tile.isStorage && tile.deviceCount > 0
                     ? qsTr("Storage · %n device(s)", "", tile.deviceCount)
                     : tile.label
-                readonly property string glyph: root.colorfulGlyph(modelData, entry, dndActive)
+                readonly property string glyph: root.colorfulGlyph(modelData, entry, dndActive, inhibitActive)
 
                 objectName: "controlCenterTile-" + modelData
                 PunchiPointerCursor {}
                 visible: position >= 0 && (pageIndex === root.currentPage || viewport.animatingPage)
                 activeFocusOnTab: activeFocus || (visible && pageIndex === root.currentPage)
-                enabled: (!entry || entry.enabled !== false) && tile.dndInteractive
+                enabled: (!entry || entry.enabled !== false) && tile.dndInteractive && tile.inhibitInteractive
                 x: pageIndex >= 0
                     ? columnIndex * (root.tileWidth + root.gap)
                         + (pageIndex - viewport.visualPage) * viewport.pageStride
@@ -229,11 +244,14 @@ ColumnLayout {
                 bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
                 hoverEnabled: true
                 Accessible.name: label
-                Accessible.checkable: tile.isDnd || tile.isStorage
+                Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage
                 Accessible.checked: tile.tileActive
                 Accessible.description: tile.isStorage
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)
                         : qsTr("Removable storage"))
+                    : tile.isInhibit
+                        ? (tile.inhibitActive ? qsTr("Sleep and screen locking blocked")
+                            : qsTr("Sleep and screen locking allowed"))
                     : tile.isDnd && root.dndControl ? (root.dndControl.statusText || "")
                     : tile.isDnd && entry ? (entry.status || "") : ""
                 PunchiBalloonTooltip {
@@ -254,6 +272,9 @@ ColumnLayout {
                     } else if (tile.isDnd) {
                         if (root.dndControl && root.dndControl.canToggle)
                             root.dndControl.setManualEnabled(!root.dndControl.manualActive)
+                    } else if (tile.isInhibit) {
+                        if (root.energyControl && root.energyControl.manualInhibitionAvailable)
+                            root.energyControl.setManualInhibition(!root.energyControl.manuallyInhibited)
                     } else if (tile.isStorage) {
                         root.storageDrawerRequested()
                     } else {
@@ -281,7 +302,7 @@ ColumnLayout {
                         height: root.tileIconSize
                         smooth: true
                         source: tile.glyph
-                        isMask: tile.isDnd || tile.isStorage || tile.energyTinted
+                        isMask: tile.isDnd || tile.isInhibit || tile.isStorage || tile.energyTinted
                         color: tile.accentActive ? tile.accentColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
                         Accessible.ignored: true

@@ -593,6 +593,10 @@ TestCase {
 
         mouseClick(chip)
         compare(media.playerName, "Firefox")
+        compare(openApp.Accessible.name, "Bring player window to front")
+        const openTip = findChild(openApp, "clockMediaOpenAppTooltip")
+        verify(openTip !== null)
+        compare(openTip.text, "Bring Firefox to front")
         mouseClick(openApp)
         mouseClick(shuffleBtn)
         compare(media.shuffle, true)

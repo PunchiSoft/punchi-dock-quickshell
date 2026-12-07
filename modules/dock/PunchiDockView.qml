@@ -225,6 +225,7 @@ Control {
     readonly property int itemCount: tiles.count
     signal itemActivated(string appId)
     signal itemNewWindowRequested(string appId)
+    signal itemCloseRequested(string appId)
     signal closeRequested()
     signal settingsRequested()
     property bool contextMenuOpen: false
@@ -894,6 +895,15 @@ Control {
         sideRight: root.previewRightExtra
         source: root.previewImageSource
         reducedMotion: root.reducedMotion
+        closable: {
+            const revision = root.applicationState ? root.applicationState.revision : 0
+            if (revision < -1 || root.previewAppId.length === 0 || !root.applicationState
+                    || typeof root.applicationState.windowActions !== "function")
+                return false
+            const desktopId = root.previewDesktopId(root.previewAppId) || root.previewAppId
+            const actions = root.applicationState.windowActions(desktopId)
+            return !!(actions && actions.closable)
+        }
         onHoveredChanged: root.previewHovered = preview.hovered
         onActivated: {
             const appId = root.previewAppId
@@ -912,6 +922,11 @@ Control {
                 ? String(root.entries.get(root.previewIndex).title || "") : ""
             root.resetPreview()
             root.contextMenuRequested(tile || root, appId, title, Qt.point(0, 0))
+        }
+        onCloseWindowRequested: {
+            const appId = root.previewAppId
+            root.resetPreview()
+            root.itemCloseRequested(appId)
         }
         onImageFailed: root.closePreview(true)
     }
