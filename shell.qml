@@ -78,7 +78,7 @@ ShellRoot {
     // Mount one optional top panel per allowed screen.
     PunchiTopBarServices {
         id: topBarServices
-        settings: shellSettings
+        settings: shellSettings; sharedDistribution: dockServices.distribution
         windowVisibility: dockServices.runningApplications.visibilityState
         updateNotice: dockServices.updateNotice
     }

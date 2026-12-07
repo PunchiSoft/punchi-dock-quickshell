@@ -28,6 +28,8 @@ QtObject {
     readonly property bool audioSpectrumNeeded: root.active
         && root.settings.topBarClockMediaSpectrumEnabled
         && root.clockBalloonOpen && root.clockBalloonTab === 2 && root.media.playing
+    readonly property bool desktopsNeeded: root.active
+        && root.clockBalloonOpen && root.clockBalloonTab === 3
     readonly property bool systemTrayNeeded: root.active
         && root.settings.topBarThirdPartyTrayEnabled
     // Minute precision unless the chosen clock format shows seconds. The view
@@ -51,8 +53,14 @@ QtObject {
     readonly property PunchiKdeToolAdapter tools: PunchiKdeToolAdapter {
         active: root.active
     }
+    property var sharedDistribution: null
     readonly property PunchiUserProfile userProfile: PunchiUserProfile {}
-    readonly property PunchiDistributionInfo distributionInfo: PunchiDistributionInfo {}
+    readonly property var distributionInfo: root.sharedDistribution !== null
+        ? root.sharedDistribution : ownedDistributionLoader.item
+    readonly property LazyLoader ownedDistributionLoader: LazyLoader {
+        active: root.sharedDistribution === null
+        component: Component { PunchiDistributionInfo {} }
+    }
     readonly property var shortcutHints: shortcutHintsLoader.item
     // The session provider imports org.kde.kworkspace, which is a separate QML
     // module in some installations. Loading it from a source keeps a missing
@@ -225,7 +233,7 @@ QtObject {
         }
     }
     readonly property LazyLoader virtualDesktopLoader: LazyLoader {
-        active: root.active
+        active: root.desktopsNeeded
         component: Component {
             PunchiVirtualDesktopAdapter { active: true }
         }

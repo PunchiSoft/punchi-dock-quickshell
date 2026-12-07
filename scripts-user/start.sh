@@ -143,7 +143,7 @@ acquire_instance_lock() {
     local acquired=0
     local holder_status=0
     local attempt=0
-    holder_command=": > $(printf '%q' "$ready_file"); while kill -0 $parent_pid 2>/dev/null; do state=\$(ps -o stat= -p $parent_pid 2>/dev/null || true); [[ -z \"\$state\" || \"\$state\" == Z* ]] && break; sleep 0.2; done"
+    holder_command=": > $(printf '%q' "$ready_file"); while kill -0 $parent_pid 2>/dev/null; do if [[ -r /proc/$parent_pid/stat ]]; then read -r stat_line < /proc/$parent_pid/stat 2>/dev/null || break; stat_rest=\${stat_line##*) }; [[ \${stat_rest:0:1} == Z ]] && break; else state=\$(ps -o stat= -p $parent_pid 2>/dev/null || true); [[ -z \"\$state\" || \"\$state\" == Z* ]] && break; fi; sleep 0.2; done"
     # flock -c selects $SHELL, which may be Fish or another non-Bash shell.
     # Execute Bash explicitly and reserve a distinct status for contention.
     flock -n -o -E 75 "$lock_file" bash -c "$holder_command" >/dev/null &

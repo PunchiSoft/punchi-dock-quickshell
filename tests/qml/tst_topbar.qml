@@ -654,4 +654,37 @@ TestCase {
         verify(view.timeText.length > 0)
         verify(view.dateText.length > 0)
     }
+    function test_popupsLoadLazilyAndReleaseAfterClosing(): void {
+        const view = createTemporaryObject(fixture, test)
+        verify(view !== null)
+        compare(findChild(view, "topBarMenuContent"), null)
+        compare(findChild(view, "topBarControlsCard"), null)
+        compare(findChild(view, "topBarClockBalloon"), null)
+        compare(findChild(view, "topBarCalendar"), null)
+
+        view.openQuickControls()
+        const controls = findChild(view, "topBarQuickControlsPopup")
+        tryCompare(controls, "visible", true)
+        verify(findChild(view, "topBarControlsCard") !== null)
+
+        view.openMenu()
+        const menu = findChild(view, "topBarMenuPopup")
+        tryCompare(menu, "visible", true)
+        verify(findChild(view, "topBarMenuContent") !== null)
+
+        view.openCalendar()
+        const calendar = findChild(view, "topBarCalendarPopup")
+        tryCompare(calendar, "visible", true)
+        verify(findChild(view, "topBarClockBalloon") !== null)
+
+        view.closePopups()
+        tryCompare(menu, "visible", false)
+        tryCompare(controls, "visible", false)
+        tryCompare(calendar, "visible", false)
+        tryVerify(function() {
+            return findChild(view, "topBarMenuContent") === null
+                && findChild(view, "topBarControlsCard") === null
+                && findChild(view, "topBarClockBalloon") === null
+        }, 2500, "closed popups must release their content trees")
+    }
 }
