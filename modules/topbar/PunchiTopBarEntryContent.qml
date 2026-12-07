@@ -18,7 +18,9 @@ Flickable {
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
     objectName: "topBarEntryContent"
-    implicitHeight: Math.min(root.maximumHeight, content.implicitHeight)
+    implicitHeight: root.entryId === "storage"
+        ? Math.min(root.maximumHeight, Kirigami.Units.gridUnit * 20, content.implicitHeight)
+        : Math.min(root.maximumHeight, content.implicitHeight)
     contentWidth: width
     contentHeight: content.implicitHeight
     clip: true

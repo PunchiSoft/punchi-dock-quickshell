@@ -82,6 +82,17 @@ TestCase {
     QtObject {
         id: brightnessProvider
         property bool available: true
+        property var volumeActions: [{
+            id: "gwenview_importer:open",
+            label: "Download Photos with Gwenview",
+            iconName: "gwenview",
+            requiresMount: true
+        }, {
+            id: "open_in_partitionmanager:open",
+            label: "Partition Manager",
+            iconName: "partitionmanager",
+            requiresMount: false
+        }]
         property bool pending: false
         property var displays: [{
             id: "display0", label: "Built-in display", internal: true,
@@ -227,6 +238,17 @@ TestCase {
             canRemove: true,
             ejectable: true
         }]
+        property var volumeActions: [{
+            id: "gwenview_importer:open",
+            label: "Download Photos with Gwenview",
+            iconName: "gwenview",
+            requiresMount: true
+        }, {
+            id: "open_in_partitionmanager:open",
+            label: "Partition Manager",
+            iconName: "partitionmanager",
+            requiresMount: false
+        }]
         property bool pending: false
         property string pendingTarget: ""
         property string lastOperation: ""
@@ -258,6 +280,20 @@ TestCase {
         function unmountVolume(path) {
             calls.push("unmount:" + path)
             lastOperation = "unmount"
+            lastTarget = path
+            lastSuccess = true
+            return true
+        }
+        function checkVolume(path) {
+            calls.push("check:" + path)
+            lastOperation = "check"
+            lastTarget = path
+            lastSuccess = true
+            return true
+        }
+        function triggerVolumeAction(path, actionId) {
+            calls.push("action:" + path + ":" + actionId)
+            lastOperation = "action"
             lastTarget = path
             lastSuccess = true
             return true
@@ -452,6 +488,17 @@ TestCase {
             protectedMounted: false,
             canRemove: true,
             ejectable: true
+        }]
+        storageFake.volumeActions = [{
+            id: "gwenview_importer:open",
+            label: "Download Photos with Gwenview",
+            iconName: "gwenview",
+            requiresMount: true
+        }, {
+            id: "open_in_partitionmanager:open",
+            label: "Partition Manager",
+            iconName: "partitionmanager",
+            requiresMount: false
         }]
         storageFake.pending = false
         storageFake.lastOperation = ""
@@ -2207,6 +2254,71 @@ TestCase {
         compare(findItem(card, "topBarStorageUnmount").enabled, false)
         // The device stays listed for a later attempt.
         compare(findItem(card, "topBarStorageDevice") !== null, true)
+    }
+    function test_storageMoreActionsDrawerAndEntryViewportBounds(): void {
+        resetFakes()
+        const many = []
+        for (let i = 0; i < 9; ++i) {
+            many.push({
+                path: "/org/freedesktop/UDisks2/block_devices/sda" + (i + 2),
+                deviceNode: "/dev/sda" + (i + 2),
+                label: "Vol_" + i,
+                fsType: "ext4",
+                mounted: false,
+                size: 26843545600,
+                bytesTotal: 26843545600,
+                bytesAvailable: -1
+            })
+        }
+        storageFake.devices = [{
+            id: "/org/freedesktop/UDisks2/drives/Usb",
+            name: "Hitachi USB",
+            volumes: many,
+            mountedCount: 0,
+            protectedMounted: false,
+            canRemove: true,
+            ejectable: false
+        }]
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openEntry(view, "storage")
+
+        const entryContent = findItem(view, "topBarEntryContent")
+        const entryScroll = findItem(view, "topBarEntryScrollBar")
+        const card = findItem(view, "topBarStorageControl")
+        verify(entryContent !== null && entryScroll !== null && card !== null)
+        // Standalone Storage popup caps height around 20 gridUnits and scrolls via PunchiVerticalScrollBar.
+        tryCompare(entryScroll, "needed", true)
+        verify(entryContent.height <= Kirigami.Units.gridUnit * 20 + 1)
+        verify(card.width <= entryContent.width - entryScroll.clearance + 0.5)
+
+        // Unmounted volumes hide the empty capacity rail and expose the "..." More actions toggle.
+        const volumes = []
+        function collectVolumes(item) {
+            if (!item) return
+            if (item.objectName === "topBarStorageVolume") volumes.push(item)
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; ++i) collectVolumes(kids[i])
+        }
+        collectVolumes(card)
+        compare(volumes.length, 9)
+        const rail = findItem(volumes[0], "topBarStorageCapacityRail")
+        verify(rail !== null && !rail.visible)
+
+        const moreBtn = findItem(volumes[0], "topBarStorageMoreActions")
+        const drawer = findItem(volumes[0], "topBarStorageActionsDrawer")
+        verify(moreBtn !== null && drawer !== null && !drawer.visible)
+        moreBtn.clicked()
+        verify(drawer.visible)
+
+        const checkBtn = findItem(drawer, "topBarStorageCheckErrors")
+        const partBtn = findItem(drawer, "topBarStorageAction-open_in_partitionmanager:open")
+        verify(checkBtn !== null && checkBtn.visible)
+        verify(partBtn !== null && partBtn.visible)
+        checkBtn.clicked()
+        compare(storageFake.calls[0], "check:/org/freedesktop/UDisks2/block_devices/sda2")
+        compare(findItem(view, "topBarStorageOutcome").text, "No errors found")
+        partBtn.clicked()
+        compare(storageFake.calls[1], "action:/org/freedesktop/UDisks2/block_devices/sda2:open_in_partitionmanager:open")
     }
     function test_wifiDetailSearchFiltersAvailableAndKeepsConnectedCardAndRestoresFocus(): void {
         resetFakes()

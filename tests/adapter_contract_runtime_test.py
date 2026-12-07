@@ -201,11 +201,13 @@ ShellRoot {
              "remainingTimeText", "iconName", "statusText"])
         probe.checkMethods(storage, "PunchiStorageAdapter",
             ["refresh", "clearResult", "mountVolume", "mountAndOpenVolume",
-             "openVolume", "unmountVolume", "removeDrive", "driveConnected"])
+             "openVolume", "unmountVolume", "checkVolume", "triggerVolumeAction",
+             "removeDrive", "driveConnected"])
         if (typeof storage.clearResult === "function")
             storage.clearResult()
         probe.checkProperties(storage, "PunchiStorageAdapter",
-            ["available", "devices", "pending", "lastOperation", "lastTarget", "lastSuccess", "lastError"])
+            ["available", "devices", "volumeActions", "pending", "lastOperation",
+             "lastTarget", "lastSuccess", "lastError"])
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "launchScreenCapture",
              "launchPlasmaWeather", "launchKWeather",
