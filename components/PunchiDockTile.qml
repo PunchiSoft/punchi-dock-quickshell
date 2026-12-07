@@ -27,6 +27,7 @@ ToolButton {
     property int iconSize: metrics.iconSize
     property real maximumIconScale: 2
     readonly property int highQualityIconSize: {
+        if (!magnificationEnabled) return iconSize
         const targetSize = Math.ceil(iconSize * Math.max(1, maximumIconScale))
         if (targetSize <= iconSize) return iconSize
         if (targetSize <= 64 && iconSize < 64) return 64

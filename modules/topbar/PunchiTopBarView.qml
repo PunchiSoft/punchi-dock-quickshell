@@ -169,23 +169,30 @@ Item {
         ? Number(root.loadedClockPopup.currentTab) : 0
     // Separate hit regions keep the transparent space around the submenu
     // available to the desktop.
+    property bool clockPopupRequested: false
+    property bool menuContentRequested: false
+    property bool controlsCardRequested: false
+    property bool trayMenuRequested: false
+    readonly property var menuContent: menuContentLoader.item
+    readonly property var controlsCard: controlsCardLoader.item
+    readonly property var trayMenuContent: trayMenuContentLoader.item
     readonly property rect popupRegion: {
         const popup = root.activePopup
         if (!popup) return Qt.rect(0, 0, 0, 0)
-        const hasLateral = (popup === menuPopup && menuContent.lateralRecent)
-            || (popup === trayMenuPopup && trayMenuContent.lateralSubmenu)
+        const hasLateral = (popup === menuPopup && !!(root.menuContent && root.menuContent.lateralRecent))
+            || (popup === trayMenuPopup && !!(root.trayMenuContent && root.trayMenuContent.lateralSubmenu))
         const margin = hasLateral ? 0 : root.edgeMargin
         return root.popupRect(popup.x + popup.primaryOffset - margin, popup.y - margin,
             popup.primaryWidth + margin * 2, popup.primaryHeight + margin * 2)
     }
     readonly property rect submenuRegion: {
-        if (menuPopup.openRequested && menuContent.lateralRecent) {
-            const rect = menuContent.recentPanelRect
+        if (menuPopup.openRequested && root.menuContent && root.menuContent.lateralRecent) {
+            const rect = root.menuContent.recentPanelRect
             return root.popupRect(menuPopup.x + menuPopup.inset + rect.x,
                 menuPopup.y + menuPopup.tailHeight + menuPopup.inset + rect.y, rect.width, rect.height)
         }
-        if (trayMenuPopup.openRequested && trayMenuContent.lateralSubmenu) {
-            const rect = trayMenuContent.submenuPanelRect
+        if (trayMenuPopup.openRequested && root.trayMenuContent && root.trayMenuContent.lateralSubmenu) {
+            const rect = root.trayMenuContent.submenuPanelRect
             return root.popupRect(trayMenuPopup.x + trayMenuPopup.inset + rect.x,
                 trayMenuPopup.y + trayMenuPopup.tailHeight + trayMenuPopup.inset + rect.y,
                 rect.width, rect.height)
@@ -261,8 +268,8 @@ Item {
         root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))
     readonly property PunchiConnectivityPopupSession scanning: PunchiConnectivityPopupSession {
         network: root.controls ? root.controls.network : null
-        requested: (quickControlsPopup.openRequested && controlsCard.detailOpen
-                && controlsCard.detailSection === "network")
+        requested: (quickControlsPopup.openRequested && !!(root.controlsCard
+                && root.controlsCard.detailOpen && root.controlsCard.detailSection === "network"))
             || (entryPopup.openRequested && root.entryId === "wifi")
     }
     readonly property Connections storageHotplugConnections: Connections {
@@ -337,20 +344,26 @@ Item {
         entryPopup.open()
     }
     function openMenu(): void {
+        menuReleaseTimer.stop()
+        root.menuContentRequested = true
         root.preparePopupSwitch(menuPopup)
         if (root.shortcutHints && typeof root.shortcutHints.refresh === "function")
             root.shortcutHints.refresh()
-        menuContent.resetRecent()
+        if (root.menuContent) root.menuContent.resetRecent()
         menuPopup.open()
     }
     function openQuickControls(): void {
+        controlsReleaseTimer.stop()
+        root.controlsCardRequested = true
         root.preparePopupSwitch(quickControlsPopup)
         // A result from an earlier popup session must not reappear here.
-        controlsCard.resetTransientResults()
+        if (root.controlsCard) root.controlsCard.resetTransientResults()
         quickControlsPopup.open()
     }
     readonly property var loadedClockPopup: clockPopupLoader.item
     function openCalendar(): void {
+        clockReleaseTimer.stop()
+        root.clockPopupRequested = true
         root.preparePopupSwitch(calendarPopup)
         if (root.hostInfo && typeof root.hostInfo.refreshUptime === "function")
             root.hostInfo.refreshUptime()
@@ -363,6 +376,34 @@ Item {
         if (root.loadedClockPopup && typeof root.loadedClockPopup.openCurrentMonth === "function")
             root.loadedClockPopup.openCurrentMonth()
         calendarPopup.open()
+    }
+    Timer {
+        id: menuReleaseTimer
+        interval: 1000
+        repeat: false
+        onTriggered: if (!menuPopup.visible && !menuPopup.openRequested)
+            root.menuContentRequested = false
+    }
+    Timer {
+        id: controlsReleaseTimer
+        interval: 1000
+        repeat: false
+        onTriggered: if (!quickControlsPopup.visible && !quickControlsPopup.openRequested)
+            root.controlsCardRequested = false
+    }
+    Timer {
+        id: clockReleaseTimer
+        interval: 1000
+        repeat: false
+        onTriggered: if (!calendarPopup.visible && !calendarPopup.openRequested)
+            root.clockPopupRequested = false
+    }
+    Timer {
+        id: trayReleaseTimer
+        interval: 1000
+        repeat: false
+        onTriggered: if (!trayMenuPopup.visible && !trayMenuPopup.openRequested)
+            root.trayMenuRequested = false
     }
     function toggleMenu(): void {
         if (menuPopup.visible) menuPopup.close()
@@ -621,45 +662,67 @@ Item {
             - menuPopup.primaryScreenX - menuPopup.primaryWidth
         readonly property real leftRoom: menuPopup.primaryScreenX - menuPopup.screenMargin
         readonly property real minimumSideWidth: Kirigami.Units.gridUnit * 11
-        extendLeft: menuContent.lateralRecent && menuContent.sideOnLeft
-        sideExtension: menuContent.lateralRecent ? menuContent.sideWidth + menuContent.sideGap : 0
-        primaryContentHeight: menuContent.primaryContentHeight
-        PunchiTopBarMenuContent {
-            id: menuContent
-            maximumHeight: menuPopup.maximumContentHeight
-            primaryContentWidth: Math.max(0, menuPopup.primaryWidth - menuPopup.inset * 2)
-            menuInset: menuPopup.inset
-            sideOnLeft: menuPopup.rightRoom - menuContent.sideGap < menuPopup.minimumSideWidth
-                && menuPopup.leftRoom - menuContent.sideGap >= menuPopup.minimumSideWidth
-            sideWidth: {
-                const room = (menuContent.sideOnLeft ? menuPopup.leftRoom : menuPopup.rightRoom) - menuContent.sideGap
-                return room >= menuPopup.minimumSideWidth ? Math.min(Kirigami.Units.gridUnit * 14, room) : 0
+        extendLeft: !!(root.menuContent && root.menuContent.lateralRecent && root.menuContent.sideOnLeft)
+        sideExtension: root.menuContent && root.menuContent.lateralRecent
+            ? root.menuContent.sideWidth + root.menuContent.sideGap : 0
+        primaryContentHeight: root.menuContent
+            ? root.menuContent.primaryContentHeight : Kirigami.Units.gridUnit * 4
+        onVisibleChanged: {
+            if (visible) menuReleaseTimer.stop()
+            else if (!openRequested && root.menuContentRequested) menuReleaseTimer.restart()
+        }
+        Loader {
+            id: menuContentLoader
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            active: root.menuContentRequested || menuPopup.visible || menuPopup.openRequested
+            function focusFirst(): void {
+                if (item && typeof item.focusFirst === "function") item.focusFirst()
             }
-            recent: root.recentFiles
-            session: root.sessionActions
-            updateNotice: root.updateNotice
-            userDisplayName: root.userDisplayName
-            shortcutHints: root.shortcutHints
-            onDockSettingsRequested: {
-                root.closePopups()
-                root.dockSettingsRequested()
-            }
-            onAboutRequested: { root.closePopups(); root.aboutRequested() }
-            onSystemSettingsRequested: { root.closePopups(); root.systemSettingsRequested() }
-            onDiscoverRequested: { root.closePopups(); root.discoverRequested() }
-            onSystemMonitorRequested: { root.closePopups(); root.systemMonitorRequested() }
-            onRecentFileRequested: function(resource) {
-                root.closePopups()
-                root.recentFileRequested(resource)
-            }
-            onSessionActionRequested: function(action) {
-                root.closePopups()
-                root.sessionActionRequested(action)
+            sourceComponent: Component {
+                PunchiTopBarMenuContent {
+                    id: menuContent
+                    maximumHeight: menuPopup.maximumContentHeight
+                    primaryContentWidth: Math.max(0, menuPopup.primaryWidth - menuPopup.inset * 2)
+                    menuInset: menuPopup.inset
+                    sideOnLeft: menuPopup.rightRoom - menuContent.sideGap < menuPopup.minimumSideWidth
+                        && menuPopup.leftRoom - menuContent.sideGap >= menuPopup.minimumSideWidth
+                    sideWidth: {
+                        const room = (menuContent.sideOnLeft ? menuPopup.leftRoom : menuPopup.rightRoom)
+                            - menuContent.sideGap
+                        return room >= menuPopup.minimumSideWidth ? Math.min(Kirigami.Units.gridUnit * 14, room) : 0
+                    }
+                    recent: root.recentFiles
+                    session: root.sessionActions
+                    updateNotice: root.updateNotice
+                    userDisplayName: root.userDisplayName
+                    shortcutHints: root.shortcutHints
+                    onDockSettingsRequested: {
+                        root.closePopups()
+                        root.dockSettingsRequested()
+                    }
+                    onAboutRequested: { root.closePopups(); root.aboutRequested() }
+                    onSystemSettingsRequested: { root.closePopups(); root.systemSettingsRequested() }
+                    onDiscoverRequested: { root.closePopups(); root.discoverRequested() }
+                    onSystemMonitorRequested: { root.closePopups(); root.systemMonitorRequested() }
+                    onRecentFileRequested: function(resource) {
+                        root.closePopups()
+                        root.recentFileRequested(resource)
+                    }
+                    onSessionActionRequested: function(action) {
+                        root.closePopups()
+                        root.sessionActionRequested(action)
+                    }
+                }
             }
         }
         Connections {
             target: menuPopup
-            function onClosed() { menuContent.resetRecent() }
+            function onClosed() {
+                if (root.menuContent) root.menuContent.resetRecent()
+                if (!menuPopup.visible && !menuPopup.openRequested && root.menuContentRequested)
+                    menuReleaseTimer.restart()
+            }
         }
     }
     PunchiTopBarPopup {
@@ -728,44 +791,61 @@ Item {
                 onClicked: root.controlCenterKeepOpenRequested(checked)
             }
         }
-        PunchiTopBarControlsCard {
-            id: controlsCard
-            entries: root.panelEntries.entries
-            omittedEntries: root.centreOmissions
-            onEntryRequested: function(id, anchor) { root.openEntry(id, anchor) }
-            manageNetworkScanning: false
-            controls: root.controls
-            layout: root.controlCenterLayout
-            split: root.controlCenterSize.split
-            primaryWidth: root.controlCenterSize.primaryWidth - quickControlsPopup.inset * 2
-            itemModes: root.controlCenterItemModes
-            showAll: root.controlCenterShowAll
-            powerProfileColorEnabled: root.powerProfileColorEnabled
-            powerSaverColor: root.powerSaverColor
-            balancedColor: root.balancedColor
-            performanceColor: root.performanceColor
-            onPanelSettingsRequested: { root.closePopups(); root.dockSettingsRequested() }
-            maximumHeight: root.controlCenterSize.maximumContentHeight
-            fillHeight: root.controlCenterSize.fillHeight
-            singleColumn: root.controlCenterSize.singleColumn
-            reducedMotion: root.reducedMotion
-            onBluetoothPairingRequested: root.bluetoothPairingRequested()
-            screenCaptureAvailable: root.screenCaptureAvailable
-            onScreenCaptureRequested: recording => {
-                if (!quickControlsPopup.openRequested || quickControlsPopup.pendingCapture !== null) return
-                quickControlsPopup.pendingCapture = recording
-                quickControlsPopup.close()
+        onVisibleChanged: {
+            if (visible) controlsReleaseTimer.stop()
+            else if (!openRequested && root.controlsCardRequested) controlsReleaseTimer.restart()
+        }
+        Loader {
+            id: controlsCardLoader
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            active: root.controlsCardRequested || quickControlsPopup.visible || quickControlsPopup.openRequested
+            function focusFirst(): void {
+                if (item && typeof item.focusFirst === "function") item.focusFirst()
             }
-            onSettingsRequested: function(module) {
-                root.closePopups()
-                root.settingsModuleRequested(module)
+            sourceComponent: Component {
+                PunchiTopBarControlsCard {
+                    id: controlsCard
+                    entries: root.panelEntries.entries
+                    omittedEntries: root.centreOmissions
+                    onEntryRequested: function(id, anchor) { root.openEntry(id, anchor) }
+                    manageNetworkScanning: false
+                    controls: root.controls
+                    layout: root.controlCenterLayout
+                    split: root.controlCenterSize.split
+                    primaryWidth: root.controlCenterSize.primaryWidth - quickControlsPopup.inset * 2
+                    itemModes: root.controlCenterItemModes
+                    showAll: root.controlCenterShowAll
+                    powerProfileColorEnabled: root.powerProfileColorEnabled
+                    powerSaverColor: root.powerSaverColor
+                    balancedColor: root.balancedColor
+                    performanceColor: root.performanceColor
+                    onPanelSettingsRequested: { root.closePopups(); root.dockSettingsRequested() }
+                    maximumHeight: root.controlCenterSize.maximumContentHeight
+                    fillHeight: root.controlCenterSize.fillHeight
+                    singleColumn: root.controlCenterSize.singleColumn
+                    reducedMotion: root.reducedMotion
+                    onBluetoothPairingRequested: root.bluetoothPairingRequested()
+                    screenCaptureAvailable: root.screenCaptureAvailable
+                    onScreenCaptureRequested: recording => {
+                        if (!quickControlsPopup.openRequested || quickControlsPopup.pendingCapture !== null) return
+                        quickControlsPopup.pendingCapture = recording
+                        quickControlsPopup.close()
+                    }
+                    onSettingsRequested: function(module) {
+                        root.closePopups()
+                        root.settingsModuleRequested(module)
+                    }
+                }
             }
         }
         onClosed: {
-            controlsCard.resetDetail()
+            if (root.controlsCard) root.controlsCard.resetDetail()
             const recording = quickControlsPopup.pendingCapture
             quickControlsPopup.pendingCapture = null
             if (recording !== null) root.screenCaptureRequested(recording)
+            if (!quickControlsPopup.visible && !quickControlsPopup.openRequested && root.controlsCardRequested)
+                controlsReleaseTimer.restart()
         }
     }
     PunchiTopBarPopup {
@@ -824,6 +904,12 @@ Item {
             : Kirigami.Units.gridUnit * 20
         revealOnOpen: root.clockPopupMode === "balloon"
         reducedMotion: root.reducedMotion
+        onVisibleChanged: {
+            if (visible) clockReleaseTimer.stop()
+            else if (!openRequested && root.clockPopupRequested) clockReleaseTimer.restart()
+        }
+        onClosed: if (!calendarPopup.visible && !calendarPopup.openRequested && root.clockPopupRequested)
+            clockReleaseTimer.restart()
         Flickable {
             id: clockPopupFlickable
             Layout.fillWidth: true
@@ -842,6 +928,7 @@ Item {
             }
             Loader {
                 id: clockPopupLoader
+                active: root.clockPopupRequested || calendarPopup.visible || calendarPopup.openRequested
                 width: Math.max(0, clockPopupFlickable.width - clockPopupScrollBar.clearance)
                 sourceComponent: root.clockPopupMode === "balloon"
                     ? clockBalloonComponent : classicCalendarComponent
@@ -911,9 +998,13 @@ Item {
             const key = root.pendingTrayKey
             root.pendingTrayKey = ""
             root.pendingTrayAnchor = null
+            trayReleaseTimer.stop()
+            root.trayMenuRequested = true
             root.preparePopupSwitch(trayMenuPopup)
-            trayMenuContent.targetItemId = key
-            trayMenuContent.resetSubmenus()
+            if (root.trayMenuContent) {
+                root.trayMenuContent.targetItemId = key
+                root.trayMenuContent.resetSubmenus()
+            }
             trayMenuPopup.anchorItem = anchor
             trayMenuPopup.open()
         }
@@ -924,57 +1015,79 @@ Item {
         parent: root
         minimumAnchorBottomY: root.popupAnchorFloorY
         alignment: "center"
-        preferredWidth: trayMenuContent.desiredPrimaryWidth + trayMenuPopup.inset * 2
+        preferredWidth: (root.trayMenuContent
+            ? root.trayMenuContent.desiredPrimaryWidth : Kirigami.Units.gridUnit * 14) + trayMenuPopup.inset * 2
         revealOnOpen: true
         reducedMotion: root.reducedMotion
         readonly property real rightRoom: trayMenuPopup.windowWidth - trayMenuPopup.screenMargin
             - trayMenuPopup.primaryScreenX - trayMenuPopup.primaryWidth
         readonly property real leftRoom: trayMenuPopup.primaryScreenX - trayMenuPopup.screenMargin
         readonly property real minimumSideWidth: Kirigami.Units.gridUnit * 10
-        extendLeft: trayMenuContent.lateralSubmenu && trayMenuContent.sideOnLeft
-        sideExtension: trayMenuContent.lateralSubmenu ? trayMenuContent.sideWidth + trayMenuContent.sideGap : 0
-        primaryContentHeight: trayMenuContent.primaryContentHeight
+        extendLeft: !!(root.trayMenuContent && root.trayMenuContent.lateralSubmenu && root.trayMenuContent.sideOnLeft)
+        sideExtension: root.trayMenuContent && root.trayMenuContent.lateralSubmenu
+            ? root.trayMenuContent.sideWidth + root.trayMenuContent.sideGap : 0
+        primaryContentHeight: root.trayMenuContent
+            ? root.trayMenuContent.primaryContentHeight : Kirigami.Units.gridUnit * 4
+        onVisibleChanged: {
+            if (visible) trayReleaseTimer.stop()
+            else if (!openRequested && root.trayMenuRequested) trayReleaseTimer.restart()
+        }
         onClosed: {
-            const closedKey = trayMenuContent.targetItemId
-            trayMenuContent.resetSubmenus()
-            trayMenuContent.targetItemId = ""
+            const closedKey = root.trayMenuContent ? root.trayMenuContent.targetItemId : ""
+            if (root.trayMenuContent) {
+                root.trayMenuContent.resetSubmenus()
+                root.trayMenuContent.targetItemId = ""
+            }
             const tray = root.controls && root.controls.tray ? root.controls.tray : null
             if (tray && closedKey.length > 0 && typeof tray.closeMenu === "function")
                 tray.closeMenu(closedKey)
+            if (!trayMenuPopup.visible && !trayMenuPopup.openRequested && root.trayMenuRequested)
+                trayReleaseTimer.restart()
         }
-        PunchiTopBarTrayMenuContent {
-            id: trayMenuContent
-            readonly property var trayObj: root.controls && root.controls.tray ? root.controls.tray : null
-            menuItems: trayObj && trayObj.menuItemId === targetItemId && trayObj.menuItems
-                ? trayObj.menuItems : []
-            menuSerial: trayObj && trayObj.menuSerial !== undefined ? Number(trayObj.menuSerial) : 0
-            maximumHeight: trayMenuPopup.maximumContentHeight
-            primaryContentWidth: Math.max(0, trayMenuPopup.primaryWidth - trayMenuPopup.inset * 2)
-            menuInset: trayMenuPopup.inset
-            motionEnabled: !root.reducedMotion
-            sideOnLeft: trayMenuPopup.rightRoom - trayMenuContent.sideGap < trayMenuPopup.minimumSideWidth
-                && trayMenuPopup.leftRoom - trayMenuContent.sideGap >= trayMenuPopup.minimumSideWidth
-            sideWidth: {
-                const room = (trayMenuContent.sideOnLeft ? trayMenuPopup.leftRoom : trayMenuPopup.rightRoom)
-                    - trayMenuContent.sideGap
-                const target = trayMenuContent.desiredSideWidth
-                return room >= trayMenuPopup.minimumSideWidth
-                    ? Math.min(target > 0 ? target : Kirigami.Units.gridUnit * 15, room) : 0
+        Loader {
+            id: trayMenuContentLoader
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            active: root.trayMenuRequested || trayMenuPopup.visible || trayMenuPopup.openRequested
+            function focusFirst(): void {
+                if (item && typeof item.focusFirst === "function") item.focusFirst()
             }
-            onItemTriggered: function(commandId) {
-                const tray = root.controls && root.controls.tray ? root.controls.tray : null
-                const key = trayMenuContent.targetItemId
-                if (tray && key.length > 0)
-                    tray.triggerMenuItem(key, commandId)
-                trayMenuPopup.close()
+            sourceComponent: Component {
+                PunchiTopBarTrayMenuContent {
+                    id: trayMenuContent
+                    readonly property var trayObj: root.controls && root.controls.tray ? root.controls.tray : null
+                    menuItems: trayObj && trayObj.menuItemId === targetItemId && trayObj.menuItems
+                        ? trayObj.menuItems : []
+                    menuSerial: trayObj && trayObj.menuSerial !== undefined ? Number(trayObj.menuSerial) : 0
+                    maximumHeight: trayMenuPopup.maximumContentHeight
+                    primaryContentWidth: Math.max(0, trayMenuPopup.primaryWidth - trayMenuPopup.inset * 2)
+                    menuInset: trayMenuPopup.inset
+                    motionEnabled: !root.reducedMotion
+                    sideOnLeft: trayMenuPopup.rightRoom - trayMenuContent.sideGap < trayMenuPopup.minimumSideWidth
+                        && trayMenuPopup.leftRoom - trayMenuContent.sideGap >= trayMenuPopup.minimumSideWidth
+                    sideWidth: {
+                        const room = (trayMenuContent.sideOnLeft ? trayMenuPopup.leftRoom : trayMenuPopup.rightRoom)
+                            - trayMenuContent.sideGap
+                        const target = trayMenuContent.desiredSideWidth
+                        return room >= trayMenuPopup.minimumSideWidth
+                            ? Math.min(target > 0 ? target : Kirigami.Units.gridUnit * 15, room) : 0
+                    }
+                    onItemTriggered: function(commandId) {
+                        const tray = root.controls && root.controls.tray ? root.controls.tray : null
+                        const key = trayMenuContent.targetItemId
+                        if (tray && key.length > 0)
+                            tray.triggerMenuItem(key, commandId)
+                        trayMenuPopup.close()
+                    }
+                    onSubmenuRequested: function(menuId) {
+                        const tray = root.controls && root.controls.tray ? root.controls.tray : null
+                        const key = trayMenuContent.targetItemId
+                        if (tray && key.length > 0 && typeof tray.requestSubmenu === "function")
+                            tray.requestSubmenu(key, menuId)
+                    }
+                    onCloseRequested: trayMenuPopup.close()
+                }
             }
-            onSubmenuRequested: function(menuId) {
-                const tray = root.controls && root.controls.tray ? root.controls.tray : null
-                const key = trayMenuContent.targetItemId
-                if (tray && key.length > 0 && typeof tray.requestSubmenu === "function")
-                    tray.requestSubmenu(key, menuId)
-            }
-            onCloseRequested: trayMenuPopup.close()
         }
     }
 }

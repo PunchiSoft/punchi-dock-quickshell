@@ -101,7 +101,6 @@ Item {
         opacity: root.contentOpacity
         visible: root.source.length > 0
         layer.enabled: visible
-        layer.samples: 4
         layer.effect: Effects.MultiEffect {
             maskEnabled: true
             maskSource: roundedMask
@@ -120,7 +119,6 @@ Item {
         anchors.fill: parent
         visible: false
         layer.enabled: true
-        layer.samples: 4
         Rectangle {
             anchors.fill: parent
             radius: metrics.previewRadius

@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Reduce idle and peak shell memory usage: lazy-load and release top-panel popups
+  (`menu`, Control Centre, tray menu, and Clock Balloon) after a short closed
+  grace period, gate `PunchiVirtualDesktopAdapter` to the open **Desktops** tab,
+  remove redundant 4× MSAA FBO layers on dock window previews (`roundedMask` and
+  `content`), cap non-magnifying dock icon decode resolution to `iconSize`,
+  compact `ApplicationCatalog` rows from `QVariantMap` maps into a typed struct
+  with $O(1)$ `appId` lookup, share `PunchiDistributionInfo` across services,
+  and avoid periodic `ps` subprocess forks in the `flock` lock holder of
+  `scripts-user/start.sh`.
 - Add a decoration-themed top-right **Close window** button (`PunchiDecorationButton`,
   `role: "close"`, Aurorae theme SVG with contrasting `window-close` fallback) to
   closable single-window dock previews (`PunchiDockWindowPreview` /

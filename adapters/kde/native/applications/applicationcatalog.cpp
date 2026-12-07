@@ -81,29 +81,78 @@ QHash<int, QByteArray> ApplicationCatalog::roleNames() const
         {Keywords, "keywords"}};
 }
 
+bool ApplicationCatalog::Entry::operator==(const Entry &other) const
+{
+    return installed == other.installed
+        && appId == other.appId
+        && desktopId == other.desktopId
+        && title == other.title
+        && iconName == other.iconName
+        && name == other.name
+        && description == other.description
+        && appIconName == other.appIconName
+        && categories == other.categories
+        && startupWMClass == other.startupWMClass
+        && genericName == other.genericName
+        && keywords == other.keywords;
+}
+
+QVariantMap ApplicationCatalog::Entry::toVariantMap() const
+{
+    return {
+        {QStringLiteral("appId"), appId},
+        {QStringLiteral("desktopId"), desktopId},
+        {QStringLiteral("title"), title},
+        {QStringLiteral("iconName"), iconName},
+        {QStringLiteral("name"), name},
+        {QStringLiteral("description"), description},
+        {QStringLiteral("appIconName"), appIconName},
+        {QStringLiteral("categories"), categories},
+        {QStringLiteral("startupWMClass"), startupWMClass},
+        {QStringLiteral("genericName"), genericName},
+        {QStringLiteral("keywords"), keywords},
+        {QStringLiteral("installed"), installed},
+    };
+}
+
 int ApplicationCatalog::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : m_rows.size(); }
 
 QVariant ApplicationCatalog::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return {};
-    if (role == Qt::DisplayRole) role = Title;
-    return m_rows.at(index.row()).value(QString::fromUtf8(roleNames().value(role)));
+    const auto &entry = m_rows.at(index.row());
+    switch (role) {
+    case AppId: return entry.appId;
+    case DesktopId: return entry.desktopId;
+    case Qt::DisplayRole:
+    case Title: return entry.title;
+    case Icon: return entry.iconName;
+    case Name: return entry.name;
+    case Description: return entry.description;
+    case Installed: return entry.installed;
+    case ApplicationIcon: return entry.appIconName;
+    case Categories: return entry.categories;
+    case StartupWMClass: return entry.startupWMClass;
+    case GenericName: return entry.genericName;
+    case Keywords: return entry.keywords;
+    default: return {};
+    }
 }
 
 QVariantMap ApplicationCatalog::get(int row) const
 {
-    return row >= 0 && row < m_rows.size() ? m_rows.at(row) : QVariantMap();
+    return row >= 0 && row < m_rows.size() ? m_rows.at(row).toVariantMap() : QVariantMap();
 }
 
 QVariantMap ApplicationCatalog::application(const QString &appId) const
 {
-    for (const auto &row : m_rows) if (row.value(QStringLiteral("appId")) == appId) return row;
-    return {};
+    const int row = m_appIdIndex.value(appId, -1);
+    return row >= 0 && row < m_rows.size() ? m_rows.at(row).toVariantMap() : QVariantMap();
 }
 
 void ApplicationCatalog::reload()
 {
-    QList<QVariantMap> rows, discovered;
+    QList<Entry> rows, discovered;
     QSet<QString> presetStorageIds;
     const auto roles = m_presets ? m_presets->roleNames() : QHash<int, QByteArray>();
     const auto value = [this, &roles](int row, const QByteArray &name) -> QVariant {
@@ -125,46 +174,55 @@ void ApplicationCatalog::reload()
             ? service->property<QString>(QStringLiteral("StartupWMClass")) : QString();
         if (service) presetStorageIds.insert(service->storageId());
         const auto presetIcon = field(row, "iconName");
-        rows.append({{QStringLiteral("appId"), field(row, "appId")},
-            {QStringLiteral("desktopId"), service ? service->storageId() : desktopId},
-            {QStringLiteral("title"), field(row, "title")},
-            {QStringLiteral("iconName"), presetMimeTypes.isEmpty() ? presetIcon
-                : roleIcon(service, presetIcon)},
-            {QStringLiteral("name"), service ? service->name() : field(row, "title")},
-            {QStringLiteral("description"), service ? service->comment() : QString()},
-            {QStringLiteral("appIconName"), applicationIcon(service)},
-            {QStringLiteral("categories"), service ? service->categories() : QStringList()},
-            {QStringLiteral("startupWMClass"), startupWMClass},
-            {QStringLiteral("genericName"), service ? service->genericName() : QString()},
-            {QStringLiteral("keywords"), service ? service->keywords().join(u' ') : QString()},
-            {QStringLiteral("installed"), installed}});
+        rows.append(Entry{
+            field(row, "appId"),
+            service ? service->storageId() : desktopId,
+            field(row, "title"),
+            presetMimeTypes.isEmpty() ? presetIcon : roleIcon(service, presetIcon),
+            service ? service->name() : field(row, "title"),
+            service ? service->comment() : QString(),
+            applicationIcon(service),
+            service ? service->categories() : QStringList(),
+            startupWMClass,
+            service ? service->genericName() : QString(),
+            service ? service->keywords().join(u' ') : QString(),
+            installed,
+        });
     }
     for (const auto &service : KService::allServices()) {
         if (!service->isApplication() || service->noDisplay() || service->exec().isEmpty()
             || !isValidDesktopId(service->storageId()) || presetStorageIds.contains(service->storageId())) continue;
-        discovered.append({{QStringLiteral("appId"), QStringLiteral("desktop:") + service->storageId()},
-            {QStringLiteral("desktopId"), service->storageId()}, {QStringLiteral("title"), service->name()},
-            {QStringLiteral("name"), service->name()}, {QStringLiteral("iconName"), applicationIcon(service)},
-            {QStringLiteral("appIconName"), applicationIcon(service)},
-            {QStringLiteral("categories"), service->categories()},
-            {QStringLiteral("startupWMClass"),
-                service->property<QString>(QStringLiteral("StartupWMClass"))},
-            {QStringLiteral("genericName"), service->genericName()},
-            {QStringLiteral("keywords"), service->keywords().join(u' ')},
-            {QStringLiteral("description"), service->comment()}, {QStringLiteral("installed"), true}});
+        discovered.append(Entry{
+            QStringLiteral("desktop:") + service->storageId(),
+            service->storageId(),
+            service->name(),
+            applicationIcon(service),
+            service->name(),
+            service->comment(),
+            applicationIcon(service),
+            service->categories(),
+            service->property<QString>(QStringLiteral("StartupWMClass")),
+            service->genericName(),
+            service->keywords().join(u' '),
+            true,
+        });
     }
     QCollator collator;
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     // "KDE 10" follows "KDE 4": the catalogue order is what a manual listing
     // shows, so it must read the way a person counts.
     collator.setNumericMode(true);
-    std::sort(discovered.begin(), discovered.end(), [&collator](const QVariantMap &a, const QVariantMap &b) {
-        return collator.compare(a.value(QStringLiteral("name")).toString(), b.value(QStringLiteral("name")).toString()) < 0;
+    std::sort(discovered.begin(), discovered.end(), [&collator](const Entry &a, const Entry &b) {
+        return collator.compare(a.name, b.name) < 0;
     });
     rows.append(discovered);
     if (rows == m_rows) return;
     beginResetModel();
     m_rows = std::move(rows);
+    m_appIdIndex.clear();
+    m_appIdIndex.reserve(m_rows.size());
+    for (int index = 0; index < m_rows.size(); ++index)
+        m_appIdIndex.insert(m_rows.at(index).appId, index);
     ++m_revision;
     endResetModel();
     emit changed();

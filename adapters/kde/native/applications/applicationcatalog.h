@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <QAbstractListModel>
+#include <QHash>
 #include <QPointer>
 #include <QSortFilterProxyModel>
+#include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
 class ApplicationCatalog : public QAbstractListModel
@@ -13,6 +15,22 @@ class ApplicationCatalog : public QAbstractListModel
     Q_PROPERTY(int count READ rowCount NOTIFY changed)
     Q_PROPERTY(int revision READ revision NOTIFY changed)
 public:
+    struct Entry {
+        QString appId;
+        QString desktopId;
+        QString title;
+        QString iconName;
+        QString name;
+        QString description;
+        QString appIconName;
+        QStringList categories;
+        QString startupWMClass;
+        QString genericName;
+        QString keywords;
+        bool installed = false;
+        bool operator==(const Entry &other) const;
+        QVariantMap toVariantMap() const;
+    };
     enum Role { AppId = Qt::UserRole + 1, DesktopId, Title, Icon, Name, Description, Installed, ApplicationIcon, Categories, StartupWMClass, GenericName, Keywords };
     explicit ApplicationCatalog(QObject *parent = nullptr);
     QAbstractItemModel *presets() const { return m_presets; }
@@ -29,7 +47,8 @@ signals:
 private:
     void reload();
     QPointer<QAbstractItemModel> m_presets;
-    QList<QVariantMap> m_rows;
+    QList<Entry> m_rows;
+    QHash<QString, int> m_appIdIndex;
     int m_revision = 0;
 };
 
