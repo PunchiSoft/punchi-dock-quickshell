@@ -102,6 +102,7 @@ const profile = {
     topBarClockShowMediaPill: true,
     topBarClockMediaSpectrumEnabled: true,
     topBarClockMediaSpectrumMulticolor: true,
+    topBarClockMediaArtworkStyle: "rounded",
     topBarClockShowWeatherPill: false,
     topBarWeatherUnit: "system",
     topBarPowerProfileColorEnabled: true,

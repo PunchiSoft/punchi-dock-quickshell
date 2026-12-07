@@ -965,4 +965,56 @@ TestCase {
         verify(waitForRendering(trigger))
         verify(!pill.visible)
     }
+
+    function test_mediaArtworkStylesAndMotion(): void {
+        const media = createTemporaryObject(mediaComponent, test, {
+            artwork: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+            playing: true
+        })
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            media: media,
+            currentTab: 2,
+            reducedMotion: false
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const frame = findChild(balloon, "clockMediaArtworkContainer")
+        const layer = findChild(balloon, "clockMediaArtworkLayer")
+        const cassette = findChild(balloon, "clockMediaCassetteOverlay")
+        const cdOverlay = findChild(balloon, "clockMediaCdOverlay")
+        const leftReel = findChild(balloon, "clockMediaCassetteLeftReel")
+        const rightReel = findChild(balloon, "clockMediaCassetteRightReel")
+        verify(frame !== null && layer !== null && cassette !== null
+            && cdOverlay !== null && leftReel !== null && rightReel !== null)
+
+        const baseSlotWidth = frame.width
+        verify(baseSlotWidth > 0)
+        verify(!cassette.visible && !cdOverlay.visible)
+        compare(layer.rotation, 0)
+
+        balloon.mediaArtworkStyle = "cassette"
+        verify(waitForRendering(balloon))
+        verify(cassette.visible && !cdOverlay.visible)
+        compare(frame.width, baseSlotWidth)
+        compare(findChild(balloon, "clockMediaCassetteLabel").text, "SIDE A · Infest")
+        tryVerify(() => leftReel.rotation > 0 && rightReel.rotation > 0)
+
+        balloon.mediaArtworkStyle = "cd"
+        verify(waitForRendering(balloon))
+        verify(cdOverlay.visible && !cassette.visible)
+        compare(frame.width, baseSlotWidth)
+        tryVerify(() => layer.rotation > 0)
+
+        media.playing = false
+        const pausedAngle = layer.rotation
+        wait(40)
+        compare(layer.rotation, pausedAngle)
+
+        media.playing = true
+        balloon.mediaArtworkStyle = "rounded"
+        verify(waitForRendering(balloon))
+        compare(layer.rotation, 0)
+        verify(!cassette.visible && !cdOverlay.visible)
+    }
 }

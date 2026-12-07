@@ -71,6 +71,7 @@ Item {
     property bool clockShowMediaPill: true
     property bool clockShowWeatherPill: false
     property bool clockMediaSpectrumMulticolor: true
+    property string clockMediaArtworkStyle: "rounded"
     property bool powerProfileColorEnabled: true
     property string powerSaverColor: "blue"
     property string balancedColor: "normal"
@@ -854,6 +855,7 @@ Item {
                 media: root.controls ? root.controls.media : null
                 spectrum: root.controls && root.controls.spectrum ? root.controls.spectrum : null
                 mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
+                mediaArtworkStyle: root.clockMediaArtworkStyle
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
                 energy: root.controls && root.controls.energy ? root.controls.energy : null

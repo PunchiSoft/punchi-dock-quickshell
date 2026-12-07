@@ -15,6 +15,7 @@ ColumnLayout {
     property var control: null
     property var spectrum: null
     property bool multicolorSpectrum: true
+    property string artworkStyle: "rounded"
     property bool reducedMotion: false
 
     property var observedControl: null
@@ -101,33 +102,14 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.mediumSpacing
 
-            Rectangle {
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 5.2
-                Layout.preferredHeight: Layout.preferredWidth
-                radius: Kirigami.Units.cornerRadius * 1.5
-                color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
-                clip: true
-
-                Image {
-                    id: cover
-                    objectName: "clockMediaArtwork"
-                    anchors.fill: parent
-                    source: root.visible && root.control ? root.control.artwork : ""
-                    sourceSize: Qt.size(Kirigami.Units.gridUnit * 6, Kirigami.Units.gridUnit * 6)
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    visible: status === Image.Ready
-                    Accessible.ignored: true
-                }
-
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: Kirigami.Units.iconSizes.large
-                    height: width
-                    source: "audio-x-generic"
-                    visible: cover.status !== Image.Ready
-                    Accessible.ignored: true
-                }
+            PunchiTopBarMediaArtwork {
+                artwork: root.control ? root.control.artwork : ""
+                album: root.control && root.control.album ? root.control.album : ""
+                artworkStyle: root.artworkStyle
+                playing: !!(root.control && root.control.playing)
+                active: root.visible
+                reducedMotion: root.reducedMotion
+                Layout.alignment: Qt.AlignVCenter
             }
 
             ColumnLayout {

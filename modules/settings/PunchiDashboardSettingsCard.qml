@@ -30,6 +30,12 @@ PunchiSettingsCard {
         {value: "green", text: qsTr("Green")}
     ]
 
+    readonly property var mediaArtworkOptions: [
+        {value: "rounded", text: qsTr("Default (rounded)")},
+        {value: "cassette", text: qsTr("90s Cassette")},
+        {value: "cd", text: qsTr("2000s CD")}
+    ]
+
     function optionIndex(options, value): int {
         for (let index = 0; index < options.length; ++index)
             if (options[index].value === value) return index
@@ -143,6 +149,30 @@ PunchiSettingsCard {
                         root.settings[colorRow.modelData.prop] = root.profileColorOptions[selectedIndex].value
                     }
                 }
+            }
+        }
+    }
+
+    Label {
+        text: qsTr("Media")
+        font.weight: Font.DemiBold
+        color: Kirigami.Theme.textColor
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Media artwork style")
+        ComboBox {
+            objectName: "dashboardMediaArtworkStyle"
+            Accessible.name: qsTr("Media artwork style")
+            model: root.mediaArtworkOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.mediaArtworkOptions,
+                root.settings.topBarClockMediaArtworkStyle)
+            onActivated: function(index) {
+                root.settings.topBarClockMediaArtworkStyle = root.mediaArtworkOptions[index].value
             }
         }
     }

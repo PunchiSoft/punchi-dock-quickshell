@@ -205,6 +205,7 @@ PanelWindow {
         clockShowMediaPill: root.settings ? root.settings.topBarClockShowMediaPill : true
         clockShowWeatherPill: root.settings ? root.settings.topBarClockShowWeatherPill : false
         clockMediaSpectrumMulticolor: root.settings ? root.settings.topBarClockMediaSpectrumMulticolor : true
+        clockMediaArtworkStyle: root.settings ? root.settings.topBarClockMediaArtworkStyle : "rounded"
         powerProfileColorEnabled: root.settings ? root.settings.topBarPowerProfileColorEnabled : true
         powerSaverColor: root.settings ? root.settings.topBarPowerSaverColor : "blue"
         balancedColor: root.settings ? root.settings.topBarBalancedColor : "normal"

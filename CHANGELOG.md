@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add selectable **Media** artwork styles (`topBarClockMediaArtworkStyle`:
+  `rounded`, `cassette`, `cd`) in `PunchiTopBarMediaArtwork` (clipped in a
+  single analytic SDF pass via `Kirigami.ShadowedTexture` and
+  `Kirigami.ShadowedRectangle`, animated on playback unless hidden, paused, or
+  reduced-motion, and configurable in **Settings → Panel → Dashboard**).
 - Fix UDisks2 `ObjectManager.GetManagedObjects` (`a{oa{sa{sv}}}`) D-Bus
   demarshaling and NUL-terminated `MountPoints`/`PreferredDevice` byte arrays
   in `PunchiStorage` so removable USB drives and mount actions populate in
