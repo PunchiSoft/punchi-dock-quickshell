@@ -75,6 +75,7 @@ Item {
     property rect workArea: Qt.rect(0, 0, root.width, root.height)
     property rect screenGeometry: Qt.rect(0, 0, 0, 0)
     property string screenName: ""
+    property bool primaryBar: true
     property var pendingTrayAnchor: null
     property string pendingTrayKey: ""
     readonly property int edgeMargin: Math.round(Kirigami.Units.smallSpacing * 1.5)
@@ -244,6 +245,23 @@ Item {
         requested: (quickControlsPopup.openRequested && controlsCard.detailOpen
                 && controlsCard.detailSection === "network")
             || (entryPopup.openRequested && root.entryId === "wifi")
+    }
+    readonly property Connections storageHotplugConnections: Connections {
+        target: root.controls && root.controls.storage ? root.controls.storage : null
+        ignoreUnknownSignals: true
+        function onDriveConnected(driveId, name) {
+            if (!root.primaryBar || !root.visible || root.activePopup) return
+            if (!PanelItems.inPanel(root.panelItemModes, root.panelShowAll, "storage", true)) return
+            Qt.callLater(function() {
+                if (!root.primaryBar || !root.visible || root.activePopup) return
+                const anchor = root.entryPanelAnchor("storage")
+                if (!anchor || !anchor.visible || anchor === quickControlsButton) return
+                if (root.controls && root.controls.storage
+                        && typeof root.controls.storage.clearResult === "function")
+                    root.controls.storage.clearResult()
+                root.openEntry("storage", anchor)
+            })
+        }
     }
     readonly property int indicatorCapacity: PanelItems.capacity(Math.max(0,
         barRow.width - punchiButton.implicitWidth - searchButton.implicitWidth

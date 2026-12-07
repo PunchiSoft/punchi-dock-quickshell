@@ -79,6 +79,8 @@ void StorageControl::setMonitoring(bool monitoring)
     } else {
         resetOperation();
         m_subscribed = false;
+        m_hasInitialSnapshot = false;
+        m_knownDriveIds.clear();
         m_subscribedPaths.clear();
         clearDevices();
         setAvailable(false);
@@ -125,6 +127,8 @@ void StorageControl::onServiceOwnerChanged(const QString &service, const QString
     Q_UNUSED(oldOwner)
     if (!m_monitoring) return;
     if (newOwner.isEmpty()) {
+        m_hasInitialSnapshot = false;
+        m_knownDriveIds.clear();
         clearDevices();
         setAvailable(false);
         if (m_pending) finishOperation(false, QStringLiteral("disconnected"));
@@ -197,9 +201,28 @@ void StorageControl::refreshNow()
 
 void StorageControl::applyDevices(const QVariantList &devices)
 {
-    if (m_devices == devices) return;
-    m_devices = devices;
-    emit devicesChanged();
+    QSet<QString> nextIds;
+    QList<QPair<QString, QString>> addedDrives;
+    for (const QVariant &device : devices) {
+        const QVariantMap drive = device.toMap();
+        const QString id = drive.value(QStringLiteral("id")).toString();
+        if (id.isEmpty()) continue;
+        nextIds.insert(id);
+        if (m_hasInitialSnapshot && !m_knownDriveIds.contains(id))
+            addedDrives.append({id, drive.value(QStringLiteral("name")).toString()});
+    }
+    const bool suppressHotplug = !m_hasInitialSnapshot;
+    m_knownDriveIds = nextIds;
+    m_hasInitialSnapshot = true;
+
+    if (m_devices != devices) {
+        m_devices = devices;
+        emit devicesChanged();
+    }
+    if (!suppressHotplug) {
+        for (const auto &added : addedDrives)
+            emit driveConnected(added.first, added.second);
+    }
 }
 
 void StorageControl::clearDevices()

@@ -199,7 +199,7 @@ ShellRoot {
              "remainingTimeText", "iconName", "statusText"])
         probe.checkMethods(storage, "PunchiStorageAdapter",
             ["refresh", "clearResult", "mountVolume", "mountAndOpenVolume",
-             "openVolume", "unmountVolume", "removeDrive"])
+             "openVolume", "unmountVolume", "removeDrive", "driveConnected"])
         if (typeof storage.clearResult === "function")
             storage.clearResult()
         probe.checkProperties(storage, "PunchiStorageAdapter",

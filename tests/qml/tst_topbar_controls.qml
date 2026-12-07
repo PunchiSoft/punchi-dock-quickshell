@@ -219,8 +219,8 @@ TestCase {
             id: "/org/freedesktop/UDisks2/drives/Test",
             name: "Test stick",
             volumes: [
-                {path: "/org/freedesktop/UDisks2/block_devices/sdb1", label: "Photos", mounted: true, size: 1000},
-                {path: "/org/freedesktop/UDisks2/block_devices/sdb2", label: "Backup", mounted: false, size: 1000}
+                {path: "/org/freedesktop/UDisks2/block_devices/sdb1", label: "Photos", fsType: "ext4", mounted: true, size: 1000, bytesTotal: 1000, bytesAvailable: 400},
+                {path: "/org/freedesktop/UDisks2/block_devices/sdb2", label: "Backup", fsType: "exfat", mounted: false, size: 1000, bytesTotal: 1000, bytesAvailable: -1}
             ],
             mountedCount: 1,
             protectedMounted: false,
@@ -276,6 +276,7 @@ TestCase {
             return true
         }
         function refresh() {}
+        signal driveConnected(string driveId, string name)
     }
     QtObject {
         id: clipboardFake
@@ -444,8 +445,8 @@ TestCase {
             id: "/org/freedesktop/UDisks2/drives/Test",
             name: "Test stick",
             volumes: [
-                {path: "/org/freedesktop/UDisks2/block_devices/sdb1", label: "Photos", mounted: true, size: 1000},
-                {path: "/org/freedesktop/UDisks2/block_devices/sdb2", label: "Backup", mounted: false, size: 1000}
+                {path: "/org/freedesktop/UDisks2/block_devices/sdb1", label: "Photos", fsType: "ext4", mounted: true, size: 1000, bytesTotal: 1000, bytesAvailable: 400},
+                {path: "/org/freedesktop/UDisks2/block_devices/sdb2", label: "Backup", fsType: "exfat", mounted: false, size: 1000, bytesTotal: 1000, bytesAvailable: -1}
             ],
             mountedCount: 1,
             protectedMounted: false,
@@ -725,7 +726,7 @@ TestCase {
             compare(tile.Accessible.name, tile.label)
             const tip = findItem(tile, "controlCenterTileTooltip")
             verify(tip !== null)
-            compare(tip.text, tile.label)
+            compare(tip.text, tile.tooltipLabel)
             compare(tip.delay, Kirigami.Units.toolTipDelay)
             compare(tip.focus, false)
             verify(tip.background && tip.background.tailHeight > 0)
@@ -754,12 +755,12 @@ TestCase {
             verify(tile.width > tile.height)
             verify(tile.x + tile.width <= strip.width)
             const icon = findItem(tile, "controlCenterTileIcon")
-            verify(icon !== null && icon.isMask === (names[index] === "dnd"))
+            verify(icon !== null && icon.isMask === (names[index] === "dnd" || names[index] === "storage"))
             verify(icon.width >= Kirigami.Units.iconSizes.medium)
             compare(icon.width, icon.height)
             compare(findItem(tile, "controlCenterTileLabel"), null)
             compare(tile.Accessible.name, tile.label)
-            compare(findItem(tile, "controlCenterTileTooltip").text, tile.label)
+            compare(findItem(tile, "controlCenterTileTooltip").text, tile.tooltipLabel)
             const center = icon.mapToItem(tile, icon.width / 2, icon.height / 2)
             fuzzyCompare(center.x, tile.width / 2, 1.0)
             fuzzyCompare(center.y, tile.height / 2, 1.0)
@@ -810,7 +811,7 @@ TestCase {
 
         const expectedIcons = {
             dnd: "notifications",
-            storage: "drive-removable-media",
+            storage: "device-notifier-symbolic",
             screenshot: "spectacle",
             record: "media-record",
             clipboard: "klipper",
@@ -820,7 +821,7 @@ TestCase {
             const tile = findItem(view, "controlCenterTile-" + id)
             const icon = findItem(tile, "controlCenterTileIcon")
             verify(icon !== null)
-            compare(icon.isMask, id === "dnd")
+            compare(icon.isMask, id === "dnd" || id === "storage")
             compare(icon.source, expectedIcons[id])
         }
         notificationProvider.inhibited = true
@@ -1676,10 +1677,11 @@ TestCase {
         const dnd = findItem(view, "controlCenterTiles")
         const brightness = findItem(view, "topBarBrightnessSection")
         const volume = findItem(view, "topBarVolumeSection")
-        verify(connectivity !== null && dnd !== null && brightness !== null && volume !== null)
-        verify(connectivity.y < dnd.y)
-        verify(dnd.y < brightness.y)
-        verify(brightness.y < volume.y)
+        const body = findItem(view, "topBarControlsBody")
+        verify(connectivity !== null && dnd !== null && brightness !== null && volume !== null && body !== null)
+        verify(connectivity.mapToItem(body, 0, 0).y < dnd.mapToItem(body, 0, 0).y)
+        verify(dnd.mapToItem(body, 0, 0).y < brightness.mapToItem(body, 0, 0).y)
+        verify(brightness.mapToItem(body, 0, 0).y < volume.mapToItem(body, 0, 0).y)
         verify(findItem(view, "topBarSettingsLinks") === null,
             "settings links must live beside their control, not in a footer")
         const spy = createTemporaryObject(spyComponent, test)
@@ -2082,6 +2084,112 @@ TestCase {
         verify(unmount !== null && mountAndOpen !== null)
         compare(unmount.visible, false)
         compare(mountAndOpen.visible, true)
+    }
+    function test_storageTileOpensInlineElasticDrawerDisplacingLowerControlsAndReservingScroll(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            controlCenterShowAll: true
+        })
+        openControls(view)
+        const flick = findItem(view, "topBarControlsFlickable")
+        const lower = findItem(view, "controlCenterLowerControls")
+        const storageTile = findItem(view, "controlCenterTile-storage")
+        const brightnessSection = findItem(view, "topBarBrightnessSection")
+        const volumeSection = findItem(view, "topBarVolumeSection")
+        verify(flick !== null && lower !== null && storageTile !== null)
+        verify(lower.visible && lower.enabled)
+        verify(brightnessSection.visible && volumeSection.visible)
+        const closedFlickHeight = flick.height
+
+        // Clicking Storage opens the inline drawer without growing Control Centre.
+        mouseClick(storageTile)
+        const drawer = findItem(view, "topBarStorageDrawer")
+        const drawerFlick = findItem(view, "topBarStorageDrawerFlickable")
+        const drawerScroll = findItem(view, "topBarStorageDrawerScrollBar")
+        const drawerContent = findItem(view, "topBarStorageDrawerContent")
+        verify(drawer !== null && drawerFlick !== null && drawerScroll !== null && drawerContent !== null)
+        tryCompare(drawer, "visible", true)
+        tryVerify(function() { return drawer.height >= Kirigami.Units.gridUnit * 8 })
+        compare(flick.height, closedFlickHeight)
+        compare(findItem(view, "topBarQuickControlsPopup").visible, true)
+        compare(findItem(view, "topBarEntryPopup").visible, false)
+        compare(lower.visible, false)
+        compare(lower.enabled, false)
+
+        // Mounted volume shows real capacity fill.
+        const fill = findItem(drawerContent, "topBarStorageCapacityFill")
+        verify(fill !== null && fill.visible && fill.width > 0)
+
+        // With many drives, the drawer reserves vertical scrollbar clearance so buttons never collide.
+        const many = []
+        for (let i = 0; i < 6; ++i) {
+            many.push({
+                id: "/org/freedesktop/UDisks2/drives/Usb" + i,
+                name: "USB Drive " + i,
+                volumes: [{
+                    path: "/org/freedesktop/UDisks2/block_devices/sdz" + i,
+                    label: "VOL_" + i,
+                    fsType: "exfat",
+                    mounted: i % 2 === 0,
+                    size: 64000000000,
+                    bytesTotal: 64000000000,
+                    bytesAvailable: i % 2 === 0 ? 32000000000 : -1
+                }],
+                mountedCount: i % 2 === 0 ? 1 : 0,
+                protectedMounted: false,
+                canRemove: true,
+                ejectable: true
+            })
+        }
+        storageFake.devices = many
+        tryCompare(storageTile, "deviceCount", 6)
+        tryCompare(drawerScroll, "needed", true)
+        verify(drawerScroll.clearance > 0)
+        verify(drawerContent.width <= drawerFlick.width - drawerScroll.clearance + 0.5)
+
+        // Escape closes the drawer, restores lower controls, and returns focus to the Storage tile.
+        keyClick(Qt.Key_Escape)
+        tryCompare(lower, "visible", true)
+        compare(lower.enabled, true)
+        compare(flick.height, closedFlickHeight)
+        tryCompare(storageTile, "activeFocus", true)
+    }
+    function test_storageHotplugAutoOpensTopBarBalloonOnlyWhenIdleOnPrimaryBar(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        verify(waitForRendering(view))
+        const entryPopup = findItem(view, "topBarEntryPopup")
+        const indicator = findItem(view, "panelIndicator-storage")
+        verify(indicator !== null && indicator.visible)
+
+        // When idle on the primary bar, hotplugging a drive opens the top-bar Storage balloon.
+        storageFake.driveConnected("/org/freedesktop/UDisks2/drives/NewUsb", "Work USB")
+        tryCompare(entryPopup, "opened", true)
+        compare(view.entryId, "storage")
+        compare(entryPopup.anchorItem, indicator)
+
+        // While another popup (e.g. Control Centre) is already open, hotplug stays non-intrusive.
+        view.closePopups()
+        tryCompare(entryPopup, "visible", false)
+        openControls(view)
+        storageFake.driveConnected("/org/freedesktop/UDisks2/drives/AnotherUsb", "Other USB")
+        wait(20)
+        compare(findItem(view, "topBarQuickControlsPopup").openRequested, true)
+        compare(entryPopup.openRequested, false)
+
+        // Secondary bars and hidden panel mode do not auto-open on hotplug.
+        view.closePopups()
+        view.primaryBar = false
+        storageFake.driveConnected("/org/freedesktop/UDisks2/drives/ThirdUsb", "Third USB")
+        wait(20)
+        compare(entryPopup.openRequested, false)
+
+        view.primaryBar = true
+        view.panelItemModes = {storage: "hidden"}
+        storageFake.driveConnected("/org/freedesktop/UDisks2/drives/FourthUsb", "Fourth USB")
+        wait(20)
+        compare(entryPopup.openRequested, false)
     }
     function test_storageBusyResultKeepsTheDeviceAndNamesTheFailure(): void {
         resetFakes()
