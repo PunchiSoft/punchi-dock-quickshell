@@ -9,10 +9,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Add **Power profile** switcher (`PunchiTopBarPowerProfileCard`, reading live
-  `org_kde_powerdevil/powerProfile` shortcut via `GlobalShortcutHints` with
-  shared `PunchiShortcutKeycaps` pills and `kcm_powerdevilprofilesconfig` link)
-  (`PunchiTopBarClockDashboard`), including live `KGlobalAccel`
+- Add **Power profile** switcher (`PunchiTopBarPowerProfileCard` inside
+  `PunchiTopBarClockDashboard`), including live `KGlobalAccel`
   `org_kde_powerdevil/powerProfile` shortcut keycaps (`PunchiShortcutKeycaps`),
   configurable active profile colors across Dashboard, Control Centre's Energy
   tile, and panel indicator (`Settings → Panel → Dashboard`, defaulting to red

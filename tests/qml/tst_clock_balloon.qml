@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 import "../../modules/topbar"
+import "../../services"
 
 TestCase {
     id: test
@@ -772,7 +773,10 @@ TestCase {
         compare(regionalCalls, 1)
 
         // Expanding inline location picker shows Notice B and allows city search & selection.
-        mouseClick(findChild(balloon, "clockDashboardWeatherConfigure"))
+        const configureBtn = findChild(balloon, "clockDashboardWeatherConfigure")
+        verify(configureBtn !== null)
+        compare(configureBtn.text, "Configure")
+        mouseClick(configureBtn)
         const drawer = findChild(balloon, "clockDashboardWeatherDrawer")
         tryCompare(drawer, "opacity", 1.0)
         verify(waitForRendering(balloon))
@@ -799,6 +803,104 @@ TestCase {
         compare(findChild(balloon, "clockDashboardWeatherCondition").text, "Partly cloudy")
         verify(findChild(balloon, "clockDashboardWeatherDay-0").visible)
         verify(findChild(balloon, "clockDashboardWeatherDay-2").visible)
+    }
+
+    Component {
+        id: weatherServiceComponent
+        PunchiWeatherService {}
+    }
+
+    function test_weatherServiceHandlesNonJsArraySequences(): void {
+        // Qt exposes C++ QVariantList as sequence objects where Array.isArray() is false.
+        const sequenceProvider = Qt.createQmlObject(`
+            import QtQml
+            QtObject {
+                property bool defaultCelsius: true
+                property bool searching: false
+                property var searchResults: ({
+                    length: 1,
+                    0: {
+                        name: "Santiago",
+                        admin1: "Santiago Metropolitan",
+                        country: "Chile",
+                        displayName: "Santiago, Santiago Metropolitan",
+                        latitude: -33.4569,
+                        longitude: -70.6483
+                    }
+                })
+                property string searchError: ""
+                property bool loadingForecast: false
+                property var forecast: ({
+                    valid: true,
+                    temperature: 22,
+                    highTemp: 26,
+                    lowTemp: 12,
+                    iconName: "weather-clear",
+                    conditionKey: "clear",
+                    daily: {
+                        length: 2,
+                        0: { dayOfWeek: 1, iconName: "weather-clear", conditionKey: "clear", highTemp: 26, lowTemp: 12 },
+                        1: { dayOfWeek: 2, iconName: "weather-clouds", conditionKey: "cloudy", highTemp: 23, lowTemp: 11 }
+                    }
+                })
+                property string forecastError: ""
+                function searchLocations(query) {}
+                function clearSearch() {}
+                function fetchForecast(lat, lon, celsius) {}
+                function clearForecast() {}
+            }
+        `, test)
+        const fakeSettings = Qt.createQmlObject(`
+            import QtQml
+            QtObject {
+                property string topBarWeatherUnit: "system"
+                property var topBarWeatherLocation: ({
+                    configured: true,
+                    name: "Santiago",
+                    admin1: "Santiago Metropolitan",
+                    country: "Chile",
+                    displayName: "Santiago, Santiago Metropolitan",
+                    latitude: -33.4569,
+                    longitude: -70.6483
+                })
+            }
+        `, test)
+        const service = createTemporaryObject(weatherServiceComponent, test, {
+            provider: sequenceProvider,
+            settings: fakeSettings
+        })
+        verify(service !== null)
+        compare(service.searchResults.length, 1)
+        compare(service.searchResults[0].name, "Santiago")
+        compare(service.dailyForecast.length, 2)
+        compare(service.dailyForecast[0].highTemp, 26)
+        sequenceProvider.destroy()
+        fakeSettings.destroy()
+    }
+
+    function test_weatherSearchDebounceFiresOnTyping(): void {
+        const weather = createTemporaryObject(weatherComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            weather: weather,
+            plasmaWeatherAvailable: true,
+            kweatherAvailable: false
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        mouseClick(findChild(balloon, "clockDashboardWeatherConfigure"))
+        const drawer = findChild(balloon, "clockDashboardWeatherDrawer")
+        tryCompare(drawer, "opacity", 1.0)
+        const searchInput = findChild(balloon, "clockDashboardWeatherSearchInput")
+        tryVerify(() => searchInput.width > 0 && searchInput.height > 0)
+        mouseClick(searchInput)
+        searchInput.forceActiveFocus()
+        keyClick(Qt.Key_S)
+        keyClick(Qt.Key_A)
+        keyClick(Qt.Key_N)
+        tryVerify(() => weather.searchCalls.length === 1 && weather.searchCalls[0].toLowerCase() === "san", 2000)
+        const firstResult = findChild(balloon, "clockDashboardWeatherResult-0")
+        verify(firstResult !== null && firstResult.visible)
     }
 
     function test_clockTriggerWeatherPillToggle(): void {

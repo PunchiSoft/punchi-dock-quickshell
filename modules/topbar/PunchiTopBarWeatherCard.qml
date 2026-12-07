@@ -33,12 +33,22 @@ PunchiTopBarSection {
     readonly property bool hasForecast: !!(root.weather && root.weather.hasForecast === true)
     readonly property string unitMode: root.weather && root.weather.unitMode
         ? String(root.weather.unitMode) : "system"
-    readonly property var searchResults: root.weather && Array.isArray(root.weather.searchResults)
+    readonly property var searchResults: root.weather && root.weather.searchResults
+        && typeof root.weather.searchResults === "object"
+        && typeof root.weather.searchResults.length === "number"
         ? root.weather.searchResults : []
+
+    Timer {
+        id: searchDebounce
+        interval: 350
+        repeat: false
+        onTriggered: root.submitSearch()
+    }
 
     function togglePicker(): void {
         root.pickerExpanded = !root.pickerExpanded
         if (!root.pickerExpanded) {
+            searchDebounce.stop()
             root.searchSubmitted = false
             if (root.weather && typeof root.weather.clearSearch === "function")
                 root.weather.clearSearch()
@@ -50,6 +60,7 @@ PunchiTopBarSection {
     }
 
     function submitSearch(): void {
+        searchDebounce.stop()
         const trimmed = searchInput.text.trim()
         if (trimmed.length < 2 || !root.weather)
             return
@@ -58,6 +69,7 @@ PunchiTopBarSection {
     }
 
     function chooseLocation(entry: var): void {
+        searchDebounce.stop()
         if (!root.weather)
             return
         root.weather.selectLocation(entry)
@@ -272,7 +284,7 @@ PunchiTopBarSection {
                 objectName: "clockDashboardWeatherConfigure"
                 PunchiPointerCursor {}
                 icon.name: "mark-location-symbolic"
-                text: root.pickerExpanded ? qsTr("Hide search") : qsTr("Configure location")
+                text: root.pickerExpanded ? qsTr("Hide search") : qsTr("Configure")
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Accessible.name: text
@@ -458,6 +470,17 @@ PunchiTopBarSection {
                     Layout.fillWidth: true
                     placeholderText: qsTr("Search city or commune...")
                     Accessible.name: qsTr("Search weather location")
+                    onTextEdited: {
+                        const trimmed = text.trim()
+                        if (trimmed.length >= 2) {
+                            searchDebounce.restart()
+                        } else {
+                            searchDebounce.stop()
+                            root.searchSubmitted = false
+                            if (root.weather && typeof root.weather.clearSearch === "function")
+                                root.weather.clearSearch()
+                        }
+                    }
                     Keys.onReturnPressed: root.submitSearch()
                     Keys.onEnterPressed: root.submitSearch()
                 }

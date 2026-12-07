@@ -62,8 +62,8 @@ QtObject {
 
     readonly property bool providerAvailable: root.provider !== null
     readonly property bool searching: !!(root.provider && root.provider.searching === true)
-    readonly property var searchResults: root.provider && Array.isArray(root.provider.searchResults)
-        ? root.provider.searchResults : []
+    readonly property var searchResults: root.provider
+        ? root.toArray(root.provider.searchResults) : []
     readonly property string searchError: root.provider ? String(root.provider.searchError || "") : ""
     readonly property bool loadingForecast: !!(root.provider && root.provider.loadingForecast === true)
     readonly property string forecastError: root.provider ? String(root.provider.forecastError || "") : ""
@@ -83,10 +83,10 @@ QtObject {
     readonly property string conditionLabel: root.conditionText(root.conditionKey)
 
     readonly property var dailyForecast: {
-        if (!root.hasForecast || !Array.isArray(root.rawForecast.daily))
+        const list = root.hasForecast ? root.toArray(root.rawForecast.daily) : []
+        if (list.length === 0)
             return []
         const out = []
-        const list = root.rawForecast.daily
         for (let i = 0; i < list.length && out.length < 3; ++i) {
             const item = list[i]
             if (!item) continue
@@ -116,6 +116,21 @@ QtObject {
     onProviderChanged: {
         if (root.configured && root.provider && root._currentFetchKey !== root._lastFetchKey)
             root.queueRefresh(true)
+    }
+
+    // QVariantList properties exposed from C++ are QML sequence objects whose
+    // Array.isArray() is false in Qt 6; copy indexed sequences into JS arrays.
+    function toArray(value: var): var {
+        if (!value || typeof value !== "object")
+            return []
+        if (Array.isArray(value))
+            return value
+        if (typeof value.length !== "number" || value.length <= 0)
+            return []
+        const out = []
+        for (let i = 0; i < value.length; ++i)
+            out.push(value[i])
+        return out
     }
 
     function queueRefresh(force: bool): void {
