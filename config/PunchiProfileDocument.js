@@ -186,6 +186,9 @@ function validate(profile) {
     if (own(profile, "topBarClockPopupMode")
             && ["balloon", "calendar"].indexOf(profile.topBarClockPopupMode) < 0)
         return "invalid-field"
+    if (own(profile, "topBarClockMediaArtworkStyle")
+            && ["rounded", "cassette", "cd"].indexOf(profile.topBarClockMediaArtworkStyle) < 0)
+        return "invalid-field"
     if (own(profile, "topBarWeatherUnit")
             && !PunchiWeatherLocation.validUnit(profile.topBarWeatherUnit))
         return "invalid-field"

@@ -201,8 +201,11 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    requests it.
 3. **Media**: active player chip with quick multi-player switching,
    capability-gated **Open** button (`canRaise` with desktop-entry Wayland
-   activation fallback), expanded album artwork, track/artist/album/player
-   metadata, guarded seeking on `PunchiTopBarMediaProgressTrack` (with a `4×15 px`
+   activation fallback), selectable artwork frame in **Settings → Panel →
+   Dashboard** (**Default (rounded)**, **90s Cassette** with tape reels, or
+   **2000s CD** spinning on the render layer when playing, all masked natively
+   via `QtQuick.Effects.MultiEffect` and paused when hidden, paused, or under
+   reduced motion), track/artist/album/player metadata, guarded seeking on `PunchiTopBarMediaProgressTrack` (with a `4×15 px`
    handle and `6 px` wave clearance), capability-gated **Shuffle** and 3-state
    **Repeat** (**None** / **Track** / **Playlist**) controls, and an optional
    real-time 24-band PipeWire audio monitor spectrum (`PW_KEY_STREAM_MONITOR`,

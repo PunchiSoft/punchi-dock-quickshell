@@ -15,6 +15,7 @@ ColumnLayout {
     property var media: null
     property var spectrum: null
     property bool mediaSpectrumMulticolor: true
+    property string mediaArtworkStyle: "rounded"
     property var telemetry: null
     property var desktops: null
     property var energy: null
@@ -192,6 +193,7 @@ ColumnLayout {
             control: root.media
             spectrum: root.spectrum
             multicolorSpectrum: root.mediaSpectrumMulticolor
+            artworkStyle: root.mediaArtworkStyle
             reducedMotion: root.reducedMotion
         }
 

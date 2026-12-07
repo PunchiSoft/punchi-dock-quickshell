@@ -135,6 +135,11 @@ QtObject {
     property bool topBarClockShowMediaPill: defaultProfile.topBarClockShowMediaPill
     property bool topBarClockMediaSpectrumEnabled: defaultProfile.topBarClockMediaSpectrumEnabled
     property bool topBarClockMediaSpectrumMulticolor: defaultProfile.topBarClockMediaSpectrumMulticolor
+    property string topBarClockMediaArtworkStyle: defaultProfile.topBarClockMediaArtworkStyle
+    onTopBarClockMediaArtworkStyleChanged: {
+        if (["rounded", "cassette", "cd"].indexOf(topBarClockMediaArtworkStyle) < 0)
+            topBarClockMediaArtworkStyle = defaultProfile.topBarClockMediaArtworkStyle
+    }
     property bool topBarClockShowWeatherPill: defaultProfile.topBarClockShowWeatherPill
     property string topBarWeatherUnit: defaultProfile.topBarWeatherUnit
     onTopBarWeatherUnitChanged: {
@@ -518,6 +523,7 @@ QtObject {
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
             topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor,
+            topBarClockMediaArtworkStyle,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
             topBarThirdPartyTrayEnabled,
@@ -621,6 +627,8 @@ QtObject {
                 ? data.topBarClockMediaSpectrumEnabled : defaultProfile.topBarClockMediaSpectrumEnabled
             topBarClockMediaSpectrumMulticolor = typeof data.topBarClockMediaSpectrumMulticolor === "boolean"
                 ? data.topBarClockMediaSpectrumMulticolor : defaultProfile.topBarClockMediaSpectrumMulticolor
+            topBarClockMediaArtworkStyle = ["rounded", "cassette", "cd"].indexOf(data.topBarClockMediaArtworkStyle) >= 0
+                ? data.topBarClockMediaArtworkStyle : defaultProfile.topBarClockMediaArtworkStyle
             topBarClockShowWeatherPill = typeof data.topBarClockShowWeatherPill === "boolean"
                 ? data.topBarClockShowWeatherPill : defaultProfile.topBarClockShowWeatherPill
             topBarWeatherUnit = PunchiWeatherLocation.validUnit(data.topBarWeatherUnit)

@@ -1069,14 +1069,17 @@ TestCase {
         const colorEnabled = control(window, "dashboardPowerProfileColorEnabled")
         const saverColor = control(window, "dashboardPowerSaverColor")
         const perfColor = control(window, "dashboardPerformanceColor")
+        const mediaArtworkStyle = control(window, "dashboardMediaArtworkStyle")
         verify(weatherPill !== null && weatherUnit !== null && colorEnabled !== null
-            && saverColor !== null && perfColor !== null)
+            && saverColor !== null && perfColor !== null && mediaArtworkStyle !== null)
         weatherPill.toggle()
         weatherUnit.activated(1)
         saverColor.activated(4)
+        mediaArtworkStyle.activated(1)
         compare(view.settings.topBarClockShowWeatherPill, true)
         compare(view.settings.topBarWeatherUnit, "celsius")
         compare(view.settings.topBarPowerSaverColor, "green")
+        compare(view.settings.topBarClockMediaArtworkStyle, "cassette")
 
         // Keyboard Left arrow twice on the tab bar returns through Control centre to Top panel.
         dashboardTab.forceActiveFocus(Qt.TabFocusReason)

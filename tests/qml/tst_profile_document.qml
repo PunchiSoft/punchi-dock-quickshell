@@ -331,6 +331,7 @@ TestCase {
         const valid = PunchiProfileDocument.parse(JSON.stringify({
             version: 24,
             topBarClockShowWeatherPill: true,
+            topBarClockMediaArtworkStyle: "cassette",
             topBarWeatherUnit: "celsius",
             topBarPowerProfileColorEnabled: true,
             topBarPowerSaverColor: "blue",
@@ -348,7 +349,12 @@ TestCase {
         }))
         verify(valid.ok)
         compare(valid.profile.topBarWeatherUnit, "celsius")
+        compare(valid.profile.topBarClockMediaArtworkStyle, "cassette")
         compare(valid.profile.topBarPerformanceColor, "red")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarClockMediaArtworkStyle: "vinyl"
+        })).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({
             version: 24,
             topBarWeatherUnit: "kelvin"
