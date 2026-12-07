@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiMotion.js" as PunchiMotion
+import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
 // Dashboard card exposing KDE Plasma power profiles (Power Saver / Balanced /
 // Performance) along with the live KGlobalAccel cycle-profile shortcut keycaps.
@@ -13,6 +14,10 @@ PunchiTopBarSection {
     id: root
     property var energy: null
     property string shortcutText: ""
+    property bool colorEnabled: true
+    property string powerSaverColor: "blue"
+    property string balancedColor: "normal"
+    property string performanceColor: "red"
     property bool reducedMotion: false
 
     signal settingsRequested()
@@ -33,13 +38,12 @@ PunchiTopBarSection {
         }
         return -1
     }
-    readonly property color activeAccentColor: {
-        if (root.activeProfile === "power-saver")
-            return Kirigami.Theme.positiveTextColor
-        if (root.activeProfile === "performance")
-            return Kirigami.Theme.neutralTextColor
-        return Kirigami.Theme.highlightColor
-    }
+    readonly property string activeColorId: PowerProfileColors.colorIdForProfile(
+        root.activeProfile, root.colorEnabled,
+        root.powerSaverColor, root.balancedColor, root.performanceColor)
+    readonly property bool activeTinted: PowerProfileColors.hasTint(root.activeColorId)
+    readonly property color activeAccentColor: PowerProfileColors.resolveThemeColor(
+        root.activeColorId, Kirigami.Theme)
 
     function iconForProfile(profileId: string): string {
         if (profileId === "power-saver")
@@ -60,7 +64,10 @@ PunchiTopBarSection {
 
         Kirigami.Icon {
             source: root.iconForProfile(root.activeProfile)
-            color: root.activeIndex >= 0 ? root.activeAccentColor : Kirigami.Theme.disabledTextColor
+            isMask: root.activeTinted
+            color: root.activeIndex >= 0
+                ? (root.activeTinted ? root.activeAccentColor : Kirigami.Theme.textColor)
+                : Kirigami.Theme.disabledTextColor
             Layout.preferredWidth: Kirigami.Units.iconSizes.small
             Layout.preferredHeight: Kirigami.Units.iconSizes.small
             Layout.alignment: Qt.AlignVCenter
@@ -143,9 +150,9 @@ PunchiTopBarSection {
             width: selectorShell.segmentWidth
             height: Math.max(0, selectorShell.height - 4)
             radius: Math.max(2, Kirigami.Units.cornerRadius)
-            color: Qt.alpha(root.activeAccentColor, 0.18)
+            color: Qt.alpha(root.activeAccentColor, root.activeTinted ? 0.20 : 0.12)
             border.width: 1
-            border.color: Qt.alpha(root.activeAccentColor, 0.55)
+            border.color: Qt.alpha(root.activeAccentColor, root.activeTinted ? 0.60 : 0.32)
 
             Behavior on x {
                 enabled: !root.reducedMotion && Kirigami.Units.longDuration > 0

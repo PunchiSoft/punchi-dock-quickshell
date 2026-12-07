@@ -104,6 +104,10 @@ const profile = {
     topBarClockMediaSpectrumMulticolor: true,
     topBarClockShowWeatherPill: false,
     topBarWeatherUnit: "system",
+    topBarPowerProfileColorEnabled: true,
+    topBarPowerSaverColor: "blue",
+    topBarBalancedColor: "normal",
+    topBarPerformanceColor: "red",
     topBarWeatherLocation: {
         configured: false,
         name: "",

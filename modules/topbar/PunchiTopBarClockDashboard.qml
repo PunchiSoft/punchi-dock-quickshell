@@ -17,6 +17,10 @@ GridLayout {
     property var desktops: null
     property var energy: null
     property string powerProfileShortcut: ""
+    property bool powerProfileColorEnabled: true
+    property string powerSaverColor: "blue"
+    property string balancedColor: "normal"
+    property string performanceColor: "red"
     property var weather: null
     property bool plasmaWeatherAvailable: false
     property bool kweatherAvailable: false
@@ -384,6 +388,10 @@ GridLayout {
             Layout.fillWidth: true
             energy: root.energy
             shortcutText: root.powerProfileShortcut
+            colorEnabled: root.powerProfileColorEnabled
+            powerSaverColor: root.powerSaverColor
+            balancedColor: root.balancedColor
+            performanceColor: root.performanceColor
             reducedMotion: root.reducedMotion
             onSettingsRequested: root.powerSettingsRequested()
         }

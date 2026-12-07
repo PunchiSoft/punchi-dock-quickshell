@@ -8,6 +8,7 @@
 .import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 .import "PunchiDockItemIds.js" as PunchiDockItemIds
 .import "PunchiPanelModes.js" as PunchiPanelModes
+.import "PunchiPowerProfileColors.js" as PunchiPowerProfileColors
 .import "PunchiRecentPresentation.js" as PunchiRecentPresentation
 .import "PunchiScreenSelection.js" as PunchiScreenSelection
 .import "PunchiWeatherLocation.js" as PunchiWeatherLocation
@@ -48,7 +49,7 @@ const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "avoidInnerEdgeAutoHide", "topBarEnabled", "controlCenterCustom",
     "topBarMenuButtonShowText", "topBarClockShowCpuPill", "topBarClockShowMediaPill",
     "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor",
-    "topBarClockShowWeatherPill", "topBarThirdPartyTrayEnabled",
+    "topBarClockShowWeatherPill", "topBarPowerProfileColorEnabled", "topBarThirdPartyTrayEnabled",
     "menuBackgroundBlurEnabled",
     "menuShowDistributionName",
     "menuShowScrollBar", "menuShowLabels", "menuShowDock", "menuShowDockButton",
@@ -190,6 +191,15 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "topBarWeatherLocation")
             && !PunchiWeatherLocation.validLocation(profile.topBarWeatherLocation))
+        return "invalid-field"
+    if (own(profile, "topBarPowerSaverColor")
+            && !PunchiPowerProfileColors.validColor(profile.topBarPowerSaverColor))
+        return "invalid-field"
+    if (own(profile, "topBarBalancedColor")
+            && !PunchiPowerProfileColors.validColor(profile.topBarBalancedColor))
+        return "invalid-field"
+    if (own(profile, "topBarPerformanceColor")
+            && !PunchiPowerProfileColors.validColor(profile.topBarPerformanceColor))
         return "invalid-field"
     if (own(profile, "topBarMenuButtonIcon")
             && (typeof profile.topBarMenuButtonIcon !== "string"

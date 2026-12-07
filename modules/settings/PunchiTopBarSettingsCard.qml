@@ -54,11 +54,6 @@ PunchiSettingsCard {
         {value: "balloon", text: qsTr("Dashboard balloon")},
         {value: "calendar", text: qsTr("Compact calendar")}
     ]
-    readonly property var weatherUnitOptions: [
-        {value: "system", text: qsTr("System locale")},
-        {value: "celsius", text: qsTr("Celsius (°C)")},
-        {value: "fahrenheit", text: qsTr("Fahrenheit (°F)")}
-    ]
     // A fixed sample makes the preview independent from the wall clock; the
     // settings page can be opened at any time.
     readonly property date clockPreviewDate: new Date(2026, 11, 3, 9, 8, 7)
@@ -259,30 +254,6 @@ PunchiSettingsCard {
             Accessible.name: qsTr("Show CPU pill in clock")
             checked: root.settings.topBarClockShowCpuPill
             onCheckedChanged: root.settings.topBarClockShowCpuPill = checked
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Show weather pill in clock")
-        Switch {
-            objectName: "topBarClockShowWeatherPill"
-            Accessible.name: qsTr("Show weather pill in clock")
-            checked: root.settings.topBarClockShowWeatherPill
-            onCheckedChanged: root.settings.topBarClockShowWeatherPill = checked
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Weather temperature unit")
-        ComboBox {
-            objectName: "topBarWeatherUnit"
-            Accessible.name: qsTr("Weather temperature unit")
-            model: root.weatherUnitOptions.map(option => option.text)
-            currentIndex: root.optionIndex(root.weatherUnitOptions,
-                root.settings.topBarWeatherUnit)
-            onActivated: function(index) {
-                root.settings.topBarWeatherUnit = root.weatherUnitOptions[index].value
-            }
         }
     }
     PunchiSettingsRow {

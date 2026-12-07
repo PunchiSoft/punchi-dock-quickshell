@@ -332,6 +332,10 @@ TestCase {
             version: 24,
             topBarClockShowWeatherPill: true,
             topBarWeatherUnit: "celsius",
+            topBarPowerProfileColorEnabled: true,
+            topBarPowerSaverColor: "blue",
+            topBarBalancedColor: "normal",
+            topBarPerformanceColor: "red",
             topBarWeatherLocation: {
                 configured: true,
                 name: "Los Ángeles",
@@ -344,9 +348,14 @@ TestCase {
         }))
         verify(valid.ok)
         compare(valid.profile.topBarWeatherUnit, "celsius")
+        compare(valid.profile.topBarPerformanceColor, "red")
         compare(PunchiProfileDocument.parse(JSON.stringify({
             version: 24,
             topBarWeatherUnit: "kelvin"
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarPerformanceColor: "purple"
         })).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({
             version: 24,

@@ -12,6 +12,7 @@ import "../../config/PunchiPanelItems.js" as PanelItems
 import "../../config/PunchiControlCenterItems.js" as ControlCenterItems
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../config/PunchiMotion.js" as PunchiMotion
+import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
 // Qt Quick presentation of the top panel. The bar and its popups live here and
 // know nothing about Quickshell windows, the menu controller or KDE adapters:
@@ -70,6 +71,19 @@ Item {
     property bool clockShowMediaPill: true
     property bool clockShowWeatherPill: false
     property bool clockMediaSpectrumMulticolor: true
+    property bool powerProfileColorEnabled: true
+    property string powerSaverColor: "blue"
+    property string balancedColor: "normal"
+    property string performanceColor: "red"
+    readonly property string activePowerProfile: root.controls && root.controls.energy
+        && root.controls.energy.powerProfilesAvailable
+        ? String(root.controls.energy.activeProfile || "") : ""
+    readonly property string activePowerProfileColorId: PowerProfileColors.colorIdForProfile(
+        root.activePowerProfile, root.powerProfileColorEnabled,
+        root.powerSaverColor, root.balancedColor, root.performanceColor)
+    readonly property bool activePowerProfileTinted: PowerProfileColors.hasTint(root.activePowerProfileColorId)
+    readonly property color activePowerProfileColor: PowerProfileColors.resolveThemeColor(
+        root.activePowerProfileColorId, Kirigami.Theme)
     property bool trayEnabled: false
     property var hostInfo: null
     readonly property bool clockCentered: root.clockAlignment === "center"
@@ -497,6 +511,8 @@ Item {
                         showLabel: false
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
+                        hasAccentColor: modelData === "energy" && root.activePowerProfileTinted
+                        accentColor: root.activePowerProfileColor
                         selected: entryPopup.openRequested && root.entryId === modelData
                         onClicked: root.openEntry(modelData, indicator)
                         onMiddleClicked: {
@@ -723,6 +739,10 @@ Item {
             primaryWidth: root.controlCenterSize.primaryWidth - quickControlsPopup.inset * 2
             itemModes: root.controlCenterItemModes
             showAll: root.controlCenterShowAll
+            powerProfileColorEnabled: root.powerProfileColorEnabled
+            powerSaverColor: root.powerSaverColor
+            balancedColor: root.balancedColor
+            performanceColor: root.performanceColor
             onPanelSettingsRequested: { root.closePopups(); root.dockSettingsRequested() }
             maximumHeight: root.controlCenterSize.maximumContentHeight
             fillHeight: root.controlCenterSize.fillHeight
@@ -839,6 +859,10 @@ Item {
                 energy: root.controls && root.controls.energy ? root.controls.energy : null
                 powerProfileShortcut: root.shortcutHints && root.shortcutHints.powerProfile
                     ? String(root.shortcutHints.powerProfile) : ""
+                powerProfileColorEnabled: root.powerProfileColorEnabled
+                powerSaverColor: root.powerSaverColor
+                balancedColor: root.balancedColor
+                performanceColor: root.performanceColor
                 weather: root.controls && root.controls.weather ? root.controls.weather : null
                 plasmaWeatherAvailable: !!(root.controls && root.controls.plasmaWeatherAvailable)
                 kweatherAvailable: !!(root.controls && root.controls.kweatherAvailable)

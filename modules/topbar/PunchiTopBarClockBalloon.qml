@@ -19,6 +19,10 @@ ColumnLayout {
     property var desktops: null
     property var energy: null
     property string powerProfileShortcut: ""
+    property bool powerProfileColorEnabled: true
+    property string powerSaverColor: "blue"
+    property string balancedColor: "normal"
+    property string performanceColor: "red"
     property var weather: null
     property bool plasmaWeatherAvailable: false
     property bool kweatherAvailable: false
@@ -155,6 +159,10 @@ ColumnLayout {
             desktops: root.desktops
             energy: root.energy
             powerProfileShortcut: root.powerProfileShortcut
+            powerProfileColorEnabled: root.powerProfileColorEnabled
+            powerSaverColor: root.powerSaverColor
+            balancedColor: root.balancedColor
+            performanceColor: root.performanceColor
             weather: root.weather
             plasmaWeatherAvailable: root.plasmaWeatherAvailable
             kweatherAvailable: root.kweatherAvailable

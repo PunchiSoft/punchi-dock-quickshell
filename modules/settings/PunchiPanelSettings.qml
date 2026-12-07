@@ -18,6 +18,7 @@ ColumnLayout {
 
     function focusFirst(): void {
         if (panelTabs.currentIndex === 1) controlCenterCard.focusFirst()
+        else if (panelTabs.currentIndex === 2) dashboardCard.focusFirst()
         else topBarCard.focusFirst()
     }
 
@@ -30,7 +31,7 @@ ColumnLayout {
         TabButton {
             id: topBarTab
             objectName: "panelTopBarTab"
-            width: panelTabs.availableWidth / 2
+            width: panelTabs.availableWidth / 3
             text: qsTr("Top panel")
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
@@ -39,8 +40,17 @@ ColumnLayout {
         TabButton {
             id: controlCenterTab
             objectName: "panelControlCenterTab"
-            width: panelTabs.availableWidth / 2
+            width: panelTabs.availableWidth / 3
             text: qsTr("Control centre")
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+        }
+        TabButton {
+            id: dashboardTab
+            objectName: "panelDashboardTab"
+            width: panelTabs.availableWidth / 3
+            text: qsTr("Dashboard")
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
             }
@@ -53,7 +63,8 @@ ColumnLayout {
         Layout.fillWidth: true
         currentIndex: panelTabs.currentIndex
         implicitHeight: currentIndex === 1
-            ? controlCenterTabPage.implicitHeight : topBarTabPage.implicitHeight
+            ? controlCenterTabPage.implicitHeight
+            : (currentIndex === 2 ? dashboardTabPage.implicitHeight : topBarTabPage.implicitHeight)
 
         ColumnLayout {
             id: topBarTabPage
@@ -82,6 +93,19 @@ ColumnLayout {
 
             PunchiControlCenterSettingsCard {
                 id: controlCenterCard
+                settings: root.settings
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        ColumnLayout {
+            id: dashboardTabPage
+            objectName: "panelDashboardTabPage"
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            PunchiDashboardSettingsCard {
+                id: dashboardCard
                 settings: root.settings
             }
             Item { Layout.fillHeight: true }

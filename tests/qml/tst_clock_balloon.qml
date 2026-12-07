@@ -700,13 +700,31 @@ TestCase {
 
         const perfBtn = findChild(balloon, "clockDashboardPowerProfile-performance")
         const balBtn = findChild(balloon, "clockDashboardPowerProfile-balanced")
+        const saverBtn = findChild(balloon, "clockDashboardPowerProfile-power-saver")
+        const powerCard = findChild(balloon, "clockDashboardPowerCard")
         verify(balBtn.checked)
         verify(!perfBtn.checked)
+        compare(powerCard.activeColorId, "normal")
+        compare(powerCard.activeTinted, false)
 
         mouseClick(perfBtn)
         compare(energy.requestedProfiles, ["performance"])
         compare(energy.activeProfile, "performance")
         verify(perfBtn.checked)
+        compare(powerCard.activeColorId, "red")
+        compare(powerCard.activeTinted, true)
+
+        mouseClick(saverBtn)
+        compare(energy.activeProfile, "power-saver")
+        compare(powerCard.activeColorId, "blue")
+        compare(powerCard.activeTinted, true)
+
+        // User-configured profile color overrides apply immediately.
+        balloon.powerSaverColor = "green"
+        compare(powerCard.activeColorId, "green")
+        balloon.powerProfileColorEnabled = false
+        compare(powerCard.activeColorId, "normal")
+        compare(powerCard.activeTinted, false)
 
         let settingsCalls = 0
         balloon.powerSettingsRequested.connect(() => { settingsCalls++ })

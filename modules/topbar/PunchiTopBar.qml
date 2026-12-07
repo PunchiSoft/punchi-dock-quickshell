@@ -205,6 +205,10 @@ PanelWindow {
         clockShowMediaPill: root.settings ? root.settings.topBarClockShowMediaPill : true
         clockShowWeatherPill: root.settings ? root.settings.topBarClockShowWeatherPill : false
         clockMediaSpectrumMulticolor: root.settings ? root.settings.topBarClockMediaSpectrumMulticolor : true
+        powerProfileColorEnabled: root.settings ? root.settings.topBarPowerProfileColorEnabled : true
+        powerSaverColor: root.settings ? root.settings.topBarPowerSaverColor : "blue"
+        balancedColor: root.settings ? root.settings.topBarBalancedColor : "normal"
+        performanceColor: root.settings ? root.settings.topBarPerformanceColor : "red"
         trayEnabled: root.settings ? root.settings.topBarThirdPartyTrayEnabled : true
         hostInfo: root.services ? root.services.distributionInfo : null
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"

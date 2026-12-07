@@ -290,14 +290,32 @@ TestCase {
         const omittedWhenIdle = PanelItems.centreOmissions(modes, [])
         verify(!omittedWhenIdle.energy)
 
+        const provider = createTemporaryObject(providerComponent, test)
+        const service = createTemporaryObject(serviceComponent, test, { provider: provider })
         const tiles = createTemporaryObject(tilesComponent, test, {
             entries: [{ id: "energy", text: "Power and battery", icon: "speedometer", status: "Balanced" }],
             omittedEntries: omittedWhenRelevant,
-            itemModes: modes
+            itemModes: modes,
+            energyControl: service
         })
         waitForRendering(tiles)
         const energyTile = findByObjectName(tiles, "controlCenterTile-energy")
         verify(energyTile !== null && energyTile.visible)
+        compare(energyTile.energyColorId, "normal")
+        compare(energyTile.energyTinted, false)
+
+        provider.currentProfile = "performance"
+        compare(energyTile.energyColorId, "red")
+        compare(energyTile.energyTinted, true)
+
+        provider.currentProfile = "power-saver"
+        compare(energyTile.energyColorId, "blue")
+        compare(energyTile.energyTinted, true)
+
+        tiles.powerSaverColor = "amber"
+        compare(energyTile.energyColorId, "amber")
+        tiles.energyColorEnabled = false
+        compare(energyTile.energyTinted, false)
 
         const btn = createTemporaryObject(buttonComponent, test)
         waitForRendering(btn)

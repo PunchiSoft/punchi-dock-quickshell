@@ -12,14 +12,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 - Add **Power profile** switcher (`PunchiTopBarPowerProfileCard`, reading live
   `org_kde_powerdevil/powerProfile` shortcut via `GlobalShortcutHints` with
   shared `PunchiShortcutKeycaps` pills and `kcm_powerdevilprofilesconfig` link)
-  and **Weather** card (`PunchiTopBarWeatherCard`, `WeatherClient`,
-  `PunchiWeatherParser`, `PunchiWeatherService`) to **Clock Balloon →
-  Dashboard**, including an explicit unconfigured notice, inline Open-Meteo
-  city/commune search, 3-day forecast strip, optional Clock Well weather pill
-  (`topBarClockShowWeatherPill`), temperature unit preference
-  (`topBarWeatherUnit`), and native KDE launchers (`plasmawindowed
-  org.kde.plasma.weather`, `kcm_regionandlang`, `kcm_clock`, optional
-  `kweather`).
+  (`PunchiTopBarClockDashboard`), including live `KGlobalAccel`
+  `org_kde_powerdevil/powerProfile` shortcut keycaps (`PunchiShortcutKeycaps`),
+  configurable active profile colors across Dashboard, Control Centre's Energy
+  tile, and panel indicator (`Settings → Panel → Dashboard`, defaulting to red
+  Performance, normal Balanced, blue Power Save), `kcm_powerdevilprofilesconfig`
+  link, Weather card (`PunchiTopBarWeatherCard`, `WeatherClient`,
+  `PunchiWeatherParser`, `PunchiWeatherService`) with unconfigured notice, inline
+  Open-Meteo search, 3-day forecast, optional Clock Well weather pill
+  (`topBarClockShowWeatherPill`), temperature unit (`topBarWeatherUnit`), and
+  native KDE launchers (`plasmawindowed org.kde.plasma.weather`,
+  `kcm_regionandlang`, `kcm_clock`, optional `kweather`).
 - Keep pinned **Control Centre** action tiles (`dnd`, `storage`, `clipboard`,
   `energy`) anchored when active indicators appear on the top bar, add shared
   speech-balloon tooltips (`PunchiBalloonTooltip` backed by

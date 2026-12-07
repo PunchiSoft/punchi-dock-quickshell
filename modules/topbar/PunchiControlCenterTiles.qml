@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiControlCenterItems.js" as LegacyItems
 import "../../config/PunchiMotion.js" as PunchiMotion
+import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
 ColumnLayout {
     id: root
@@ -18,6 +19,11 @@ ColumnLayout {
     property int storageDeviceCount: 0
     property var dndControl: null
     property bool storageDrawerOpen: false
+    property var energyControl: null
+    property bool energyColorEnabled: true
+    property string powerSaverColor: "blue"
+    property string balancedColor: "normal"
+    property string performanceColor: "red"
     property int currentPage: 0
     property bool reducedMotion: false
     property real wheelAccumulator: 0
@@ -168,9 +174,24 @@ ColumnLayout {
                 readonly property bool capture: modelData === "screenshot" || modelData === "record"
                 readonly property bool isDnd: modelData === "dnd"
                 readonly property bool isStorage: modelData === "storage"
+                readonly property bool isEnergy: modelData === "energy"
                 readonly property bool dndActive: tile.isDnd
                     && ((root.dndControl && root.dndControl.active === true)
                         || (!!entry && entry.relevant === true))
+                readonly property string energyActiveProfile: tile.isEnergy && root.energyControl
+                    && root.energyControl.powerProfilesAvailable
+                    ? String(root.energyControl.activeProfile || "") : ""
+                readonly property string energyColorId: tile.isEnergy
+                    ? PowerProfileColors.colorIdForProfile(tile.energyActiveProfile,
+                        root.energyColorEnabled, root.powerSaverColor,
+                        root.balancedColor, root.performanceColor)
+                    : "normal"
+                readonly property bool energyTinted: tile.isEnergy
+                    && PowerProfileColors.hasTint(tile.energyColorId)
+                readonly property bool accentActive: tile.tileActive || tile.energyTinted
+                readonly property color accentColor: tile.energyTinted
+                    ? PowerProfileColors.resolveThemeColor(tile.energyColorId, Kirigami.Theme)
+                    : Kirigami.Theme.highlightColor
                 readonly property bool dndInteractive: !tile.isDnd
                     || !root.dndControl || root.dndControl.canToggle === true
                 readonly property int deviceCount: tile.isStorage ? root.storageDeviceCount : 0
@@ -243,14 +264,14 @@ ColumnLayout {
                 background: Rectangle {
                     radius: Kirigami.Units.cornerRadius
                     color: Qt.tint(Kirigami.Theme.backgroundColor,
-                        Qt.alpha(tile.tileActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor,
-                            tile.down ? 0.20 : tile.tileActive ? 0.17 : tile.hovered ? 0.12
+                        Qt.alpha(tile.accentActive ? tile.accentColor : Kirigami.Theme.textColor,
+                            tile.down ? 0.20 : tile.accentActive ? 0.17 : tile.hovered ? 0.12
                             : (tile.hasDevices ? 0.08 : 0.06)))
                     border.width: 1
                     border.color: tile.visualFocus ? Kirigami.Theme.focusColor
-                        : Qt.alpha(tile.tileActive || tile.hasDevices
-                            ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor,
-                            tile.tileActive ? 0.55 : (tile.hasDevices ? 0.28 : 0.12))
+                        : Qt.alpha(tile.accentActive ? tile.accentColor
+                            : (tile.hasDevices ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor),
+                            tile.accentActive ? 0.55 : (tile.hasDevices ? 0.28 : 0.12))
                 }
                 contentItem: Item {
                     Kirigami.Icon {
@@ -260,8 +281,8 @@ ColumnLayout {
                         height: root.tileIconSize
                         smooth: true
                         source: tile.glyph
-                        isMask: tile.isDnd || tile.isStorage
-                        color: tile.tileActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                        isMask: tile.isDnd || tile.isStorage || tile.energyTinted
+                        color: tile.accentActive ? tile.accentColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
                         Accessible.ignored: true
                     }

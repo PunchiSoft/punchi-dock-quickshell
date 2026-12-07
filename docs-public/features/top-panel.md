@@ -184,9 +184,11 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    Host, Compositor/Qt version, and Shell), interactive compact calendar,
    Performance CPU/Memory tile (switches to **Performance**), **Power profile**
    3-mode switcher (`PunchiTopBarPowerProfileCard`) backed by PowerDevil with
-   live `KGlobalAccel` shortcut keycaps (such as `Meta + B`) and KDE Power
-   Management link (`kcm_powerdevilprofilesconfig`), **Weather** card
-   (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
+   live `KGlobalAccel` shortcut keycaps (such as `Meta + B`), configurable
+   active mode tinting across Dashboard, Control Centre's Energy tile, and panel
+   indicator (`red` Performance, `normal` Balanced, `blue` Power Save by default
+   in **Settings → Panel → Dashboard**), and KDE Power Management link
+   (`kcm_powerdevilprofilesconfig`), **Weather** card (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
    city/commune search, 3-day forecast, and direct buttons for KDE's native
    Weather widget (`plasmawindowed org.kde.plasma.weather`) and Regional
    Settings (`kcm_regionandlang`), virtual desktop quick switcher
