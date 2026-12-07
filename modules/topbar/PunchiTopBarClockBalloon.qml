@@ -151,7 +151,6 @@ ColumnLayout {
             visible: root.currentTab === 0
             now: root.now
             hostInfo: root.hostInfo
-            media: root.media
             telemetry: root.telemetry
             desktops: root.desktops
             energy: root.energy

@@ -401,14 +401,7 @@ TestCase {
         compare(findChild(balloon, "clockDashboardHostValue-host").text, "fedora-laptop")
         compare(findChild(balloon, "clockDashboardHostValue-compositor").text, "KWin · Qt 6.11")
         compare(findChild(balloon, "clockDashboardHostValue-shell").text, "Quickshell")
-        compare(findChild(balloon, "clockDashboardMediaTitle").text, "Last Resort")
-        compare(findChild(balloon, "clockDashboardMediaSubtitle").text, "Papa Roach")
-
-        // Mini MPRIS transport dispatches through the shared media control facade.
-        mouseClick(findChild(balloon, "clockDashboardMediaPlayPause"))
-        mouseClick(findChild(balloon, "clockDashboardMediaNext"))
-        mouseClick(findChild(balloon, "clockDashboardMediaPrevious"))
-        compare(media.dispatched, ["play-pause", "next", "previous"])
+        compare(findChild(balloon, "clockDashboardMediaCard"), null)
 
         // System monitor launcher signal.
         let monCount = 0

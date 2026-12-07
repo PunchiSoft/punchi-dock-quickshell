@@ -189,9 +189,9 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
    city/commune search, 3-day forecast, and direct buttons for KDE's native
    Weather widget (`plasmawindowed org.kde.plasma.weather`) and Regional
-   Settings (`kcm_regionandlang`), MPRIS playback summary tile (switches to
-   **Media**), virtual desktop quick switcher (switches to **Desktops**), plus
-   **System Monitor**, **Dock Settings**, **Lock** and **Power** shortcuts.
+   Settings (`kcm_regionandlang`), virtual desktop quick switcher
+   (switches to **Desktops**), plus **System Monitor**, **Dock Settings**,
+   **Lock** and **Power** shortcuts.
 2. **Performance**: native CPU, Memory, Root Disk and optional GPU ring gauges
    with load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
    reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon`, `QStorageInfo` and

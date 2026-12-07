@@ -276,6 +276,8 @@ PunchiTopBarSection {
                 text: root.pickerExpanded ? qsTr("Hide search") : qsTr("Configure location")
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                Layout.preferredHeight: kdeWeatherBtn.visible
+                    ? kdeWeatherBtn.implicitHeight : configureBtn.implicitHeight
                 Accessible.name: text
                 onClicked: root.togglePicker()
 
@@ -283,7 +285,9 @@ PunchiTopBarSection {
                     spacing: 4
                     Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
                     Kirigami.Icon {
-                        source: "mark-location"
+                        source: "mark-location-symbolic"
+                        fallback: "mark-location"
+                        isMask: true
                         implicitWidth: Kirigami.Units.iconSizes.small
                         implicitHeight: implicitWidth
                         color: Kirigami.Theme.textColor

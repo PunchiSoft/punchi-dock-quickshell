@@ -7,13 +7,12 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 
 // Dashboard tab inside the Clock Balloon. Pairs host identity and the compact
-// monthly calendar in the left column with system telemetry preview, mini
-// MPRIS playback controls, and desktop overview cards in the right column.
+// monthly calendar in the left column with system telemetry, power profile,
+// weather forecast, and desktop overview cards in the right column.
 GridLayout {
     id: root
     property date now: new Date()
     property var hostInfo: null
-    property var media: null
     property var telemetry: null
     property var desktops: null
     property var energy: null
@@ -42,29 +41,6 @@ GridLayout {
     }
     function focusFirst(): void {
         calendar.focusFirst()
-    }
-
-    function synchronizePrimary(): void {
-        if (!playSurface || !playMorph) return
-        if (root.reducedMotion || !root.visible) {
-            playMorph.stop()
-            playSurface.radius = playSurface.targetRadius
-        } else {
-            playMorph.to = playSurface.targetRadius
-            if (!playMorph.running) playMorph.start()
-        }
-    }
-
-    onReducedMotionChanged: synchronizePrimary()
-    onVisibleChanged: synchronizePrimary()
-
-    SpringAnimation {
-        id: playMorph
-        target: playSurface
-        property: "radius"
-        spring: 3.9
-        damping: 0.34
-        epsilon: 0.1
     }
 
     ColumnLayout {
@@ -422,143 +398,6 @@ GridLayout {
             onRegionalSettingsRequested: root.regionalSettingsRequested()
             onKweatherRequested: root.kweatherRequested()
             onUnitPreferenceChanged: unit => root.weatherUnitChanged(unit)
-        }
-
-        PunchiTopBarSection {
-            objectName: "clockDashboardMediaCard"
-            Layout.fillWidth: true
-            padding: Kirigami.Units.mediumSpacing
-            spacing: Kirigami.Units.smallSpacing
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-
-                Item {
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5
-                    Layout.preferredHeight: width
-
-                    Image {
-                        id: miniArtwork
-                        objectName: "clockDashboardMediaArtwork"
-                        anchors.fill: parent
-                        source: root.visible && root.media ? root.media.artwork : ""
-                        sourceSize: Qt.size(Kirigami.Units.gridUnit * 3, Kirigami.Units.gridUnit * 3)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        visible: status === Image.Ready
-                        Accessible.ignored: true
-                    }
-
-                    Kirigami.Icon {
-                        anchors.fill: parent
-                        anchors.margins: Kirigami.Units.smallSpacing * 0.5
-                        source: "audio-x-generic"
-                        visible: miniArtwork.status !== Image.Ready
-                        Accessible.ignored: true
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    spacing: 2
-
-                    Label {
-                        objectName: "clockDashboardMediaTitle"
-                        text: root.media && root.media.available && root.media.title
-                            ? root.media.title : qsTr("No active media")
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                        textFormat: Text.PlainText
-                    }
-
-                    Label {
-                        objectName: "clockDashboardMediaSubtitle"
-                        text: root.media && root.media.available
-                            ? (root.media.artist || root.media.playerName || root.media.statusText)
-                            : qsTr("Start a player to control playback")
-                        font: Kirigami.Theme.smallFont
-                        color: Kirigami.Theme.disabledTextColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                        textFormat: Text.PlainText
-                    }
-                }
-
-                ToolButton {
-                    id: openMediaBtn
-                    objectName: "clockDashboardOpenMedia"
-                    PunchiPointerCursor {}
-                    icon.name: "go-next"
-                    Accessible.name: qsTr("Open media tab")
-                    PunchiBalloonTooltip {
-                        objectName: "clockDashboardMediaTooltip"
-                        targetItem: openMediaBtn
-                        text: qsTr("Media")
-                        visible: openMediaBtn.hovered
-                    }
-                    onClicked: root.tabRequested(2)
-                }
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: Kirigami.Units.smallSpacing
-
-                ToolButton {
-                    objectName: "clockDashboardMediaPrevious"
-                    PunchiPointerCursor {}
-                    icon.name: "media-skip-backward"
-                    Accessible.name: qsTr("Previous track")
-                    enabled: !!(root.media && root.media.canPrevious)
-                    onClicked: if (root.media) root.media.dispatch("previous")
-                }
-
-                ToolButton {
-                    id: playButton
-                    objectName: "clockDashboardMediaPlayPause"
-                    PunchiPointerCursor {}
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 2.4
-                    Layout.preferredHeight: Kirigami.Units.gridUnit * 1.9
-                    icon.name: root.media && root.media.playing ? "media-playback-pause" : "media-playback-start"
-                    Accessible.name: root.media && root.media.playing ? qsTr("Pause") : qsTr("Play")
-                    enabled: !!(root.media && root.media.canPlayPause)
-                    onClicked: if (root.media) root.media.dispatch("play-pause")
-                    contentItem: Kirigami.Icon {
-                        source: playButton.icon.name
-                        color: playButton.enabled ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
-                        implicitWidth: Kirigami.Units.iconSizes.small
-                        implicitHeight: implicitWidth
-                        Accessible.ignored: true
-                    }
-                    background: Rectangle {
-                        id: playSurface
-                        objectName: "clockDashboardMediaPlaySurface"
-                        readonly property real targetRadius: root.media && root.media.playing
-                            ? Kirigami.Units.cornerRadius * 1.5 : height / 2
-                        color: playButton.enabled
-                            ? Kirigami.Theme.highlightColor
-                            : Qt.alpha(Kirigami.Theme.textColor, 0.10)
-                        radius: Kirigami.Units.cornerRadius * 1.5
-                        onTargetRadiusChanged: root.synchronizePrimary()
-                        border.width: playButton.activeFocus ? 1 : (!playButton.enabled ? 1 : 0)
-                        border.color: playButton.activeFocus
-                            ? Kirigami.Theme.highlightedTextColor
-                            : Qt.alpha(Kirigami.Theme.textColor, 0.14)
-                    }
-                }
-
-                ToolButton {
-                    objectName: "clockDashboardMediaNext"
-                    PunchiPointerCursor {}
-                    icon.name: "media-skip-forward"
-                    Accessible.name: qsTr("Next track")
-                    enabled: !!(root.media && root.media.canNext)
-                    onClicked: if (root.media) root.media.dispatch("next")
-                }
-            }
         }
 
         PunchiTopBarSection {
