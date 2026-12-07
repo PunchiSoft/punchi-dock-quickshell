@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a direct **Block sleep and screen locking** (`inhibit`) shortcut tile in
+  Control Centre (`PunchiControlCenterTiles`) before **Screenshot**, toggling
+  PowerDevil manual inhibition in one click like Do Not Disturb without closing
+  the popup.
 - Reorganize the Clock Balloon **Dashboard** tab (`PunchiTopBarClockDashboard`)
   to span the system info card across the full top row (`KERNEL`, `HOST`,
   `COMPOSITOR`, `SHELL` in a 4-column row), remove the duplicate **Desktops**

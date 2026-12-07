@@ -319,6 +319,60 @@ TestCase {
         property bool available: true
     }
     QtObject {
+        id: energyProviderFake
+        property bool available: true
+        property bool powerDevilAvailable: true
+        property bool upowerAvailable: true
+        property bool powerProfilesDaemonAvailable: true
+        property bool powerProfilesAvailable: true
+        property bool batteriesValid: true
+        property string lastError: ""
+        property bool tlpInstalled: false
+        property string performanceInhibitedReason: ""
+        property string performanceDegradedReason: ""
+        property var profileHolds: []
+        property bool profilePending: false
+        property string profileError: ""
+        property var profileChoices: ["power-saver", "balanced", "performance"]
+        property string currentProfile: "balanced"
+        property string configuredProfile: "balanced"
+        property bool hasBatteries: false
+        property bool hasInternalBatteries: false
+        property bool hasCumulative: false
+        property bool pluggedIn: false
+        property bool percentKnown: false
+        property int percent: -1
+        property string chargeState: "unknown"
+        property bool healthKnown: false
+        property int healthPercent: -1
+        property real remainingMsec: -1
+        property int chargeStartThreshold: -1
+        property int chargeStopThreshold: -1
+        property bool conservationModeEnabled: false
+        property bool lidPresent: false
+        property bool triggersLidAction: false
+        property bool inhibitsLidAction: false
+        property bool hasAnyInhibition: false
+        property var requestedInhibitions: []
+        property bool manualInhibitionAvailable: true
+        property bool manuallyInhibited: false
+        property string manualInhibitionApplicationId: ""
+        property bool inhibitionPending: false
+        property string inhibitionError: ""
+        property var batteries: []
+        property var inhibitionCalls: []
+        function refresh(): void {}
+        function setProfile(profileId: string): bool {
+            currentProfile = profileId
+            return true
+        }
+        function setManualInhibition(inhibited: bool, reason: string): bool {
+            inhibitionCalls.push(inhibited)
+            manuallyInhibited = inhibited
+            return true
+        }
+    }
+    QtObject {
         id: fakeControls
         property var dnd: PunchiDoNotDisturbService { provider: notificationProvider }
         property var media: PunchiMediaControlService { provider: mediaProvider }
@@ -328,6 +382,7 @@ TestCase {
         property var bluetooth: PunchiBluetoothControlService { provider: bluetoothProvider }
         property var storage: storageFake
         property var clipboard: clipboardFake
+        property var energy: PunchiEnergyService { provider: energyProviderFake }
     }
     Component { id: spyComponent; SignalSpy {} }
     Component {
@@ -444,6 +499,11 @@ TestCase {
         networkProvider.wirelessEnabled = false
         networkProvider.wirelessHardwareEnabled = true
         networkProvider.connected = false
+        energyProviderFake.manualInhibitionAvailable = true
+        energyProviderFake.manuallyInhibited = false
+        energyProviderFake.inhibitionPending = false
+        energyProviderFake.inhibitionCalls = []
+        energyProviderFake.currentProfile = "balanced"
         networkProvider.connectionName = ""
         networkProvider.networks = []
         networkProvider.lastRequest = false
@@ -790,9 +850,9 @@ TestCase {
         })
         openControls(view)
         const strip = findItem(view, "controlCenterTiles")
-        const names = ["dnd", "storage", "screenshot", "record"]
+        const names = ["dnd", "storage", "inhibit", "screenshot"]
         const firstRow = names.map(id => findItem(view, "controlCenterTile-" + id))
-        const recorder = firstRow[3]
+        const screenshotTile = firstRow[3]
         tryCompare(strip, "pageSize", 4)
         compare(strip.pageCount, 2)
         for (let index = 0; index < firstRow.length; ++index) {
@@ -802,7 +862,7 @@ TestCase {
             verify(tile.width > tile.height)
             verify(tile.x + tile.width <= strip.width)
             const icon = findItem(tile, "controlCenterTileIcon")
-            verify(icon !== null && icon.isMask === (names[index] === "dnd" || names[index] === "storage"))
+            verify(icon !== null && icon.isMask === (names[index] === "dnd" || names[index] === "storage" || names[index] === "inhibit"))
             verify(icon.width >= Kirigami.Units.iconSizes.medium)
             compare(icon.width, icon.height)
             compare(findItem(tile, "controlCenterTileLabel"), null)
@@ -816,16 +876,30 @@ TestCase {
         verify(findItem(firstRow[1], "controlCenterTileBadge").visible)
         notificationProvider.inhibited = true
         tryCompare(firstRow[0], "dndActive", true)
+
+        // Direct click on the inhibition tile toggles sleep/lock suppression without closing the centre.
+        const inhibitTile = firstRow[2]
+        compare(inhibitTile.inhibitActive, false)
+        mouseClick(inhibitTile)
+        compare(energyProviderFake.inhibitionCalls, [true])
+        compare(inhibitTile.inhibitActive, true)
+        compare(inhibitTile.tileActive, true)
+        compare(inhibitTile.Accessible.checked, true)
+        verify(findItem(view, "topBarQuickControlsPopup").visible)
+        mouseClick(inhibitTile)
+        compare(energyProviderFake.inhibitionCalls, [true, false])
+        compare(inhibitTile.inhibitActive, false)
+
         verify(findItem(view, "controlCenterTilePages").visible)
-        recorder.forceActiveFocus(Qt.TabFocusReason)
+        screenshotTile.forceActiveFocus(Qt.TabFocusReason)
         keyClick(Qt.Key_Right)
         tryCompare(strip, "currentPage", 1)
-        const clipboard = findItem(view, "controlCenterTile-clipboard")
-        tryCompare(clipboard, "activeFocus", true)
-        verify(!recorder.visible)
+        const recorder = findItem(view, "controlCenterTile-record")
+        tryCompare(recorder, "activeFocus", true)
+        verify(!screenshotTile.visible)
         keyClick(Qt.Key_Left)
         tryCompare(strip, "currentPage", 0)
-        tryCompare(recorder, "activeFocus", true)
+        tryCompare(screenshotTile, "activeFocus", true)
         keyClick(Qt.Key_End)
         tryCompare(strip, "currentPage", 1)
         tryCompare(findItem(view, "controlCenterTile-energy"), "activeFocus", true)
@@ -854,11 +928,12 @@ TestCase {
         const viewport = findItem(view, "controlCenterTileViewport")
         tryCompare(strip, "pageSize", 4)
         compare(strip.pageCount, 2)
-        compare(strip.emptySlotCount, 2)
+        compare(strip.emptySlotCount, 1)
 
         const expectedIcons = {
             dnd: "notifications",
             storage: "device-notifier-symbolic",
+            inhibit: "system-suspend-uninhibited-symbolic",
             screenshot: "spectacle",
             record: "media-record",
             clipboard: "klipper",
@@ -868,12 +943,15 @@ TestCase {
             const tile = findItem(view, "controlCenterTile-" + id)
             const icon = findItem(tile, "controlCenterTileIcon")
             verify(icon !== null)
-            compare(icon.isMask, id === "dnd" || id === "storage")
+            compare(icon.isMask, id === "dnd" || id === "storage" || id === "inhibit")
             compare(icon.source, expectedIcons[id])
         }
         notificationProvider.inhibited = true
         tryCompare(findItem(findItem(view, "controlCenterTile-dnd"), "controlCenterTileIcon"),
             "source", "notifications-disabled")
+        energyProviderFake.manuallyInhibited = true
+        tryCompare(findItem(findItem(view, "controlCenterTile-inhibit"), "controlCenterTileIcon"),
+            "source", "system-suspend-inhibited-symbolic")
 
         // Wheel down switches from page 0 to page 1 and clamps at last page; wheel up returns to page 0.
         compare(strip.currentPage, 0)
@@ -883,11 +961,10 @@ TestCase {
         mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
         compare(strip.currentPage, 1)
 
-        // Remaining page slots show centered enlarged "+" placeholders with hover tooltips and matching tile geometry.
+        // Remaining page slot shows a centered enlarged "+" placeholder with hover tooltip and matching tile geometry.
         const addTile0 = findItem(view, "controlCenterTileAdd-0")
-        const addTile1 = findItem(view, "controlCenterTileAdd-1")
         verify(addTile0 !== null && addTile0.visible)
-        verify(addTile1 !== null && addTile1.visible)
+        compare(findItem(view, "controlCenterTileAdd-1"), null)
         compare(addTile0.width, strip.tileWidth)
         compare(addTile0.height, strip.tileHeight)
         compare(addTile0.Accessible.name, "Add")
@@ -959,12 +1036,14 @@ TestCase {
         for (const mode of ["screenshot", "record"]) {
             openControls(view)
             tryCompare(popup, "opened", true)
+            const strip = findItem(view, "controlCenterTiles")
             const tile = findItem(view, "controlCenterTile-" + mode)
-            verify(tile.visible && tile.enabled)
             if (mode === "record") {
-                tile.forceActiveFocus(Qt.TabFocusReason)
+                verify(strip.focusTileById(mode))
+                verify(tile.visible && tile.enabled)
                 keyClick(Qt.Key_Space)
             } else {
+                verify(tile.visible && tile.enabled)
                 mouseClick(tile)
             }
             tryVerify(() => requests.length === (mode === "record" ? 2 : 1))
@@ -1147,8 +1226,9 @@ TestCase {
         view.width=380
         verify(waitForRendering(view))
         compare(findItem(view,"topBarMediaSection").visible,!findItem(view,"panelIndicator-media").visible)
+        const tilesStrip=findItem(view,"controlCenterTiles")
         for(const id of ["dnd","storage","clipboard"])
-            verify(findItem(view,"controlCenterTile-"+id).visible)
+            verify(tilesStrip.visibleIds.indexOf(id)>=0)
         view.width=1280
         view.panelItemModes={media:"shown",storage:"hidden",dnd:"shown",clipboard:"hidden"}
         verify(waitForRendering(view))

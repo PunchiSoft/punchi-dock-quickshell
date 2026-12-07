@@ -300,6 +300,8 @@ TestCase {
         })
         waitForRendering(tiles)
         const energyTile = findByObjectName(tiles, "controlCenterTile-energy")
+        verify(tiles.focusTileById("energy"))
+        waitForRendering(tiles)
         verify(energyTile !== null && energyTile.visible)
         compare(energyTile.energyColorId, "normal")
         compare(energyTile.energyTinted, false)
@@ -323,5 +325,25 @@ TestCase {
         btn.middleClicked.connect(() => { middleCount++ })
         mouseClick(btn, btn.width / 2, btn.height / 2, Qt.MiddleButton)
         compare(middleCount, 1)
+
+        // Direct sleep/screen-lock inhibition tile toggles manual inhibition without opening detail.
+        const inhibitTile = findByObjectName(tiles, "controlCenterTile-inhibit")
+        verify(tiles.focusTileById("inhibit"))
+        waitForRendering(tiles)
+        verify(inhibitTile !== null && inhibitTile.visible && inhibitTile.enabled)
+        compare(inhibitTile.inhibitActive, false)
+        compare(inhibitTile.Accessible.checkable, true)
+        compare(inhibitTile.Accessible.checked, false)
+        mouseClick(inhibitTile)
+        compare(provider.inhibitionCalls, 1)
+        compare(provider.requestedManualInhibition, true)
+        compare(inhibitTile.inhibitActive, true)
+        compare(inhibitTile.Accessible.checked, true)
+
+        provider.inhibitionPending = true
+        compare(inhibitTile.enabled, false)
+        provider.inhibitionPending = false
+        provider.manualInhibitionAvailable = false
+        compare(inhibitTile.enabled, false)
     }
 }
