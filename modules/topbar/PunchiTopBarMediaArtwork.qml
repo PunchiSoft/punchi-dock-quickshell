@@ -2,13 +2,13 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Effects
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.kirigami as Kirigami
 
 // Shared artwork frame for the Media tab supporting three modes inside a fixed
 // Kirigami.Units slot: rounded default cover, 90s cassette with animated tape
-// reels, and rotating 2000s printed CD masked with QtQuick.Effects.MultiEffect.
+// reels, and rotating 2000s printed CD clipped with Kirigami analytic SDF.
 Item {
     id: root
     property string artwork: ""
@@ -31,7 +31,7 @@ Item {
     implicitWidth: Math.round(Kirigami.Units.gridUnit * 6.2)
     implicitHeight: Math.round(Kirigami.Units.gridUnit * 4.5)
 
-    component CassetteReel: Rectangle {
+    component CassetteReel: Kirigami.ShadowedRectangle {
         id: reel
         property int spinDuration: 4200
         readonly property real hubSize: Math.max(14, Math.min(tapeWindow.height - 6, Math.round(Kirigami.Units.gridUnit * 1.3)))
@@ -97,119 +97,151 @@ Item {
         }
     }
 
-    // Offscreen mask shaped per artwork style (rounded square, cassette sticker, or circle)
+    // Fixed un-rotated artwork slot: only the interior disc content rotates while
+    // Kirigami.ShadowedTexture clips the contour and outer rim in one SDF pass.
     Item {
-        id: maskShape
-        width: artLayer.width
-        height: artLayer.height
-        visible: false
-        layer.enabled: true
-
-        Rectangle {
-            anchors.fill: parent
-            color: "#ffffff"
-            radius: root.isCd
-                ? width / 2
-                : (root.isCassette ? Kirigami.Units.cornerRadius : Kirigami.Units.cornerRadius * 2)
-        }
-    }
-
-    // Masked artwork container: rotates smoothly in CD mode via GPU layer transform
-    Item {
-        id: artLayer
-        objectName: "clockMediaArtworkLayer"
+        id: artSlot
         width: root.isCassette ? root.stickerWidth : root.discSize
         height: root.isCassette ? root.stickerHeight : root.discSize
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.isCassette ? Math.round(Kirigami.Units.smallSpacing) : Math.round((parent.height - height) / 2)
-        rotation: 0
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: maskShape
-            maskThresholdMin: 0.5
-            maskSpreadAtMin: 1.0
-        }
 
-        NumberAnimation on rotation {
-            id: cdSpin
-            from: 0
-            to: 360
-            duration: 9000
-            loops: Animation.Infinite
-            running: root.active && root.playing && !root.reducedMotion && root.isCd
-        }
-
-        onVisibleChanged: if (!root.isCd) rotation = 0
-        Connections {
-            target: root
-            function onIsCdChanged() {
-                if (!root.isCd)
-                    artLayer.rotation = 0
-            }
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            color: root.isCd
-                ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, 0.16))
-                : Qt.alpha(Kirigami.Theme.textColor, 0.10)
-        }
-
-        Image {
-            id: cover
-            objectName: "clockMediaArtwork"
-            anchors.fill: parent
-            source: root.active ? root.artwork : ""
-            sourceSize: Qt.size(Kirigami.Units.gridUnit * 7, Kirigami.Units.gridUnit * 7)
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            visible: root.hasArtwork
-            opacity: root.isCassette ? 0.90 : 1.0
-            Accessible.ignored: true
-        }
-
-        Kirigami.Icon {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: root.isCassette ? -Math.round(Kirigami.Units.smallSpacing) : 0
-            width: Kirigami.Units.iconSizes.large
-            height: width
-            source: "audio-x-generic"
-            visible: !root.hasArtwork
-            opacity: root.isCassette ? 0.45 : 0.85
-            Accessible.ignored: true
-        }
-
-        // Subtle printed CD holographic tint & concentric groove rings inside rotating disc
         Item {
+            id: artContent
             anchors.fill: parent
-            visible: root.isCd
+            clip: true
 
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
-                opacity: root.hasArtwork ? 0.24 : 0.45
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: Qt.alpha(Kirigami.Theme.highlightColor, 0.55) }
-                    GradientStop { position: 0.5; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.45) }
+                color: root.isCd
+                    ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, 0.16))
+                    : Qt.alpha(Kirigami.Theme.textColor, 0.10)
+            }
+
+            // Rotating artwork layer (only spins in CD mode; outer SDF stays pixel-locked)
+            Item {
+                id: artLayer
+                objectName: "clockMediaArtworkLayer"
+                anchors.fill: parent
+                rotation: 0
+
+                NumberAnimation on rotation {
+                    id: cdSpin
+                    from: 0
+                    to: 360
+                    duration: 9000
+                    loops: Animation.Infinite
+                    running: root.active && root.playing && !root.reducedMotion && root.isCd
+                }
+
+                onVisibleChanged: if (!root.isCd) rotation = 0
+                Connections {
+                    target: root
+                    function onIsCdChanged() {
+                        if (!root.isCd)
+                            artLayer.rotation = 0
+                    }
+                }
+
+                Image {
+                    id: cover
+                    objectName: "clockMediaArtwork"
+                    anchors.fill: parent
+                    source: root.active ? root.artwork : ""
+                    sourceSize: Qt.size(
+                        Math.ceil(Kirigami.Units.gridUnit * 7 * Math.max(1, Screen.devicePixelRatio)),
+                        Math.ceil(Kirigami.Units.gridUnit * 7 * Math.max(1, Screen.devicePixelRatio)))
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    smooth: true
+                    mipmap: true
+                    antialiasing: true
+                    visible: root.hasArtwork
+                    opacity: root.isCassette ? 0.90 : 1.0
+                    Accessible.ignored: true
+                }
+
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: root.isCassette ? -Math.round(Kirigami.Units.smallSpacing) : 0
+                    width: Kirigami.Units.iconSizes.large
+                    height: width
+                    source: "audio-x-generic"
+                    visible: !root.hasArtwork
+                    opacity: root.isCassette ? 0.45 : 0.85
+                    Accessible.ignored: true
+                }
+
+                // Subtle printed CD holographic tint & concentric groove rings inside rotating disc
+                Item {
+                    anchors.fill: parent
+                    visible: root.isCd
+
+                    Rectangle {
+                        anchors.fill: parent
+                        opacity: root.hasArtwork ? 0.24 : 0.45
+                        gradient: Gradient {
+                            orientation: Gradient.Vertical
+                            GradientStop { position: 0.0; color: Qt.alpha(Kirigami.Theme.highlightColor, 0.55) }
+                            GradientStop { position: 0.5; color: "transparent" }
+                            GradientStop { position: 1.0; color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.45) }
+                        }
+                    }
+
+                    Repeater {
+                        model: [0.88, 0.72, 0.54]
+                        delegate: Kirigami.ShadowedRectangle {
+                            required property real modelData
+                            anchors.centerIn: parent
+                            width: Math.round(parent.width * modelData)
+                            height: width
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                        }
+                    }
                 }
             }
 
-            Repeater {
-                model: [0.88, 0.72, 0.54]
-                delegate: Rectangle {
-                    required property real modelData
-                    anchors.centerIn: parent
-                    width: Math.round(parent.width * modelData)
-                    height: width
-                    radius: width / 2
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            // Non-rotating specular sheen inside the SDF clip so highlights stay still while disc spins
+            Rectangle {
+                anchors.fill: parent
+                visible: root.isCd
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.16) }
+                    GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, 0.03) }
+                    GradientStop { position: 0.58; color: "transparent" }
+                    GradientStop { position: 0.85; color: Qt.rgba(1, 1, 1, 0.03) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.10) }
                 }
             }
+        }
+
+        ShaderEffectSource {
+            id: artTexture
+            sourceItem: artContent
+            hideSource: true
+            smooth: true
+            mipmap: true
+            textureSize: Qt.size(
+                Math.max(1, Math.ceil(artSlot.width * Math.max(1, Screen.devicePixelRatio))),
+                Math.max(1, Math.ceil(artSlot.height * Math.max(1, Screen.devicePixelRatio))))
+        }
+
+        Kirigami.ShadowedTexture {
+            id: artSurface
+            anchors.fill: parent
+            source: artTexture
+            color: "transparent"
+            radius: root.isCd
+                ? width / 2
+                : (root.isCassette ? Kirigami.Units.cornerRadius : Kirigami.Units.cornerRadius * 2)
+            border.width: root.isCd ? 1.5 : (root.isRounded ? 1 : 0)
+            border.color: root.isCd
+                ? Qt.alpha(Kirigami.Theme.textColor, 0.28)
+                : Qt.alpha(Kirigami.Theme.textColor, 0.18)
         }
     }
 
@@ -218,7 +250,7 @@ Item {
         id: cassetteOverlay
         objectName: "clockMediaCassetteOverlay"
         visible: root.isCassette
-        anchors.fill: artLayer
+        anchors.fill: artSlot
 
         Rectangle {
             id: labelStrip
@@ -304,38 +336,14 @@ Item {
         }
     }
 
-    // Crisp outer rim for rounded mode
-    Rectangle {
-        visible: root.isRounded
-        anchors.fill: artLayer
-        radius: Kirigami.Units.cornerRadius * 2
-        color: "transparent"
-        border.width: 1
-        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.18)
-    }
-
-    // Non-rotating specular sheen + outer rim + central spindle hole for CD mode
+    // Crisp SDF central acrylic ring and spindle cutout for CD mode
     Item {
         id: cdOverlay
         objectName: "clockMediaCdOverlay"
         visible: root.isCd
-        anchors.fill: artLayer
+        anchors.fill: artSlot
 
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "transparent"
-            border.width: 1.5
-            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.28)
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.22) }
-                GradientStop { position: 0.45; color: "transparent" }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.10) }
-            }
-        }
-
-        Rectangle {
+        Kirigami.ShadowedRectangle {
             anchors.centerIn: parent
             width: Math.round(parent.width * 0.30)
             height: width
@@ -344,7 +352,7 @@ Item {
             border.width: 1.5
             border.color: Qt.alpha(Kirigami.Theme.textColor, 0.36)
 
-            Rectangle {
+            Kirigami.ShadowedRectangle {
                 anchors.centerIn: parent
                 width: Math.round(parent.width * 0.48)
                 height: width

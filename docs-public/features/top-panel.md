@@ -203,8 +203,9 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    capability-gated **Open** button (`canRaise` with desktop-entry Wayland
    activation fallback), selectable artwork frame in **Settings → Panel →
    Dashboard** (**Default (rounded)**, **90s Cassette** with tape reels, or
-   **2000s CD** spinning on the render layer when playing, all masked natively
-   via `QtQuick.Effects.MultiEffect` and paused when hidden, paused, or under
+   **2000s CD** spinning inside an un-rotated circular rim when playing, all
+   clipped in a single analytic SDF pass via `Kirigami.ShadowedTexture` and
+   `Kirigami.ShadowedRectangle` and paused when hidden, paused, or under
    reduced motion), track/artist/album/player metadata, guarded seeking on `PunchiTopBarMediaProgressTrack` (with a `4×15 px`
    handle and `6 px` wave clearance), capability-gated **Shuffle** and 3-state
    **Repeat** (**None** / **Track** / **Playlist**) controls, and an optional
