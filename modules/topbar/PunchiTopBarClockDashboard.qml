@@ -6,10 +6,10 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
 
-// Dashboard tab inside the Clock Balloon. Pairs host identity and the compact
-// monthly calendar in the left column with system telemetry, power profile,
-// and weather forecast cards in the right column.
-GridLayout {
+// Dashboard tab inside the Clock Balloon. Places the host identity card across
+// the full top row and pairs the compact monthly calendar on the bottom left
+// with telemetry, power profile, and weather cards on the bottom right.
+ColumnLayout {
     id: root
     property date now: new Date()
     property var hostInfo: null
@@ -35,9 +35,7 @@ GridLayout {
 
     objectName: "clockDashboardTab"
     readonly property bool wideLayout: width >= Kirigami.Units.gridUnit * 26
-    columns: root.wideLayout ? 2 : 1
-    columnSpacing: Kirigami.Units.smallSpacing * 1.5
-    rowSpacing: Kirigami.Units.smallSpacing * 1.5
+    spacing: Kirigami.Units.smallSpacing * 1.5
 
     function openCurrentMonth(): void {
         calendar.openCurrentMonth()
@@ -46,24 +44,12 @@ GridLayout {
         calendar.focusFirst()
     }
 
-    ColumnLayout {
-        id: leftCol
+    PunchiTopBarSection {
+        objectName: "clockDashboardHostCard"
         Layout.fillWidth: true
-        Layout.fillHeight: root.wideLayout
-        Layout.minimumWidth: root.wideLayout
-            ? Math.max(calendar.calendarWidth + Kirigami.Units.mediumSpacing * 2,
-                Kirigami.Units.gridUnit * 13)
-            : 0
-        Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.44) : root.width
-        Layout.alignment: Qt.AlignTop
-        spacing: Kirigami.Units.smallSpacing * 1.5
-
-        PunchiTopBarSection {
-            objectName: "clockDashboardHostCard"
-            Layout.fillWidth: true
-            clip: true
-            padding: Kirigami.Units.mediumSpacing
-            spacing: Kirigami.Units.smallSpacing
+        clip: true
+        padding: Kirigami.Units.mediumSpacing
+        spacing: Kirigami.Units.smallSpacing
 
             RowLayout {
                 Layout.fillWidth: true
@@ -171,7 +157,7 @@ GridLayout {
                 id: hostGrid
                 objectName: "clockDashboardHostGrid"
                 Layout.fillWidth: true
-                columns: 2
+                columns: root.wideLayout ? 4 : 2
                 columnSpacing: Kirigami.Units.smallSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
 
@@ -246,10 +232,22 @@ GridLayout {
             }
         }
 
+    GridLayout {
+        Layout.fillWidth: true
+        columns: root.wideLayout ? 2 : 1
+        columnSpacing: Kirigami.Units.smallSpacing * 1.5
+        rowSpacing: Kirigami.Units.smallSpacing * 1.5
+
         PunchiTopBarSection {
             objectName: "clockDashboardCalendarCard"
             Layout.fillWidth: true
             Layout.fillHeight: root.wideLayout
+            Layout.minimumWidth: root.wideLayout
+                ? Math.max(calendar.calendarWidth + Kirigami.Units.mediumSpacing * 2,
+                    Kirigami.Units.gridUnit * 13)
+                : 0
+            Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.44) : root.width
+            Layout.alignment: Qt.AlignTop
             clip: true
             padding: Kirigami.Units.mediumSpacing
 
@@ -262,15 +260,14 @@ GridLayout {
                 Layout.fillHeight: root.wideLayout
             }
         }
-    }
 
-    ColumnLayout {
-        id: rightCol
-        Layout.fillWidth: true
-        Layout.minimumWidth: root.wideLayout ? Kirigami.Units.gridUnit * 15 : 0
-        Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.56) : root.width
-        Layout.alignment: Qt.AlignTop
-        spacing: Kirigami.Units.smallSpacing * 1.5
+        ColumnLayout {
+            id: rightCol
+            Layout.fillWidth: true
+            Layout.minimumWidth: root.wideLayout ? Kirigami.Units.gridUnit * 15 : 0
+            Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.56) : root.width
+            Layout.alignment: Qt.AlignTop
+            spacing: Kirigami.Units.smallSpacing * 1.5
 
         PunchiTopBarSection {
             objectName: "clockDashboardTelemetryCard"
@@ -405,6 +402,7 @@ GridLayout {
             onRegionalSettingsRequested: root.regionalSettingsRequested()
             onKweatherRequested: root.kweatherRequested()
             onUnitPreferenceChanged: unit => root.weatherUnitChanged(unit)
+        }
         }
     }
 }

@@ -9,11 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Remove the duplicate **Desktops** card from the Clock Balloon **Dashboard**
-  tab (keeping virtual desktop management in the dedicated **Desktops** tab to
-  balance column height and eliminate vertical calendar stretching), and add an
-  ISO-8601 week number column (`Wk`) to `PunchiTopBarCalendar` across both
-  Dashboard and classic Calendar views.
+- Reorganize the Clock Balloon **Dashboard** tab (`PunchiTopBarClockDashboard`)
+  to span the system info card across the full top row (`KERNEL`, `HOST`,
+  `COMPOSITOR`, `SHELL` in a 4-column row), remove the duplicate **Desktops**
+  card (keeping desktop management in the **Desktops** tab) so the lower
+  **Calendar** and right-hand **Telemetry** / **Power profile** / **Weather**
+  columns balance cleanly without stretching or empty space, and add a
+  contrasting ISO-8601 week column (`Wk`) and weekday header strip to
+  `PunchiTopBarCalendar` across both Dashboard and classic Calendar views.
 - Reserve three-digit (`100%`/`000%`) `TextMetrics` label width with right-aligned
   text on the top-bar Clock Well CPU standby pill (`PunchiTopBarClockTrigger`)
   so transitions across 1, 2, and 3 digits never resize the capsule.

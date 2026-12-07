@@ -178,13 +178,14 @@ when enabled in **Settings → Panel → Clock**:
 
 The **Clock Balloon** organizes four tabs using KDE theme surfaces:
 
-1. **Dashboard**: system summary card (distribution logo, universal OS name,
-   KDE Plasma and Wayland/session summary sampled via `DistributionInfo`, live
-   `up <time>` shortcut to System Monitor, and a 2×2 host grid for Kernel,
-   Host, Compositor/Qt version, and Shell), interactive compact calendar with
-   ISO-8601 week numbers (`PunchiTopBarCalendar`, also shown in classic Calendar
-   popup mode), Performance CPU/Memory tile (switches to **Performance**),
-   **Power profile** 3-mode switcher (`PunchiTopBarPowerProfileCard`) backed by
+1. **Dashboard**: full-width system summary card at the top (distribution logo,
+   universal OS name, KDE Plasma and Wayland/session summary sampled via
+   `DistributionInfo`, live `up <time>` shortcut to System Monitor, and a
+   4-column host row for Kernel, Host, Compositor/Qt version, and Shell),
+   paired below with an interactive compact calendar with ISO-8601 week
+   numbers (`PunchiTopBarCalendar`, also shown in classic Calendar popup mode)
+   on the left and the **Telemetry**, **Power profile**, and **Weather** cards
+   on the right. **Power profile** (`PunchiTopBarPowerProfileCard`) provides a
    PowerDevil with live `KGlobalAccel` shortcut keycaps (such as `Meta + B`),
    configurable active mode tinting across Dashboard, Control Centre's Energy
    tile, and panel indicator (`red` Performance, `normal` Balanced, `blue`

@@ -112,30 +112,40 @@ ColumnLayout {
             onClicked: root.showNextMonth()
         }
     }
-    RowLayout {
+    Rectangle {
+        objectName: "topBarCalendarWeekdayStrip"
         Layout.alignment: Qt.AlignHCenter
         Layout.preferredWidth: root.calendarWidth
-        spacing: root.weekGap
+        implicitHeight: root.cellHeight
+        radius: Kirigami.Units.cornerRadius
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
+        border.width: 1
+        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
 
-        Label {
-            objectName: "topBarCalendarWeekHeader"
-            Layout.preferredWidth: root.weekColumnWidth
-            Layout.preferredHeight: root.cellHeight
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            text: qsTr("Wk")
-            textFormat: Text.PlainText
-            font.family: Kirigami.Theme.smallFont.family
-            font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
-            font.weight: Font.DemiBold
-            color: Kirigami.Theme.disabledTextColor
-            elide: Text.ElideRight
-        }
+        RowLayout {
+            anchors.fill: parent
+            spacing: root.weekGap
 
-        DayOfWeekRow {
-            locale: root.locale
-            Layout.preferredWidth: root.daysGridWidth
-            Layout.preferredHeight: root.cellHeight
+            Label {
+                objectName: "topBarCalendarWeekHeader"
+                Layout.preferredWidth: root.weekColumnWidth
+                Layout.preferredHeight: root.cellHeight
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: qsTr("Wk")
+                textFormat: Text.PlainText
+                font.family: Kirigami.Theme.smallFont.family
+                font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+                font.weight: Font.DemiBold
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.72)
+                elide: Text.ElideRight
+            }
+
+            DayOfWeekRow {
+                locale: root.locale
+                Layout.preferredWidth: root.daysGridWidth
+                Layout.preferredHeight: root.cellHeight
+            }
         }
     }
     RowLayout {
@@ -143,46 +153,56 @@ ColumnLayout {
         Layout.preferredWidth: root.calendarWidth
         spacing: root.weekGap
 
-        Column {
-            id: weekColumn
-            objectName: "topBarCalendarWeekColumn"
+        Rectangle {
             Layout.preferredWidth: root.weekColumnWidth
-            spacing: 0
-            Repeater {
-                model: 6
-                delegate: Item {
-                    id: weekItem
-                    required property int index
-                    // Column 3 (middle of the 7-day row) always shares the row's canonical ISO week
-                    // regardless of whether the user's locale starts on Sunday or Monday.
-                    readonly property int weekNumber: root.isoWeekNumber(root.cells[index * 7 + 3])
-                    readonly property bool hasCurrentWeek: root.rowHasToday(index)
-                    width: root.weekColumnWidth
-                    height: root.cellHeight
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: 2
-                        anchors.rightMargin: 2
-                        height: Math.round(parent.height * 0.78)
-                        radius: Kirigami.Units.cornerRadius
-                        color: weekItem.hasCurrentWeek
-                            ? Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
-                            : Qt.alpha(Kirigami.Theme.textColor, 0.04)
-                        Accessible.ignored: true
-                    }
-                    Label {
-                        objectName: "topBarCalendarWeekNumber-" + weekItem.index
-                        anchors.centerIn: parent
-                        text: weekItem.weekNumber
-                        textFormat: Text.PlainText
-                        font.family: Kirigami.Theme.smallFont.family
-                        font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
-                        font.weight: weekItem.hasCurrentWeek ? Font.DemiBold : Font.Normal
-                        color: weekItem.hasCurrentWeek
-                            ? Kirigami.Theme.highlightColor
-                            : Kirigami.Theme.disabledTextColor
+            implicitHeight: weekColumn.implicitHeight
+            radius: Kirigami.Units.cornerRadius
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+
+            Column {
+                id: weekColumn
+                objectName: "topBarCalendarWeekColumn"
+                width: parent.width
+                spacing: 0
+                Repeater {
+                    model: 6
+                    delegate: Item {
+                        id: weekItem
+                        required property int index
+                        // Column 3 (middle of the 7-day row) always shares the row's canonical ISO week
+                        // regardless of whether the user's locale starts on Sunday or Monday.
+                        readonly property int weekNumber: root.isoWeekNumber(root.cells[index * 7 + 3])
+                        readonly property bool hasCurrentWeek: root.rowHasToday(index)
+                        width: root.weekColumnWidth
+                        height: root.cellHeight
+                        Rectangle {
+                            visible: weekItem.hasCurrentWeek
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
+                            height: Math.round(parent.height * 0.78)
+                            radius: Math.max(2, Kirigami.Units.cornerRadius - 1)
+                            color: Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+                            border.width: 1
+                            border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.45)
+                            Accessible.ignored: true
+                        }
+                        Label {
+                            objectName: "topBarCalendarWeekNumber-" + weekItem.index
+                            anchors.centerIn: parent
+                            text: weekItem.weekNumber
+                            textFormat: Text.PlainText
+                            font.family: Kirigami.Theme.smallFont.family
+                            font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+                            font.weight: weekItem.hasCurrentWeek ? Font.Bold : Font.DemiBold
+                            color: weekItem.hasCurrentWeek
+                                ? Kirigami.Theme.highlightColor
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.68)
+                        }
                     }
                 }
             }

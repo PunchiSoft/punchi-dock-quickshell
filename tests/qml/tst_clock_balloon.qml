@@ -413,6 +413,13 @@ TestCase {
         compare(findChild(balloon, "clockDashboardHostValue-compositor").text, "KWin · Qt 6.11")
         compare(findChild(balloon, "clockDashboardHostValue-shell").text, "Quickshell")
         compare(findChild(balloon, "clockDashboardMediaCard"), null)
+        const hostCard = findChild(balloon, "clockDashboardHostCard")
+        const hostGrid = findChild(balloon, "clockDashboardHostGrid")
+        const calCard = findChild(balloon, "clockDashboardCalendarCard")
+        verify(hostCard !== null && hostGrid !== null && calCard !== null)
+        compare(hostGrid.columns, 4)
+        verify(hostCard.width > calCard.width)
+        verify(hostCard.mapToItem(balloon, 0, hostCard.height).y <= calCard.mapToItem(balloon, 0, 0).y)
 
         // System monitor launcher signal.
         let monCount = 0
@@ -423,6 +430,7 @@ TestCase {
         // Calendar navigation inside Dashboard preserves month navigation and shows ISO week numbers.
         const cal = findChild(balloon, "topBarCalendar")
         verify(cal !== null && cal.visible)
+        verify(findChild(cal, "topBarCalendarWeekdayStrip") !== null)
         verify(findChild(cal, "topBarCalendarWeekHeader") !== null)
         verify(findChild(cal, "topBarCalendarWeekColumn") !== null)
         compare(findChild(cal, "topBarCalendarWeekNumber-0").text, "49")
