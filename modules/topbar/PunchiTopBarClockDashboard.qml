@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "PunchiTelemetryStyle.js" as TelemetryStyle
 
 // Dashboard tab inside the Clock Balloon. Places the host identity card across
 // the full top row and pairs the compact monthly calendar on the bottom left
@@ -303,34 +304,76 @@ ColumnLayout {
                 }
             }
 
-            RowLayout {
+            GridLayout {
+                id: telemetryGrid
+                objectName: "clockDashboardTelemetryGrid"
+                readonly property bool hasTelemetry: !!(root.telemetry && root.telemetry.available)
+                readonly property bool hasGpu: !!(root.telemetry && root.telemetry.gpuAvailable)
+                readonly property string gpuVendor: root.telemetry && root.telemetry.gpuVendor
+                    ? String(root.telemetry.gpuVendor) : ""
+                readonly property string gpuVendorLabel: TelemetryStyle.gpuVendorLabel(gpuVendor)
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                columns: hasGpu ? 2 : 3
+                columnSpacing: Kirigami.Units.smallSpacing * 1.5
+                rowSpacing: Kirigami.Units.smallSpacing
 
                 Repeater {
-                    model: [
-                        {
-                            key: "cpu",
-                            label: qsTr("CPU"),
-                            value: root.telemetry && root.telemetry.available && root.telemetry.cpuPercent >= 0
-                                ? Math.round(root.telemetry.cpuPercent) : -1
-                        },
-                        {
-                            key: "ram",
-                            label: qsTr("RAM"),
-                            value: root.telemetry && root.telemetry.available && root.telemetry.memoryPercent >= 0
-                                ? Math.round(root.telemetry.memoryPercent) : -1
-                        },
-                        {
+                    model: {
+                        const t = root.telemetry
+                        const hasTel = !!(t && t.available)
+                        const hasGpuNow = !!(t && t.gpuAvailable)
+                        const cpuPct = hasTel && t.cpuPercent >= 0 ? Math.round(t.cpuPercent) : -1
+                        const cpuTemp = hasTel && t.cpuTemperatureC >= 0 ? Math.round(t.cpuTemperatureC) : -1
+                        const ramPct = hasTel && t.memoryPercent >= 0 ? Math.round(t.memoryPercent) : -1
+                        const diskPct = hasTel && t.rootDiskPercent >= 0 ? Math.round(t.rootDiskPercent) : -1
+                        const items = [
+                            {
+                                key: "cpu",
+                                label: qsTr("CPU"),
+                                value: cpuPct,
+                                reading: cpuPct >= 0
+                                    ? (cpuTemp >= 0 ? qsTr("%1% · %2°").arg(cpuPct).arg(cpuTemp) : qsTr("%1%").arg(cpuPct))
+                                    : (cpuTemp >= 0 ? qsTr("%1°").arg(cpuTemp) : qsTr("—"))
+                            },
+                            {
+                                key: "ram",
+                                label: qsTr("RAM"),
+                                value: ramPct,
+                                reading: ramPct >= 0 ? qsTr("%1%").arg(ramPct) : qsTr("—")
+                            }
+                        ]
+                        if (hasGpuNow) {
+                            const gpuPct = t.gpuPercent >= 0 ? Math.round(t.gpuPercent) : -1
+                            const gpuTemp = t.gpuTemperatureC >= 0 ? Math.round(t.gpuTemperatureC) : -1
+                            items.push({
+                                key: "gpu",
+                                label: telemetryGrid.gpuVendorLabel.length > 0
+                                    ? qsTr("GPU · %1").arg(telemetryGrid.gpuVendorLabel) : qsTr("GPU"),
+                                value: gpuPct,
+                                reading: gpuPct >= 0
+                                    ? (gpuTemp >= 0 ? qsTr("%1% · %2°").arg(gpuPct).arg(gpuTemp) : qsTr("%1%").arg(gpuPct))
+                                    : (gpuTemp >= 0 ? qsTr("%1°").arg(gpuTemp) : qsTr("—"))
+                            })
+                        }
+                        items.push({
                             key: "disk",
                             label: qsTr("Disk"),
-                            value: root.telemetry && root.telemetry.available && root.telemetry.rootDiskPercent >= 0
-                                ? Math.round(root.telemetry.rootDiskPercent) : -1
-                        }
-                    ]
+                            value: diskPct,
+                            reading: diskPct >= 0 ? qsTr("%1%").arg(diskPct) : qsTr("—")
+                        })
+                        return items
+                    }
                     delegate: ColumnLayout {
                         id: metricCol
                         required property var modelData
+                        readonly property color barColor: modelData.key === "ram"
+                            ? Kirigami.Theme.positiveTextColor
+                            : (modelData.key === "disk"
+                                ? Kirigami.Theme.neutralTextColor
+                                : (modelData.key === "gpu"
+                                    ? TelemetryStyle.gpuVendorAccent(
+                                        telemetryGrid.gpuVendor, Kirigami.Theme.highlightColor)
+                                    : Kirigami.Theme.highlightColor))
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         spacing: 3
@@ -338,16 +381,19 @@ ColumnLayout {
                         RowLayout {
                             Layout.fillWidth: true
                             Label {
+                                objectName: "clockDashboardTelemetryLabel-" + metricCol.modelData.key
                                 text: metricCol.modelData.label
                                 font.family: Kirigami.Theme.smallFont.family
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 color: Kirigami.Theme.disabledTextColor
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                elide: Text.ElideRight
                                 textFormat: Text.PlainText
                             }
                             Label {
-                                text: metricCol.modelData.value >= 0
-                                    ? qsTr("%1%").arg(metricCol.modelData.value) : qsTr("—")
+                                objectName: "clockDashboardTelemetryValue-" + metricCol.modelData.key
+                                text: metricCol.modelData.reading
                                 font.family: Kirigami.Theme.smallFont.family
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 font.weight: Font.DemiBold
@@ -362,17 +408,14 @@ ColumnLayout {
                             color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
 
                             Rectangle {
+                                objectName: "clockDashboardTelemetryBar-" + metricCol.modelData.key
                                 width: metricCol.modelData.value >= 0
                                     ? Math.max(0, Math.min(parent.width,
                                         parent.width * (metricCol.modelData.value / 100)))
                                     : 0
                                 height: parent.height
                                 radius: parent.radius
-                                color: metricCol.modelData.key === "ram"
-                                    ? Kirigami.Theme.positiveTextColor
-                                    : (metricCol.modelData.key === "disk"
-                                        ? Kirigami.Theme.neutralTextColor
-                                        : Kirigami.Theme.highlightColor)
+                                color: metricCol.barColor
                             }
                         }
                     }

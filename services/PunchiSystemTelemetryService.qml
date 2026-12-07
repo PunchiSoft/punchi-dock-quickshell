@@ -27,6 +27,10 @@ QtObject {
         ? Number(root.provider.gpuPercent) : -1
     readonly property real gpuTemperatureC: root.provider && root.provider.gpuTemperatureC !== undefined
         ? Number(root.provider.gpuTemperatureC) : -1
+    readonly property string gpuVendor: root.provider && root.provider.gpuVendor
+        ? String(root.provider.gpuVendor) : ""
+    readonly property string gpuName: root.provider && root.provider.gpuName
+        ? String(root.provider.gpuName) : ""
     readonly property string loadAverageText: root.provider && root.provider.loadAverageText
         ? String(root.provider.loadAverageText) : ""
 

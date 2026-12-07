@@ -21,8 +21,8 @@ Item {
     property real animatedValue: root.clampedValue
 
     objectName: "topBarTelemetryGauge"
-    implicitWidth: Math.round(Kirigami.Units.gridUnit * 6.5)
-    implicitHeight: Math.round(Kirigami.Units.gridUnit * 7.2)
+    implicitWidth: Math.round(Kirigami.Units.gridUnit * 5.2)
+    implicitHeight: Math.round(Kirigami.Units.gridUnit * 6.9)
 
     onClampedValueChanged: {
         if (root.reducedMotion || Kirigami.Units.longDuration === 0) {
@@ -56,7 +56,7 @@ Item {
 
         Item {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: Math.round(Kirigami.Units.gridUnit * 5.0)
+            Layout.preferredWidth: Math.round(Kirigami.Units.gridUnit * 4.7)
             Layout.preferredHeight: Layout.preferredWidth
 
             Shape {

@@ -18,6 +18,8 @@ Item {
     readonly property bool gpuAvailable: control.gpuAvailable
     readonly property real gpuPercent: control.gpuPercent
     readonly property real gpuTemperatureC: control.gpuTemperatureC
+    readonly property string gpuVendor: control.gpuVendor
+    readonly property string gpuName: control.gpuName
     readonly property string loadAverageText: control.loadAverageText
 
     function refresh(): void { control.refresh() }

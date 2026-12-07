@@ -148,7 +148,9 @@ TelemetryHwmonTemps TelemetryParser::readHwmonTemperatures(const QString &hwmonR
         const bool isFallbackCpu = (name == QLatin1String("acpitz"));
         const bool isGpu = (name == QLatin1String("amdgpu")
                             || name == QLatin1String("nouveau")
-                            || name == QLatin1String("radeon"));
+                            || name == QLatin1String("radeon")
+                            || name == QLatin1String("i915")
+                            || name == QLatin1String("xe"));
         if (!isPrimaryCpu && !isFallbackCpu && !isGpu)
             continue;
         const double tempC = parseMillidegreeFile(hwDir + QStringLiteral("/temp1_input"));
@@ -189,4 +191,109 @@ double TelemetryParser::readGpuBusyPercent(const QString &drmRoot)
             return std::clamp(percent, 0.0, 100.0);
     }
     return -1.0;
+}
+
+QString TelemetryParser::vendorIdToSlug(const QString &vendorHex)
+{
+    const QString normalized = vendorHex.trimmed().toLower();
+    if (normalized == QLatin1String("0x1002"))
+        return QStringLiteral("amd");
+    if (normalized == QLatin1String("0x8086"))
+        return QStringLiteral("intel");
+    if (normalized == QLatin1String("0x10de"))
+        return QStringLiteral("nvidia");
+    return {};
+}
+
+TelemetryGpuInfo TelemetryParser::probeDrmGpu(const QString &drmRoot, const QString &hwmonRoot)
+{
+    TelemetryGpuInfo best;
+    int bestScore = -1;
+
+    QDir rootDir(drmRoot);
+    if (rootDir.exists()) {
+        const QStringList entries = rootDir.entryList(QStringList{QStringLiteral("card*")},
+                                                      QDir::Dirs | QDir::NoDotAndDotDot,
+                                                      QDir::Name);
+        const int limit = std::min(static_cast<int>(entries.size()), kMaxSysEntries);
+        for (int i = 0; i < limit; ++i) {
+            const QString entry = entries.at(i);
+            if (entry.contains(QLatin1Char('-')))
+                continue;
+            const QString deviceDir = rootDir.filePath(entry) + QStringLiteral("/device");
+            const QString vendor = vendorIdToSlug(QString::fromUtf8(
+                readBoundedFile(deviceDir + QStringLiteral("/vendor"), 32)));
+
+            QString driver;
+            const QList<QByteArray> ueventLines = readBoundedFile(
+                deviceDir + QStringLiteral("/uevent"), 1024).split('\n');
+            for (const QByteArray &rawLine : ueventLines) {
+                const QByteArray line = rawLine.trimmed();
+                if (line.startsWith("DRIVER=")) {
+                    driver = QString::fromUtf8(line.mid(7)).trimmed().toLower();
+                    break;
+                }
+            }
+
+            const QString runtimeStatus = QString::fromUtf8(
+                readBoundedFile(deviceDir + QStringLiteral("/power/runtime_status"), 32)).toLower();
+            const bool suspended = (runtimeStatus == QLatin1String("suspended"));
+
+            double busy = -1.0;
+            const QByteArray rawBusy = readBoundedFile(
+                deviceDir + QStringLiteral("/gpu_busy_percent"), 32);
+            if (!rawBusy.isEmpty()) {
+                bool ok = false;
+                const double percent = rawBusy.toDouble(&ok);
+                if (ok && std::isfinite(percent))
+                    busy = std::clamp(percent, 0.0, 100.0);
+            }
+
+            double cardTemp = -1.0;
+            QDir cardHwmonDir(deviceDir + QStringLiteral("/hwmon"));
+            if (cardHwmonDir.exists()) {
+                const QStringList hwEntries = cardHwmonDir.entryList(
+                    QStringList{QStringLiteral("hwmon*")},
+                    QDir::Dirs | QDir::NoDotAndDotDot,
+                    QDir::Name);
+                const int hwLimit = std::min(static_cast<int>(hwEntries.size()), kMaxSysEntries);
+                for (int h = 0; h < hwLimit; ++h) {
+                    const double tempC = parseMillidegreeFile(
+                        cardHwmonDir.filePath(hwEntries.at(h)) + QStringLiteral("/temp1_input"));
+                    if (tempC >= 0.0) {
+                        cardTemp = tempC;
+                        break;
+                    }
+                }
+            }
+
+            const bool nvidiaActive = (vendor == QLatin1String("nvidia")
+                                       && driver == QLatin1String("nvidia")
+                                       && !suspended);
+            int score = 0;
+            if (busy >= 0.0 || cardTemp >= 0.0)
+                score = 3;
+            else if (nvidiaActive)
+                score = 2;
+            else if (!vendor.isEmpty())
+                score = 1;
+
+            if (score > bestScore) {
+                bestScore = score;
+                best.busyPercent = busy;
+                best.temperatureC = cardTemp;
+                best.vendor = vendor;
+                best.nvidiaDriverActive = nvidiaActive;
+            }
+        }
+    }
+
+    if (best.temperatureC < 0.0) {
+        const TelemetryHwmonTemps hwmonTemps = readHwmonTemperatures(hwmonRoot);
+        if (hwmonTemps.gpuTempC >= 0.0)
+            best.temperatureC = hwmonTemps.gpuTempC;
+    }
+
+    best.available = (best.busyPercent >= 0.0 || best.temperatureC >= 0.0);
+    return best;
 }
