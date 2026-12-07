@@ -903,6 +903,45 @@ TestCase {
         verify(firstResult !== null && firstResult.visible)
     }
 
+    function test_weatherResultsViewportBoundsHeightAndEnablesScroll(): void {
+        const weather = createTemporaryObject(weatherComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            weather: weather,
+            plasmaWeatherAvailable: true,
+            kweatherAvailable: false
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        mouseClick(findChild(balloon, "clockDashboardWeatherConfigure"))
+        const drawer = findChild(balloon, "clockDashboardWeatherDrawer")
+        tryCompare(drawer, "opacity", 1.0)
+
+        const viewport = findChild(balloon, "clockDashboardWeatherResultsViewport")
+        const resultsList = findChild(balloon, "clockDashboardWeatherResultsList")
+        verify(viewport !== null && resultsList !== null)
+
+        const many = []
+        for (let i = 0; i < 8; ++i) {
+            many.push({
+                name: "City " + i,
+                admin1: "Region " + i,
+                country: "Country " + i,
+                displayName: "City " + i + ", Region " + i,
+                latitude: -33.4 + i * 0.1,
+                longitude: -70.6 + i * 0.1
+            })
+        }
+        weather.searchResults = many
+        tryVerify(() => viewport.height > 0 && viewport.contentHeight > viewport.height)
+        verify(viewport.interactive)
+        verify(viewport.clip)
+
+        weather.searchResults = [many[0]]
+        tryVerify(() => viewport.height === viewport.contentHeight && viewport.height > 0)
+        verify(!viewport.interactive)
+    }
+
     function test_clockTriggerWeatherPillToggle(): void {
         const trigger = createTemporaryObject(triggerComponent, test, {
             showWeatherPill: true,

@@ -83,6 +83,8 @@ PunchiTopBarSection {
             root.searchSubmitted = false
     }
 
+    onSearchResultsChanged: resultsFlickable.contentY = 0
+
     // 1A. Configured summary row
     RowLayout {
         id: configuredHeader
@@ -562,46 +564,64 @@ PunchiTopBarSection {
                 textFormat: Text.PlainText
             }
 
-            ColumnLayout {
-                objectName: "clockDashboardWeatherResultsList"
+            Flickable {
+                id: resultsFlickable
+                objectName: "clockDashboardWeatherResultsViewport"
                 visible: root.searchResults.length > 0
                 Layout.fillWidth: true
-                spacing: 2
+                implicitHeight: Math.min(resultsList.implicitHeight, Kirigami.Units.gridUnit * 8)
+                Layout.preferredHeight: visible ? implicitHeight : 0
+                contentWidth: width
+                contentHeight: resultsList.implicitHeight
+                clip: true
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: PunchiVerticalScrollBar {
+                    id: resultsScrollBar
+                    objectName: "clockDashboardWeatherResultsScrollBar"
+                }
 
-                Repeater {
-                    model: root.searchResults
-                    delegate: ItemDelegate {
-                        id: resultRow
-                        required property var modelData
-                        required property int index
-                        objectName: "clockDashboardWeatherResult-" + resultRow.index
-                        PunchiPointerCursor {}
-                        Layout.fillWidth: true
-                        text: modelData.displayName || modelData.name
-                        icon.name: "mark-location-symbolic"
-                        onClicked: root.chooseLocation(resultRow.modelData)
+                ColumnLayout {
+                    id: resultsList
+                    objectName: "clockDashboardWeatherResultsList"
+                    width: Math.max(0, resultsFlickable.width - resultsScrollBar.clearance)
+                    spacing: 2
 
-                        contentItem: RowLayout {
-                            spacing: Kirigami.Units.smallSpacing
-                            Kirigami.Icon {
-                                source: "mark-location-symbolic"
-                                fallback: "mark-location"
-                                implicitWidth: Kirigami.Units.iconSizes.small
-                                implicitHeight: implicitWidth
-                                Accessible.ignored: true
-                            }
-                            Label {
-                                text: resultRow.modelData.displayName || resultRow.modelData.name
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                                textFormat: Text.PlainText
-                            }
-                            Label {
-                                visible: !!(resultRow.modelData.country && resultRow.modelData.country.length > 0)
-                                text: resultRow.modelData.country || ""
-                                font: Kirigami.Theme.smallFont
-                                color: Kirigami.Theme.disabledTextColor
-                                textFormat: Text.PlainText
+                    Repeater {
+                        model: root.searchResults
+                        delegate: ItemDelegate {
+                            id: resultRow
+                            required property var modelData
+                            required property int index
+                            objectName: "clockDashboardWeatherResult-" + resultRow.index
+                            PunchiPointerCursor {}
+                            Layout.fillWidth: true
+                            text: modelData.displayName || modelData.name
+                            icon.name: "mark-location-symbolic"
+                            onClicked: root.chooseLocation(resultRow.modelData)
+
+                            contentItem: RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+                                Kirigami.Icon {
+                                    source: "mark-location-symbolic"
+                                    fallback: "mark-location"
+                                    implicitWidth: Kirigami.Units.iconSizes.small
+                                    implicitHeight: implicitWidth
+                                    Accessible.ignored: true
+                                }
+                                Label {
+                                    text: resultRow.modelData.displayName || resultRow.modelData.name
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                    textFormat: Text.PlainText
+                                }
+                                Label {
+                                    visible: !!(resultRow.modelData.country && resultRow.modelData.country.length > 0)
+                                    text: resultRow.modelData.country || ""
+                                    font: Kirigami.Theme.smallFont
+                                    color: Kirigami.Theme.disabledTextColor
+                                    textFormat: Text.PlainText
+                                }
                             }
                         }
                     }
