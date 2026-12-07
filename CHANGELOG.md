@@ -12,11 +12,16 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 - Keep pinned **Control Centre** action tiles (`dnd`, `storage`, `clipboard`,
   `energy`) anchored when active indicators appear on the top bar, add shared
   speech-balloon tooltips (`PunchiBalloonTooltip` backed by
-  `PunchiBalloonSurface`) across Control Centre and Top Panel controls, and
+  `PunchiBalloonSurface`) across Control Centre and Top Panel controls, use the
+  monochrome native `device-notifier-symbolic` icon with device-count badge and
+  an inline fixed-height scrollable **USB storage drawer** (`PunchiTopBarStorageDrawer`)
+  in Control Centre that displaces lower controls out of the viewport, and
   extend **Removable storage** (`StorageControl`, `PunchiStorageAdapter`,
-  `PunchiTopBarStorageControl`) with `ConnectionBus: usb` discovery, readable
-  unlabelled partition fallbacks, per-volume **Mount and open** (`KIO::OpenUrlJob`),
-  **Mount**, **Open**, and **Unmount** controls, and panel status summaries.
+  `PunchiTopBarStorageControl`) with `ConnectionBus: usb` discovery, live
+  `QStorageInfo` mounted capacity bars, hotplug top-bar balloon auto-open,
+  readable unlabelled partition fallbacks, per-volume **Mount and open**
+  (`KIO::OpenUrlJob`), **Mount**, **Open**, and **Unmount** controls, and panel
+  status summaries.
 - Polish the **Clock Well** and **Dashboard** (`PunchiTopBarClockTrigger`,
   `PunchiTopBarClockDashboard`, `DistributionInfo`): adaptive vertical margin
   and capsule sizing across manual panel heights (`36–96 px`), readable dark/light

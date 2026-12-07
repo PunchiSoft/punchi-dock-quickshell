@@ -12,6 +12,9 @@ QtObject {
     property bool active: false
     readonly property Native.StorageControl control: Native.StorageControl {
         monitoring: root.active
+        onDriveConnected: function(driveId, name) {
+            root.driveConnected(driveId, name)
+        }
         onOperationFinished: function(operation, target, success, error) {
             root.operationFinished(operation, target, success, error)
         }
@@ -24,6 +27,7 @@ QtObject {
     readonly property string lastTarget: root.control.lastTarget
     readonly property bool lastSuccess: root.control.lastSuccess
     readonly property string lastError: root.control.lastError
+    signal driveConnected(string driveId, string name)
     signal operationFinished(string operation, string target, bool success, string error)
     function refresh(): void { root.control.refresh() }
     function clearResult(): void { root.control.clearResult() }

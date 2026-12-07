@@ -20,6 +20,7 @@ PanelWindow {
     required property var services
     property var menuController: null
     property var screenPolicy: null
+    property bool primaryBar: true
     property bool configuring: false
     // Usable rect for popup geometry, supplied by the composition from the
     // Punchi dock's exclusive zones. A bar mounted without a dock keeps the
@@ -222,6 +223,7 @@ PanelWindow {
         controlCenterScale: root.settings ? root.settings.controlCenterScale : 100
         workArea: root.workArea
         screenGeometry: root.screenGeometry
+        primaryBar: root.primaryBar
         reducedMotion: root.settings.effectiveReducedMotion
         screenName: root.screenKey
         onDockSettingsRequested: root.settingsRequested()

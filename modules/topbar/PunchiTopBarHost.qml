@@ -64,6 +64,13 @@ Item {
         delegate: PunchiTopBar {
             property var modelData
             screen: modelData
+            primaryBar: {
+                if (root.primaryScreenName.length > 0 && screenPolicy.activeScreens.some(
+                        entry => entry && entry.name === root.primaryScreenName))
+                    return !!(modelData && modelData.name === root.primaryScreenName)
+                return screenPolicy.activeScreens.length > 0
+                    && modelData === screenPolicy.activeScreens[0]
+            }
             workArea: root.workAreaFor(modelData)
             settings: root.settings
             services: root.services
