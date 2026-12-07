@@ -92,6 +92,11 @@ QtObject {
     readonly property PunchiEnergyService energy: PunchiEnergyService {
         provider: root.energyProvider
     }
+    readonly property var weatherProvider: weatherLoader.item
+    readonly property PunchiWeatherService weather: PunchiWeatherService {
+        provider: root.weatherProvider
+        settings: root.settings
+    }
     readonly property var telemetryProvider: telemetryLoader.item
     readonly property Binding telemetrySamplingBinding: Binding {
         target: root.telemetryProvider
@@ -122,6 +127,10 @@ QtObject {
     function launchBluetoothWizard(): bool { return root.tools.launchBluetoothWizard() }
     readonly property bool screenCaptureAvailable: root.tools.screenCaptureAvailable
     function launchScreenCapture(recording: bool): bool { return root.tools.launchScreenCapture(recording) }
+    readonly property bool plasmaWeatherAvailable: root.tools.plasmaWeatherAvailable
+    function launchPlasmaWeather(): bool { return root.tools.launchPlasmaWeather() }
+    readonly property bool kweatherAvailable: root.tools.kweatherAvailable
+    function launchKWeather(): bool { return root.tools.launchKWeather() }
     function openSettingsModule(module: string): bool {
         return root.tools.openSettingsModule(module)
     }
@@ -177,6 +186,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiEnergyAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader weatherLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiWeatherAdapter { active: true }
         }
     }
     readonly property LazyLoader shortcutHintsLoader: LazyLoader {

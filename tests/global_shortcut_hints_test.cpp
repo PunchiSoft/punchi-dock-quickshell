@@ -20,6 +20,13 @@ private slots:
         const QList<QKeySequence> screenSaverOnly{QKeySequence(Qt::Key_ScreenSaver)};
         QCOMPARE(GlobalShortcutHints::formatBestShortcut(screenSaverOnly),
             QKeySequence(Qt::Key_ScreenSaver).toString(QKeySequence::NativeText));
+
+        const QList<QKeySequence> powerProfileKeys{
+            QKeySequence(Qt::Key_Battery),
+            QKeySequence(Qt::META | Qt::Key_B)
+        };
+        QCOMPARE(GlobalShortcutHints::formatBestShortcut(powerProfileKeys),
+            QKeySequence(Qt::META | Qt::Key_B).toString(QKeySequence::NativeText));
     }
 
     void inactiveLookupReturnsEmptyWithoutQueryingService()
@@ -30,6 +37,7 @@ private slots:
         QCOMPARE(hints.lockShortcut(), QString());
         QCOMPARE(hints.logoutShortcut(), QString());
         QCOMPARE(hints.systemMonitorShortcut(), QString());
+        QCOMPARE(hints.powerProfileShortcut(), QString());
     }
 };
 

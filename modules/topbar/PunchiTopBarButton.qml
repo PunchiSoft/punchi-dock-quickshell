@@ -25,6 +25,8 @@ AbstractButton {
     property bool motionEnabled: true
     property string toolTipText: ""
     property real tooltipAnchorFloorY: 0
+    property bool hasAccentColor: false
+    property color accentColor: Kirigami.Theme.highlightColor
     signal middleClicked()
     readonly property bool focusVisible: root.activeFocus && root.Window.active
     property bool selected: false
@@ -77,7 +79,8 @@ AbstractButton {
             Layout.preferredWidth: root.iconSize
             Layout.preferredHeight: root.iconSize
             Layout.alignment: Qt.AlignVCenter
-            color: root.contentColor
+            isMask: root.hasAccentColor
+            color: root.hasAccentColor ? root.accentColor : root.contentColor
             Accessible.ignored: true
         }
         Label {
@@ -96,12 +99,13 @@ AbstractButton {
     background: Rectangle {
         objectName: "topBarButtonBackground"
         radius: Kirigami.Units.cornerRadius * 2
-        color: root.pressed ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
-            : root.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
-            : root.hoverEmphasis ? Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
-            : "transparent"
-        border.width: root.focusVisible ? Math.max(1, Kirigami.Units.smallSpacing / 4) : 0
-        border.color: Kirigami.Theme.highlightColor
+        color: root.pressed ? Qt.alpha(root.hasAccentColor ? root.accentColor : Kirigami.Theme.highlightColor, 0.3)
+            : root.selected ? Qt.alpha(root.hasAccentColor ? root.accentColor : Kirigami.Theme.highlightColor, 0.22)
+            : root.hoverEmphasis ? Qt.alpha(root.hasAccentColor ? root.accentColor : Kirigami.Theme.highlightColor, 0.14)
+            : (root.hasAccentColor ? Qt.alpha(root.accentColor, 0.16) : "transparent")
+        border.width: root.focusVisible ? Math.max(1, Kirigami.Units.smallSpacing / 4)
+            : (root.hasAccentColor ? 1 : 0)
+        border.color: root.focusVisible ? Kirigami.Theme.highlightColor : Qt.alpha(root.accentColor, 0.45)
         Behavior on color {
             enabled: root.motionEnabled
             ColorAnimation { duration: Kirigami.Units.shortDuration }

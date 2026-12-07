@@ -3,7 +3,8 @@
 PunchiDockTile owns dock-item semantics and a single icon/frame/hit transform.
 PunchiBalloonTooltip owns the shared themed speech-balloon tooltip surface
 used across the panel and control centre, while PunchiDockTooltip keeps the
-dock's historical 350 ms delay, and
+dock's historical 350 ms delay, PunchiShortcutKeycaps renders shared passive
+global-shortcut keycap pills for menu rows and dashboard cards, and
 PunchiAntialiasedSurface owns the shared MSAA layer. PunchiDockClickFeedback
 adapts the original bounce feedback and PunchiTwoHopBounce preserves its two-hop
 motion. PunchiUpdateBadge paints the update count as a tile child, so the

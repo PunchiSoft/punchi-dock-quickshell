@@ -9,6 +9,18 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add **Power profile** switcher (`PunchiTopBarPowerProfileCard` inside
+  `PunchiTopBarClockDashboard`), including live `KGlobalAccel`
+  `org_kde_powerdevil/powerProfile` shortcut keycaps (`PunchiShortcutKeycaps`),
+  configurable active profile colors across Dashboard, Control Centre's Energy
+  tile, and panel indicator (`Settings → Panel → Dashboard`, defaulting to red
+  Performance, normal Balanced, blue Power Save), `kcm_powerdevilprofilesconfig`
+  link, Weather card (`PunchiTopBarWeatherCard`, `WeatherClient`,
+  `PunchiWeatherParser`, `PunchiWeatherService`) with unconfigured notice, inline
+  Open-Meteo search, 3-day forecast, optional Clock Well weather pill
+  (`topBarClockShowWeatherPill`), temperature unit (`topBarWeatherUnit`), and
+  native KDE launchers (`plasmawindowed org.kde.plasma.weather`,
+  `kcm_regionandlang`, `kcm_clock`, optional `kweather`).
 - Keep pinned **Control Centre** action tiles (`dnd`, `storage`, `clipboard`,
   `energy`) anchored when active indicators appear on the top bar, add shared
   speech-balloon tooltips (`PunchiBalloonTooltip` backed by

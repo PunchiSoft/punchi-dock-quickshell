@@ -16,6 +16,7 @@ ColumnLayout {
     property date now: new Date()
     property var locale: Qt.locale()
     property bool compact: false
+    property bool fillHeight: false
     property int displayedYear: root.now.getFullYear()
     property int displayedMonth: root.now.getMonth()
     objectName: "topBarCalendar"
@@ -133,6 +134,11 @@ ColumnLayout {
                 }
             }
         }
+    }
+    Item {
+        visible: root.fillHeight
+        Layout.fillWidth: true
+        Layout.fillHeight: true
     }
     Button {
         objectName: "topBarCalendarToday"

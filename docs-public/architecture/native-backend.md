@@ -282,7 +282,24 @@ confirming. Manual inhibition uses `InhibitionLease` to hold paired cookies on
 `org.freedesktop.PowerManagement.Inhibit` (sleep) and `org.freedesktop.ScreenSaver`
 (screen locking), rolling back partial failures and releasing only Punchi-owned
 cookies on explicit disable, provider loss or adapter teardown without disturbing
-external inhibitors. `PunchiEnergyAdapter` exposes that boundary to
+ external inhibitors. `PunchiEnergyAdapter` exposes that boundary to
 `PunchiEnergyService`, which maps announced profile labels, applies PowerDevil/UPower
 charge-stop threshold normalization and keeps missing health or unknown profiles
 explicitly unavailable.
+
+## Weather lookup and native KDE launchers
+
+`WeatherClient` (`Punchi.Kde`) performs HTTPS queries only on user-initiated
+city searches (`geocoding-api.open-meteo.com`) or explicit/TTL-gated forecast
+refreshes (`api.open-meteo.com`) when a location is configured; unconfigured
+sessions make zero network calls. Transfers enforce a 10 s timeout, a 128 KiB
+payload cap, WGS84 coordinate validation, and WMO weather-code mapping inside
+`PunchiWeatherParser`, while temperature unit defaults follow
+`QLocale::measurementSystem()`.
+
+`KdeToolLauncher` expands its fixed allowlist with `kcm_clock` and
+`kcm_regionandlang`, and offers argument-list launchers for KDE's native Weather
+applet (`plasmawindowed org.kde.plasma.weather`) and optional `kweather` when
+present on `PATH`. `GlobalShortcutHints` adds a read-only `powerProfileShortcut`
+lookup for `org_kde_powerdevil` (`powerProfile`), filtering bare hardware keys
+such as `Battery` in favor of modified chords like `Meta+B`.

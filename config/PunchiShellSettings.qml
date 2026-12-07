@@ -7,8 +7,10 @@ import "PunchiClockPresets.js" as PunchiClockPresets
 import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "PunchiDockItemIds.js" as PunchiDockItemIds
 import "PunchiPanelModes.js" as PunchiPanelModes
+import "PunchiPowerProfileColors.js" as PunchiPowerProfileColors
 import "PunchiRecentPresentation.js" as PunchiRecentPresentation
 import "PunchiScreenSelection.js" as PunchiScreenSelection
+import "PunchiWeatherLocation.js" as PunchiWeatherLocation
 import "PunchiWindowPreviewGeometry.js" as PunchiWindowPreviewGeometry
 import "../adapters/kde"
 
@@ -133,6 +135,38 @@ QtObject {
     property bool topBarClockShowMediaPill: defaultProfile.topBarClockShowMediaPill
     property bool topBarClockMediaSpectrumEnabled: defaultProfile.topBarClockMediaSpectrumEnabled
     property bool topBarClockMediaSpectrumMulticolor: defaultProfile.topBarClockMediaSpectrumMulticolor
+    property bool topBarClockShowWeatherPill: defaultProfile.topBarClockShowWeatherPill
+    property string topBarWeatherUnit: defaultProfile.topBarWeatherUnit
+    onTopBarWeatherUnitChanged: {
+        if (!PunchiWeatherLocation.validUnit(topBarWeatherUnit))
+            topBarWeatherUnit = defaultProfile.topBarWeatherUnit
+    }
+    property var topBarWeatherLocation: PunchiWeatherLocation.defaultLocation()
+    onTopBarWeatherLocationChanged: {
+        if (!PunchiWeatherLocation.validLocation(topBarWeatherLocation)) {
+            topBarWeatherLocation = PunchiWeatherLocation.defaultLocation()
+            return
+        }
+        const normalized = PunchiWeatherLocation.normalizeLocation(topBarWeatherLocation)
+        if (JSON.stringify(normalized) !== JSON.stringify(topBarWeatherLocation))
+            topBarWeatherLocation = normalized
+    }
+    property bool topBarPowerProfileColorEnabled: defaultProfile.topBarPowerProfileColorEnabled
+    property string topBarPowerSaverColor: defaultProfile.topBarPowerSaverColor
+    onTopBarPowerSaverColorChanged: {
+        if (!PunchiPowerProfileColors.validColor(topBarPowerSaverColor))
+            topBarPowerSaverColor = defaultProfile.topBarPowerSaverColor
+    }
+    property string topBarBalancedColor: defaultProfile.topBarBalancedColor
+    onTopBarBalancedColorChanged: {
+        if (!PunchiPowerProfileColors.validColor(topBarBalancedColor))
+            topBarBalancedColor = defaultProfile.topBarBalancedColor
+    }
+    property string topBarPerformanceColor: defaultProfile.topBarPerformanceColor
+    onTopBarPerformanceColorChanged: {
+        if (!PunchiPowerProfileColors.validColor(topBarPerformanceColor))
+            topBarPerformanceColor = defaultProfile.topBarPerformanceColor
+    }
     property bool topBarThirdPartyTrayEnabled: defaultProfile.topBarThirdPartyTrayEnabled
     // The menu trigger's preference is kept even when the active theme cannot
     // resolve it; the view and preview fall back to start-here-kde.
@@ -483,7 +517,10 @@ QtObject {
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
-            topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor, topBarThirdPartyTrayEnabled,
+            topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor,
+            topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
+            topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
+            topBarThirdPartyTrayEnabled,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
@@ -584,6 +621,21 @@ QtObject {
                 ? data.topBarClockMediaSpectrumEnabled : defaultProfile.topBarClockMediaSpectrumEnabled
             topBarClockMediaSpectrumMulticolor = typeof data.topBarClockMediaSpectrumMulticolor === "boolean"
                 ? data.topBarClockMediaSpectrumMulticolor : defaultProfile.topBarClockMediaSpectrumMulticolor
+            topBarClockShowWeatherPill = typeof data.topBarClockShowWeatherPill === "boolean"
+                ? data.topBarClockShowWeatherPill : defaultProfile.topBarClockShowWeatherPill
+            topBarWeatherUnit = PunchiWeatherLocation.validUnit(data.topBarWeatherUnit)
+                ? data.topBarWeatherUnit : defaultProfile.topBarWeatherUnit
+            topBarWeatherLocation = PunchiWeatherLocation.validLocation(data.topBarWeatherLocation)
+                ? PunchiWeatherLocation.normalizeLocation(data.topBarWeatherLocation)
+                : PunchiWeatherLocation.defaultLocation()
+            topBarPowerProfileColorEnabled = typeof data.topBarPowerProfileColorEnabled === "boolean"
+                ? data.topBarPowerProfileColorEnabled : defaultProfile.topBarPowerProfileColorEnabled
+            topBarPowerSaverColor = PunchiPowerProfileColors.validColor(data.topBarPowerSaverColor)
+                ? data.topBarPowerSaverColor : defaultProfile.topBarPowerSaverColor
+            topBarBalancedColor = PunchiPowerProfileColors.validColor(data.topBarBalancedColor)
+                ? data.topBarBalancedColor : defaultProfile.topBarBalancedColor
+            topBarPerformanceColor = PunchiPowerProfileColors.validColor(data.topBarPerformanceColor)
+                ? data.topBarPerformanceColor : defaultProfile.topBarPerformanceColor
             topBarThirdPartyTrayEnabled = typeof data.topBarThirdPartyTrayEnabled === "boolean"
                 ? data.topBarThirdPartyTrayEnabled : defaultProfile.topBarThirdPartyTrayEnabled
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum

@@ -12,6 +12,7 @@ import "../../config/PunchiPanelItems.js" as PanelItems
 import "../../config/PunchiControlCenterItems.js" as ControlCenterItems
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../config/PunchiMotion.js" as PunchiMotion
+import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
 // Qt Quick presentation of the top panel. The bar and its popups live here and
 // know nothing about Quickshell windows, the menu controller or KDE adapters:
@@ -68,7 +69,21 @@ Item {
     property string clockPopupMode: "balloon"
     property bool clockShowCpuPill: true
     property bool clockShowMediaPill: true
+    property bool clockShowWeatherPill: false
     property bool clockMediaSpectrumMulticolor: true
+    property bool powerProfileColorEnabled: true
+    property string powerSaverColor: "blue"
+    property string balancedColor: "normal"
+    property string performanceColor: "red"
+    readonly property string activePowerProfile: root.controls && root.controls.energy
+        && root.controls.energy.powerProfilesAvailable
+        ? String(root.controls.energy.activeProfile || "") : ""
+    readonly property string activePowerProfileColorId: PowerProfileColors.colorIdForProfile(
+        root.activePowerProfile, root.powerProfileColorEnabled,
+        root.powerSaverColor, root.balancedColor, root.performanceColor)
+    readonly property bool activePowerProfileTinted: PowerProfileColors.hasTint(root.activePowerProfileColorId)
+    readonly property color activePowerProfileColor: PowerProfileColors.resolveThemeColor(
+        root.activePowerProfileColorId, Kirigami.Theme)
     property bool trayEnabled: false
     property var hostInfo: null
     readonly property bool clockCentered: root.clockAlignment === "center"
@@ -196,6 +211,9 @@ Item {
     signal systemSettingsRequested()
     signal discoverRequested()
     signal systemMonitorRequested()
+    signal plasmaWeatherRequested()
+    signal kweatherRequested()
+    signal weatherUnitRequested(string unit)
     signal recentFileRequested(string resource)
     signal sessionActionRequested(string action)
     Kirigami.Theme.inherit: false
@@ -335,6 +353,12 @@ Item {
         root.preparePopupSwitch(calendarPopup)
         if (root.hostInfo && typeof root.hostInfo.refreshUptime === "function")
             root.hostInfo.refreshUptime()
+        if (root.shortcutHints && typeof root.shortcutHints.refresh === "function")
+            root.shortcutHints.refresh()
+        if (root.controls && root.controls.energy && typeof root.controls.energy.refresh === "function")
+            root.controls.energy.refresh()
+        if (root.controls && root.controls.weather && typeof root.controls.weather.refresh === "function")
+            root.controls.weather.refresh(false)
         if (root.loadedClockPopup && typeof root.loadedClockPopup.openCurrentMonth === "function")
             root.loadedClockPopup.openCurrentMonth()
         calendarPopup.open()
@@ -487,6 +511,8 @@ Item {
                         showLabel: false
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
+                        hasAccentColor: modelData === "energy" && root.activePowerProfileTinted
+                        accentColor: root.activePowerProfileColor
                         selected: entryPopup.openRequested && root.entryId === modelData
                         onClicked: root.openEntry(modelData, indicator)
                         onMiddleClicked: {
@@ -560,6 +586,12 @@ Item {
             showCpuPill: root.clockShowCpuPill
             cpuPercent: root.controls && root.controls.telemetry && root.controls.telemetry.available
                 ? root.controls.telemetry.cpuPercent : -1
+            showWeatherPill: root.clockShowWeatherPill
+            weatherConfigured: !!(root.controls && root.controls.weather && root.controls.weather.configured)
+            weatherHasForecast: !!(root.controls && root.controls.weather && root.controls.weather.hasForecast)
+            weatherTemp: root.controls && root.controls.weather ? root.controls.weather.temperature : 0
+            weatherIcon: root.controls && root.controls.weather
+                ? root.controls.weather.iconName : "weather-none-available"
             showMediaPill: root.clockShowMediaPill
             spectrumMulticolor: root.clockMediaSpectrumMulticolor
             mediaAvailable: !!(root.controls && root.controls.media && root.controls.media.available)
@@ -707,6 +739,10 @@ Item {
             primaryWidth: root.controlCenterSize.primaryWidth - quickControlsPopup.inset * 2
             itemModes: root.controlCenterItemModes
             showAll: root.controlCenterShowAll
+            powerProfileColorEnabled: root.powerProfileColorEnabled
+            powerSaverColor: root.powerSaverColor
+            balancedColor: root.balancedColor
+            performanceColor: root.performanceColor
             onPanelSettingsRequested: { root.closePopups(); root.dockSettingsRequested() }
             maximumHeight: root.controlCenterSize.maximumContentHeight
             fillHeight: root.controlCenterSize.fillHeight
@@ -783,7 +819,7 @@ Item {
         minimumAnchorBottomY: root.popupAnchorFloorY
         alignment: root.clockCentered ? "center" : "right"
         preferredWidth: root.clockPopupMode === "balloon"
-            ? Math.min(Kirigami.Units.gridUnit * 31, Math.max(Kirigami.Units.gridUnit * 20, calendarPopup.boundsWidth))
+            ? Math.min(Kirigami.Units.gridUnit * 35, Math.max(Kirigami.Units.gridUnit * 24, calendarPopup.boundsWidth))
             : Kirigami.Units.gridUnit * 19
         revealOnOpen: root.clockPopupMode === "balloon"
         reducedMotion: root.reducedMotion
@@ -820,11 +856,38 @@ Item {
                 mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
+                energy: root.controls && root.controls.energy ? root.controls.energy : null
+                powerProfileShortcut: root.shortcutHints && root.shortcutHints.powerProfile
+                    ? String(root.shortcutHints.powerProfile) : ""
+                powerProfileColorEnabled: root.powerProfileColorEnabled
+                powerSaverColor: root.powerSaverColor
+                balancedColor: root.balancedColor
+                performanceColor: root.performanceColor
+                weather: root.controls && root.controls.weather ? root.controls.weather : null
+                plasmaWeatherAvailable: !!(root.controls && root.controls.plasmaWeatherAvailable)
+                kweatherAvailable: !!(root.controls && root.controls.kweatherAvailable)
                 reducedMotion: root.reducedMotion
                 onSystemMonitorRequested: {
                     root.closePopups()
                     root.systemMonitorRequested()
                 }
+                onPowerSettingsRequested: {
+                    root.closePopups()
+                    root.settingsModuleRequested("energy")
+                }
+                onPlasmaWeatherRequested: {
+                    root.closePopups()
+                    root.plasmaWeatherRequested()
+                }
+                onRegionalSettingsRequested: {
+                    root.closePopups()
+                    root.settingsModuleRequested("region")
+                }
+                onKweatherRequested: {
+                    root.closePopups()
+                    root.kweatherRequested()
+                }
+                onWeatherUnitChanged: unit => root.weatherUnitRequested(unit)
             }
         }
         Component {

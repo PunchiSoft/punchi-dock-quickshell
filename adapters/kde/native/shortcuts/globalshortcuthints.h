@@ -19,6 +19,7 @@ class GlobalShortcutHints : public QObject
     Q_PROPERTY(QString shutdownShortcut READ shutdownShortcut NOTIFY shortcutsChanged)
     Q_PROPERTY(QString lockShortcut READ lockShortcut NOTIFY shortcutsChanged)
     Q_PROPERTY(QString logoutShortcut READ logoutShortcut NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString powerProfileShortcut READ powerProfileShortcut NOTIFY shortcutsChanged)
 
 public:
     explicit GlobalShortcutHints(QObject *parent = nullptr);
@@ -32,6 +33,7 @@ public:
     QString shutdownShortcut() const { return m_shutdownShortcut; }
     QString lockShortcut() const { return m_lockShortcut; }
     QString logoutShortcut() const { return m_logoutShortcut; }
+    QString powerProfileShortcut() const { return m_powerProfileShortcut; }
 
     Q_INVOKABLE QString lookup(const QString &componentName, const QString &actionId) const;
     Q_INVOKABLE void refresh();
@@ -50,4 +52,5 @@ private:
     QString m_shutdownShortcut;
     QString m_lockShortcut;
     QString m_logoutShortcut;
+    QString m_powerProfileShortcut;
 };

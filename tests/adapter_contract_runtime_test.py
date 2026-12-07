@@ -72,6 +72,8 @@ ShellRoot {
     PunchiThemeModeAdapter { id: themeMode }
     PunchiSystemTelemetryAdapter { id: systemTelemetry }
     PunchiSystemTelemetryService { id: systemTelemetryService; provider: systemTelemetry }
+    PunchiWeatherAdapter { id: weather }
+    PunchiWeatherService { id: weatherService; provider: weather }
     PunchiVirtualDesktopAdapter { id: virtualDesktops }
     PunchiVirtualDesktopService { id: virtualDesktopService; provider: virtualDesktops }
     PunchiAudioSpectrumAdapter { id: audioSpectrum }
@@ -206,6 +208,7 @@ ShellRoot {
             ["available", "devices", "pending", "lastOperation", "lastTarget", "lastSuccess", "lastError"])
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "launchScreenCapture",
+             "launchPlasmaWeather", "launchKWeather",
              "openSettingsModule", "settingsModuleId", "openAbout",
              "openSystemSettings", "openSystemMonitor"])
         probe.checkMethods(sessionMedia, "PunchiMprisAdapter", ["playbackStatus", "refreshPosition", "seekTo"])
@@ -221,10 +224,10 @@ ShellRoot {
         probe.checkProperties(audioPreferences, "PunchiAudioPreferencesAdapter", ["osdVisible", "osdWritable", "boostEnabled", "boostWritable"])
         probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
         probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
-        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active", "screenCaptureAvailable"])
+        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active", "screenCaptureAvailable", "plasmaWeatherAvailable", "kweatherAvailable"])
         probe.checkMethods(shortcutHints, "PunchiGlobalShortcutHintsAdapter", ["refresh"])
         probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
-            ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout"])
+            ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout", "powerProfile"])
         probe.checkMethods(nightLight, "PunchiNightLightAdapter",
             ["refresh", "setEnabled", "setMode", "setInhibited", "previewStrength", "setStrength", "stopPreview"])
         probe.checkProperties(nightLight, "PunchiNightLightAdapter",
@@ -248,6 +251,19 @@ ShellRoot {
              "memoryPercent", "memoryUsedGiB", "memoryTotalGiB",
              "rootDiskPercent", "rootDiskUsedGiB", "rootDiskTotalGiB",
              "gpuAvailable", "gpuPercent", "gpuTemperatureC", "loadAverageText"])
+        probe.checkMethods(weather, "PunchiWeatherAdapter",
+            ["searchLocations", "clearSearch", "fetchForecast", "clearForecast"])
+        probe.checkProperties(weather, "PunchiWeatherAdapter",
+            ["active", "defaultCelsius", "searching", "searchResults", "searchError",
+             "loadingForecast", "forecast", "forecastError", "lastFetchedMs"])
+        probe.checkMethods(weatherService, "PunchiWeatherService",
+            ["refresh", "searchLocations", "clearSearch", "selectLocation", "clearLocation",
+             "conditionText", "shortDayLabel"])
+        probe.checkProperties(weatherService, "PunchiWeatherService",
+            ["configured", "cityName", "unitMode", "useCelsius", "unitSymbol",
+             "providerAvailable", "searching", "searchResults", "searchError",
+             "loadingForecast", "forecastError", "hasForecast", "temperature",
+             "highTemp", "lowTemp", "iconName", "conditionKey", "conditionLabel", "dailyForecast"])
         probe.checkMethods(virtualDesktops, "PunchiVirtualDesktopAdapter",
             ["refresh", "switchDesktop", "createDesktop", "removeDesktop", "renameDesktop"])
         probe.checkProperties(virtualDesktops, "PunchiVirtualDesktopAdapter",

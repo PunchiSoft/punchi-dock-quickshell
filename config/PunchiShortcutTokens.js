@@ -6,7 +6,7 @@ function normalizeToken(raw) {
     if (!trimmed) return null
     const lower = trimmed.toLowerCase()
     if (lower === "meta" || lower === "super" || lower === "win")
-        return {kind: "icon", iconName: "start-here-kde-symbolic", label: trimmed}
+        return {kind: "text", label: "Super"}
     if (lower === "sleep" || lower === "suspender" || lower === "hibernate" || lower === "suspend")
         return {kind: "icon", iconName: "system-suspend-symbolic", label: trimmed}
     if (lower === "control") return {kind: "text", label: "Ctrl"}

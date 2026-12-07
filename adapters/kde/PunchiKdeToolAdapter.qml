@@ -15,6 +15,10 @@ QtObject {
     function launchBluetoothWizard(): bool { return root.launcher.launchBluetoothWizard() }
     readonly property bool screenCaptureAvailable: root.active && root.launcher.screenCaptureAvailable()
     function launchScreenCapture(recording: bool): bool { return root.launcher.launchScreenCapture(recording) }
+    readonly property bool plasmaWeatherAvailable: root.active && root.launcher.plasmaWeatherAvailable()
+    function launchPlasmaWeather(): bool { return root.launcher.launchPlasmaWeather() }
+    readonly property bool kweatherAvailable: root.active && root.launcher.kweatherAvailable()
+    function launchKWeather(): bool { return root.launcher.launchKWeather() }
     function openAbout(): bool { return root.launcher.openAbout() }
     function openSystemSettings(): bool { return root.launcher.openSystemSettings() }
     function openSystemMonitor(): bool { return root.launcher.openSystemMonitor() }
@@ -26,6 +30,8 @@ QtObject {
         case "storage": return "kcm_device_automounter"
         case "notifications": return "kcm_notifications"
         case "energy": return "kcm_powerdevilprofilesconfig"
+        case "clock": return "kcm_clock"
+        case "region": return "kcm_regionandlang"
         case "display": return "kcm_kscreen"
         case "nightlight": return "kcm_nightlight"
         case "theme": return "kcm_lookandfeel"

@@ -326,4 +326,45 @@ TestCase {
         compare(PunchiProfileDocument.parse('{"version":11,"constructor":{"prototype":{}}}').reason,
             "invalid-field")
     }
+
+    function test_validates_weatherSettings() {
+        const valid = PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarClockShowWeatherPill: true,
+            topBarWeatherUnit: "celsius",
+            topBarPowerProfileColorEnabled: true,
+            topBarPowerSaverColor: "blue",
+            topBarBalancedColor: "normal",
+            topBarPerformanceColor: "red",
+            topBarWeatherLocation: {
+                configured: true,
+                name: "Los Ángeles",
+                admin1: "Biobío",
+                country: "Chile",
+                displayName: "Los Ángeles, Biobío",
+                latitude: -37.4697,
+                longitude: -72.3537
+            }
+        }))
+        verify(valid.ok)
+        compare(valid.profile.topBarWeatherUnit, "celsius")
+        compare(valid.profile.topBarPerformanceColor, "red")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarWeatherUnit: "kelvin"
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarPerformanceColor: "purple"
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarWeatherLocation: {
+                configured: true,
+                name: "Bad",
+                latitude: 95,
+                longitude: 0
+            }
+        })).reason, "invalid-field")
+    }
 }

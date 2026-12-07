@@ -1038,31 +1038,56 @@ TestCase {
         const tabs = control(window, "panelSettingsTabs")
         const topTab = control(window, "panelTopBarTab")
         const controlTab = control(window, "panelControlCenterTab")
+        const dashboardTab = control(window, "panelDashboardTab")
         const topPage = control(window, "panelTopBarTabPage")
         const controlPage = control(window, "panelControlCenterTabPage")
-        verify(tabs !== null && topTab !== null && controlTab !== null
-            && topPage !== null && controlPage !== null)
+        const dashboardPage = control(window, "panelDashboardTabPage")
+        verify(tabs !== null && topTab !== null && controlTab !== null && dashboardTab !== null
+            && topPage !== null && controlPage !== null && dashboardPage !== null)
         compare(tabs.currentIndex, 0)
-        verify(topPage.visible && !controlPage.visible)
+        verify(topPage.visible && !controlPage.visible && !dashboardPage.visible)
         verify(control(window, "topBarCard").visible)
         verify(control(window, "topBarFloating").visible)
 
         // Switching to Control centre shows the Control centre card without mixing Top panel controls.
         mouseClick(controlTab)
         compare(tabs.currentIndex, 1)
-        verify(!topPage.visible && controlPage.visible)
+        verify(!topPage.visible && controlPage.visible && !dashboardPage.visible)
         verify(control(window, "controlCenterCard").visible)
         verify(control(window, "controlCenterLayout").visible)
         verify(control(window, "controlCenterShowAll").visible)
         view.focusFirst()
         tryCompare(control(window, "controlCenterLayout"), "activeFocus", true)
 
-        // Keyboard Left arrow on the tab bar returns to Top panel.
+        // Switching to Dashboard tab shows Dashboard weather and power-profile color controls.
+        mouseClick(dashboardTab)
+        compare(tabs.currentIndex, 2)
+        verify(!topPage.visible && !controlPage.visible && dashboardPage.visible)
+        verify(control(window, "dashboardSettingsCard").visible)
+        const weatherPill = control(window, "topBarClockShowWeatherPill")
+        const weatherUnit = control(window, "topBarWeatherUnit")
+        const colorEnabled = control(window, "dashboardPowerProfileColorEnabled")
+        const saverColor = control(window, "dashboardPowerSaverColor")
+        const perfColor = control(window, "dashboardPerformanceColor")
+        verify(weatherPill !== null && weatherUnit !== null && colorEnabled !== null
+            && saverColor !== null && perfColor !== null)
+        weatherPill.toggle()
+        weatherUnit.activated(1)
+        saverColor.activated(4)
+        compare(view.settings.topBarClockShowWeatherPill, true)
+        compare(view.settings.topBarWeatherUnit, "celsius")
+        compare(view.settings.topBarPowerSaverColor, "green")
+
+        // Keyboard Left arrow twice on the tab bar returns through Control centre to Top panel.
+        dashboardTab.forceActiveFocus(Qt.TabFocusReason)
+        verify(dashboardTab.activeFocus)
+        keyClick(Qt.Key_Left)
+        compare(tabs.currentIndex, 1)
         controlTab.forceActiveFocus(Qt.TabFocusReason)
         verify(controlTab.activeFocus)
         keyClick(Qt.Key_Left)
         compare(tabs.currentIndex, 0)
-        verify(topPage.visible && !controlPage.visible)
+        verify(topPage.visible && !controlPage.visible && !dashboardPage.visible)
         window.close()
     }
     function test_resetPendingAndReopen(): void {
