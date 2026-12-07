@@ -14,6 +14,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   balance column height and eliminate vertical calendar stretching), and add an
   ISO-8601 week number column (`Wk`) to `PunchiTopBarCalendar` across both
   Dashboard and classic Calendar views.
+- Reserve three-digit (`100%`/`000%`) `TextMetrics` label width with right-aligned
+  text on the top-bar Clock Well CPU standby pill (`PunchiTopBarClockTrigger`)
+  so transitions across 1, 2, and 3 digits never resize the capsule.
 - Add selectable **Media** artwork styles (`topBarClockMediaArtworkStyle`:
   `rounded`, `cassette`, `cd`) in `PunchiTopBarMediaArtwork` (clipped in a
   single analytic SDF pass via `Kirigami.ShadowedTexture` and

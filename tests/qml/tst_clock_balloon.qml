@@ -364,6 +364,16 @@ TestCase {
         verify(trigger.standbyChromeWidth > 0)
         verify(trigger.implicitWidth > baseWidth)
 
+        // CPU standby pill keeps a fixed width across 1-, 2-, and 3-digit percentages (0%..100%).
+        const stableCpuWidth = cpuPill.implicitWidth
+        const stableTriggerWidth = trigger.implicitWidth
+        for (const pct of [0, 4, 9, 37, 88, 100]) {
+            trigger.cpuPercent = pct
+            verify(waitForRendering(trigger))
+            compare(cpuPill.implicitWidth, stableCpuWidth)
+            compare(trigger.implicitWidth, stableTriggerWidth)
+        }
+
         // Plain mode hides standby pills.
         trigger.recessed = false
         verify(!cpuPill.visible)
