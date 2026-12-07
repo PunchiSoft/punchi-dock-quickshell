@@ -799,7 +799,7 @@ Item {
         minimumAnchorBottomY: root.popupAnchorFloorY
         alignment: root.clockCentered ? "center" : "right"
         preferredWidth: root.clockPopupMode === "balloon"
-            ? Math.min(Kirigami.Units.gridUnit * 31, Math.max(Kirigami.Units.gridUnit * 20, calendarPopup.boundsWidth))
+            ? Math.min(Kirigami.Units.gridUnit * 35, Math.max(Kirigami.Units.gridUnit * 24, calendarPopup.boundsWidth))
             : Kirigami.Units.gridUnit * 19
         revealOnOpen: root.clockPopupMode === "balloon"
         reducedMotion: root.reducedMotion

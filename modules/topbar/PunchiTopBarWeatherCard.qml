@@ -271,11 +271,50 @@ PunchiTopBarSection {
                 id: configureBtn
                 objectName: "clockDashboardWeatherConfigure"
                 PunchiPointerCursor {}
-                highlighted: !root.pickerExpanded
-                icon.name: "mark-location"
+                leftPadding: Kirigami.Units.smallSpacing * 1.25
+                rightPadding: Kirigami.Units.smallSpacing * 1.25
                 text: root.pickerExpanded ? qsTr("Hide search") : qsTr("Configure location")
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Accessible.name: text
                 onClicked: root.togglePicker()
+
+                contentItem: RowLayout {
+                    spacing: 4
+                    Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
+                    Kirigami.Icon {
+                        source: "mark-location"
+                        implicitWidth: Kirigami.Units.iconSizes.small
+                        implicitHeight: implicitWidth
+                        color: Kirigami.Theme.textColor
+                        Layout.alignment: Qt.AlignVCenter
+                        Accessible.ignored: true
+                    }
+                    Label {
+                        text: configureBtn.text
+                        font: Kirigami.Theme.defaultFont
+                        color: Kirigami.Theme.textColor
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        Layout.maximumWidth: Math.max(0, configureBtn.width - Kirigami.Units.iconSizes.small - 18)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                    Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
+                }
+
+                background: Rectangle {
+                    radius: Kirigami.Units.cornerRadius
+                    color: root.pickerExpanded
+                        ? Qt.alpha(Kirigami.Theme.textColor, configureBtn.hovered ? 0.14 : 0.08)
+                        : Qt.alpha(Kirigami.Theme.highlightColor, configureBtn.pressed
+                            ? 0.30 : (configureBtn.hovered ? 0.24 : 0.16))
+                    border.width: 1
+                    border.color: configureBtn.visualFocus
+                        ? Kirigami.Theme.focusColor
+                        : (root.pickerExpanded
+                            ? Qt.alpha(Kirigami.Theme.textColor, 0.18)
+                            : Qt.alpha(Kirigami.Theme.highlightColor, 0.52))
+                }
             }
 
             Button {
@@ -283,6 +322,8 @@ PunchiTopBarSection {
                 objectName: "clockDashboardWeatherOpenKdeWidget"
                 visible: root.plasmaWeatherAvailable
                 PunchiPointerCursor {}
+                leftPadding: Kirigami.Units.smallSpacing * 1.25
+                rightPadding: Kirigami.Units.smallSpacing * 1.25
                 icon.name: "weather-few-clouds"
                 text: qsTr("KDE Weather")
                 onClicked: root.plasmaWeatherRequested()
@@ -461,13 +502,35 @@ PunchiTopBarSection {
                 }
 
                 Button {
+                    id: searchSubmitBtn
                     objectName: "clockDashboardWeatherSearchSubmit"
                     PunchiPointerCursor {}
                     text: qsTr("Search")
                     enabled: searchInput.text.trim().length >= 2
                         && !(root.weather && root.weather.searching)
-                    highlighted: enabled
                     onClicked: root.submitSearch()
+
+                    contentItem: Label {
+                        text: searchSubmitBtn.text
+                        color: searchSubmitBtn.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        textFormat: Text.PlainText
+                    }
+
+                    background: Rectangle {
+                        radius: Kirigami.Units.cornerRadius
+                        color: searchSubmitBtn.enabled
+                            ? Qt.alpha(Kirigami.Theme.highlightColor, searchSubmitBtn.pressed
+                                ? 0.30 : (searchSubmitBtn.hovered ? 0.24 : 0.16))
+                            : Qt.alpha(Kirigami.Theme.textColor, 0.05)
+                        border.width: 1
+                        border.color: searchSubmitBtn.visualFocus
+                            ? Kirigami.Theme.focusColor
+                            : (searchSubmitBtn.enabled
+                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.52)
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.10))
+                    }
                 }
             }
 

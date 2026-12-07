@@ -174,6 +174,10 @@ PunchiTopBarSection {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumWidth: 0
+                    leftPadding: 4
+                    rightPadding: 4
+                    topPadding: 2
+                    bottomPadding: 2
                     checkable: true
                     checked: isCurrent
                     enabled: !!(root.energy && !root.energy.profilePending
@@ -211,7 +215,7 @@ PunchiTopBarSection {
                                     ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor)
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
-                            Layout.maximumWidth: Math.max(0, segmentBtn.width - Kirigami.Units.iconSizes.small - 10)
+                            Layout.maximumWidth: Math.max(0, segmentBtn.width - Kirigami.Units.iconSizes.small - 6)
                             Layout.alignment: Qt.AlignVCenter
                         }
                         Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }

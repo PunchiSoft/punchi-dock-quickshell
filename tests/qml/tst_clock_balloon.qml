@@ -738,7 +738,14 @@ TestCase {
 
         const unconfigured = findChild(balloon, "clockDashboardWeatherUnconfigured")
         const notice = findChild(balloon, "clockDashboardWeatherUnconfiguredNotice")
+        const calCard = findChild(balloon, "clockDashboardCalendarCard")
+        const weatherCard = findChild(balloon, "clockDashboardWeatherCard")
+        const cal = findChild(balloon, "topBarCalendar")
         verify(unconfigured !== null && unconfigured.visible)
+        verify(calCard !== null && weatherCard !== null && cal !== null)
+        // Wide two-column Dashboard must never let the calendar overlap right-column cards.
+        verify(cal.calendarWidth <= calCard.width)
+        verify(calCard.mapToItem(balloon, calCard.width, 0).x <= weatherCard.mapToItem(balloon, 0, 0).x)
         compare(notice.text,
             "No weather location is configured yet. Choose a city here for local forecasts, or open KDE's Weather widget or Regional Settings.")
 

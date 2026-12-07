@@ -32,7 +32,7 @@ GridLayout {
     signal weatherUnitChanged(string unit)
 
     objectName: "clockDashboardTab"
-    readonly property bool wideLayout: width >= Kirigami.Units.gridUnit * 24
+    readonly property bool wideLayout: width >= Kirigami.Units.gridUnit * 26
     columns: root.wideLayout ? 2 : 1
     columnSpacing: Kirigami.Units.smallSpacing * 1.5
     rowSpacing: Kirigami.Units.smallSpacing * 1.5
@@ -68,14 +68,21 @@ GridLayout {
     }
 
     ColumnLayout {
+        id: leftCol
         Layout.fillWidth: true
-        Layout.minimumWidth: 0
+        Layout.fillHeight: root.wideLayout
+        Layout.minimumWidth: root.wideLayout
+            ? Math.max(calendar.calendarWidth + Kirigami.Units.mediumSpacing * 2,
+                Kirigami.Units.gridUnit * 13)
+            : 0
+        Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.44) : root.width
         Layout.alignment: Qt.AlignTop
         spacing: Kirigami.Units.smallSpacing * 1.5
 
         PunchiTopBarSection {
             objectName: "clockDashboardHostCard"
             Layout.fillWidth: true
+            clip: true
             padding: Kirigami.Units.mediumSpacing
             spacing: Kirigami.Units.smallSpacing
 
@@ -264,25 +271,25 @@ GridLayout {
             objectName: "clockDashboardCalendarCard"
             Layout.fillWidth: true
             Layout.fillHeight: root.wideLayout
+            clip: true
             padding: Kirigami.Units.mediumSpacing
 
             PunchiTopBarCalendar {
                 id: calendar
                 now: root.now
                 compact: true
+                fillHeight: root.wideLayout
                 Layout.fillWidth: true
-            }
-            Item {
-                visible: root.wideLayout
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.fillHeight: root.wideLayout
             }
         }
     }
 
     ColumnLayout {
+        id: rightCol
         Layout.fillWidth: true
-        Layout.minimumWidth: 0
+        Layout.minimumWidth: root.wideLayout ? Kirigami.Units.gridUnit * 15 : 0
+        Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.56) : root.width
         Layout.alignment: Qt.AlignTop
         spacing: Kirigami.Units.smallSpacing * 1.5
 
