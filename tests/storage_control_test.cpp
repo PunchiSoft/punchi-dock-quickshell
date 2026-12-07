@@ -1,8 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QtTest>
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusMetaType>
 #include <QDBusObjectPath>
+#include <QDBusPendingCallWatcher>
+#include <QDBusVirtualObject>
 
 #include "storage/storageparser.h"
+
+using InterfacePropertiesMap = QMap<QString, QVariantMap>;
+using ManagedObjectsWireMap = QMap<QDBusObjectPath, InterfacePropertiesMap>;
+Q_DECLARE_METATYPE(InterfacePropertiesMap)
+Q_DECLARE_METATYPE(ManagedObjectsWireMap)
 
 using namespace PunchiStorage;
 
@@ -62,6 +73,7 @@ private slots:
     void unknownDriveBlockIsExcluded();
     void drivesKeepAStableOrder();
     void usbConnectionBusAndHintSystemVolumeBehavior();
+    void dbusWireManagedObjectsAndNulMountPoints();
     void errorNamesMapToThePresentedCodes();
 };
 
@@ -257,6 +269,107 @@ void StorageControlTest::usbConnectionBusAndHintSystemVolumeBehavior()
     QCOMPARE(volumes.first().toMap().value(QStringLiteral("bytesTotal")).toLongLong(), qint64(32000000000));
     QCOMPARE(volumes.first().toMap().value(QStringLiteral("bytesAvailable")).toLongLong(), qint64(-1));
     QCOMPARE(confirmDriveRemoval(objects, kDrivePath), QStringLiteral("protected"));
+}
+
+void StorageControlTest::dbusWireManagedObjectsAndNulMountPoints()
+{
+    qDBusRegisterMetaType<InterfacePropertiesMap>();
+    qDBusRegisterMetaType<ManagedObjectsWireMap>();
+
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    QVERIFY(bus.isConnected());
+
+    class MockUDisksObjectManager : public QDBusVirtualObject
+    {
+    public:
+        using QDBusVirtualObject::QDBusVirtualObject;
+        QString introspect(const QString &path) const override
+        {
+            Q_UNUSED(path)
+            return QStringLiteral(
+                "<node><interface name=\"org.freedesktop.DBus.ObjectManager\">"
+                "<method name=\"GetManagedObjects\">"
+                "<arg name=\"objects\" type=\"a{oa{sa{sv}}}\" direction=\"out\"/>"
+                "</method></interface></node>");
+        }
+        bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override
+        {
+            if (message.member() != QStringLiteral("GetManagedObjects"))
+                return false;
+            ManagedObjectsWireMap payload;
+            QVariantMap driveProps;
+            driveProps.insert(QStringLiteral("ConnectionBus"), QStringLiteral("usb"));
+            driveProps.insert(QStringLiteral("Removable"), false);
+            driveProps.insert(QStringLiteral("MediaAvailable"), true);
+            driveProps.insert(QStringLiteral("Model"), QStringLiteral("USB Enclosure"));
+            payload.insert(QDBusObjectPath(kDrivePath), {{kDriveInterface, driveProps}});
+
+            QVariantMap blockProps;
+            blockProps.insert(QStringLiteral("Drive"), QVariant::fromValue(QDBusObjectPath(kDrivePath)));
+            blockProps.insert(QStringLiteral("IdUsage"), QStringLiteral("filesystem"));
+            blockProps.insert(QStringLiteral("IdLabel"), QStringLiteral("DATOS"));
+            blockProps.insert(QStringLiteral("IdType"), QStringLiteral("exfat"));
+            blockProps.insert(QStringLiteral("PreferredDevice"), QByteArray("/dev/sda10\0", 11));
+            blockProps.insert(QStringLiteral("Size"), quint64(53687091200));
+            blockProps.insert(QStringLiteral("HintIgnore"), false);
+            blockProps.insert(QStringLiteral("HintSystem"), false);
+            QVariantMap fsProps;
+            QDBusArgument mountPointsArg;
+            mountPointsArg.beginArray(QMetaType::fromType<QByteArray>());
+            mountPointsArg << QByteArray("/run/media/user/DATOS\0", 22);
+            mountPointsArg.endArray();
+            fsProps.insert(QStringLiteral("MountPoints"), QVariant::fromValue(mountPointsArg));
+            payload.insert(QDBusObjectPath(kBlockOne),
+                {{kBlockInterface, blockProps}, {kFilesystemInterface, fsProps}});
+
+            QVariantMap unlabelledProps = blockProps;
+            unlabelledProps.insert(QStringLiteral("IdLabel"), QString());
+            unlabelledProps.insert(QStringLiteral("PreferredDevice"), QByteArray("/dev/sda3\0", 9));
+            QVariantMap unlabelledFsProps;
+            QDBusArgument emptyMountPointsArg;
+            emptyMountPointsArg.beginArray(QMetaType::fromType<QByteArray>());
+            emptyMountPointsArg.endArray();
+            unlabelledFsProps.insert(QStringLiteral("MountPoints"), QVariant::fromValue(emptyMountPointsArg));
+            payload.insert(QDBusObjectPath(kBlockTwo),
+                {{kBlockInterface, unlabelledProps}, {kFilesystemInterface, unlabelledFsProps}});
+
+            connection.send(message.createReply(QVariant::fromValue(payload)));
+            return true;
+        }
+    };
+
+    const QString path = QStringLiteral("/org/punchi/TestUDisks2");
+    MockUDisksObjectManager mock;
+    QVERIFY(bus.registerVirtualObject(path, &mock));
+
+    QDBusMessage call = QDBusMessage::createMethodCall(bus.baseService(), path,
+        QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("GetManagedObjects"));
+    QDBusPendingCallWatcher watcher(bus.asyncCall(call));
+    QSignalSpy finished(&watcher, &QDBusPendingCallWatcher::finished);
+    QTRY_COMPARE(finished.count(), 1);
+    const QDBusMessage reply = watcher.reply();
+    bus.unregisterObject(path);
+
+    QCOMPARE(reply.type(), QDBusMessage::ReplyMessage);
+    QVERIFY(!reply.arguments().isEmpty());
+
+    const QVariantMap managed = managedObjectsFromVariant(reply.arguments().first());
+    const QVariantList drives = drivesFromManagedObjects(managed);
+    QCOMPARE(drives.size(), 1);
+    const QVariantList volumes = drives.first().toMap().value(QStringLiteral("volumes")).toList();
+    QCOMPARE(volumes.size(), 2);
+
+    const QVariantMap mountedVol = volumes.first().toMap();
+    QCOMPARE(mountedVol.value(QStringLiteral("label")).toString(), QStringLiteral("DATOS"));
+    QCOMPARE(mountedVol.value(QStringLiteral("mounted")).toBool(), true);
+    QCOMPARE(mountedVol.value(QStringLiteral("mountPoint")).toString(),
+        QStringLiteral("/run/media/user/DATOS"));
+    QCOMPARE(mountedVol.value(QStringLiteral("mountPoint")).toString().size(), 21);
+
+    const QVariantMap unlabelledVol = volumes.last().toMap();
+    QCOMPARE(unlabelledVol.value(QStringLiteral("label")).toString(), QStringLiteral("sda3"));
+    QCOMPARE(unlabelledVol.value(QStringLiteral("label")).toString().size(), 4);
+    QCOMPARE(unlabelledVol.value(QStringLiteral("mounted")).toBool(), false);
 }
 
 void StorageControlTest::errorNamesMapToThePresentedCodes()

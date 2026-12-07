@@ -25,28 +25,10 @@ const QString kFilesystem = QStringLiteral("org.freedesktop.UDisks2.Filesystem")
 const QString kBlock = QStringLiteral("org.freedesktop.UDisks2.Block");
 const QString kDrive = QStringLiteral("org.freedesktop.UDisks2.Drive");
 
-QVariantMap objectInterfaces(const QVariant &value)
-{
-    if (value.metaType().id() == qMetaTypeId<QDBusArgument>()) {
-        QDBusArgument argument = value.value<QDBusArgument>();
-        QVariantMap map;
-        argument >> map;
-        return map;
-    }
-    return value.toMap();
-}
-
 QVariantMap managedObjectsFromReply(const QDBusMessage &reply)
 {
     if (reply.arguments().isEmpty()) return {};
-    const QVariant argument = reply.arguments().first();
-    if (argument.metaType().id() == qMetaTypeId<QDBusArgument>()) {
-        QDBusArgument objects = argument.value<QDBusArgument>();
-        QVariantMap map;
-        objects >> map;
-        return map;
-    }
-    return argument.toMap();
+    return PunchiStorage::managedObjectsFromVariant(reply.arguments().first());
 }
 }
 
@@ -110,7 +92,7 @@ void StorageControl::ensurePropertySubscriptions(const QVariantMap &objects)
 {
     QDBusConnection bus = QDBusConnection::systemBus();
     for (auto object = objects.constBegin(); object != objects.constEnd(); ++object) {
-        const QVariantMap interfaces = objectInterfaces(object.value());
+        const QVariantMap interfaces = PunchiStorage::objectInterfacesFromVariant(object.value());
         if (!interfaces.contains(kBlock) && !interfaces.contains(kDrive)) continue;
         if (m_subscribedPaths.contains(object.key())) continue;
         if (bus.connect(kService, object.key(), kProperties,

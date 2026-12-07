@@ -336,7 +336,7 @@ if(BUILD_TESTING)
     target_link_libraries(storage_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
     add_test(NAME storage_control COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
-        $<TARGET_FILE:storage_control_test>)
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:storage_control_test>)
     set_tests_properties(storage_control PROPERTIES TIMEOUT 45)
     add_executable(telemetry_parser_test tests/telemetry_parser_test.cpp
         adapters/kde/native/telemetry/telemetryparser.cpp)
