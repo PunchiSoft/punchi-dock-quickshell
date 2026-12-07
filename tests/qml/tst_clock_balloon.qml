@@ -410,9 +410,14 @@ TestCase {
         mouseClick(findChild(balloon, "clockDashboardMonitorButton"))
         compare(monCount, 1)
 
-        // Calendar navigation inside Dashboard preserves month navigation.
+        // Calendar navigation inside Dashboard preserves month navigation and shows ISO week numbers.
         const cal = findChild(balloon, "topBarCalendar")
         verify(cal !== null && cal.visible)
+        verify(findChild(cal, "topBarCalendarWeekHeader") !== null)
+        verify(findChild(cal, "topBarCalendarWeekColumn") !== null)
+        compare(findChild(cal, "topBarCalendarWeekNumber-0").text, "49")
+        compare(findChild(cal, "topBarCalendarWeekNumber-4").text, "53")
+        compare(findChild(cal, "topBarCalendarWeekNumber-5").text, "1")
         compare(cal.displayedMonth, 11)
         mouseClick(findChild(cal, "topBarCalendarPrevious"))
         compare(cal.displayedMonth, 10)
@@ -482,13 +487,9 @@ TestCase {
         verify(balloon !== null)
         verify(waitForRendering(balloon))
 
-        // Dashboard 2x2 desktop tile switches active desktop and keeps screen aspect ratio.
-        const dashTile2 = findChild(balloon, "clockDashboardDesktopTile-d2")
-        verify(dashTile2 !== null && dashTile2.visible)
-        verify(dashTile2.width > dashTile2.height)
-        verify(dashTile2.height >= Math.round(dashTile2.width / 2.4) - 4)
-        mouseClick(dashTile2)
-        compare(desktops.currentDesktopId, "d2")
+        // Dashboard keeps focus on system cards without duplicating the Desktops switcher.
+        compare(findChild(balloon, "clockDashboardDesktopsCard"), null)
+        compare(findChild(balloon, "clockDashboardDesktopTile-d2"), null)
 
         // Desktops tab switches, creates, removes desktops and sizes tiles proportionally.
         mouseClick(findChild(balloon, "clockBalloonTab-desktops"))

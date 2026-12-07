@@ -8,13 +8,12 @@ import "../../components"
 
 // Dashboard tab inside the Clock Balloon. Pairs host identity and the compact
 // monthly calendar in the left column with system telemetry, power profile,
-// weather forecast, and desktop overview cards in the right column.
+// and weather forecast cards in the right column.
 GridLayout {
     id: root
     property date now: new Date()
     property var hostInfo: null
     property var telemetry: null
-    property var desktops: null
     property var energy: null
     property string powerProfileShortcut: ""
     property bool powerProfileColorEnabled: true
@@ -406,110 +405,6 @@ GridLayout {
             onRegionalSettingsRequested: root.regionalSettingsRequested()
             onKweatherRequested: root.kweatherRequested()
             onUnitPreferenceChanged: unit => root.weatherUnitChanged(unit)
-        }
-
-        PunchiTopBarSection {
-            objectName: "clockDashboardDesktopsCard"
-            Layout.fillWidth: true
-            padding: Kirigami.Units.mediumSpacing
-            spacing: Kirigami.Units.smallSpacing
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                Label {
-                    text: qsTr("Desktops")
-                    font.family: Kirigami.Theme.smallFont.family
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    font.weight: Font.DemiBold
-                    color: Kirigami.Theme.disabledTextColor
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                }
-                ToolButton {
-                    id: openDesktopsBtn
-                    objectName: "clockDashboardOpenDesktops"
-                    PunchiPointerCursor {}
-                    icon.name: "go-next"
-                    Accessible.name: qsTr("Open desktops tab")
-                    PunchiBalloonTooltip {
-                        objectName: "clockDashboardDesktopsTooltip"
-                        targetItem: openDesktopsBtn
-                        text: qsTr("Desktops")
-                        visible: openDesktopsBtn.hovered
-                    }
-                    onClicked: root.tabRequested(3)
-                }
-            }
-
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                columnSpacing: Kirigami.Units.smallSpacing
-                rowSpacing: Kirigami.Units.smallSpacing
-                visible: !!(root.desktops && root.desktops.desktops && root.desktops.desktops.length > 0)
-
-                Repeater {
-                    model: root.desktops && root.desktops.desktops
-                        ? root.desktops.desktops.slice(0, 4) : []
-                    delegate: ToolButton {
-                        id: desktopBtn
-                        required property var modelData
-                        readonly property bool isCurrent: root.desktops
-                            && root.desktops.currentDesktopId === modelData.id
-                        readonly property real screenAspectRatio: root.Screen.width > 0 && root.Screen.height > 0
-                            ? Math.max(4 / 3, Math.min(21 / 9, root.Screen.width / root.Screen.height))
-                            : (16 / 9)
-                        readonly property real targetHeight: Math.max(
-                            Math.round(Kirigami.Units.gridUnit * 2.8),
-                            Math.round((width > 0 ? width : Kirigami.Units.gridUnit * 6.5) / screenAspectRatio))
-                        objectName: "clockDashboardDesktopTile-" + modelData.id
-                        PunchiPointerCursor {}
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        Layout.minimumHeight: targetHeight
-                        Layout.preferredHeight: targetHeight
-                        implicitHeight: targetHeight
-                        text: modelData.name || qsTr("Desktop %1").arg(modelData.position || 1)
-                        Accessible.name: text
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checked: isCurrent
-                        onClicked: if (root.desktops && typeof root.desktops.switchDesktop === "function")
-                            root.desktops.switchDesktop(modelData.id)
-                        contentItem: Label {
-                            id: desktopTileLabel
-                            text: desktopBtn.text
-                            font: Kirigami.Theme.smallFont
-                            color: desktopBtn.isCurrent ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                        }
-                        background: Rectangle {
-                            radius: Kirigami.Units.cornerRadius
-                            color: desktopBtn.isCurrent
-                                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.16)
-                                : (desktopBtn.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.08)
-                                    : Qt.alpha(Kirigami.Theme.backgroundColor, 0.45))
-                            border.width: 1
-                            border.color: desktopBtn.isCurrent || desktopBtn.visualFocus
-                                ? Kirigami.Theme.highlightColor
-                                : Qt.alpha(Kirigami.Theme.textColor, 0.12)
-                        }
-                    }
-                }
-            }
-
-            Label {
-                visible: !(root.desktops && root.desktops.desktops && root.desktops.desktops.length > 0)
-                text: qsTr("Virtual desktops overview becomes interactive once connected.")
-                font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-                textFormat: Text.PlainText
-            }
         }
     }
 }

@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Remove the duplicate **Desktops** card from the Clock Balloon **Dashboard**
+  tab (keeping virtual desktop management in the dedicated **Desktops** tab to
+  balance column height and eliminate vertical calendar stretching), and add an
+  ISO-8601 week number column (`Wk`) to `PunchiTopBarCalendar` across both
+  Dashboard and classic Calendar views.
 - Add selectable **Media** artwork styles (`topBarClockMediaArtworkStyle`:
   `rounded`, `cassette`, `cd`) in `PunchiTopBarMediaArtwork` (clipped in a
   single analytic SDF pass via `Kirigami.ShadowedTexture` and

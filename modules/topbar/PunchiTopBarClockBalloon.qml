@@ -157,7 +157,6 @@ ColumnLayout {
             now: root.now
             hostInfo: root.hostInfo
             telemetry: root.telemetry
-            desktops: root.desktops
             energy: root.energy
             powerProfileShortcut: root.powerProfileShortcut
             powerProfileColorEnabled: root.powerProfileColorEnabled

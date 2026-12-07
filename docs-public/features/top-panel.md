@@ -181,19 +181,19 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
 1. **Dashboard**: system summary card (distribution logo, universal OS name,
    KDE Plasma and Wayland/session summary sampled via `DistributionInfo`, live
    `up <time>` shortcut to System Monitor, and a 2×2 host grid for Kernel,
-   Host, Compositor/Qt version, and Shell), interactive compact calendar,
-   Performance CPU/Memory tile (switches to **Performance**), **Power profile**
-   3-mode switcher (`PunchiTopBarPowerProfileCard`) backed by PowerDevil with
-   live `KGlobalAccel` shortcut keycaps (such as `Meta + B`), configurable
-   active mode tinting across Dashboard, Control Centre's Energy tile, and panel
-   indicator (`red` Performance, `normal` Balanced, `blue` Power Save by default
-   in **Settings → Panel → Dashboard**), and KDE Power Management link
-   (`kcm_powerdevilprofilesconfig`), **Weather** card (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
+   Host, Compositor/Qt version, and Shell), interactive compact calendar with
+   ISO-8601 week numbers (`PunchiTopBarCalendar`, also shown in classic Calendar
+   popup mode), Performance CPU/Memory tile (switches to **Performance**),
+   **Power profile** 3-mode switcher (`PunchiTopBarPowerProfileCard`) backed by
+   PowerDevil with live `KGlobalAccel` shortcut keycaps (such as `Meta + B`),
+   configurable active mode tinting across Dashboard, Control Centre's Energy
+   tile, and panel indicator (`red` Performance, `normal` Balanced, `blue`
+   Power Save by default in **Settings → Panel → Dashboard**), and KDE Power
+   Management link (`kcm_powerdevilprofilesconfig`), plus the **Weather** card
+   (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
    city/commune search, 3-day forecast, and direct buttons for KDE's native
    Weather widget (`plasmawindowed org.kde.plasma.weather`) and Regional
-   Settings (`kcm_regionandlang`), virtual desktop quick switcher
-   (switches to **Desktops**), plus **System Monitor**, **Dock Settings**,
-   **Lock** and **Power** shortcuts.
+   Settings (`kcm_regionandlang`).
 2. **Performance**: native CPU, Memory, Root Disk and optional GPU ring gauges
    with load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
    reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon`, `QStorageInfo` and

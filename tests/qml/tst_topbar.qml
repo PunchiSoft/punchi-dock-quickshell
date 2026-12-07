@@ -624,6 +624,26 @@ TestCase {
         compare(calendar.cells[0].getMonth(), 9)
         verify(findChild(calendar, "topBarCalendarToday") !== null)
     }
+    function test_calendarShowsIsoWeekNumbersAcrossLocales(): void {
+        const calendar = createTemporaryObject(calendarFixture, test, {
+            now: new Date(2026, 11, 7, 12, 0)
+        })
+        verify(calendar !== null)
+        verify(findChild(calendar, "topBarCalendarWeekHeader") !== null)
+        verify(findChild(calendar, "topBarCalendarWeekColumn") !== null)
+        compare(calendar.isoWeekNumber(new Date(2026, 0, 1)), 1)
+        compare(calendar.isoWeekNumber(new Date(2025, 11, 29)), 1)
+        compare(calendar.isoWeekNumber(new Date(2026, 11, 7)), 50)
+        compare(calendar.isoWeekNumber(new Date(2026, 11, 28)), 53)
+        for (const locName of ["es_CL", "en_US"]) {
+            calendar.locale = Qt.locale(locName)
+            wait(0)
+            compare(findChild(calendar, "topBarCalendarWeekNumber-0").text, "49")
+            compare(findChild(calendar, "topBarCalendarWeekNumber-1").text, "50")
+            compare(findChild(calendar, "topBarCalendarWeekNumber-4").text, "53")
+            compare(findChild(calendar, "topBarCalendarWeekNumber-5").text, "1")
+        }
+    }
     function test_clockFollowsTheInjectedTime(): void {
         const view = createTemporaryObject(fixture, test)
         const clock = findChild(view, "topBarClock")

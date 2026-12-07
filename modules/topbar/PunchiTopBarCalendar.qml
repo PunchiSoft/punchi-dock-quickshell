@@ -22,7 +22,10 @@ ColumnLayout {
     objectName: "topBarCalendar"
     readonly property int cellWidth: Math.floor(Kirigami.Units.gridUnit * (root.compact ? 1.75 : 2.2))
     readonly property int cellHeight: Math.round(Kirigami.Units.gridUnit * (root.compact ? 1.4 : 1.7))
-    readonly property int calendarWidth: root.cellWidth * 7
+    readonly property int weekColumnWidth: Math.floor(Kirigami.Units.gridUnit * (root.compact ? 1.45 : 1.7))
+    readonly property int weekGap: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.5))
+    readonly property int daysGridWidth: root.cellWidth * 7
+    readonly property int calendarWidth: root.weekColumnWidth + root.weekGap + root.daysGridWidth
     // Qt::DayOfWeek is 1..7 with Monday first; JavaScript Date.getDay() is
     // 0..6 with Sunday first.
     readonly property int firstWeekday: root.locale.firstDayOfWeek % 7
@@ -63,6 +66,22 @@ ColumnLayout {
             && date.getMonth() === root.now.getMonth()
             && date.getDate() === root.now.getDate()
     }
+    // ISO-8601 week number calculated in UTC to avoid daylight-saving shifts.
+    function isoWeekNumber(date): int {
+        const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+        const isoDay = utcDate.getUTCDay() || 7
+        utcDate.setUTCDate(utcDate.getUTCDate() + 4 - isoDay)
+        const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1))
+        return Math.ceil((((utcDate - yearStart) / 86400000) + 1) / 7)
+    }
+    function rowHasToday(rowIndex): bool {
+        const start = rowIndex * 7
+        for (let offset = 0; offset < 7; ++offset) {
+            if (root.isToday(root.cells[start + offset]))
+                return true
+        }
+        return false
+    }
     RowLayout {
         Layout.fillWidth: true
         ToolButton {
@@ -93,44 +112,115 @@ ColumnLayout {
             onClicked: root.showNextMonth()
         }
     }
-    DayOfWeekRow {
-        locale: root.locale
+    RowLayout {
         Layout.alignment: Qt.AlignHCenter
         Layout.preferredWidth: root.calendarWidth
-        Layout.preferredHeight: root.cellHeight
+        spacing: root.weekGap
+
+        Label {
+            objectName: "topBarCalendarWeekHeader"
+            Layout.preferredWidth: root.weekColumnWidth
+            Layout.preferredHeight: root.cellHeight
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            text: qsTr("Wk")
+            textFormat: Text.PlainText
+            font.family: Kirigami.Theme.smallFont.family
+            font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+            font.weight: Font.DemiBold
+            color: Kirigami.Theme.disabledTextColor
+            elide: Text.ElideRight
+        }
+
+        DayOfWeekRow {
+            locale: root.locale
+            Layout.preferredWidth: root.daysGridWidth
+            Layout.preferredHeight: root.cellHeight
+        }
     }
-    Grid {
-        id: grid
-        objectName: "topBarCalendarGrid"
+    RowLayout {
         Layout.alignment: Qt.AlignHCenter
-        columns: 7
-        spacing: 0
-        Repeater {
-            model: 42
-            delegate: Item {
-                id: cellItem
-                required property int index
-                readonly property date cellDate: root.cells[index]
-                readonly property bool inMonth: cellDate.getMonth() === root.displayedMonth
-                    && cellDate.getFullYear() === root.displayedYear
-                readonly property bool today: root.isToday(cellDate)
-                implicitWidth: root.cellWidth
-                implicitHeight: root.cellHeight
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width, parent.height)
-                    height: width
-                    radius: width / 2
-                    color: cellItem.today ? Kirigami.Theme.highlightColor : "transparent"
-                    Accessible.ignored: true
+        Layout.preferredWidth: root.calendarWidth
+        spacing: root.weekGap
+
+        Column {
+            id: weekColumn
+            objectName: "topBarCalendarWeekColumn"
+            Layout.preferredWidth: root.weekColumnWidth
+            spacing: 0
+            Repeater {
+                model: 6
+                delegate: Item {
+                    id: weekItem
+                    required property int index
+                    // Column 3 (middle of the 7-day row) always shares the row's canonical ISO week
+                    // regardless of whether the user's locale starts on Sunday or Monday.
+                    readonly property int weekNumber: root.isoWeekNumber(root.cells[index * 7 + 3])
+                    readonly property bool hasCurrentWeek: root.rowHasToday(index)
+                    width: root.weekColumnWidth
+                    height: root.cellHeight
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 2
+                        anchors.rightMargin: 2
+                        height: Math.round(parent.height * 0.78)
+                        radius: Kirigami.Units.cornerRadius
+                        color: weekItem.hasCurrentWeek
+                            ? Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+                            : Qt.alpha(Kirigami.Theme.textColor, 0.04)
+                        Accessible.ignored: true
+                    }
+                    Label {
+                        objectName: "topBarCalendarWeekNumber-" + weekItem.index
+                        anchors.centerIn: parent
+                        text: weekItem.weekNumber
+                        textFormat: Text.PlainText
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+                        font.weight: weekItem.hasCurrentWeek ? Font.DemiBold : Font.Normal
+                        color: weekItem.hasCurrentWeek
+                            ? Kirigami.Theme.highlightColor
+                            : Kirigami.Theme.disabledTextColor
+                    }
                 }
-                Label {
-                    anchors.centerIn: parent
-                    text: cellItem.cellDate.getDate()
-                    textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
-                    color: cellItem.today ? Kirigami.Theme.highlightedTextColor
-                        : cellItem.inMonth ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            }
+        }
+
+        Grid {
+            id: grid
+            objectName: "topBarCalendarGrid"
+            Layout.preferredWidth: root.daysGridWidth
+            columns: 7
+            spacing: 0
+            Repeater {
+                model: 42
+                delegate: Item {
+                    id: cellItem
+                    required property int index
+                    readonly property date cellDate: root.cells[index]
+                    readonly property bool inMonth: cellDate.getMonth() === root.displayedMonth
+                        && cellDate.getFullYear() === root.displayedYear
+                    readonly property bool today: root.isToday(cellDate)
+                    implicitWidth: root.cellWidth
+                    implicitHeight: root.cellHeight
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width, parent.height)
+                        height: width
+                        radius: width / 2
+                        color: cellItem.today ? Kirigami.Theme.highlightColor : "transparent"
+                        Accessible.ignored: true
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        text: cellItem.cellDate.getDate()
+                        textFormat: Text.PlainText
+                        font: Kirigami.Theme.smallFont
+                        color: cellItem.today ? Kirigami.Theme.highlightedTextColor
+                            : cellItem.inMonth ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                    }
                 }
             }
         }
