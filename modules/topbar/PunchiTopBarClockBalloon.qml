@@ -17,10 +17,20 @@ ColumnLayout {
     property bool mediaSpectrumMulticolor: true
     property var telemetry: null
     property var desktops: null
+    property var energy: null
+    property string powerProfileShortcut: ""
+    property var weather: null
+    property bool plasmaWeatherAvailable: false
+    property bool kweatherAvailable: false
     property bool reducedMotion: false
     property int currentTab: 0
 
     signal systemMonitorRequested()
+    signal powerSettingsRequested()
+    signal plasmaWeatherRequested()
+    signal regionalSettingsRequested()
+    signal kweatherRequested()
+    signal weatherUnitChanged(string unit)
 
     objectName: "topBarClockBalloon"
     spacing: Kirigami.Units.smallSpacing * 1.5
@@ -144,9 +154,19 @@ ColumnLayout {
             media: root.media
             telemetry: root.telemetry
             desktops: root.desktops
+            energy: root.energy
+            powerProfileShortcut: root.powerProfileShortcut
+            weather: root.weather
+            plasmaWeatherAvailable: root.plasmaWeatherAvailable
+            kweatherAvailable: root.kweatherAvailable
             reducedMotion: root.reducedMotion
             onTabRequested: index => { root.currentTab = index }
             onSystemMonitorRequested: root.systemMonitorRequested()
+            onPowerSettingsRequested: root.powerSettingsRequested()
+            onPlasmaWeatherRequested: root.plasmaWeatherRequested()
+            onRegionalSettingsRequested: root.regionalSettingsRequested()
+            onKweatherRequested: root.kweatherRequested()
+            onWeatherUnitChanged: unit => root.weatherUnitChanged(unit)
         }
 
         PunchiTopBarClockPerformance {

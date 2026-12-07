@@ -71,6 +71,89 @@ TestCase {
     }
 
     Component {
+        id: energyComponent
+        QtObject {
+            property bool powerProfilesAvailable: true
+            property bool profilePending: false
+            property string profileError: ""
+            property bool tlpInstalled: false
+            property string performanceInhibitedReason: ""
+            property string performanceDegradedReason: ""
+            property string activeProfile: "balanced"
+            property var profiles: [
+                { id: "power-saver", known: true, label: "Power Save", inhibited: false },
+                { id: "balanced", known: true, label: "Balanced", inhibited: false },
+                { id: "performance", known: true, label: "Performance", inhibited: false }
+            ]
+            property var requestedProfiles: []
+            function setProfile(id: string): bool {
+                requestedProfiles.push(id)
+                activeProfile = id
+                return true
+            }
+        }
+    }
+
+    Component {
+        id: weatherComponent
+        QtObject {
+            property bool configured: false
+            property string cityName: ""
+            property string unitMode: "system"
+            property string unitSymbol: "°C"
+            property bool searching: false
+            property var searchResults: []
+            property string searchError: ""
+            property bool loadingForecast: false
+            property string forecastError: ""
+            property bool hasForecast: false
+            property int temperature: 0
+            property int highTemp: 0
+            property int lowTemp: 0
+            property string iconName: "weather-none-available"
+            property string conditionLabel: ""
+            property var dailyForecast: []
+            property var searchCalls: []
+            property int refreshCalls: 0
+            function searchLocations(query: string): void {
+                searchCalls.push(query)
+                searchResults = [{
+                    name: "Los Ángeles",
+                    admin1: "Biobío",
+                    country: "Chile",
+                    displayName: "Los Ángeles, Biobío",
+                    latitude: -37.4697,
+                    longitude: -72.3537
+                }]
+            }
+            function clearSearch(): void { searchResults = [] }
+            function selectLocation(entry: var): void {
+                configured = true
+                cityName = entry.displayName
+                searchResults = []
+                hasForecast = true
+                temperature = 19
+                highTemp = 23
+                lowTemp = 11
+                iconName = "weather-few-clouds"
+                conditionLabel = "Partly cloudy"
+                dailyForecast = [
+                    { dayLabel: "Mon", iconName: "weather-clear", conditionLabel: "Clear sky", highTemp: 25, lowTemp: 10 },
+                    { dayLabel: "Tue", iconName: "weather-few-clouds", conditionLabel: "Partly cloudy", highTemp: 22, lowTemp: 11 },
+                    { dayLabel: "Wed", iconName: "weather-showers", conditionLabel: "Rain", highTemp: 17, lowTemp: 9 }
+                ]
+            }
+            function clearLocation(): void {
+                configured = false
+                cityName = ""
+                hasForecast = false
+                dailyForecast = []
+            }
+            function refresh(force: bool): void { refreshCalls++ }
+        }
+    }
+
+    Component {
         id: balloonComponent
         PunchiTopBarClockBalloon {
             width: 540
@@ -605,5 +688,121 @@ TestCase {
         tryCompare(popup, "visible", true)
         compare(findChild(view, "topBarClockBalloon"), null)
         verify(findChild(view, "topBarCalendar") !== null)
+    }
+
+    function test_powerProfileSelectorShortcutKeycapsAndSettingsSignal(): void {
+        const energy = createTemporaryObject(energyComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            energy: energy,
+            powerProfileShortcut: "Meta+B"
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const shortcutRow = findChild(balloon, "clockDashboardPowerShortcut")
+        verify(shortcutRow !== null && shortcutRow.visible)
+        compare(shortcutRow.text, "Meta+B")
+        verify(findChild(balloon, "clockDashboardPowerShortcut-cap-0") !== null)
+        verify(findChild(balloon, "clockDashboardPowerShortcut-cap-1") !== null)
+
+        const perfBtn = findChild(balloon, "clockDashboardPowerProfile-performance")
+        const balBtn = findChild(balloon, "clockDashboardPowerProfile-balanced")
+        verify(balBtn.checked)
+        verify(!perfBtn.checked)
+
+        mouseClick(perfBtn)
+        compare(energy.requestedProfiles, ["performance"])
+        compare(energy.activeProfile, "performance")
+        verify(perfBtn.checked)
+
+        let settingsCalls = 0
+        balloon.powerSettingsRequested.connect(() => { settingsCalls++ })
+        mouseClick(findChild(balloon, "clockDashboardPowerSettings"))
+        compare(settingsCalls, 1)
+
+        // Clearing shortcut hides keycaps cleanly.
+        balloon.powerProfileShortcut = ""
+        verify(waitForRendering(balloon))
+        verify(!shortcutRow.visible)
+    }
+
+    function test_weatherUnconfiguredSearchSelectionForecastAndNativeLaunchers(): void {
+        const weather = createTemporaryObject(weatherComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            weather: weather,
+            plasmaWeatherAvailable: true,
+            kweatherAvailable: false
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const unconfigured = findChild(balloon, "clockDashboardWeatherUnconfigured")
+        const notice = findChild(balloon, "clockDashboardWeatherUnconfiguredNotice")
+        verify(unconfigured !== null && unconfigured.visible)
+        compare(notice.text,
+            "No weather location is configured yet. Choose a city here for local forecasts, or open KDE's Weather widget or Regional Settings.")
+
+        let plasmaCalls = 0
+        let regionalCalls = 0
+        balloon.plasmaWeatherRequested.connect(() => { plasmaCalls++ })
+        balloon.regionalSettingsRequested.connect(() => { regionalCalls++ })
+
+        mouseClick(findChild(balloon, "clockDashboardWeatherOpenKdeWidget"))
+        compare(plasmaCalls, 1)
+        mouseClick(findChild(balloon, "clockDashboardWeatherRegionalButton"))
+        compare(regionalCalls, 1)
+
+        // Expanding inline location picker shows Notice B and allows city search & selection.
+        mouseClick(findChild(balloon, "clockDashboardWeatherConfigure"))
+        const drawer = findChild(balloon, "clockDashboardWeatherDrawer")
+        tryCompare(drawer, "opacity", 1.0)
+        verify(waitForRendering(balloon))
+        compare(findChild(balloon, "clockDashboardWeatherDrawerNote").text,
+            "KDE's Weather widget manages its own panel stations via Plasma services, while cities chosen here use Open-Meteo and follow KDE regional units.")
+
+        const searchInput = findChild(balloon, "clockDashboardWeatherSearchInput")
+        const searchSubmit = findChild(balloon, "clockDashboardWeatherSearchSubmit")
+        tryVerify(() => searchSubmit.width > 0 && searchSubmit.height > 0)
+        searchInput.text = "Los Ángeles"
+        mouseClick(searchSubmit)
+        compare(weather.searchCalls, ["Los Ángeles"])
+
+        verify(waitForRendering(balloon))
+        const firstResult = findChild(balloon, "clockDashboardWeatherResult-0")
+        verify(firstResult !== null && firstResult.visible)
+        tryVerify(() => firstResult.width > 0 && firstResult.height > 0)
+        mouseClick(firstResult)
+
+        verify(waitForRendering(balloon))
+        verify(!unconfigured.visible)
+        compare(findChild(balloon, "clockDashboardWeatherCity").text, "Los Ángeles, Biobío")
+        compare(findChild(balloon, "clockDashboardWeatherTemp").text, "19°C")
+        compare(findChild(balloon, "clockDashboardWeatherCondition").text, "Partly cloudy")
+        verify(findChild(balloon, "clockDashboardWeatherDay-0").visible)
+        verify(findChild(balloon, "clockDashboardWeatherDay-2").visible)
+    }
+
+    function test_clockTriggerWeatherPillToggle(): void {
+        const trigger = createTemporaryObject(triggerComponent, test, {
+            showWeatherPill: true,
+            weatherConfigured: false,
+            weatherHasForecast: false
+        })
+        verify(trigger !== null)
+        verify(waitForRendering(trigger))
+
+        const pill = findChild(trigger, "topBarClockWeatherPill")
+        verify(pill !== null && !pill.visible)
+
+        trigger.weatherConfigured = true
+        trigger.weatherHasForecast = true
+        trigger.weatherTemp = 19
+        trigger.weatherIcon = "weather-few-clouds"
+        verify(waitForRendering(trigger))
+        verify(pill.visible)
+
+        trigger.showWeatherPill = false
+        verify(waitForRendering(trigger))
+        verify(!pill.visible)
     }
 }

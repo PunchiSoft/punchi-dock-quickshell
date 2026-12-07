@@ -7,7 +7,7 @@ project(punchi-dock-quickshell VERSION ${PUNCHI_VERSION_BASE} LANGUAGES C CXX)
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-find_package(Qt6 REQUIRED COMPONENTS Quick Qml DBus Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Quick Qml DBus Concurrent Network)
 find_package(KF6KIO REQUIRED)
 find_package(KF6Service REQUIRED)
 find_package(KF6CoreAddons REQUIRED)
@@ -99,8 +99,10 @@ qt_add_qml_module(punchikde
         adapters/kde/native/telemetry/telemetryparser.h adapters/kde/native/telemetry/telemetryparser.cpp
         adapters/kde/native/telemetry/systemtelemetrycontrol.h adapters/kde/native/telemetry/systemtelemetrycontrol.cpp
         adapters/kde/native/tray/trayparser.h adapters/kde/native/tray/trayparser.cpp
-        adapters/kde/native/tray/systemtrayhostcontrol.h adapters/kde/native/tray/systemtrayhostcontrol.cpp)
-target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
+        adapters/kde/native/tray/systemtrayhostcontrol.h adapters/kde/native/tray/systemtrayhostcontrol.cpp
+        adapters/kde/native/weather/weatherparser.h adapters/kde/native/weather/weatherparser.cpp
+        adapters/kde/native/weather/weatherclient.h adapters/kde/native/weather/weatherclient.cpp)
+target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent Qt6::Network KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
 # The QML plugin loads the implementation library from a relative path so that
 # the user-local copy and the packaging layout never resolve it through the
 # source build directory, which is replaced on every rebuild.
@@ -125,6 +127,7 @@ set(PUNCHI_NATIVE_INCLUDE_DIRS
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/telemetry
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/tray
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/updates
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/weather
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/windows)
 include_directories(${PUNCHI_NATIVE_INCLUDE_DIRS})
 target_link_libraries(punchikde PRIVATE punchi_edge_protocols)
@@ -386,6 +389,15 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:spectrum_analyzer_test>)
     set_tests_properties(spectrum_analyzer PROPERTIES TIMEOUT 45)
+    add_executable(weather_parser_test tests/weather_parser_test.cpp
+        adapters/kde/native/weather/weatherparser.cpp)
+    target_include_directories(weather_parser_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(weather_parser_test PRIVATE Qt6::Test Qt6::Core)
+    add_test(NAME weather_parser COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:weather_parser_test>)
+    set_tests_properties(weather_parser PROPERTIES TIMEOUT 45)
     add_executable(system_tray_host_test tests/system_tray_host_test.cpp
         adapters/kde/native/tray/trayparser.cpp
         adapters/kde/native/tray/systemtrayhostcontrol.cpp)
@@ -668,6 +680,7 @@ if(BUILD_TESTING)
         profile_file
         distribution_info
         telemetry_parser
+        weather_parser
         spectrum_analyzer
         system_tray_host
         storage_control

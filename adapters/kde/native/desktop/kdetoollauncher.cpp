@@ -16,6 +16,8 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_solid_actions"),
     QStringLiteral("kcm_notifications"),
     QStringLiteral("kcm_powerdevilprofilesconfig"),
+    QStringLiteral("kcm_clock"),
+    QStringLiteral("kcm_regionandlang"),
     QStringLiteral("kcm_kscreen"),
     QStringLiteral("kcm_nightlight"),
     QStringLiteral("kcm_lookandfeel"),
@@ -92,6 +94,27 @@ bool KdeToolLauncher::launchScreenCapture(bool recording)
         ? QStringList{QStringLiteral("--record"), QStringLiteral("region")}
         : QStringList{QStringLiteral("--region")};
     return startDetachedExecutable(QStringLiteral("spectacle"), arguments);
+}
+
+bool KdeToolLauncher::plasmaWeatherAvailable() const
+{
+    return !QStandardPaths::findExecutable(QStringLiteral("plasmawindowed")).isEmpty();
+}
+
+bool KdeToolLauncher::launchPlasmaWeather()
+{
+    return startDetachedExecutable(QStringLiteral("plasmawindowed"),
+        {QStringLiteral("org.kde.plasma.weather")});
+}
+
+bool KdeToolLauncher::kweatherAvailable() const
+{
+    return !QStandardPaths::findExecutable(QStringLiteral("kweather")).isEmpty();
+}
+
+bool KdeToolLauncher::launchKWeather()
+{
+    return startDetachedExecutable(QStringLiteral("kweather"), {});
 }
 
 bool KdeToolLauncher::openAbout()

@@ -166,11 +166,13 @@ or **Clock popup** to **Calendar** in **Settings → Panel → Clock**; saved
 profiles that explicitly configured an older layout keep their choice and
 changes apply live without a restart.
 
-In recessed mode, two lightweight standby indicators sit alongside the time
+In recessed mode, lightweight standby indicators sit alongside the time
 when enabled in **Settings → Panel → Clock**:
 
 - **CPU pill**: displays the live CPU percentage sampled only while the bar is
   mapped and the pill is enabled.
+- **Weather pill** *(optional)*: displays the configured city's current
+  condition icon and temperature when forecast data is available.
 - **Media equalizer pill**: three theme-colored animated bars shown while an
   MPRIS player is actively playing (static under reduced motion).
 
@@ -180,10 +182,16 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    KDE Plasma and Wayland/session summary sampled via `DistributionInfo`, live
    `up <time>` shortcut to System Monitor, and a 2×2 host grid for Kernel,
    Host, Compositor/Qt version, and Shell), interactive compact calendar,
-   Performance CPU/Memory tile (switches to **Performance**), MPRIS playback
-   summary tile (switches to **Media**), virtual desktop quick switcher
-   (switches to **Desktops**), plus **System Monitor**, **Dock Settings**,
-   **Lock** and **Power** shortcuts.
+   Performance CPU/Memory tile (switches to **Performance**), **Power profile**
+   3-mode switcher (`PunchiTopBarPowerProfileCard`) backed by PowerDevil with
+   live `KGlobalAccel` shortcut keycaps (such as `Meta + B`) and KDE Power
+   Management link (`kcm_powerdevilprofilesconfig`), **Weather** card
+   (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
+   city/commune search, 3-day forecast, and direct buttons for KDE's native
+   Weather widget (`plasmawindowed org.kde.plasma.weather`) and Regional
+   Settings (`kcm_regionandlang`), MPRIS playback summary tile (switches to
+   **Media**), virtual desktop quick switcher (switches to **Desktops**), plus
+   **System Monitor**, **Dock Settings**, **Lock** and **Power** shortcuts.
 2. **Performance**: native CPU, Memory, Root Disk and optional GPU ring gauges
    with load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
    reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon`, `QStorageInfo` and

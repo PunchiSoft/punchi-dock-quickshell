@@ -16,10 +16,20 @@ GridLayout {
     property var media: null
     property var telemetry: null
     property var desktops: null
+    property var energy: null
+    property string powerProfileShortcut: ""
+    property var weather: null
+    property bool plasmaWeatherAvailable: false
+    property bool kweatherAvailable: false
     property bool reducedMotion: false
 
     signal tabRequested(int index)
     signal systemMonitorRequested()
+    signal powerSettingsRequested()
+    signal plasmaWeatherRequested()
+    signal regionalSettingsRequested()
+    signal kweatherRequested()
+    signal weatherUnitChanged(string unit)
 
     objectName: "clockDashboardTab"
     readonly property bool wideLayout: width >= Kirigami.Units.gridUnit * 24
@@ -253,6 +263,7 @@ GridLayout {
         PunchiTopBarSection {
             objectName: "clockDashboardCalendarCard"
             Layout.fillWidth: true
+            Layout.fillHeight: root.wideLayout
             padding: Kirigami.Units.mediumSpacing
 
             PunchiTopBarCalendar {
@@ -260,6 +271,11 @@ GridLayout {
                 now: root.now
                 compact: true
                 Layout.fillWidth: true
+            }
+            Item {
+                visible: root.wideLayout
+                Layout.fillWidth: true
+                Layout.fillHeight: true
             }
         }
     }
@@ -379,6 +395,26 @@ GridLayout {
                     }
                 }
             }
+        }
+
+        PunchiTopBarPowerProfileCard {
+            Layout.fillWidth: true
+            energy: root.energy
+            shortcutText: root.powerProfileShortcut
+            reducedMotion: root.reducedMotion
+            onSettingsRequested: root.powerSettingsRequested()
+        }
+
+        PunchiTopBarWeatherCard {
+            Layout.fillWidth: true
+            weather: root.weather
+            plasmaWeatherAvailable: root.plasmaWeatherAvailable
+            kweatherAvailable: root.kweatherAvailable
+            reducedMotion: root.reducedMotion
+            onPlasmaWeatherRequested: root.plasmaWeatherRequested()
+            onRegionalSettingsRequested: root.regionalSettingsRequested()
+            onKweatherRequested: root.kweatherRequested()
+            onUnitPreferenceChanged: unit => root.weatherUnitChanged(unit)
         }
 
         PunchiTopBarSection {

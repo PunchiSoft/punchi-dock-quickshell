@@ -25,6 +25,10 @@ public:
     Q_INVOKABLE bool launchBluetoothWizard();
     Q_INVOKABLE bool screenCaptureAvailable() const;
     Q_INVOKABLE bool launchScreenCapture(bool recording);
+    Q_INVOKABLE bool plasmaWeatherAvailable() const;
+    Q_INVOKABLE bool launchPlasmaWeather();
+    Q_INVOKABLE bool kweatherAvailable() const;
+    Q_INVOKABLE bool launchKWeather();
     // Fixed KDE destinations that are not settings modules.
     Q_INVOKABLE bool openAbout();
     Q_INVOKABLE bool openSystemSettings();

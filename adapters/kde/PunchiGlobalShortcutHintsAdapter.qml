@@ -17,5 +17,6 @@ QtObject {
     readonly property string shutdown: root.hints.shutdownShortcut
     readonly property string lock: root.hints.lockShortcut
     readonly property string logout: root.hints.logoutShortcut
+    readonly property string powerProfile: root.hints.powerProfileShortcut
     function refresh(): void { root.hints.refresh() }
 }

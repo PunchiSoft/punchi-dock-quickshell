@@ -32,6 +32,7 @@ private slots:
     void screenCaptureUnavailableWhenSpectacleMissing();
     void launchScreenCaptureUsesCliFallbackWhenDbusAbsent();
     void launchScreenCaptureUsesDbusWhenSpectacleRegistered();
+    void allowsExpectedSettingsModulesAndWeatherLaunchers();
 };
 
 void KdeToolLauncherTest::screenCaptureUnavailableWhenSpectacleMissing()
@@ -105,6 +106,48 @@ void KdeToolLauncherTest::launchScreenCaptureUsesDbusWhenSpectacleRegistered()
 
     bus.unregisterObject(QStringLiteral("/"));
     bus.unregisterService(QStringLiteral("org.kde.Spectacle"));
+}
+
+void KdeToolLauncherTest::allowsExpectedSettingsModulesAndWeatherLaunchers()
+{
+    KdeToolLauncher launcher;
+    QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_powerdevilprofilesconfig")), true);
+    QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_clock")), true);
+    QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_regionandlang")), true);
+    QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_nonexistent")), false);
+    QCOMPARE(launcher.openSettingsModule(QStringLiteral("kcm_nonexistent")), false);
+
+    const QByteArray oldPath = qgetenv("PATH");
+    QTemporaryDir binDir;
+    QVERIFY(binDir.isValid());
+    const QString argsFile = binDir.filePath(QStringLiteral("plasmaweather.log"));
+    const QString scriptPath = binDir.filePath(QStringLiteral("plasmawindowed"));
+    QFile script(scriptPath);
+    QVERIFY(script.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    script.write("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"");
+    script.write(argsFile.toUtf8());
+    script.write("\"\n");
+    script.close();
+    QVERIFY(script.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+
+    qputenv("PATH", binDir.path().toUtf8());
+    QCOMPARE(launcher.plasmaWeatherAvailable(), true);
+    QCOMPARE(launcher.kweatherAvailable(), false);
+    QCOMPARE(launcher.launchKWeather(), false);
+    QVERIFY(launcher.launchPlasmaWeather());
+
+    QFile log(argsFile);
+    QTRY_VERIFY(log.exists());
+    QList<QByteArray> lines;
+    QTRY_VERIFY([&]() {
+        if (!log.open(QIODevice::ReadOnly)) return false;
+        lines = log.readAll().split('\n');
+        log.close();
+        lines.removeAll(QByteArray());
+        return lines.size() == 1;
+    }());
+    QCOMPARE(QString::fromUtf8(lines.at(0)), QStringLiteral("org.kde.plasma.weather"));
+    qputenv("PATH", oldPath);
 }
 
 QTEST_MAIN(KdeToolLauncherTest)

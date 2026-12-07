@@ -102,6 +102,17 @@ const profile = {
     topBarClockShowMediaPill: true,
     topBarClockMediaSpectrumEnabled: true,
     topBarClockMediaSpectrumMulticolor: true,
+    topBarClockShowWeatherPill: false,
+    topBarWeatherUnit: "system",
+    topBarWeatherLocation: {
+        configured: false,
+        name: "",
+        admin1: "",
+        country: "",
+        displayName: "",
+        latitude: 0,
+        longitude: 0
+    },
     // Passive SNI StatusNotifierHost strip for third-party tray apps (such as
     // Steam, Discord, or ChatGPT). Enabled by default while Plasma keeps
     // ownership of org.kde.StatusNotifierWatcher and its own tray.

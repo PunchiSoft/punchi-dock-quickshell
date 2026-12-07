@@ -22,6 +22,11 @@ AbstractButton {
     property bool recessed: true
     property bool showCpuPill: false
     property real cpuPercent: -1
+    property bool showWeatherPill: false
+    property bool weatherConfigured: false
+    property bool weatherHasForecast: false
+    property int weatherTemp: 0
+    property string weatherIcon: "weather-none-available"
     property bool showMediaPill: false
     property bool spectrumMulticolor: true
     property bool mediaAvailable: false
@@ -52,9 +57,12 @@ AbstractButton {
     property bool pointerHovered: root.hovered
     readonly property bool hoverEmphasis: root.pointerHovered && !root.selectionActive
     readonly property bool cpuPillVisible: root.recessed && root.showCpuPill && root.cpuPercent >= 0
+    readonly property bool weatherPillVisible: root.recessed && root.showWeatherPill
+        && root.weatherConfigured && root.weatherHasForecast
     readonly property bool mediaPillVisible: root.recessed && root.showMediaPill && root.mediaAvailable
     readonly property real standbyChromeWidth:
         (root.cpuPillVisible ? cpuPill.implicitWidth + contentRow.spacing : 0)
+        + (root.weatherPillVisible ? weatherPill.implicitWidth + contentRow.spacing : 0)
         + (root.mediaPillVisible ? mediaPill.implicitWidth + contentRow.spacing : 0)
     readonly property color contentColor: root.enabled
         ? Kirigami.Theme.textColor
@@ -111,6 +119,42 @@ AbstractButton {
             Layout.preferredWidth: Math.min(root.maximumLabelWidth,
                 Math.max(root.reservedLabelWidth, implicitWidth))
             Layout.alignment: Qt.AlignVCenter
+        }
+
+        Rectangle {
+            id: weatherPill
+            objectName: "topBarClockWeatherPill"
+            visible: root.weatherPillVisible
+            implicitWidth: weatherPillRow.implicitWidth + Kirigami.Units.smallSpacing * 2
+            implicitHeight: Math.max(root.adaptivePillHeight, weatherPillLabel.implicitHeight + 2)
+            radius: height / 2
+            color: root.selected
+                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.24)
+                : Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+            Layout.alignment: Qt.AlignVCenter
+
+            Row {
+                id: weatherPillRow
+                anchors.centerIn: parent
+                spacing: Math.max(3, Math.round(Kirigami.Units.smallSpacing * 0.6))
+
+                Kirigami.Icon {
+                    source: root.weatherIcon
+                    fallback: "weather-none-available"
+                    implicitWidth: Math.max(12, Math.round(root.adaptivePillHeight * 0.72))
+                    implicitHeight: implicitWidth
+                    anchors.verticalCenter: parent.verticalCenter
+                    Accessible.ignored: true
+                }
+
+                Label {
+                    id: weatherPillLabel
+                    text: root.weatherHasForecast ? qsTr("%1°").arg(root.weatherTemp) : ""
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.textColor
+                    textFormat: Text.PlainText
+                }
+            }
         }
 
         Rectangle {

@@ -68,6 +68,7 @@ Item {
     property string clockPopupMode: "balloon"
     property bool clockShowCpuPill: true
     property bool clockShowMediaPill: true
+    property bool clockShowWeatherPill: false
     property bool clockMediaSpectrumMulticolor: true
     property bool trayEnabled: false
     property var hostInfo: null
@@ -196,6 +197,9 @@ Item {
     signal systemSettingsRequested()
     signal discoverRequested()
     signal systemMonitorRequested()
+    signal plasmaWeatherRequested()
+    signal kweatherRequested()
+    signal weatherUnitRequested(string unit)
     signal recentFileRequested(string resource)
     signal sessionActionRequested(string action)
     Kirigami.Theme.inherit: false
@@ -335,6 +339,12 @@ Item {
         root.preparePopupSwitch(calendarPopup)
         if (root.hostInfo && typeof root.hostInfo.refreshUptime === "function")
             root.hostInfo.refreshUptime()
+        if (root.shortcutHints && typeof root.shortcutHints.refresh === "function")
+            root.shortcutHints.refresh()
+        if (root.controls && root.controls.energy && typeof root.controls.energy.refresh === "function")
+            root.controls.energy.refresh()
+        if (root.controls && root.controls.weather && typeof root.controls.weather.refresh === "function")
+            root.controls.weather.refresh(false)
         if (root.loadedClockPopup && typeof root.loadedClockPopup.openCurrentMonth === "function")
             root.loadedClockPopup.openCurrentMonth()
         calendarPopup.open()
@@ -560,6 +570,12 @@ Item {
             showCpuPill: root.clockShowCpuPill
             cpuPercent: root.controls && root.controls.telemetry && root.controls.telemetry.available
                 ? root.controls.telemetry.cpuPercent : -1
+            showWeatherPill: root.clockShowWeatherPill
+            weatherConfigured: !!(root.controls && root.controls.weather && root.controls.weather.configured)
+            weatherHasForecast: !!(root.controls && root.controls.weather && root.controls.weather.hasForecast)
+            weatherTemp: root.controls && root.controls.weather ? root.controls.weather.temperature : 0
+            weatherIcon: root.controls && root.controls.weather
+                ? root.controls.weather.iconName : "weather-none-available"
             showMediaPill: root.clockShowMediaPill
             spectrumMulticolor: root.clockMediaSpectrumMulticolor
             mediaAvailable: !!(root.controls && root.controls.media && root.controls.media.available)
@@ -820,11 +836,34 @@ Item {
                 mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
+                energy: root.controls && root.controls.energy ? root.controls.energy : null
+                powerProfileShortcut: root.shortcutHints && root.shortcutHints.powerProfile
+                    ? String(root.shortcutHints.powerProfile) : ""
+                weather: root.controls && root.controls.weather ? root.controls.weather : null
+                plasmaWeatherAvailable: !!(root.controls && root.controls.plasmaWeatherAvailable)
+                kweatherAvailable: !!(root.controls && root.controls.kweatherAvailable)
                 reducedMotion: root.reducedMotion
                 onSystemMonitorRequested: {
                     root.closePopups()
                     root.systemMonitorRequested()
                 }
+                onPowerSettingsRequested: {
+                    root.closePopups()
+                    root.settingsModuleRequested("energy")
+                }
+                onPlasmaWeatherRequested: {
+                    root.closePopups()
+                    root.plasmaWeatherRequested()
+                }
+                onRegionalSettingsRequested: {
+                    root.closePopups()
+                    root.settingsModuleRequested("region")
+                }
+                onKweatherRequested: {
+                    root.closePopups()
+                    root.kweatherRequested()
+                }
+                onWeatherUnitChanged: unit => root.weatherUnitRequested(unit)
             }
         }
         Component {

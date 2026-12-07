@@ -10,6 +10,7 @@
 .import "PunchiPanelModes.js" as PunchiPanelModes
 .import "PunchiRecentPresentation.js" as PunchiRecentPresentation
 .import "PunchiScreenSelection.js" as PunchiScreenSelection
+.import "PunchiWeatherLocation.js" as PunchiWeatherLocation
 .import "PunchiWindowPreviewGeometry.js" as PunchiWindowPreviewGeometry
 
 // Portable profile document exchanged with the user. It is data only: a
@@ -46,7 +47,8 @@ const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "recentApplicationsEnabled", "updateBadgeEnabled", "runningMarkersFollowDesktop",
     "avoidInnerEdgeAutoHide", "topBarEnabled", "controlCenterCustom",
     "topBarMenuButtonShowText", "topBarClockShowCpuPill", "topBarClockShowMediaPill",
-    "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor", "topBarThirdPartyTrayEnabled",
+    "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor",
+    "topBarClockShowWeatherPill", "topBarThirdPartyTrayEnabled",
     "menuBackgroundBlurEnabled",
     "menuShowDistributionName",
     "menuShowScrollBar", "menuShowLabels", "menuShowDock", "menuShowDockButton",
@@ -182,6 +184,12 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "topBarClockPopupMode")
             && ["balloon", "calendar"].indexOf(profile.topBarClockPopupMode) < 0)
+        return "invalid-field"
+    if (own(profile, "topBarWeatherUnit")
+            && !PunchiWeatherLocation.validUnit(profile.topBarWeatherUnit))
+        return "invalid-field"
+    if (own(profile, "topBarWeatherLocation")
+            && !PunchiWeatherLocation.validLocation(profile.topBarWeatherLocation))
         return "invalid-field"
     if (own(profile, "topBarMenuButtonIcon")
             && (typeof profile.topBarMenuButtonIcon !== "string"

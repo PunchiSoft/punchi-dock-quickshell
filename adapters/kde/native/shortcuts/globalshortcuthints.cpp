@@ -71,13 +71,17 @@ void GlobalShortcutHints::refresh()
         if (nextLogout.isEmpty())
             nextLogout = lookup(QStringLiteral("ksmserver"), QStringLiteral("LogOut"));
     }
+    const QString nextPowerProfile = m_active
+        ? lookup(QStringLiteral("org_kde_powerdevil"), QStringLiteral("powerProfile"))
+        : QString();
 
     if (nextMonitor == m_systemMonitorShortcut
         && nextSuspend == m_suspendShortcut
         && nextRestart == m_restartShortcut
         && nextShutdown == m_shutdownShortcut
         && nextLock == m_lockShortcut
-        && nextLogout == m_logoutShortcut) {
+        && nextLogout == m_logoutShortcut
+        && nextPowerProfile == m_powerProfileShortcut) {
         return;
     }
 
@@ -87,5 +91,6 @@ void GlobalShortcutHints::refresh()
     m_shutdownShortcut = nextShutdown;
     m_lockShortcut = nextLock;
     m_logoutShortcut = nextLogout;
+    m_powerProfileShortcut = nextPowerProfile;
     emit shortcutsChanged();
 }

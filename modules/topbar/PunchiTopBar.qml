@@ -203,6 +203,7 @@ PanelWindow {
         clockPopupMode: root.settings ? root.settings.topBarClockPopupMode : "balloon"
         clockShowCpuPill: root.settings ? root.settings.topBarClockShowCpuPill : true
         clockShowMediaPill: root.settings ? root.settings.topBarClockShowMediaPill : true
+        clockShowWeatherPill: root.settings ? root.settings.topBarClockShowWeatherPill : false
         clockMediaSpectrumMulticolor: root.settings ? root.settings.topBarClockMediaSpectrumMulticolor : true
         trayEnabled: root.settings ? root.settings.topBarThirdPartyTrayEnabled : true
         hostInfo: root.services ? root.services.distributionInfo : null
@@ -239,6 +240,11 @@ PanelWindow {
         }
         onSettingsModuleRequested: function(module) {
             if (root.services) root.services.openSettingsModule(module)
+        }
+        onPlasmaWeatherRequested: if (root.services) root.services.launchPlasmaWeather()
+        onKweatherRequested: if (root.services) root.services.launchKWeather()
+        onWeatherUnitRequested: function(unit) {
+            if (root.settings) root.settings.topBarWeatherUnit = unit
         }
         onAboutRequested: if (root.services) root.services.openAbout()
         onSystemSettingsRequested: if (root.services) root.services.openSystemSettings()
