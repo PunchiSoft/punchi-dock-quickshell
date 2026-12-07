@@ -232,8 +232,10 @@ ColumnLayout {
                                     spacing: Kirigami.Units.smallSpacing
                                     Kirigami.Icon {
                                         objectName: "topBarStorageVolumeIcon"
-                                        source: "drive-removable-media"
+                                        source: "drive-harddisk-symbolic"
                                         fallback: "drive-harddisk"
+                                        isMask: true
+                                        color: Kirigami.Theme.textColor
                                         implicitWidth: Kirigami.Units.iconSizes.small
                                         implicitHeight: implicitWidth
                                         Layout.alignment: Qt.AlignVCenter
