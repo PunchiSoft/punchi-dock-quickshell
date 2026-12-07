@@ -254,6 +254,8 @@ void StorageControlTest::usbConnectionBusAndHintSystemVolumeBehavior()
     QCOMPARE(volumes.size(), 1);
     QCOMPARE(volumes.first().toMap().value(QStringLiteral("hasLabel")).toBool(), false);
     QCOMPARE(volumes.first().toMap().value(QStringLiteral("fsType")).toString(), QStringLiteral("ext4"));
+    QCOMPARE(volumes.first().toMap().value(QStringLiteral("bytesTotal")).toLongLong(), qint64(32000000000));
+    QCOMPARE(volumes.first().toMap().value(QStringLiteral("bytesAvailable")).toLongLong(), qint64(-1));
     QCOMPARE(confirmDriveRemoval(objects, kDrivePath), QStringLiteral("protected"));
 }
 

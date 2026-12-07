@@ -17,10 +17,12 @@ ColumnLayout {
     property bool screenCaptureAvailable: false
     property int storageDeviceCount: 0
     property var dndControl: null
+    property bool storageDrawerOpen: false
     property int currentPage: 0
     property bool reducedMotion: false
     property real wheelAccumulator: 0
     signal entryRequested(string id, Item anchor)
+    signal storageDrawerRequested()
     signal screenCaptureRequested(bool recording)
     signal configureRequested()
 
@@ -66,7 +68,7 @@ ColumnLayout {
         case "dnd":
             return dndActive ? "notifications-disabled" : "notifications"
         case "storage":
-            return "drive-removable-media"
+            return "device-notifier-symbolic"
         case "screenshot":
             return "spectacle"
         case "record":
@@ -76,6 +78,16 @@ ColumnLayout {
         default:
             return "preferences-system-power-management"
         }
+    }
+
+    function focusTileById(id: string): bool {
+        const position = root.visibleIds.indexOf(id)
+        if (position < 0) return false
+        const tile = tiles.itemAt(root.tileIds.indexOf(id))
+        if (!tile || !tile.enabled) return false
+        root.currentPage = Math.floor(position / root.pageSize)
+        tile.forceActiveFocus(Qt.PopupFocusReason)
+        return true
     }
 
     function focusTile(start: int, step: int): bool {
@@ -155,16 +167,23 @@ ColumnLayout {
                 readonly property var entry: root.entries.find(item => item.id === tile.modelData)
                 readonly property bool capture: modelData === "screenshot" || modelData === "record"
                 readonly property bool isDnd: modelData === "dnd"
+                readonly property bool isStorage: modelData === "storage"
                 readonly property bool dndActive: tile.isDnd
                     && ((root.dndControl && root.dndControl.active === true)
                         || (!!entry && entry.relevant === true))
                 readonly property bool dndInteractive: !tile.isDnd
                     || !root.dndControl || root.dndControl.canToggle === true
-                readonly property int deviceCount: modelData === "storage" ? root.storageDeviceCount : 0
+                readonly property int deviceCount: tile.isStorage ? root.storageDeviceCount : 0
+                readonly property bool hasDevices: tile.isStorage && tile.deviceCount > 0
+                readonly property bool tileActive: tile.dndActive
+                    || (tile.isStorage && root.storageDrawerOpen)
                 readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
-                    : modelData === "storage" ? qsTr("Storage")
+                    : tile.isStorage ? qsTr("Storage")
                     : entry ? entry.text : ""
+                readonly property string tooltipLabel: tile.isStorage && tile.deviceCount > 0
+                    ? qsTr("Storage · %n device(s)", "", tile.deviceCount)
+                    : tile.label
                 readonly property string glyph: root.colorfulGlyph(modelData, entry, dndActive)
 
                 objectName: "controlCenterTile-" + modelData
@@ -189,9 +208,9 @@ ColumnLayout {
                 bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
                 hoverEnabled: true
                 Accessible.name: label
-                Accessible.checkable: tile.isDnd
-                Accessible.checked: tile.isDnd && tile.dndActive
-                Accessible.description: modelData === "storage"
+                Accessible.checkable: tile.isDnd || tile.isStorage
+                Accessible.checked: tile.tileActive
+                Accessible.description: tile.isStorage
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)
                         : qsTr("Removable storage"))
                     : tile.isDnd && root.dndControl ? (root.dndControl.statusText || "")
@@ -199,8 +218,8 @@ ColumnLayout {
                 PunchiBalloonTooltip {
                     objectName: "controlCenterTileTooltip"
                     targetItem: tile
-                    text: tile.label
-                    visible: tile.hovered && !tile.pressed && !viewport.animatingPage && tile.label.length > 0
+                    text: tile.tooltipLabel
+                    visible: tile.hovered && !tile.pressed && !viewport.animatingPage && tile.tooltipLabel.length > 0
                 }
                 Keys.onLeftPressed: event => { event.accepted = root.focusTile(position - 1, -1) }
                 Keys.onRightPressed: event => { event.accepted = root.focusTile(position + 1, 1) }
@@ -214,6 +233,8 @@ ColumnLayout {
                     } else if (tile.isDnd) {
                         if (root.dndControl && root.dndControl.canToggle)
                             root.dndControl.setManualEnabled(!root.dndControl.manualActive)
+                    } else if (tile.isStorage) {
+                        root.storageDrawerRequested()
                     } else {
                         root.entryRequested(modelData, tile)
                     }
@@ -222,12 +243,14 @@ ColumnLayout {
                 background: Rectangle {
                     radius: Kirigami.Units.cornerRadius
                     color: Qt.tint(Kirigami.Theme.backgroundColor,
-                        Qt.alpha(tile.dndActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor,
-                            tile.down ? 0.20 : tile.dndActive ? 0.17 : tile.hovered ? 0.12 : 0.06))
+                        Qt.alpha(tile.tileActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor,
+                            tile.down ? 0.20 : tile.tileActive ? 0.17 : tile.hovered ? 0.12
+                            : (tile.hasDevices ? 0.08 : 0.06)))
                     border.width: 1
                     border.color: tile.visualFocus ? Kirigami.Theme.focusColor
-                        : Qt.alpha(tile.dndActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor,
-                            tile.dndActive ? 0.55 : 0.12)
+                        : Qt.alpha(tile.tileActive || tile.hasDevices
+                            ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor,
+                            tile.tileActive ? 0.55 : (tile.hasDevices ? 0.28 : 0.12))
                 }
                 contentItem: Item {
                     Kirigami.Icon {
@@ -237,8 +260,8 @@ ColumnLayout {
                         height: root.tileIconSize
                         smooth: true
                         source: tile.glyph
-                        isMask: tile.isDnd
-                        color: tile.dndActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                        isMask: tile.isDnd || tile.isStorage
+                        color: tile.tileActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
                         Accessible.ignored: true
                     }

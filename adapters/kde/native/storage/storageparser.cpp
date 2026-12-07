@@ -3,7 +3,10 @@
 
 #include <QDBusArgument>
 #include <QDBusObjectPath>
+#include <QDir>
+#include <QFileInfo>
 #include <QHash>
+#include <QStorageInfo>
 #include <QStringList>
 
 #include <algorithm>
@@ -113,14 +116,30 @@ QVariantList drivesFromManagedObjects(const QVariantMap &managedObjects)
         const QString device = stringValue(block.value(QStringLiteral("PreferredDevice")));
         if (label.isEmpty()) label = baseName(device);
         if (label.isEmpty()) label = baseName(object.key());
+        QString mountPoint = points.isEmpty() ? QString() : points.first();
+        qint64 volumeSize = block.value(QStringLiteral("Size")).toLongLong();
+        qint64 bytesTotal = volumeSize;
+        qint64 bytesAvailable = -1;
+        if (!mountPoint.isEmpty() && QDir(mountPoint).exists()) {
+            const QStorageInfo storageInfo(mountPoint);
+            const QString canonicalMount = QFileInfo(mountPoint).canonicalFilePath();
+            if (storageInfo.isValid() && storageInfo.isReady()
+                    && (storageInfo.rootPath() == mountPoint || storageInfo.rootPath() == canonicalMount)) {
+                if (storageInfo.bytesTotal() > 0)
+                    bytesTotal = storageInfo.bytesTotal();
+                bytesAvailable = storageInfo.bytesAvailable();
+            }
+        }
         QVariantMap volume;
         volume.insert(QStringLiteral("path"), object.key());
         volume.insert(QStringLiteral("label"), label);
         volume.insert(QStringLiteral("hasLabel"), !rawLabel.isEmpty());
         volume.insert(QStringLiteral("fsType"), stringValue(block.value(QStringLiteral("IdType"))));
-        volume.insert(QStringLiteral("mountPoint"), points.isEmpty() ? QString() : points.first());
+        volume.insert(QStringLiteral("mountPoint"), mountPoint);
         volume.insert(QStringLiteral("mounted"), !points.isEmpty());
-        volume.insert(QStringLiteral("size"), block.value(QStringLiteral("Size")).toLongLong());
+        volume.insert(QStringLiteral("size"), volumeSize);
+        volume.insert(QStringLiteral("bytesTotal"), bytesTotal);
+        volume.insert(QStringLiteral("bytesAvailable"), bytesAvailable);
         drives[driveId].volumes.append(volume);
     }
 

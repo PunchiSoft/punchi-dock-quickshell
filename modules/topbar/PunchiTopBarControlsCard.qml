@@ -40,6 +40,8 @@ RowLayout {
         if (root.detailOpen && !root.sectionVisible(
                 root.detailSection === "network" ? "wifi" : "bluetooth", true))
             root.resetDetail()
+        if (root.storageDrawerOpen && !root.sectionVisible("storage", true))
+            root.closeStorageDrawer()
         if (root.visible && root.Window.active) root.focusFirst()
     }
     function reconcilePlacementFocus(): void {
@@ -68,8 +70,12 @@ RowLayout {
     property bool resettingDetail: false
     property rect detailOrigin
     property real detailProgress: root.detailOpen ? 1 : 0
+    property bool storageDrawerOpen: false
+    property bool resettingStorageDrawer: false
+    property real storageDrawerProgress: root.storageDrawerOpen ? 1 : 0
     Keys.onEscapePressed: event => {
         if (root.detailOpen) root.closeDetail()
+        else if (root.storageDrawerOpen) root.closeStorageDrawer()
         else event.accepted = false
     }
     Behavior on detailProgress {
@@ -78,6 +84,14 @@ RowLayout {
             duration: Kirigami.Units.longDuration
             easing.type: Easing.BezierSpline
             easing.bezierCurve: PunchiMotion.move
+        }
+    }
+    Behavior on storageDrawerProgress {
+        enabled: !root.reducedMotion && !root.resettingStorageDrawer
+        NumberAnimation {
+            duration: Math.round(Kirigami.Units.longDuration * 1.35)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: PunchiMotion.drawer
         }
     }
     function keepFocusedControlVisible(): void {
@@ -99,6 +113,11 @@ RowLayout {
         function onActiveFocusItemChanged() { Qt.callLater(root.keepFocusedControlVisible) }
     }
     function showDetail(section: string, tile: Item): void {
+        if (root.storageDrawerOpen) {
+            root.resettingStorageDrawer = true
+            root.storageDrawerOpen = false
+            root.resettingStorageDrawer = false
+        }
         const origin = tile.mapToItem(flick, 0, 0)
         root.detailOrigin = Qt.rect(origin.x, origin.y, tile.width, tile.height)
         root.forceActiveFocus(Qt.PopupFocusReason)
@@ -106,12 +125,35 @@ RowLayout {
         root.detailOpen = true
         root.setNetworkScanning(section === "network")
     }
+    function toggleStorageDrawer(): void {
+        if (root.detailOpen) return
+        if (root.storageDrawerOpen) {
+            root.closeStorageDrawer()
+            return
+        }
+        flick.latchedClosedHeight = body.implicitHeight
+        flick.contentY = 0
+        root.storageDrawerOpen = true
+        Qt.callLater(function() {
+            if (root.storageDrawerOpen && root.Window.active)
+                storageDrawer.focusFirst()
+        })
+    }
+    function closeStorageDrawer(): void {
+        if (!root.storageDrawerOpen) return
+        root.storageDrawerOpen = false
+        if (root.Window.active && !tiles.focusTileById("storage"))
+            root.focusFirst()
+    }
     function resetDetail(): void {
         root.setNetworkScanning(false)
         root.resettingDetail = true
         root.detailSection = ""
         root.detailOpen = false
         root.resettingDetail = false
+        root.resettingStorageDrawer = true
+        root.storageDrawerOpen = false
+        root.resettingStorageDrawer = false
     }
     function closeDetail(): void {
         root.setNetworkScanning(false)
@@ -155,6 +197,7 @@ RowLayout {
     }
     function focusFirst(): void {
         if (root.detailOpen) detail.focusFirst()
+        else if (root.storageDrawerOpen) storageDrawer.focusFirst()
         else if (wifiTile.visible && wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
         else if (bluetoothTile.visible && bluetooth.control && bluetooth.control.actionEnabled) bluetooth.focusFirst()
         else if (tiles.focusFirst()) return
@@ -172,18 +215,25 @@ RowLayout {
         Layout.minimumWidth: 0
         Layout.alignment: Qt.AlignTop
         Layout.preferredHeight: implicitHeight
+        readonly property bool drawerActiveOrAnimating: root.storageDrawerOpen
+            || root.storageDrawerProgress > 0.001
+        property real latchedClosedHeight: 0
+        readonly property real closedContentHeight: flick.drawerActiveOrAnimating
+            ? flick.latchedClosedHeight : body.implicitHeight
         readonly property real detailMinimumHeight: root.detailSection.length > 0
-            ? Math.max(body.implicitHeight, Kirigami.Units.gridUnit * 22) : body.implicitHeight
+            ? Math.max(flick.closedContentHeight, Kirigami.Units.gridUnit * 22)
+            : flick.closedContentHeight
         implicitHeight: root.fillHeight ? root.maximumHeight
-            : Math.min(detailMinimumHeight, root.maximumHeight)
+            : Math.min(flick.detailMinimumHeight, root.maximumHeight)
         contentWidth: width
-        contentHeight: body.implicitHeight
+        contentHeight: flick.closedContentHeight
         clip: true
-        interactive: !root.detailOpen && contentHeight > height
+        interactive: !root.detailOpen && !flick.drawerActiveOrAnimating && contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: PunchiVerticalScrollBar {
             id: flickScrollBar
             objectName: "topBarControlsScrollBar"
+            policy: flick.drawerActiveOrAnimating ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
         }
         ColumnLayout {
             id: body
@@ -194,6 +244,7 @@ RowLayout {
             enabled: root.detailSection.length === 0
             spacing: Kirigami.Units.smallSpacing
             GridLayout {
+                id: connectivityGrid
                 objectName: "topBarConnectivitySection"
                 visible: root.sectionVisible("wifi", true) || root.sectionVisible("bluetooth", true)
                 Layout.fillWidth: true
@@ -253,52 +304,88 @@ RowLayout {
                 storageDeviceCount: root.controls && root.controls.storage
                     ? root.controls.storage.devices.length : 0
                 dndControl: root.controls ? root.controls.dnd : null
+                storageDrawerOpen: root.storageDrawerOpen
                 reducedMotion: root.reducedMotion
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
+                onStorageDrawerRequested: root.toggleStorageDrawer()
                 onScreenCaptureRequested: recording => root.screenCaptureRequested(recording)
                 onConfigureRequested: root.panelSettingsRequested()
             }
-            PunchiTopBarSection {
-                objectName: "topBarThemeSection"
-                visible: !!(root.controls && root.controls.themeMode && root.controls.themeMode.available)
+            Item {
+                id: storageDrawerSlot
+                objectName: "controlCenterStorageDrawerSlot"
                 Layout.fillWidth: true
-                PunchiTopBarThemeControl {
-                    Layout.fillWidth: true
-                    control: root.controls ? root.controls.themeMode : null
-                    onSettingsRequested: root.settingsRequested("theme")
+                readonly property real topOffset:
+                    (connectivityGrid.visible ? connectivityGrid.implicitHeight + body.spacing : 0)
+                    + (tiles.visible ? tiles.implicitHeight + body.spacing : 0)
+                readonly property real targetHeight: Math.max(Kirigami.Units.gridUnit * 10,
+                    flick.height - topOffset)
+                Layout.preferredHeight: Math.round(targetHeight * root.storageDrawerProgress)
+                visible: root.storageDrawerProgress > 0.001
+                opacity: Math.min(1, root.storageDrawerProgress * 2.2)
+                clip: true
+
+                PunchiTopBarStorageDrawer {
+                    id: storageDrawer
+                    width: parent.width
+                    height: parent.height
+                    control: root.controls ? root.controls.storage : null
+                    enabled: root.storageDrawerOpen && root.detailSection.length === 0
+                    onCloseRequested: root.closeStorageDrawer()
+                    onSettingsRequested: root.settingsRequested("storage")
                 }
             }
-            PunchiTopBarSection {
-                objectName: "topBarBrightnessSection"
-                visible: root.sectionVisible("brightness", true)
-                id: brightnessSection
+            ColumnLayout {
+                id: lowerControlsColumn
+                objectName: "controlCenterLowerControls"
                 Layout.fillWidth: true
-                PunchiTopBarBrightnessControl {
-                    id: brightness
+                spacing: body.spacing
+                opacity: Math.max(0, 1 - root.storageDrawerProgress * 2.2)
+                visible: opacity > 0.01
+                enabled: !root.storageDrawerOpen && root.detailSection.length === 0
+
+                PunchiTopBarSection {
+                    objectName: "topBarThemeSection"
+                    visible: !!(root.controls && root.controls.themeMode && root.controls.themeMode.available)
                     Layout.fillWidth: true
-                    control: root.controls ? root.controls.brightness : null
+                    PunchiTopBarThemeControl {
+                        Layout.fillWidth: true
+                        control: root.controls ? root.controls.themeMode : null
+                        onSettingsRequested: root.settingsRequested("theme")
+                    }
                 }
-            }
-            PunchiTopBarSection {
-                objectName: "topBarVolumeSection"
-                visible: root.sectionVisible("volume", true)
-                id: volumeSection
-                Layout.fillWidth: true
-                PunchiTopBarVolumeControl {
-                    id: volume
+                PunchiTopBarSection {
+                    objectName: "topBarBrightnessSection"
+                    visible: root.sectionVisible("brightness", true)
+                    id: brightnessSection
                     Layout.fillWidth: true
-                    control: root.controls ? root.controls.audio : null
-                    onSettingsRequested: root.settingsRequested("audio")
+                    PunchiTopBarBrightnessControl {
+                        id: brightness
+                        Layout.fillWidth: true
+                        control: root.controls ? root.controls.brightness : null
+                    }
                 }
-            }
-            Button {
-                id: settingsButton
-                objectName: "controlCenterPanelSettings"
-                PunchiPointerCursor {}
-                visible: PunchiControlCenterItems.ids.every(
-                    id => !root.sectionVisible(id, true))
-                text: qsTr("Dock settings")
-                onClicked: root.panelSettingsRequested()
+                PunchiTopBarSection {
+                    objectName: "topBarVolumeSection"
+                    visible: root.sectionVisible("volume", true)
+                    id: volumeSection
+                    Layout.fillWidth: true
+                    PunchiTopBarVolumeControl {
+                        id: volume
+                        Layout.fillWidth: true
+                        control: root.controls ? root.controls.audio : null
+                        onSettingsRequested: root.settingsRequested("audio")
+                    }
+                }
+                Button {
+                    id: settingsButton
+                    objectName: "controlCenterPanelSettings"
+                    PunchiPointerCursor {}
+                    visible: PunchiControlCenterItems.ids.every(
+                        id => !root.sectionVisible(id, true))
+                    text: qsTr("Dock settings")
+                    onClicked: root.panelSettingsRequested()
+                }
             }
         }
         Rectangle {
@@ -355,7 +442,7 @@ RowLayout {
         omittedEntries: root.omittedEntries
         reducedMotion: root.reducedMotion
         id: context
-        parent: root.split ? secondaryBody : body
+        parent: root.split ? secondaryBody : lowerControlsColumn
         Layout.preferredWidth: root.split ? secondaryBody.width : body.width
         Layout.fillWidth: true
         controls: root.controls

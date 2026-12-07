@@ -62,6 +62,7 @@ signals:
     void pendingChanged();
     void pendingTargetChanged();
     void lastResultChanged();
+    void driveConnected(const QString &driveId, const QString &name);
     void operationFinished(const QString &operation, const QString &target, bool success,
         const QString &error);
 
@@ -94,6 +95,8 @@ private:
 
     bool m_monitoring = false;
     bool m_available = false;
+    bool m_hasInitialSnapshot = false;
+    QSet<QString> m_knownDriveIds;
     QVariantList m_devices;
     QDBusServiceWatcher *m_watcher = nullptr;
     QSet<QString> m_subscribedPaths;
