@@ -6,6 +6,7 @@
 #include "commandreader.h"
 #include "minimizegeometry.h"
 #include "thumbnailcapture.h"
+#include "desktoppreview.h"
 #include "../native/windows/kwinminimizeeffect.h"
 #include <QGuiApplication>
 #include <QtGui/qguiapplication_platform.h>
@@ -28,6 +29,9 @@ public:
     explicit WindowObserver(QObject *parent) : QObject(parent),
         m_minimizeGeometry(new MinimizeGeometryPublisher(this)) {
         m_thumbnailPool.setMaxThreadCount(2);
+        m_previewTimer.setSingleShot(true);
+        m_previewTimer.setInterval(100);
+        connect(&m_previewTimer, &QTimer::timeout, this, &WindowObserver::publishDesktopPreview);
     }
     ~WindowObserver() override {
         m_thumbnailPool.clear();
@@ -115,6 +119,16 @@ public:
         wl_display_flush(native->display());
     }
     void dispatch(const QJsonObject &request) {
+        if (request.value(QStringLiteral("type")).toString() == QLatin1String("desktop-preview")) {
+            const int generation = request.value(QStringLiteral("generation")).toInt(-1);
+            if (generation < 0)
+                return;
+            m_previewTimer.stop();
+            m_previewGeneration = generation;
+            m_previousPreview.clear();
+            publishDesktopPreview();
+            return;
+        }
         if (request.value(QStringLiteral("type")).toString() == QLatin1String("minimize-geometry")) {
             m_minimizeGeometry->replaceScreen(request.value(QStringLiteral("screen")).toString(),
                 request.value(QStringLiteral("entries")).toArray().toVariantList());
@@ -179,7 +193,28 @@ private slots:
         QTimer::singleShot(10, this, [this]() { m_pending = false; publish(); });
     }
 private:
+    void publishDesktopPreview()
+    {
+        if (m_previewGeneration == 0)
+            return;
+        const bool ready = m_available && m_model && m_model->rowCount() <= 4096;
+        const QString activity = m_activityInfo
+            ? m_activityInfo->property("currentActivity").toString() : QString();
+        const QJsonObject reply{
+            {QStringLiteral("type"), QStringLiteral("desktop-preview")},
+            {QStringLiteral("generation"), m_previewGeneration},
+            {QStringLiteral("windows"), ready ? desktopPreviewWindows(*m_model, activity) : QJsonArray()},
+        };
+        const QByteArray snapshot = QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n';
+        if (snapshot == m_previousPreview)
+            return;
+        m_previousPreview = snapshot;
+        send(snapshot);
+    }
+
     void publish() {
+        if (m_previewGeneration != 0 && !m_previewTimer.isActive())
+            m_previewTimer.start();
         const bool ready = m_available && m_model && m_model->rowCount() <= 4096;
         const QStringList ids = ready ? runningDesktopIds(*m_model) : QStringList();
         const QJsonArray applications = ready ? runningApplicationEntries(*m_model) : QJsonArray();
@@ -209,6 +244,9 @@ private:
     bool m_available = false;
     bool m_pending = false;
     QByteArray m_previous;
+    QByteArray m_previousPreview;
+    int m_previewGeneration = 0;
+    QTimer m_previewTimer;
     QQmlEngine m_engine;
     std::unique_ptr<QObject> m_object;
     QAbstractItemModel *m_model = nullptr;

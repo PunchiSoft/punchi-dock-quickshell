@@ -268,6 +268,17 @@ configuration. The existing compact PipeWire control remains independent of the
 optional plasma-pa detail, so a missing private module does not remove default
 output control.
 
+## Desktop peek and workspace layouts
+
+`DesktopPeekControl` observes KWin's desktop mode and requests the same toggle
+as the Plasma widget. The top bar shares the state between the panel button
+and Control Centre tile.
+
+The existing window-state process projects KDE task geometry and desktop
+membership through a bounded subscription active only on the Clock Balloon's
+Desktops tab. QML clips these rectangles to the output hosting the balloon.
+The projection carries no window titles or captured pixels.
+
 ## Third-party tray model
 
 `SystemTrayHostControl` registers as a consumer of Plasma's SNI watcher. It

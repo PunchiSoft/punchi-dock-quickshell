@@ -75,6 +75,7 @@ ShellRoot {
     PunchiWeatherAdapter { id: weather }
     PunchiWeatherService { id: weatherService; provider: weather }
     PunchiVirtualDesktopAdapter { id: virtualDesktops }
+    PunchiDesktopPeekAdapter { id: desktopPeek }
     PunchiVirtualDesktopService { id: virtualDesktopService; provider: virtualDesktops }
     PunchiAudioSpectrumAdapter { id: audioSpectrum }
     PunchiAudioSpectrumService { id: audioSpectrumService; provider: audioSpectrum }
@@ -266,6 +267,9 @@ ShellRoot {
              "providerAvailable", "searching", "searchResults", "searchError",
              "loadingForecast", "forecastError", "hasForecast", "temperature",
              "highTemp", "lowTemp", "iconName", "conditionKey", "conditionLabel", "dailyForecast"])
+        probe.checkMethods(desktopPeek, "PunchiDesktopPeekAdapter", ["toggle"])
+        probe.checkProperties(desktopPeek, "PunchiDesktopPeekAdapter",
+            ["available", "showingDesktop", "pending"])
         probe.checkMethods(virtualDesktops, "PunchiVirtualDesktopAdapter",
             ["refresh", "switchDesktop", "createDesktop", "removeDesktop", "renameDesktop"])
         probe.checkProperties(virtualDesktops, "PunchiVirtualDesktopAdapter",

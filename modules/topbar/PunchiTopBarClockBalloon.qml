@@ -18,6 +18,8 @@ ColumnLayout {
     property string mediaArtworkStyle: "rounded"
     property var telemetry: null
     property var desktops: null
+    property var previewWindows: []
+    property rect previewScreen: Qt.rect(0, 0, 0, 0)
     property var energy: null
     property string powerProfileShortcut: ""
     property bool powerProfileColorEnabled: true
@@ -201,6 +203,8 @@ ColumnLayout {
             width: tabViewport.width
             visible: root.currentTab === 3
             desktops: root.desktops
+            previewWindows: root.previewWindows
+            previewScreen: root.previewScreen
         }
     }
 }

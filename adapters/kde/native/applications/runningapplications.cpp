@@ -29,6 +29,10 @@ QString normalized(QString id)
 RunningApplications::RunningApplications(QObject *parent)
     : QObject(parent), m_visibility(this), m_activation(&m_process, this)
 {
+    connect(&m_process, &QProcess::started, this, [this]() {
+        if (m_desktopPreviewsRequested)
+            requestDesktopPreviews();
+    });
     connect(&m_process, &QProcess::readyReadStandardOutput, this, &RunningApplications::consume);
     connect(&m_process, &QProcess::readyReadStandardError, this, [this]() {
         const QByteArray diagnostic = m_process.readAllStandardError();
@@ -211,7 +215,11 @@ void RunningApplications::update(bool available, const QSet<QString> &ids, const
     const QVariantMap &windowActions, const QVariantList &virtualDesktops,
     const QStringList &currentDesktopIds, const QVariantList &activities)
 {
-    if (!available) { m_visibility.clear(); m_activation.setAvailable(false); }
+    if (!available) {
+        m_visibility.clear();
+        m_activation.setAvailable(false);
+        updateDesktopPreviews({});
+    }
     const QSet<QString> next = available ? ids : QSet<QString>();
     const QVariantList nextEntries = available ? applicationEntries : QVariantList();
     const QVariantMap nextWindowActions = available ? windowActions : QVariantMap();
@@ -259,6 +267,37 @@ void RunningApplications::restart()
     m_process.setArguments({});
     m_process.start();
 }
+void RunningApplications::setDesktopPreviewsRequested(bool requested)
+{
+    if (m_desktopPreviewsRequested == requested)
+        return;
+    m_desktopPreviewsRequested = requested;
+    if (!requested)
+        m_desktopPreviewWindows.clear();
+    requestDesktopPreviews();
+    emit desktopPreviewChanged();
+}
+
+void RunningApplications::requestDesktopPreviews()
+{
+    m_previewGeneration = m_previewGeneration == INT_MAX ? 1 : m_previewGeneration + 1;
+    if (m_process.state() != QProcess::Running)
+        return;
+    const QJsonObject request{
+        {QStringLiteral("type"), QStringLiteral("desktop-preview")},
+        {QStringLiteral("generation"), m_desktopPreviewsRequested ? m_previewGeneration : 0},
+    };
+    m_process.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+}
+
+void RunningApplications::updateDesktopPreviews(QVariantList windows)
+{
+    if (windows == m_desktopPreviewWindows)
+        return;
+    m_desktopPreviewWindows = std::move(windows);
+    emit desktopPreviewChanged();
+}
+
 void RunningApplications::consume()
 {
     if (m_stopping) { m_process.readAllStandardOutput(); return; }
@@ -271,6 +310,14 @@ void RunningApplications::consume()
         QJsonParseError error;
         const auto document = QJsonDocument::fromJson(line, &error);
         const auto object = document.object();
+        if (error.error == QJsonParseError::NoError
+            && object.value(QStringLiteral("type")).toString() == QLatin1String("desktop-preview")) {
+            const auto windows = object.value(QStringLiteral("windows"));
+            if (m_desktopPreviewsRequested && object.value(QStringLiteral("generation")).toInt() == m_previewGeneration
+                && windows.isArray() && windows.toArray().size() <= 128)
+                updateDesktopPreviews(windows.toArray().toVariantList());
+            continue;
+        }
         if (error.error == QJsonParseError::NoError && document.isObject()
             && object.value(QStringLiteral("type")).toString() == QLatin1String("thumbnail-result")) {
             if (!acceptThumbnailResult(object)) { stop(); return; }

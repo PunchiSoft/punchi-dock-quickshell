@@ -28,6 +28,8 @@ class RunningApplications : public QObject, public QQmlParserStatus
     Q_PROPERTY(QVariantList virtualDesktops READ virtualDesktops NOTIFY changed)
     Q_PROPERTY(QStringList currentDesktopIds READ currentDesktopIds NOTIFY changed)
     Q_PROPERTY(QVariantList activities READ activities NOTIFY changed)
+    Q_PROPERTY(bool desktopPreviewsRequested READ desktopPreviewsRequested WRITE setDesktopPreviewsRequested NOTIFY desktopPreviewChanged)
+    Q_PROPERTY(QVariantList desktopPreviewWindows READ desktopPreviewWindows NOTIFY desktopPreviewChanged)
     Q_PROPERTY(WindowVisibilityState *visibilityState READ visibilityState CONSTANT)
     Q_PROPERTY(WindowActivation *windowActivation READ windowActivation CONSTANT)
 public:
@@ -46,6 +48,9 @@ public:
     WindowActivation *windowActivation() { return &m_activation; }
     void setExecutable(const QString &value);
     void setEnabled(bool value);
+    bool desktopPreviewsRequested() const { return m_desktopPreviewsRequested; }
+    QVariantList desktopPreviewWindows() const { return m_desktopPreviewWindows; }
+    void setDesktopPreviewsRequested(bool requested);
     Q_INVOKABLE bool isRunning(const QString &desktopId) const;
     Q_INVOKABLE int windowCount(const QString &desktopId) const;
     Q_INVOKABLE QVariantMap windowActions(const QString &desktopId) const;
@@ -58,12 +63,15 @@ public:
     void componentComplete() override;
 signals:
     void changed();
+    void desktopPreviewChanged();
     void thumbnailReady(int requestId, const QString &desktopId, const QString &status,
         const QString &source, int width, int height);
     void executableChanged();
     void enabledChanged();
 private:
     void restart();
+    void requestDesktopPreviews();
+    void updateDesktopPreviews(QVariantList windows);
     void stop();
     void consume();
     bool acceptThumbnailResult(const QJsonObject &object);
@@ -87,6 +95,9 @@ private:
     QHash<int, PendingThumbnail> m_pendingThumbnails;
     QPointer<ThumbnailImageProvider> m_thumbnailProvider;
     int m_nextThumbnailId = 0;
+    bool m_desktopPreviewsRequested = false;
+    int m_previewGeneration = 0;
+    QVariantList m_desktopPreviewWindows;
     bool m_enabled = false;
     bool m_available = false;
     bool m_complete = false;

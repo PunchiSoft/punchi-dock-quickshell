@@ -32,7 +32,8 @@ PunchiSettingsCard {
         {id: "media", text: qsTr("Media")},
         {id: "storage", text: qsTr("Removable storage")},
         {id: "clipboard", text: qsTr("Clipboard")},
-        {id: "energy", text: qsTr("Power and battery")}
+        {id: "energy", text: qsTr("Power and battery")},
+        {id: "desktopPeek", text: qsTr("Peek at Desktop")}
     ]
     readonly property var modeLabels: [
         qsTr("Automatic"),

@@ -30,6 +30,7 @@ RowLayout {
     property bool showAll: false
     signal panelSettingsRequested()
     function sectionVisible(id: string, relevant: bool): bool {
+        if (id === "desktopPeek" && !root.controls?.desktopPeek?.available) return false
         return PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
             && (root.sectionForced(id) || !root.omittedEntries[id])
     }
@@ -310,6 +311,7 @@ RowLayout {
                 storageDeviceCount: root.controls && root.controls.storage
                     ? root.controls.storage.devices.length : 0
                 dndControl: root.controls ? root.controls.dnd : null
+                desktopPeek: root.controls && root.controls.desktopPeek ? root.controls.desktopPeek : null
                 storageDrawerOpen: root.storageDrawerOpen
                 energyControl: root.controls ? root.controls.energy : null
                 energyColorEnabled: root.powerProfileColorEnabled
