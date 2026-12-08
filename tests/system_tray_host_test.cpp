@@ -3,9 +3,15 @@
 #include <QDBusAbstractAdaptor>
 #include <QDBusArgument>
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDBusMetaType>
 #include <QDBusObjectPath>
 #include <QDBusVariant>
+#include <QDBusVirtualObject>
+#include <QScopeGuard>
+#include <QtEndian>
+#include <cstring>
+#include <ctime>
 #include <QImage>
 #include <QBuffer>
 #include "adapters/kde/native/tray/systemtrayhostcontrol.h"
@@ -67,6 +73,90 @@ const QDBusArgument &operator>>(const QDBusArgument &arg, MockMenuNode &node)
     arg.endStructure();
     return arg;
 }
+
+struct MockTooltip {
+    QString title;
+    QString body;
+};
+Q_DECLARE_METATYPE(MockTooltip)
+
+QDBusArgument &operator<<(QDBusArgument &arg, const MockTooltip &tooltip)
+{
+    arg.beginStructure();
+    arg << QString() << QList<MockSniPixmap>{} << tooltip.title << tooltip.body;
+    arg.endStructure();
+    return arg;
+}
+
+const QDBusArgument &operator>>(const QDBusArgument &arg, MockTooltip &tooltip)
+{
+    QString icon;
+    QList<MockSniPixmap> pixmaps;
+    arg.beginStructure();
+    arg >> icon >> pixmaps >> tooltip.title >> tooltip.body;
+    arg.endStructure();
+    return arg;
+}
+
+class RecordingItem : public QDBusVirtualObject
+{
+public:
+    explicit RecordingItem(const QDBusConnection &connection) : bus(connection) {}
+
+    QString introspect(const QString &) const override { return {}; }
+
+    bool handleMessage(const QDBusMessage &message, const QDBusConnection &) override
+    {
+        if (message.interface() == QLatin1String("org.freedesktop.DBus.Properties")
+            && message.member() == QLatin1String("GetAll")) {
+            ++requests;
+            message.setDelayedReply(true);
+            pending.append(message.createReply(QVariantMap{
+                {QStringLiteral("Id"), QStringLiteral("spectacle")},
+                {QStringLiteral("Title"), title},
+                {QStringLiteral("IconPixmap"), QVariant::fromValue(QList<MockSniPixmap>{pixmap})},
+                {QStringLiteral("ToolTip"), QVariant::fromValue(tooltip)},
+            }));
+            maxInFlight = std::max(maxInFlight, static_cast<int>(pending.size()));
+            if (!holdReplies)
+                sendReply();
+            return true;
+        }
+        if (message.interface() == QLatin1String("org.kde.StatusNotifierItem")
+            && message.member() == QLatin1String("Activate")) {
+            ++activations;
+            bus.send(message.createReply());
+            return true;
+        }
+        return false;
+    }
+
+    bool sendReply() { return bus.send(pending.takeFirst()); }
+
+    bool invalidate(const QString &member)
+    {
+        return bus.send(QDBusMessage::createSignal(QStringLiteral("/RecordingItem"),
+            QStringLiteral("org.kde.StatusNotifierItem"), member));
+    }
+
+    void setFrame(int number)
+    {
+        const auto pixel = qToBigEndian<quint32>(0x80550000 | (number & 0xffff));
+        for (qsizetype offset = 0; offset < pixmap.bytes.size(); offset += 4)
+            memcpy(pixmap.bytes.data() + offset, &pixel, sizeof(pixel));
+    }
+
+    QDBusConnection bus;
+    MockSniPixmap pixmap{256, 256, QByteArray(256 * 256 * 4, 0)};
+    MockTooltip tooltip{QStringLiteral("Spectacle is Recording"),
+                        QStringLiteral("Time recorded: 00:01\nClick to finish recording")};
+    QString title = QStringLiteral("Spectacle");
+    bool holdReplies = false;
+    int activations = 0;
+    int requests = 0;
+    int maxInFlight = 0;
+    QList<QDBusMessage> pending;
+};
 
 class MockWatcher : public QObject
 {
@@ -190,6 +280,8 @@ public:
     QList<int> aboutToShowIds;
     QList<QPair<int, QString>> events;
     bool dynamicMoreAdded = false;
+    bool noActions = false;
+    bool empty = false;
 };
 
 class MockDBusMenuAdaptor : public QDBusAbstractAdaptor
@@ -254,6 +346,10 @@ public slots:
             makeNode(120, {{QStringLiteral("type"), QStringLiteral("separator")}}),
             makeNode(121, {{QStringLiteral("label"), QStringLiteral("Quit")}}),
         };
+        if (m_menu->empty)
+            layout.children.clear();
+        else if (m_menu->noActions)
+            layout.children = {layout.children.at(0), layout.children.at(3)};
         return 1;
     }
 
@@ -297,6 +393,203 @@ private slots:
         small.fill(Qt::red);
         QVERIFY(small.save(&buf, "PNG"));
         QVERIFY(TrayParser::encodePngBytesToDataUri(buf.data()).startsWith(QStringLiteral("data:image/png;base64,")));
+    }
+
+    void coalescesRecordingFramesAndRejectsRetiredReplies()
+    {
+        qDBusRegisterMetaType<MockSniPixmap>();
+        qDBusRegisterMetaType<QList<MockSniPixmap>>();
+        qDBusRegisterMetaType<MockTooltip>();
+
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        const QString watcherService = QStringLiteral("org.kde.StatusNotifierWatcher");
+        const QString watcherPath = QStringLiteral("/StatusNotifierWatcher");
+        const QString recordingPath = QStringLiteral("/RecordingItem");
+        const QString recordingKey = bus.baseService() + recordingPath;
+        MockWatcher watcher;
+        new MockWatcherIfaceAdaptor(&watcher);
+        new MockWatcherPropsAdaptor(&watcher);
+        QVERIFY(bus.registerService(watcherService));
+        auto unregister = qScopeGuard([&] {
+            bus.unregisterService(watcherService);
+            bus.unregisterObject(watcherPath);
+            bus.unregisterObject(recordingPath);
+            bus.unregisterObject(QStringLiteral("/Neighbor"));
+        });
+        QVERIFY(bus.registerObject(watcherPath, &watcher));
+
+        RecordingItem recording(bus);
+        recording.setFrame(6);
+        QVERIFY(bus.registerVirtualObject(recordingPath, &recording));
+        MockTrayApp neighbor;
+        neighbor.itemId = QStringLiteral("spectacle");
+        neighbor.title = QStringLiteral("Other app with the same ID");
+        neighbor.iconName = QStringLiteral("applications-other");
+        new MockTrayAppProps(&neighbor);
+        new MockTrayAppIface(&neighbor);
+        QVERIFY(bus.registerObject(QStringLiteral("/Neighbor"), &neighbor));
+        const auto membershipSignal = [&](const QString &member) {
+            auto signal = QDBusMessage::createSignal(watcherPath, watcherService, member);
+            signal << recordingKey;
+            return bus.send(signal);
+        };
+        watcher.registeredItems = {recordingKey, bus.baseService() + QStringLiteral("/Neighbor")};
+
+        const QString connectionName = QStringLiteral("punchi-tray-test-client");
+        const auto client = QDBusConnection::connectToBus(QDBusConnection::SessionBus, connectionName);
+        auto disconnect = qScopeGuard([&] { QDBusConnection::disconnectFromBus(connectionName); });
+        QVERIFY(client.isConnected());
+        SystemTrayHostControl host(nullptr, client);
+        recording.holdReplies = true;
+        host.setActive(true);
+        auto *model = host.items();
+        QAbstractItemModelTester contract(model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        QTRY_COMPARE(recording.pending.size(), 1);
+        QTRY_COMPARE(model->rowCount(), 1);
+        QSignalSpy initialInsertions(model, &QAbstractItemModel::rowsInserted);
+        watcher.registeredItems.removeAll(recordingKey);
+        QVERIFY(membershipSignal(QStringLiteral("StatusNotifierItemUnregistered")));
+        QVERIFY(recording.sendReply());
+        watcher.registeredItems.prepend(recordingKey);
+        QVERIFY(membershipSignal(QStringLiteral("StatusNotifierItemRegistered")));
+        QTRY_COMPARE(recording.pending.size(), 1);
+        QCOMPARE(initialInsertions.size(), 0);
+        QCOMPARE(model->rowCount(), 1);
+        QVERIFY(recording.sendReply());
+        recording.holdReplies = false;
+        QTRY_COMPARE(model->rowCount(), 2);
+        const auto roles = model->roleNames();
+        const int iconRole = roles.key("iconSource", -1);
+        const int tooltipRole = roles.key("toolTipText", -1);
+        const int titleRole = roles.key("title", -1);
+        const QPersistentModelIndex neighborRow(model->index(0, 0));
+        const QPersistentModelIndex row(model->index(1, 0));
+        QCOMPARE(row.data(tooltipRole).toString(),
+                 QStringLiteral("Spectacle is Recording\nTime recorded: 00:01\nClick to finish recording"));
+        const auto decodeIcon = [&] {
+            const QByteArray png = QByteArray::fromBase64(row.data(iconRole).toString().section(',', 1).toLatin1());
+            return QImage::fromData(png, "PNG");
+        };
+        QCOMPARE(decodeIcon().size(), QSize(64, 64));
+        QCOMPARE(decodeIcon().pixelColor(0, 0).alpha(), 128);
+        QVERIFY(host.activate(recordingKey));
+        QTRY_COMPARE(recording.activations, 1);
+        QCOMPARE(neighbor.activateCount, 0);
+
+        QSignalSpy changes(model, &QAbstractItemModel::dataChanged);
+        QSignalSpy resets(model, &QAbstractItemModel::modelReset);
+        QSignalSpy inserted(model, &QAbstractItemModel::rowsInserted);
+        QSignalSpy removed(model, &QAbstractItemModel::rowsRemoved);
+        recording.holdReplies = true;
+        recording.setFrame(40);
+        QVERIFY(recording.invalidate(QStringLiteral("NewIcon")));
+        QTRY_COMPARE(recording.pending.size(), 1);
+        const int initialRequests = recording.requests;
+        recording.setFrame(140);
+        for (int i = 0; i < 30; ++i)
+            QVERIFY(recording.invalidate(QStringLiteral("NewIcon")));
+        QVERIFY(recording.sendReply());
+        QTRY_COMPARE(changes.size(), 1);
+        QTRY_COMPARE(recording.requests, initialRequests + 1);
+        QVERIFY(recording.sendReply());
+        QTRY_COMPARE(changes.size(), 2);
+        for (const auto &change : changes) {
+            QCOMPARE(qvariant_cast<QModelIndex>(change.at(0)), QModelIndex(row));
+            QCOMPARE(qvariant_cast<QModelIndex>(change.at(1)), QModelIndex(row));
+            QCOMPARE(qvariant_cast<QList<int>>(change.at(2)), QList<int>{iconRole});
+        }
+        QCOMPARE(recording.maxInFlight, 1);
+        QVERIFY(neighborRow.isValid());
+        QCOMPARE(resets.size(), 0);
+        QCOMPARE(inserted.size(), 0);
+        QCOMPARE(removed.size(), 0);
+
+        recording.tooltip.body.replace(QStringLiteral("00:01"), QStringLiteral("00:02"));
+        QVERIFY(recording.invalidate(QStringLiteral("NewToolTip")));
+        QTRY_COMPARE(recording.pending.size(), 1);
+        QVERIFY(recording.sendReply());
+        QTRY_COMPARE(changes.size(), 3);
+        QCOMPARE(qvariant_cast<QList<int>>(changes.last().at(2)), QList<int>{tooltipRole});
+        QVERIFY(row.data(tooltipRole).toString().contains(QStringLiteral("00:02")));
+
+        // Identical pixmaps cannot notify the view, even through an explicit invalidation.
+        recording.holdReplies = false;
+        QVERIFY(recording.invalidate(QStringLiteral("NewIcon")));
+        QTRY_COMPARE(recording.requests, initialRequests + 3);
+        QCOMPARE(changes.size(), 3);
+
+        if (qEnvironmentVariableIsSet("PUNCHI_TRAY_MEASURE")) {
+            int emittedFrames = 0;
+            int appliedFrames = 0;
+            const auto connection = connect(model, &QAbstractItemModel::dataChanged, this,
+                [&](const QModelIndex &, const QModelIndex &, const QList<int> &changedRoles) {
+                    if (changedRoles.contains(iconRole))
+                        ++appliedFrames;
+                });
+            auto stopMeasurement = qScopeGuard([&] { QObject::disconnect(connection); });
+            const int requestBaseline = recording.requests;
+            const std::clock_t cpuStart = std::clock();
+            QElapsedTimer elapsed;
+            elapsed.start();
+            QTimer pulse;
+            pulse.setSingleShot(true);
+            pulse.setTimerType(Qt::PreciseTimer);
+            connect(&pulse, &QTimer::timeout, this, [&] {
+                ++emittedFrames;
+                recording.setFrame(emittedFrames * 2);
+                QVERIFY(recording.invalidate(QStringLiteral("NewIcon")));
+                if (emittedFrames % 60 == 0) {
+                    recording.tooltip.body = QStringLiteral("Time recorded: %1 s").arg(emittedFrames / 60);
+                    QVERIFY(recording.invalidate(QStringLiteral("NewToolTip")));
+                }
+                if (emittedFrames < 600)
+                    pulse.start(emittedFrames % 3 == 0 ? 16 : 17);
+            });
+            pulse.start(17);
+            QTRY_COMPARE_WITH_TIMEOUT(emittedFrames, 600, 16000);
+            const QString finalSource = TrayParser::encodePixmapsToDataUri(
+                {{recording.pixmap.width, recording.pixmap.height, recording.pixmap.bytes}});
+            QTRY_COMPARE(row.data(iconRole).toString(), finalSource);
+            QCOMPARE(recording.maxInFlight, 1);
+            qInfo() << "Tray fixture:" << elapsed.elapsed() << "ms,"
+                    << (1000.0 * (std::clock() - cpuStart) / CLOCKS_PER_SEC) << "CPU ms,"
+                    << emittedFrames << "frames emitted," << appliedFrames << "icon roles updated,"
+                    << recording.requests - requestBaseline << "GetAll calls.";
+            changes.clear();
+        }
+
+        recording.title = QStringLiteral("Retired");
+        recording.holdReplies = true;
+        QVERIFY(recording.invalidate(QStringLiteral("NewTitle")));
+        QTRY_COMPARE(recording.pending.size(), 1);
+        watcher.registeredItems.removeAll(recordingKey);
+        QVERIFY(membershipSignal(QStringLiteral("StatusNotifierItemUnregistered")));
+        QTRY_VERIFY(!row.isValid());
+        QVERIFY(neighborRow.isValid());
+        recording.title = QStringLiteral("Current");
+        watcher.registeredItems.prepend(recordingKey);
+        QVERIFY(membershipSignal(QStringLiteral("StatusNotifierItemRegistered")));
+        QTRY_COMPARE(recording.pending.size(), 2);
+        QVERIFY(recording.sendReply());
+        QVERIFY(recording.sendReply());
+        QTRY_COMPARE(model->rowCount(), 2);
+        QCOMPARE(inserted.size(), 1);
+        QCOMPARE(model->index(1, 0).data(titleRole).toString(), QStringLiteral("Current"));
+
+        QVERIFY(recording.invalidate(QStringLiteral("NewTitle")));
+        QTRY_COMPARE(recording.pending.size(), 1);
+        host.setActive(false);
+        QVERIFY(recording.sendReply());
+        QCOMPARE(model->rowCount(), 0);
+        recording.holdReplies = false;
+        host.setActive(true);
+        QTRY_COMPARE(model->rowCount(), 2);
+        QVERIFY(bus.unregisterService(watcherService));
+        QTRY_VERIFY(!host.available());
+        QCOMPARE(model->rowCount(), 0);
+        QVERIFY(bus.registerService(watcherService));
+        QTRY_VERIFY(host.available());
+        QTRY_COMPARE(model->rowCount(), 2);
     }
 
     void connectsPassiveHostParsesSubmenusAndDispatchesMouseInteractions()
@@ -346,15 +639,18 @@ private slots:
         host.setActive(true);
 
         QTRY_VERIFY(host.available());
-        QTRY_COMPARE(host.items().size(), 1);
+        QTRY_COMPARE(host.items()->rowCount(), 1);
         QVERIFY(!watcher.registeredHosts.isEmpty());
-        const QVariantMap item = host.items().at(0).toMap();
+        QVariantMap item;
+        const auto roles = host.items()->roleNames();
+        for (auto role = roles.cbegin(); role != roles.cend(); ++role)
+            item.insert(QString::fromLatin1(role.value()), host.items()->index(0, 0).data(role.key()));
         QCOMPARE(item.value(QStringLiteral("itemId")).toString(), QStringLiteral("chatgpt"));
         QCOMPARE(item.value(QStringLiteral("needsAttention")).toBool(), true);
         QCOMPARE(item.value(QStringLiteral("iconSource")).toString(), QStringLiteral("chatgpt-attention"));
         QCOMPARE(item.value(QStringLiteral("hasMenu")).toBool(), true);
 
-        const QString key = item.value(QStringLiteral("id")).toString();
+        const QString key = item.value(QStringLiteral("itemKey")).toString();
         QVERIFY(host.activate(key, 10, 20));
         QTRY_COMPARE(chatApp.activateCount, 1);
         QVERIFY(host.secondaryActivate(key, 10, 20));
@@ -365,7 +661,34 @@ private slots:
         QTRY_COMPARE(chatApp.lastScrollDelta, 120);
         QCOMPARE(chatApp.lastScrollOrientation, QStringLiteral("vertical"));
 
+        QSignalSpy menuResult(&host, &SystemTrayHostControl::menuRequestFinished);
+        chatMenu.noActions = true;
         QVERIFY(host.requestMenu(key));
+        QTRY_COMPARE(menuResult.size(), 1);
+        QCOMPARE(menuResult.takeFirst(), QVariantList({key, 0, false}));
+        QVERIFY(host.menuItems().isEmpty());
+        QVERIFY(chatMenu.events.isEmpty());
+        chatMenu.empty = true;
+        QVERIFY(host.requestMenu(key));
+        QTRY_COMPARE(menuResult.size(), 1);
+        QCOMPARE(menuResult.takeFirst(), QVariantList({key, 0, false}));
+        QVERIFY(host.menuItems().isEmpty());
+        QVERIFY(chatMenu.events.isEmpty());
+        chatMenu.empty = false;
+        chatMenu.noActions = false;
+
+        bus.unregisterObject(QStringLiteral("/ChatMenu"));
+        QVERIFY(host.requestMenu(key, 1));
+        QTRY_COMPARE(menuResult.size(), 1);
+        QCOMPARE(menuResult.takeFirst(), QVariantList({key, 1, false}));
+        QVERIFY(bus.registerObject(QStringLiteral("/ChatMenu"), &chatMenu));
+
+        QVERIFY(host.requestMenu(key, 2));
+        QVERIFY(host.requestMenu(key, 3));
+        QTRY_COMPARE(menuResult.size(), 2);
+        QCOMPARE(menuResult.at(0), QVariantList({key, 2, false}));
+        QCOMPARE(menuResult.at(1), QVariantList({key, 3, true}));
+        host.closeMenu(key, 2);
         QTRY_COMPARE(host.menuItems().size(), 9);
         QVERIFY(chatMenu.aboutToShowIds.contains(0));
         QVERIFY(chatMenu.events.contains(qMakePair(0, QStringLiteral("opened"))));
@@ -406,7 +729,7 @@ private slots:
         QCOMPARE(host.menuItems().size(), 0);
 
         host.setActive(false);
-        QCOMPARE(host.items().size(), 0);
+        QCOMPARE(host.items()->rowCount(), 0);
     }
 };
 

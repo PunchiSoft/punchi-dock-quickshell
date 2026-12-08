@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QImage>
 #include <QList>
 #include <QPair>
 #include <QString>
@@ -15,10 +16,21 @@ struct TrayPixmapData {
 
 namespace TrayParser {
 
+struct PixmapCache {
+    QByteArray fingerprint;
+    QImage image;
+    QString source;
+};
+
+inline constexpr int maxPixmapDimension = 256;
+inline constexpr int maxPixmapEntries = 16;
+
+bool isValidPixmap(int width, int height, qsizetype byteCount);
+
 QPair<QString, QString> splitServiceAndPath(const QString &registration);
 bool isBuiltinPlasmaItem(const QString &itemId, const QString &title, const QString &service);
 bool shouldDisplayStatus(const QString &status);
-QString encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize = 32);
+QString encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize = 64, PixmapCache *cache = nullptr);
 QString encodePngBytesToDataUri(const QByteArray &pngBytes);
 QString cleanDisplayText(const QString &raw, int maxLength = 128);
 QString unescapeMenuMnemonic(const QString &raw, int maxLength = 128);

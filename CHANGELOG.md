@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep animated third-party tray buttons stable across icon updates, preserve
+  elapsed-time tooltips and click handling for recording indicators, and skip
+  tray balloons when the app exports no enabled actions.
 - Reduce idle and peak shell memory usage: lazy-load and release top-panel popups
   (`menu`, Control Centre, tray menu, and Clock Balloon) after a short closed
   grace period, gate `PunchiVirtualDesktopAdapter` to the open **Desktops** tab,

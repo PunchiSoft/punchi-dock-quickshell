@@ -287,6 +287,10 @@ ShellRoot {
             ["refresh", "activate", "secondaryActivate", "requestMenu", "triggerMenuItem"])
         probe.checkProperties(systemTrayService, "PunchiSystemTrayService",
             ["available", "items", "menuItems", "menuItemId"])
+        if (!systemTray.items || systemTrayService.items !== systemTray.items
+                || typeof systemTray.items.dataChanged !== "function"
+                || typeof systemTrayService.menuRequestFinished !== "function")
+            probe.fail("Third-party tray must forward the native model and menu completion")
         if (tools.settingsModuleId("display") !== "kcm_kscreen")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(display) is not kcm_kscreen")
         if (!tools.launcher.settingsModuleSupported("kcm_kscreen"))

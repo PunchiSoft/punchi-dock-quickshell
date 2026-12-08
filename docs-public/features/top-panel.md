@@ -480,12 +480,17 @@ notifications and polkit untouched.
   filtered out so duplicate system indicators do not compete with Quick
   controls; remaining third-party desktop apps (for example Steam, Discord,
   ChatGPT or Electron apps) appear next to the right-side triggers.
-- Both theme icons (`OverlayIconName` / `NeedsAttention` awareness) and raw
-  `IconPixmap` bitmaps are supported, along with left click (`Activate` or
-  `ContextMenu` when menu-only), middle click (`SecondaryActivate`), wheel
-  scroll (`Scroll`), and recursive `com.canonical.dbusmenu` context menus
-  (separators, disabled header rows, `AboutToShow` refresh, check/radio state,
-  and nested/lateral submenus) anchored in a themed Punchi popup balloon.
+- Theme icons, attention icons, overlays and `IconPixmap` bitmaps are
+  supported. Animated icons update their existing button. The tooltip follows
+  the app's title and text, including elapsed time when supplied.
+- Left click activates the app or opens its menu for a menu-only item. For
+  Spectacle's recording indicator, activation requests that Spectacle finish
+  the recording. Middle click sends `SecondaryActivate` and the wheel sends
+  `Scroll`.
+- Right click loads the app's exported `com.canonical.dbusmenu` in a balloon
+  anchored to the button. Menus retain separators, disabled headers,
+  check/radio states and nested submenus. A layout with no enabled actions or
+  submenus is skipped. Items without an exported menu receive `ContextMenu`.
 
 Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.

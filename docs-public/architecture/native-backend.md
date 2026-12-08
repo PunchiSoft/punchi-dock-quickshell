@@ -268,6 +268,19 @@ configuration. The existing compact PipeWire control remains independent of the
 optional plasma-pa detail, so a missing private module does not remove default
 output control.
 
+## Third-party tray model
+
+`SystemTrayHostControl` registers as a consumer of Plasma's SNI watcher. It
+coalesces item invalidations and keeps one property request in flight per
+registration. A registration generation prevents callbacks for stale items
+from changing a current row. Bitmap sources are scaled to at most 64 physical
+pixels per side before encoding for QML.
+
+`PunchiSystemTrayAdapter` and `PunchiSystemTrayService` forward the same native
+list model to the view. Registration and visibility changes insert or remove
+rows. Icon and tooltip updates change only the corresponding roles. The view
+routes actions and resolves menu anchors using the registration key.
+
 ## Energy and battery model
 
 `EnergyControl` (`Punchi.Kde`) reads KDE PowerDevil (`org.kde.Solid.PowerManagement`,
