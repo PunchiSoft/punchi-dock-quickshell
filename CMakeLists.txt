@@ -99,7 +99,9 @@ qt_add_qml_module(punchikde
         adapters/kde/native/telemetry/telemetryparser.h adapters/kde/native/telemetry/telemetryparser.cpp
         adapters/kde/native/telemetry/systemtelemetrycontrol.h adapters/kde/native/telemetry/systemtelemetrycontrol.cpp
         adapters/kde/native/tray/trayparser.h adapters/kde/native/tray/trayparser.cpp
+        adapters/kde/native/tray/systemtrayitemmodel.h adapters/kde/native/tray/systemtrayitemmodel.cpp
         adapters/kde/native/tray/systemtrayhostcontrol.h adapters/kde/native/tray/systemtrayhostcontrol.cpp
+        adapters/kde/native/tray/systemtraymenu.cpp
         adapters/kde/native/weather/weatherparser.h adapters/kde/native/weather/weatherparser.cpp
         adapters/kde/native/weather/weatherclient.h adapters/kde/native/weather/weatherclient.cpp)
 target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent Qt6::Network KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::CoreAddons KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
@@ -400,7 +402,9 @@ if(BUILD_TESTING)
     set_tests_properties(weather_parser PROPERTIES TIMEOUT 45)
     add_executable(system_tray_host_test tests/system_tray_host_test.cpp
         adapters/kde/native/tray/trayparser.cpp
-        adapters/kde/native/tray/systemtrayhostcontrol.cpp)
+        adapters/kde/native/tray/systemtrayitemmodel.cpp
+        adapters/kde/native/tray/systemtrayhostcontrol.cpp
+        adapters/kde/native/tray/systemtraymenu.cpp)
     target_include_directories(system_tray_host_test PRIVATE ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(system_tray_host_test PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml)

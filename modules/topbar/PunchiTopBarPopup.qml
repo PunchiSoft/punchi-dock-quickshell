@@ -142,7 +142,7 @@ Popup {
     onClosed: {
         if (root.revealOnOpen) root.revealProgress = 0
         Qt.callLater(function() {
-            if (root.openRequested || root.suppressFocusRestore
+            if (!root || root.openRequested || root.suppressFocusRestore
                     || (root.parent && !root.parent.Window.active)) return
             if (root.anchorItem && root.anchorItem.enabled)
                 root.anchorItem.forceActiveFocus(Qt.PopupFocusReason)

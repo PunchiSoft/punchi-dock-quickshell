@@ -14,6 +14,11 @@ TestCase {
     height: 800
 
     Component {
+        id: signalSpyComponent
+        SignalSpy {}
+    }
+
+    Component {
         id: triggerComponent
         PunchiTopBarClockTrigger {
             text: "21:46 · Sat 5 Dec"
@@ -236,32 +241,35 @@ TestCase {
         id: trayMockComponent
         QtObject {
             property bool available: true
-            property var items: [{
-                id: "s1",
-                itemId: "steam",
-                title: "Steam",
-                toolTipText: "Steam",
-                iconSource: "steam",
-                hasMenu: true,
-                itemIsMenu: false
-            }, {
-                id: "s2",
-                itemId: "chatgpt",
-                title: "ChatGPT",
-                toolTipText: "ChatGPT",
-                // Valid 1x1 PNG data URI simulating SNI IconPixmap payload.
-                iconSource: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-                hasMenu: true,
-                itemIsMenu: false
-            }, {
-                id: "s3",
-                itemId: "nomenu",
-                title: "NoMenuApp",
-                toolTipText: "NoMenuApp",
-                iconSource: "application-x-executable",
-                hasMenu: false,
-                itemIsMenu: false
-            }]
+            property ListModel items: ListModel {
+                ListElement {
+                    itemKey: "s1"; itemId: "steam"; title: "Steam"
+                    toolTipText: "Steam"; toolTipTitle: ""; overlayIconSource: ""
+                    iconSource: "steam"; hasMenu: true; itemIsMenu: false
+                }
+                ListElement {
+                    itemKey: "s2"; itemId: "chatgpt"; title: "ChatGPT"
+                    toolTipText: "ChatGPT"; toolTipTitle: ""; overlayIconSource: ""
+                    iconSource: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+                    hasMenu: true; itemIsMenu: false
+                }
+                ListElement {
+                    itemKey: "s3"; itemId: "nomenu"; title: "NoMenuApp"
+                    toolTipText: "Time recorded: 00:01"; toolTipTitle: "Recording"; overlayIconSource: ""
+                    iconSource: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGPYoqHxHwAEnAIEnCmtCQAAAABJRU5ErkJggg=="
+                    hasMenu: false; itemIsMenu: false
+                }
+            }
+            readonly property string nextRecordingIcon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN47e39HwAGJwKBcxh4DQAAAABJRU5ErkJggg=="
+            function updateRecordingIcon(): void {
+                items.setProperty(2, "iconSource", nextRecordingIcon)
+            }
+            signal menuRequestFinished(string key, int requestId, bool opened)
+            property bool deferMenu: false
+            property string pendingMenu: ""
+            property int pendingRequestId: 0
+            property int menuRequestCounter: 0
+            property bool emptyMenu: false
             property var menuItems: []
             property string menuItemId: ""
             property int menuSerial: 0
@@ -282,9 +290,29 @@ TestCase {
                 calls.push("scroll:" + id + ":" + delta + ":" + horizontal)
                 return true
             }
-            function requestMenu(id: string): bool {
+            function nextMenuRequestId(): int { return ++menuRequestCounter }
+            function requestMenu(id: string, requestId: int): bool {
                 calls.push("menu:" + id)
-                menuItemId = id
+                if (pendingRequestId !== 0)
+                    menuRequestFinished(pendingMenu, pendingRequestId, false)
+                pendingMenu = id
+                pendingRequestId = requestId
+                if (!deferMenu)
+                    finishMenu()
+                return true
+            }
+            function finishMenu(): void {
+                const key = pendingMenu
+                const requestId = pendingRequestId
+                pendingMenu = ""
+                pendingRequestId = 0
+                if (key.length === 0)
+                    return
+                if (emptyMenu) {
+                    menuRequestFinished(key, requestId, false)
+                    return
+                }
+                menuItemId = key
                 menuItems = [
                     { id: 101, separator: false, label: "Recent", enabled: false, hasSubmenu: false, children: [] },
                     { id: 102, separator: false, label: "Chat 1", enabled: true, hasSubmenu: false, children: [] },
@@ -306,7 +334,7 @@ TestCase {
                     { id: 121, separator: false, label: "Quit", enabled: true, hasSubmenu: false, children: [] }
                 ]
                 menuSerial += 1
-                return true
+                menuRequestFinished(key, requestId, true)
             }
             function requestSubmenu(id: string, menuId: int): bool {
                 calls.push("submenu:" + id + ":" + menuId)
@@ -316,10 +344,19 @@ TestCase {
                 calls.push("trigger:" + id + ":" + c)
                 return true
             }
-            function closeMenu(id: string): void {
+            function closeMenu(id: string, requestId: int): void {
                 calls.push("close:" + id)
+                if (menuItemId === id) {
+                    menuItemId = ""
+                    menuItems = []
+                }
             }
-            function cancelPendingMenu(): void {}
+            function cancelPendingMenu(requestId: int): void {
+                if (pendingRequestId === requestId) {
+                    pendingMenu = ""
+                    pendingRequestId = 0
+                }
+            }
         }
     }
 
@@ -631,6 +668,110 @@ TestCase {
 
         mouseClick(findChild(mediaTab, "clockMediaNext"))
         verify(media.dispatched.indexOf("next") >= 0)
+    }
+
+    function test_trayPressSurvivesIconUpdate(): void {
+        const tray = createTemporaryObject(trayMockComponent, test)
+        const controls = createTemporaryObject(trayControlsComponent, test, { tray: tray })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls, trayEnabled: true })
+        verify(waitForRendering(view))
+        const recording = findChild(view, "topBarTrayItem-nomenu")
+        const neighbor = findChild(view, "topBarTrayItem-steam")
+        verify(recording !== null && neighbor !== null)
+        const pixmap = findChild(recording, "topBarTrayPixmapImage")
+        const fallback = findChild(recording, "topBarTrayThemeIcon")
+        tryCompare(pixmap, "status", Image.Ready)
+        const fallbackChanges = createTemporaryObject(signalSpyComponent, test,
+            { target: fallback, signalName: "visibleChanged" })
+        mousePress(recording)
+        verify(recording.pressed)
+        tray.updateRecordingIcon()
+        const current = findChild(view, "topBarTrayItem-nomenu")
+        mouseRelease(current)
+        compare(tray.calls, ["activate:s3"])
+        compare(current, recording)
+        compare(findChild(view, "topBarTrayItem-steam"), neighbor)
+        tryCompare(pixmap, "status", Image.Ready)
+        compare(pixmap.source.toString(), tray.nextRecordingIcon)
+        compare(fallbackChanges.count, 0)
+    }
+
+    function test_trayTooltipAndKeyboardSurviveRoleChanges(): void {
+        const tray = createTemporaryObject(trayMockComponent, test)
+        const controls = createTemporaryObject(trayControlsComponent, test, { tray: tray })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls, trayEnabled: true })
+        verify(waitForRendering(view))
+        const recording = findChild(view, "topBarTrayItem-nomenu")
+        const tooltip = findChild(recording, "topBarTrayTooltip")
+        recording.forceActiveFocus(Qt.TabFocusReason)
+        mouseMove(recording)
+        const initialIcon = tray.items.get(2).iconSource
+        for (let frame = 0; frame < 6; ++frame)
+            tray.items.setProperty(2, "iconSource", frame % 2 ? initialIcon : tray.nextRecordingIcon)
+        tryVerify(() => tooltip.opened)
+        tray.items.setProperty(2, "toolTipText", "Time recorded: 00:02")
+        compare(tooltip.text, "Time recorded: 00:02")
+        verify(tooltip.opened && recording.activeFocus)
+        keyClick(Qt.Key_Space)
+        compare(tray.calls, ["activate:s3"])
+    }
+
+    function test_trayMenuAnchorsAndClearsPendingRequests(): void {
+        const tray = createTemporaryObject(trayMockComponent, test, { deferMenu: true })
+        const controls = createTemporaryObject(trayControlsComponent, test, { tray: tray })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls, trayEnabled: true })
+        verify(waitForRendering(view))
+        const button = findChild(view, "topBarTrayItem-chatgpt")
+        const popup = findChild(view, "topBarTrayMenuPopup")
+        mouseClick(button, button.width / 2, button.height / 2, Qt.RightButton)
+        compare(view.pendingTrayKey, "s2")
+        const bitmap = tray.items.get(1).iconSource
+        tray.items.setProperty(1, "iconSource", "media-record")
+        tray.finishMenu()
+        tryVerify(() => popup.visible)
+        compare(popup.anchorItem, button)
+        tray.items.setProperty(1, "iconSource", bitmap)
+        compare(popup.anchorItem, button)
+        tray.items.remove(0)
+        compare(popup.anchorItem, button)
+        verify(popup.visible)
+        tray.items.remove(0)
+        tryCompare(popup, "visible", false)
+
+        tray.items.setProperty(0, "hasMenu", true)
+        const recording = findChild(view, "topBarTrayItem-nomenu")
+        tray.emptyMenu = true
+        mouseClick(recording, recording.width / 2, recording.height / 2, Qt.RightButton)
+        tray.finishMenu()
+        compare(view.pendingTrayKey, "")
+        verify(!popup.visible)
+        verify(!tray.calls.includes("activate:s3"))
+
+        tray.emptyMenu = false
+        mouseClick(recording, recording.width / 2, recording.height / 2, Qt.RightButton)
+        compare(view.pendingTrayKey, "s3")
+        view.trayEnabled = false
+        compare(view.pendingTrayKey, "")
+        tray.finishMenu()
+        verify(!popup.visible)
+    }
+
+    function test_sameTrayItemRequestedOnTwoBarsOpensOnlyOnLatestBar(): void {
+        const tray = createTemporaryObject(trayMockComponent, test, { deferMenu: true })
+        const controls = createTemporaryObject(trayControlsComponent, test, { tray: tray })
+        const first = createTemporaryObject(topBarComponent, test, { controls: controls, trayEnabled: true })
+        const second = createTemporaryObject(topBarComponent, test, { controls: controls, trayEnabled: true })
+        verify(waitForRendering(second))
+        first.requestTrayMenu("s2")
+        second.requestTrayMenu("s2")
+        compare(first.pendingTrayKey, "")
+        compare(second.pendingTrayKey, "s2")
+        tray.finishMenu()
+        const firstPopup = findChild(first, "topBarTrayMenuPopup")
+        const secondPopup = findChild(second, "topBarTrayMenuPopup")
+        tryVerify(() => secondPopup.visible)
+        verify(!firstPopup.visible)
+        compare(secondPopup.anchorItem, findChild(second, "topBarTrayItem-chatgpt"))
     }
 
     function test_optInThirdPartyTrayStripStaysHiddenWhenDisabledAndActivatesWhenEnabled(): void {

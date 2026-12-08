@@ -92,8 +92,9 @@ Item {
     property rect screenGeometry: Qt.rect(0, 0, 0, 0)
     property string screenName: ""
     property bool primaryBar: true
-    property var pendingTrayAnchor: null
     property string pendingTrayKey: ""
+    property int pendingTrayRequestId: 0
+    property int openTrayRequestId: 0
     readonly property int edgeMargin: Math.round(Kirigami.Units.smallSpacing * 1.5)
     readonly property int barHeight: Math.max(root.edgeMargin * 2 + 12,
         root.configuredBarHeight > 0 ? root.configuredBarHeight : 48)
@@ -227,18 +228,29 @@ Item {
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     function cancelPendingTrayMenu(): void {
+        const requestId = root.pendingTrayRequestId
         root.pendingTrayKey = ""
-        root.pendingTrayAnchor = null
+        root.pendingTrayRequestId = 0
         const tray = root.controls && root.controls.tray ? root.controls.tray : null
-        if (tray && typeof tray.cancelPendingMenu === "function")
-            tray.cancelPendingMenu()
+        if (requestId !== 0 && tray)
+            tray.cancelPendingMenu(requestId)
     }
-    function requestTrayMenu(key: string, anchor: Item): void {
-        const tray = root.controls && root.controls.tray ? root.controls.tray : null
-        if (!tray || key.length === 0 || !anchor) return
+    function requestTrayMenu(key: string): void {
+        const tray = trayStrip.tray
+        if (!tray || key.length === 0) return
         root.pendingTrayKey = key
-        root.pendingTrayAnchor = anchor
-        tray.requestMenu(key)
+        root.pendingTrayRequestId = tray.nextMenuRequestId()
+        if (!tray.requestMenu(key, root.pendingTrayRequestId))
+            root.cancelPendingTrayMenu()
+    }
+    function trayAnchorRemoved(key: string): void {
+        if (root.pendingTrayKey === key)
+            root.cancelPendingTrayMenu()
+        if (trayMenuPopup.openRequested && root.trayMenuContent
+                && root.trayMenuContent.targetItemId === key) {
+            trayMenuPopup.suppressFocusRestore = true
+            trayMenuPopup.close()
+        }
     }
     function closePopups(): void {
         root.cancelPendingTrayMenu()
@@ -515,12 +527,13 @@ Item {
                 iconSize: root.effectiveIconSize
                 motionEnabled: !root.reducedMotion
                 selectionActive: root.popupOpen
-                activeTrayKey: trayMenuPopup.openRequested ? trayMenuContent.targetItemId : ""
+                activeTrayKey: trayMenuPopup.openRequested && root.trayMenuContent ? root.trayMenuContent.targetItemId : ""
                 screenGeometry: root.screenGeometry
                 barCoordinateItem: root
                 pointerOverFn: function(button) { return root.pointerOver(button) }
                 tooltipAnchorFloorY: root.popupAnchorFloorY
-                onMenuRequested: function(key, anchor) { root.requestTrayMenu(key, anchor) }
+                onMenuRequested: key => root.requestTrayMenu(key)
+                onTrayItemRemoved: key => root.trayAnchorRemoved(key)
                 onCloseMenuRequested: trayMenuPopup.close()
                 onCloseOtherPopupsRequested: root.closePopups()
             }
@@ -990,14 +1003,23 @@ Item {
         target: root.trayEnabled && root.controls && root.controls.tray ? root.controls.tray : null
         ignoreUnknownSignals: true
         function onMenuItemsChanged() {
-            const tray = root.controls && root.controls.tray ? root.controls.tray : null
-            if (!tray || root.pendingTrayKey.length === 0) return
-            if (tray.menuItemId !== root.pendingTrayKey) return
-            if (!tray.menuItems || tray.menuItems.length === 0 || !root.pendingTrayAnchor) return
-            const anchor = root.pendingTrayAnchor
-            const key = root.pendingTrayKey
+            const tray = trayStrip.tray
+            if (tray && trayMenuPopup.openRequested && root.trayMenuContent
+                    && tray.menuItemId !== root.trayMenuContent.targetItemId)
+                trayMenuPopup.close()
+        }
+        function onMenuRequestFinished(key, requestId, opened) {
+            const tray = trayStrip.tray
+            if (!tray || root.pendingTrayRequestId !== requestId || root.pendingTrayKey !== key) return
             root.pendingTrayKey = ""
-            root.pendingTrayAnchor = null
+            root.pendingTrayRequestId = 0
+            if (!opened || tray.menuItemId !== key) return
+            const anchor = trayStrip.buttonForKey(key)
+            if (!anchor) {
+                tray.closeMenu(key, requestId)
+                return
+            }
+            root.openTrayRequestId = requestId
             trayReleaseTimer.stop()
             root.trayMenuRequested = true
             root.preparePopupSwitch(trayMenuPopup)
@@ -1039,8 +1061,10 @@ Item {
                 root.trayMenuContent.targetItemId = ""
             }
             const tray = root.controls && root.controls.tray ? root.controls.tray : null
-            if (tray && closedKey.length > 0 && typeof tray.closeMenu === "function")
-                tray.closeMenu(closedKey)
+            const requestId = root.openTrayRequestId
+            root.openTrayRequestId = 0
+            if (tray && closedKey.length > 0 && requestId !== 0 && typeof tray.closeMenu === "function")
+                tray.closeMenu(closedKey, requestId)
             if (!trayMenuPopup.visible && !trayMenuPopup.openRequested && root.trayMenuRequested)
                 trayReleaseTimer.restart()
         }

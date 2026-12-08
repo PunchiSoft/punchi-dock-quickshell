@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "trayparser.h"
 #include <QBuffer>
+#include <QCryptographicHash>
 #include <QDBusArgument>
 #include <QImage>
 #include <QRegularExpression>
@@ -8,7 +9,7 @@
 #include <algorithm>
 
 namespace {
-constexpr int kMaxIconDimension = 256;
+constexpr int kMaxTrayPixmapOutput = 64;
 constexpr qsizetype kMaxPngIconBytes = 262144;
 
 const QStringList &builtinNeedles()
@@ -154,43 +155,53 @@ QString TrayParser::encodePngBytesToDataUri(const QByteArray &pngBytes)
         return {};
     QImage img = QImage::fromData(pngBytes, "PNG");
     if (img.isNull() || img.width() <= 0 || img.height() <= 0
-        || img.width() > kMaxIconDimension || img.height() > kMaxIconDimension) {
+        || img.width() > TrayParser::maxPixmapDimension || img.height() > TrayParser::maxPixmapDimension) {
         return {};
     }
     return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(pngBytes.toBase64());
 }
 
-QString TrayParser::encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize)
+bool TrayParser::isValidPixmap(int width, int height, qsizetype byteCount)
+{
+    return width > 0 && height > 0 && width <= maxPixmapDimension && height <= maxPixmapDimension
+        && byteCount == static_cast<qsizetype>(width) * height * 4;
+}
+
+QString TrayParser::encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps,
+                                         int preferredSize, PixmapCache *cache)
 {
     const TrayPixmapData *best = nullptr;
+    int bestSize = 0;
     for (const TrayPixmapData &entry : pixmaps) {
-        if (entry.width <= 0 || entry.height <= 0
-            || entry.width > kMaxIconDimension || entry.height > kMaxIconDimension) {
+        if (!isValidPixmap(entry.width, entry.height, entry.argbBytes.size()))
             continue;
-        }
-        const qsizetype expectedBytes = static_cast<qsizetype>(entry.width) * entry.height * 4;
-        if (entry.argbBytes.size() != expectedBytes)
-            continue;
-        if (!best) {
+        const int size = std::max(entry.width, entry.height);
+        if (!best || (bestSize < preferredSize && size > bestSize)
+            || (size >= preferredSize && size < bestSize)) {
             best = &entry;
-            continue;
-        }
-        const bool entryGe = entry.width >= preferredSize;
-        const bool bestGe = best->width >= preferredSize;
-        if (entryGe && !bestGe) {
-            best = &entry;
-        } else if (entryGe && bestGe) {
-            if (entry.width < best->width)
-                best = &entry;
-        } else if (!entryGe && !bestGe) {
-            if (entry.width > best->width)
-                best = &entry;
+            bestSize = size;
         }
     }
-    if (!best)
+    if (!best) {
+        if (cache)
+            *cache = {};
         return {};
+    }
+
+    QByteArray fingerprint;
+    if (cache) {
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        const char dimensions[] = {static_cast<char>(best->width - 1), static_cast<char>(best->height - 1)};
+        hash.addData(QByteArrayView(dimensions, sizeof(dimensions)));
+        hash.addData(best->argbBytes);
+        fingerprint = hash.result();
+        if (fingerprint == cache->fingerprint)
+            return cache->source;
+    }
 
     QImage img(best->width, best->height, QImage::Format_ARGB32);
+    if (img.isNull())
+        return {};
     const uchar *src = reinterpret_cast<const uchar *>(best->argbBytes.constData());
     for (int y = 0; y < best->height; ++y) {
         auto *dstRow = reinterpret_cast<QRgb *>(img.scanLine(y));
@@ -199,9 +210,19 @@ QString TrayParser::encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps,
             dstRow[x] = qFromBigEndian<quint32>(src + offset);
         }
     }
+    if (bestSize > kMaxTrayPixmapOutput)
+        img = img.scaled(kMaxTrayPixmapOutput, kMaxTrayPixmapOutput, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    if (cache && img == cache->image) {
+        cache->fingerprint = std::move(fingerprint);
+        return cache->source;
+    }
+
     QByteArray pngBytes;
     QBuffer buffer(&pngBytes);
     if (!buffer.open(QIODevice::WriteOnly) || !img.save(&buffer, "PNG"))
         return {};
-    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(pngBytes.toBase64());
+    const QString source = QStringLiteral("data:image/png;base64,") + QString::fromLatin1(pngBytes.toBase64());
+    if (cache)
+        *cache = {std::move(fingerprint), std::move(img), source};
+    return source;
 }
