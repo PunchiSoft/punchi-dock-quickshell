@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Move Power and battery to the system tray. Automatic placement uses the
+  current charge and power profile, and idle power controls stay under the
+  tray arrow.
+
 - Restore top-panel hover balloons, use the KDE Peek at Desktop icon and
   state label, and remove the Clipboard shortcut from Control Centre.
 

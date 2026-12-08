@@ -7,7 +7,6 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiControlCenterItems.js" as LegacyItems
 import "../../config/PunchiMotion.js" as PunchiMotion
-import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
 ColumnLayout {
     id: root
@@ -21,10 +20,6 @@ ColumnLayout {
     property var desktopPeek: null
     property bool storageDrawerOpen: false
     property var energyControl: null
-    property bool energyColorEnabled: true
-    property string powerSaverColor: "blue"
-    property string balancedColor: "normal"
-    property string performanceColor: "red"
     property int currentPage: 0
     property bool reducedMotion: false
     property real wheelAccumulator: 0
@@ -33,7 +28,7 @@ ColumnLayout {
     signal screenCaptureRequested(bool recording)
     signal configureRequested()
 
-    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "energy", "desktopPeek"]
+    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "desktopPeek"]
     readonly property var visibleIds: root.tileIds.filter(id =>
         id === "screenshot" || id === "record" ? root.screenCaptureAvailable
         : id === "desktopPeek" && !root.desktopPeek?.available ? false
@@ -76,7 +71,7 @@ ColumnLayout {
         return true
     }
 
-    function colorfulGlyph(id: string, entryObj: var, dndActive: bool, inhibitActive: bool): string {
+    function colorfulGlyph(id: string, dndActive: bool, inhibitActive: bool): string {
         switch (id) {
         case "dnd":
             return dndActive ? "notifications-disabled" : "notifications"
@@ -91,7 +86,7 @@ ColumnLayout {
         case "desktopPeek":
             return "user-desktop"
         default:
-            return "preferences-system-power-management"
+            return ""
         }
     }
 
@@ -184,27 +179,14 @@ ColumnLayout {
                 readonly property bool isDnd: modelData === "dnd"
                 readonly property bool isStorage: modelData === "storage"
                 readonly property bool isInhibit: modelData === "inhibit"
-                readonly property bool isEnergy: modelData === "energy"
                 readonly property bool isDesktopPeek: modelData === "desktopPeek"
                 readonly property bool dndActive: tile.isDnd
                     && ((root.dndControl && root.dndControl.active === true)
                         || (!!entry && entry.relevant === true))
                 readonly property bool inhibitActive: tile.isInhibit
                     && !!(root.energyControl && root.energyControl.manuallyInhibited === true)
-                readonly property string energyActiveProfile: tile.isEnergy && root.energyControl
-                    && root.energyControl.powerProfilesAvailable
-                    ? String(root.energyControl.activeProfile || "") : ""
-                readonly property string energyColorId: tile.isEnergy
-                    ? PowerProfileColors.colorIdForProfile(tile.energyActiveProfile,
-                        root.energyColorEnabled, root.powerSaverColor,
-                        root.balancedColor, root.performanceColor)
-                    : "normal"
-                readonly property bool energyTinted: tile.isEnergy
-                    && PowerProfileColors.hasTint(tile.energyColorId)
-                readonly property bool accentActive: tile.tileActive || tile.energyTinted
-                readonly property color accentColor: tile.energyTinted
-                    ? PowerProfileColors.resolveThemeColor(tile.energyColorId, Kirigami.Theme)
-                    : Kirigami.Theme.highlightColor
+                readonly property bool accentActive: tile.tileActive
+                readonly property color accentColor: Kirigami.Theme.highlightColor
                 readonly property bool dndInteractive: !tile.isDnd
                     || !root.dndControl || root.dndControl.canToggle === true
                 readonly property bool inhibitInteractive: !tile.isInhibit
@@ -225,7 +207,7 @@ ColumnLayout {
                 readonly property string tooltipLabel: tile.isStorage && tile.deviceCount > 0
                     ? qsTr("Storage · %n device(s)", "", tile.deviceCount)
                     : tile.label
-                readonly property string glyph: root.colorfulGlyph(modelData, entry, dndActive, inhibitActive)
+                readonly property string glyph: root.colorfulGlyph(modelData, dndActive, inhibitActive)
 
                 objectName: "controlCenterTile-" + modelData
                 PunchiPointerCursor {}
@@ -308,7 +290,7 @@ ColumnLayout {
                         height: root.tileIconSize
                         smooth: true
                         source: tile.glyph
-                        isMask: tile.isDnd || tile.isInhibit || tile.isStorage || tile.energyTinted
+                        isMask: tile.isDnd || tile.isInhibit || tile.isStorage
                         color: tile.accentActive ? tile.accentColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
                         Accessible.ignored: true

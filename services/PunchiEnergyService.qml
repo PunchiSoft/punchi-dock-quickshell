@@ -185,7 +185,10 @@ QtObject {
         return list
     }
 
-    readonly property bool autoRelevant: root.valid
+    readonly property bool trayAvailable: root.available
+        && (root.hasBatteries || root.hasInternalBatteries || root.powerProfilesAvailable
+            || root.manualInhibitionAvailable)
+    readonly property bool autoRelevant: root.trayAvailable
         && (root.manuallyInhibited
             || !root.isInDefaultProfile
             || (root.hasCumulative

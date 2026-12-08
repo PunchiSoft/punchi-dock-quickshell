@@ -499,11 +499,18 @@ TestCase {
         networkProvider.wirelessEnabled = false
         networkProvider.wirelessHardwareEnabled = true
         networkProvider.connected = false
+        energyProviderFake.available = true
         energyProviderFake.manualInhibitionAvailable = true
         energyProviderFake.manuallyInhibited = false
         energyProviderFake.inhibitionPending = false
         energyProviderFake.inhibitionCalls = []
         energyProviderFake.currentProfile = "balanced"
+        energyProviderFake.hasBatteries = false
+        energyProviderFake.hasInternalBatteries = false
+        energyProviderFake.hasCumulative = false
+        energyProviderFake.chargeState = "unknown"
+        energyProviderFake.percentKnown = false
+        energyProviderFake.percent = -1
         networkProvider.connectionName = ""
         networkProvider.networks = []
         networkProvider.lastRequest = false
@@ -755,6 +762,68 @@ TestCase {
         }
     }
 
+    function test_energyTrayPlacementTracksNativeState(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        verify(waitForRendering(view))
+        const status = findItem(view, "topBarTrayStatus")
+        const indicator = findItem(view, "panelIndicator-energy")
+        verify(status.visible && !indicator.visible)
+        openControls(view)
+        compare(findItem(view, "controlCenterTile-energy"), null)
+        verify(findItem(view, "controlCenterTile-inhibit").visible)
+        view.closePopups()
+        tryCompare(view, "popupOpen", false)
+        mouseClick(status)
+        const row = findItem(view, "topBarTrayStatusEnergy")
+        verify(row !== null && row.enabled)
+        compare(row.text, "Power Management")
+        verify(waitForRendering(view))
+        mouseClick(row)
+        tryVerify(() => findItem(view, "topBarEnergyControl") !== null)
+        verify(findItem(view, "energyProfileSection").visible)
+        verify(waitForRendering(view))
+        mouseClick(findItem(view, "energyDetailBack"))
+        tryVerify(() => findItem(view, "topBarTrayStatusEnergy") !== null)
+        view.closePopups()
+        tryCompare(view, "popupOpen", false)
+
+        energyProviderFake.currentProfile = "power-saver"
+        tryCompare(indicator, "visible", true)
+        verify(indicator.hasAccentColor)
+        compare(view.activePowerProfileColorId, "blue")
+        view.powerSaverColor = "amber"
+        compare(view.activePowerProfileColorId, "amber")
+        energyProviderFake.currentProfile = "performance"
+        compare(view.activePowerProfileColorId, "red")
+        view.powerProfileColorEnabled = false
+        compare(indicator.hasAccentColor, false)
+        energyProviderFake.currentProfile = "balanced"
+        energyProviderFake.hasBatteries = true
+        energyProviderFake.hasInternalBatteries = true
+        energyProviderFake.hasCumulative = true
+        energyProviderFake.percentKnown = true
+        energyProviderFake.percent = 100
+        energyProviderFake.chargeState = "fullyCharged"
+        tryCompare(status, "visible", true)
+        verify(!indicator.visible)
+        tryVerify(() => view.energyEntry.text === "Power and battery")
+        verify(waitForRendering(view))
+        mouseClick(status)
+        tryVerify(() => findItem(view, "topBarTrayStatusEnergy")?.text === "Power and battery")
+        view.closePopups()
+        tryCompare(view, "popupOpen", false)
+        energyProviderFake.chargeState = "discharging"
+        tryCompare(indicator, "visible", true)
+        tryCompare(status, "visible", false)
+        view.panelItemModes = {energy: "hidden"}
+        tryCompare(status, "visible", true)
+        verify(!indicator.visible)
+        energyProviderFake.available = false
+        tryCompare(status, "visible", false)
+        verify(!indicator.visible)
+    }
+
     function test_clipboardRoutesToKlipperWithoutMountingAnEmptyBalloon(): void {
         resetFakes()
         clipboardFake.available = true
@@ -903,7 +972,7 @@ TestCase {
         tryCompare(screenshotTile, "activeFocus", true)
         keyClick(Qt.Key_End)
         tryCompare(strip, "currentPage", 1)
-        tryCompare(findItem(view, "controlCenterTile-energy"), "activeFocus", true)
+        tryCompare(recorder, "activeFocus", true)
         keyClick(Qt.Key_Home)
         tryCompare(strip, "currentPage", 0)
         tryCompare(firstRow[0], "activeFocus", true)
@@ -929,15 +998,14 @@ TestCase {
         const viewport = findItem(view, "controlCenterTileViewport")
         tryCompare(strip, "pageSize", 4)
         compare(strip.pageCount, 2)
-        compare(strip.emptySlotCount, 2)
+        compare(strip.emptySlotCount, 3)
 
         const expectedIcons = {
             dnd: "notifications",
             storage: "device-notifier-symbolic",
             inhibit: "system-suspend-uninhibited-symbolic",
             screenshot: "spectacle",
-            record: "media-record",
-            energy: "preferences-system-power-management"
+            record: "media-record"
         }
         for (const id of Object.keys(expectedIcons)) {
             const tile = findItem(view, "controlCenterTile-" + id)
@@ -966,7 +1034,8 @@ TestCase {
         const addTile1 = findItem(view, "controlCenterTileAdd-1")
         verify(addTile0 !== null && addTile0.visible)
         verify(addTile1 !== null && addTile1.visible)
-        compare(findItem(view, "controlCenterTileAdd-2"), null)
+        verify(findItem(view, "controlCenterTileAdd-2").visible)
+        compare(findItem(view, "controlCenterTileAdd-3"), null)
         compare(addTile0.width, strip.tileWidth)
         compare(addTile0.height, strip.tileHeight)
         compare(addTile0.Accessible.name, "Add")

@@ -9,12 +9,14 @@ import "../../components"
 Flickable {
     id: root
     property string entryId: ""
+    property var statusEntry: null
     property var controls: null
     property var audioMixer: null
     property bool active: false
     property bool reducedMotion: false
     property real maximumHeight: Kirigami.Units.gridUnit * 24
     signal backRequested()
+    signal statusEntryRequested()
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
     objectName: "topBarEntryContent"
@@ -48,6 +50,7 @@ Flickable {
             case "storage": return storage
             case "dnd": return dnd
             case "energy": return energy
+            case "trayStatus": return status
             default: return null
             }
         }
@@ -104,6 +107,30 @@ Flickable {
         PunchiTopBarDoNotDisturbControl {
             control: root.controls ? root.controls.dnd : null
             onSettingsRequested: root.settingsRequested("notifications")
+        }
+    }
+    Component {
+        id: status
+        Column {
+            width: content.width
+            spacing: Kirigami.Units.smallSpacing
+            function focusFirst(): void { statusButton.forceActiveFocus(Qt.PopupFocusReason) }
+
+            Kirigami.Heading {
+                width: parent.width
+                level: 4
+                text: qsTr("System tray")
+            }
+            Button {
+                id: statusButton
+                objectName: "topBarTrayStatusEnergy"
+                width: parent.width
+                text: root.statusEntry ? root.statusEntry.text : ""
+                icon.name: root.statusEntry ? root.statusEntry.icon : ""
+                enabled: root.statusEntry && root.statusEntry.available
+                Accessible.description: root.statusEntry ? root.statusEntry.status : ""
+                onClicked: root.statusEntryRequested()
+            }
         }
     }
     Component {

@@ -58,7 +58,7 @@ for third-party desktop apps without replacing Plasma's tray.
 | --- | --- |
 | **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name and passive right-aligned KDE global shortcut keycap pills joined by `+` read from `KGlobalAccel` when assigned) |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
-| **Quick controls** | A compact card with Wi-Fi and Bluetooth, a paginated row of rectangular shortcut tiles (Do Not Disturb, **Storage** with device count, **Block sleep and screen locking** quick toggle, optional Spectacle capture/recording, Clipboard and **Power and battery** when shown), brightness and volume bands, and contextual MPRIS playback. KDE settings links sit beside the control they configure |
+| **Quick controls** | A compact card with Wi-Fi and Bluetooth, paginated shortcuts including Do Not Disturb, **Storage** with device count, **Block sleep and screen locking**, optional Spectacle capture and recording, and **Peek at Desktop**, plus brightness, volume, and contextual MPRIS playback |
 | **Clock** | Time and date from the system locale and time zone, configurable in position (**Center** Clock Well or **Right**) and popup mode (segmented 4-tab **Balloon** by default or classic **Calendar**), with optional CPU `%` and active MPRIS equalizer standby pills inside the Clock Well |
 
 The quick-controls card is pinned to the right margin of its screen and groups
@@ -108,12 +108,14 @@ backed by `kdeglobals` (`DefaultLightLookAndFeel` / `DefaultDarkLookAndFeel`),
 
 ### Power and battery
 
-The **Power and battery** entry uses KDE PowerDevil and UPower via
+The **Power and battery** tray entry uses KDE PowerDevil and UPower via
 `PunchiEnergyService` and `PunchiEnergyAdapter`. Automatic placement shows the
 panel indicator when sleep or screen locking is manually inhibited, when the active
 power profile differs from the configured default, or when an internal/cumulative
-battery is charging or discharging; otherwise it remains available as a Control
-Centre tile. Middle-clicking the panel indicator toggles the manual sleep and
+battery is charging or discharging. An idle entry or one that does not fit
+stays accessible from the tray arrow. Battery-free systems show **Power
+Management** and the available power controls. Battery and lid information
+uses the hardware reported by the system. Middle-clicking the panel indicator toggles the manual sleep and
 screen-locking inhibition lease, and the detail view exposes the advertised power
 profile selector, per-battery charge, health and charge-threshold rows, manual
 inhibition switch with consumption warning, external-monitor lid note, active
@@ -510,19 +512,18 @@ Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.
 **Always show** keeps its indicator in the panel. **Only in control centre**
 removes the panel indicator while keeping the function accessible in the centre.
-Automatic currently avoids duplication for media, Do Not Disturb, storage,
-Clipboard and Power and battery when their indicator actually fits in the panel. Overflow restores
-centre access; Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
-**Show all** promotes entries without overwriting saved modes. Indicators that
-cannot fit remain accessible from the centre; the gear and clock remain usable.
+**Power and battery** uses the tray arrow for **Only in system tray** and for
+overflow. For **Clipboard**, use **Hidden** to remove the panel shortcut.
+Automatic media placement keeps one visible access when the indicator fits.
+Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
+**Show all** promotes entries without overwriting saved modes.
 
 Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media, removable storage
 and Power and battery share the existing native providers. Panel indicators open
 their own balloon anchored to the clicked icon. In the Control Centre, the
 **Do Not Disturb** tile toggles manual Do Not Disturb directly in place using a
 monochrome symbolic bell icon (`notifications` / `notifications-disabled`)
-without opening a separate dialog; **Storage** and **Power and battery** open
-their balloons anchored to the top bar and return tile focus on Escape.
+without opening a separate dialog. **Storage** opens its drawer in the centre.
 Brightness and volume retain their direct bands.
 Entry balloon viewports fill the available width so loaded controls remain
 visible and clickable. A selected popup suppresses competing panel hover fills;

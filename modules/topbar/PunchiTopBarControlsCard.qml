@@ -58,10 +58,6 @@ RowLayout {
     // Full height fills the available card area even with little content.
     property bool singleColumn: false
     property bool fillHeight: false
-    property bool powerProfileColorEnabled: true
-    property string powerSaverColor: "blue"
-    property string balancedColor: "normal"
-    property string performanceColor: "red"
     property bool reducedMotion: false
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
@@ -314,10 +310,6 @@ RowLayout {
                 desktopPeek: root.controls && root.controls.desktopPeek ? root.controls.desktopPeek : null
                 storageDrawerOpen: root.storageDrawerOpen
                 energyControl: root.controls ? root.controls.energy : null
-                energyColorEnabled: root.powerProfileColorEnabled
-                powerSaverColor: root.powerSaverColor
-                balancedColor: root.balancedColor
-                performanceColor: root.performanceColor
                 reducedMotion: root.reducedMotion
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
                 onStorageDrawerRequested: root.toggleStorageDrawer()
