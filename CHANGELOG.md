@@ -9,6 +9,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add Peek at Desktop to Control Centre, with an optional button at the panel's
+  right edge. Show the window layout for each virtual desktop in Clock Balloon.
 - Keep animated third-party tray buttons stable across icon updates, preserve
   elapsed-time tooltips and click handling for recording indicators, and skip
   tray balloons when the app exports no enabled actions.

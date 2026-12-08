@@ -11,6 +11,28 @@ import "../../components"
 ColumnLayout {
     id: root
     property var desktops: null
+    property var previewWindows: []
+    property rect previewScreen: Qt.rect(0, 0, 0, 0)
+
+    readonly property var windowsByDesktop: {
+        const grouped = Object.create(null)
+        const screen = root.previewScreen
+        if (screen.width <= 0 || screen.height <= 0) return grouped
+        const ids = root.desktopList.map(desktop => String(desktop.id))
+        for (const window of root.previewWindows) {
+            const x = Math.max(window.x, screen.x)
+            const y = Math.max(window.y, screen.y)
+            const right = Math.min(window.x + window.width, screen.x + screen.width)
+            const bottom = Math.min(window.y + window.height, screen.y + screen.height)
+            if (!(right > x && bottom > y)) continue
+            const rectangle = Qt.rect(x - screen.x, y - screen.y, right - x, bottom - y)
+            for (const id of window.pinned ? ids : window.desktops) {
+                if (!grouped[id]) grouped[id] = []
+                if (grouped[id].length < 24) grouped[id].push(rectangle)
+            }
+        }
+        return grouped
+    }
 
     objectName: "clockDesktopsTab"
     spacing: Kirigami.Units.smallSpacing * 1.5
@@ -174,7 +196,35 @@ ColumnLayout {
                             }
                         }
 
-                        Item { Layout.fillHeight: true }
+                        Item {
+                            id: preview
+                            objectName: "clockDesktopPreview-" + card.modelData.id
+                            Layout.fillHeight: true
+                            Layout.fillWidth: true
+                            clip: true
+                            Accessible.ignored: true
+                            readonly property real sceneScale: root.previewScreen.width > 0 && root.previewScreen.height > 0
+                                ? Math.min(width / root.previewScreen.width, height / root.previewScreen.height) : 0
+                            readonly property real offsetX: (width - root.previewScreen.width * sceneScale) / 2
+                            readonly property real offsetY: (height - root.previewScreen.height * sceneScale) / 2
+                            Repeater {
+                                model: root.windowsByDesktop[String(card.modelData.id)] || []
+                                delegate: Rectangle {
+                                    required property rect modelData
+                                    objectName: "clockDesktopPreviewWindow"
+                                    x: preview.offsetX + modelData.x * preview.sceneScale
+                                    y: preview.offsetY + modelData.y * preview.sceneScale
+                                    width: modelData.width * preview.sceneScale
+                                    height: modelData.height * preview.sceneScale
+                                    visible: width >= 1 && height >= 1
+                                    color: Kirigami.Theme.alternateBackgroundColor
+                                    border.color: Qt.alpha(Kirigami.Theme.textColor, 0.28)
+                                    border.width: 1
+                                    radius: Math.min(Kirigami.Units.cornerRadius, height / 4)
+                                    Accessible.ignored: true
+                                }
+                            }
+                        }
 
                         RowLayout {
                             Layout.fillWidth: true

@@ -131,6 +131,9 @@ Item {
     readonly property string clockTimeOnlyText: root.clockVariants.timeOnly
     // Reserve the fixed buttons and the clock's own padding before deciding
     // whether the full date, its brief form or only the time fits.
+    readonly property var desktopPeek: root.controls && root.controls.desktopPeek ? root.controls.desktopPeek : null
+    readonly property real desktopPeekReservation: desktopPeekButton.visible
+        ? desktopPeekButton.implicitWidth + barRow.spacing : 0
     readonly property real clockAvailableTextWidth: Math.max(0,
         barRow.width
         - punchiButton.implicitWidth - searchButton.implicitWidth
@@ -314,7 +317,7 @@ Item {
         const position = barPointer.point.position
         const tracked = button.x + button.y + button.width + button.height
             + clockCenterSlot.x + clockRightSlot.x
-            + indicatorStrip.x + indicatorStrip.y + barRow.x + barRow.y + barRow.width + barRow.height
+            + indicatorStrip.x + indicatorStrip.y + trayStrip.x + trayStrip.y + barRow.x + barRow.y + barRow.width + barRow.height
         return button.contains(button.mapFromItem(barSurface,
             position.x + tracked * 0, position.y))
     }
@@ -328,7 +331,16 @@ Item {
         }
         return quickControlsButton
     }
+    function toggleDesktopPeek(): void {
+        if (!root.desktopPeek || !root.desktopPeek.available || root.desktopPeek.pending) return
+        root.closePopups()
+        root.desktopPeek.toggle()
+    }
     function openEntry(id: string, anchor: Item): void {
+        if (id === "desktopPeek") {
+            root.toggleDesktopPeek()
+            return
+        }
         if (PanelItems.ids.indexOf(id) < 0) return
         if (id === "clipboard") {
             if (root.controls && root.controls.clipboard && root.controls.clipboard.available) {
@@ -470,7 +482,7 @@ Item {
             id: barRow
             anchors.fill: parent
             anchors.leftMargin: Kirigami.Units.mediumSpacing
-            anchors.rightMargin: Kirigami.Units.mediumSpacing
+            anchors.rightMargin: Kirigami.Units.mediumSpacing + root.desktopPeekReservation
             spacing: Kirigami.Units.smallSpacing
             PunchiTopBarButton {
                 id: punchiButton
@@ -496,13 +508,14 @@ Item {
                 readonly property real rightUsed:
                     (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
                     + (indicatorStrip.visible ? indicatorStrip.implicitWidth + barRow.spacing : 0)
-                    + searchButton.implicitWidth + quickControlsButton.implicitWidth + barRow.spacing * 3
+                    + searchButton.implicitWidth + quickControlsButton.implicitWidth
+                    + barRow.spacing * 3
                 readonly property real slack: Math.max(0,
                     barRow.width - leftUsed - rightUsed - clockCenterSlot.implicitWidth)
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Layout.preferredWidth: Math.min(slack,
-                    Math.max(0, (barRow.width - clockCenterSlot.implicitWidth) / 2 - leftUsed))
+                    Math.max(0, (barRow.width + root.desktopPeekReservation - clockCenterSlot.implicitWidth) / 2 - leftUsed))
             }
             Item {
                 id: clockCenterSlot
@@ -625,6 +638,27 @@ Item {
                 Layout.preferredHeight: implicitHeight
                 Layout.alignment: Qt.AlignVCenter
             }
+        }
+        PunchiTopBarButton {
+            id: desktopPeekButton
+            anchors.right: parent.right
+            anchors.rightMargin: Kirigami.Units.mediumSpacing
+            anchors.verticalCenter: parent.verticalCenter
+            objectName: "topBarDesktopPeek"
+            visible: !!root.desktopPeek?.available
+                && PanelItems.inPanel(root.panelItemModes, root.panelShowAll, "desktopPeek", false)
+            enabled: !!root.desktopPeek?.available && !root.desktopPeek.pending
+            pointerHovered: root.pointerOver(desktopPeekButton)
+            selectionActive: root.popupOpen
+            tooltipAnchorFloorY: root.popupAnchorFloorY
+            iconName: "user-desktop"
+            text: qsTr("Peek at Desktop")
+            accessibleName: text
+            showLabel: false
+            iconSize: root.effectiveIconSize
+            selected: !!root.desktopPeek?.showingDesktop
+            motionEnabled: !root.reducedMotion
+            onClicked: root.toggleDesktopPeek()
         }
         PunchiTopBarClockTrigger {
             id: clockButton
@@ -958,6 +992,8 @@ Item {
                 mediaArtworkStyle: root.clockMediaArtworkStyle
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
+                previewWindows: root.controls && root.controls.desktopPreviewWindows ? root.controls.desktopPreviewWindows : []
+                previewScreen: root.screenGeometry
                 energy: root.controls && root.controls.energy ? root.controls.energy : null
                 powerProfileShortcut: root.shortcutHints && root.shortcutHints.powerProfile
                     ? String(root.shortcutHints.powerProfile) : ""

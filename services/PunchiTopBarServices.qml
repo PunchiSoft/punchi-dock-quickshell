@@ -18,7 +18,21 @@ QtObject {
         active: root.active
         component: Component { PunchiRecentItemsService {} }
     }
-    property var windowVisibility: null
+    property var runningApplications: null
+    readonly property var windowVisibility: root.runningApplications ? root.runningApplications.visibilityState : null
+    readonly property var desktopPeek: desktopPeekLoader.item
+    readonly property LazyLoader desktopPeekLoader: LazyLoader {
+        active: root.active
+        component: Component { PunchiDesktopPeekAdapter {} }
+    }
+    readonly property var desktopPreviewWindows: root.desktopsNeeded && root.runningApplications
+        ? root.runningApplications.desktopPreviewWindows : []
+    readonly property Binding desktopPreviewSubscription: Binding {
+        target: root.runningApplications
+        property: "desktopPreviewsRequested"
+        value: root.desktopsNeeded
+        when: root.runningApplications !== null
+    }
     property var updateNotice: null
     property bool clockBalloonOpen: false
     property int clockBalloonTab: 0

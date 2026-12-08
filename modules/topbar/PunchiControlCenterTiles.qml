@@ -18,6 +18,7 @@ ColumnLayout {
     property bool screenCaptureAvailable: false
     property int storageDeviceCount: 0
     property var dndControl: null
+    property var desktopPeek: null
     property bool storageDrawerOpen: false
     property var energyControl: null
     property bool energyColorEnabled: true
@@ -32,9 +33,10 @@ ColumnLayout {
     signal screenCaptureRequested(bool recording)
     signal configureRequested()
 
-    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "clipboard", "energy"]
+    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "clipboard", "energy", "desktopPeek"]
     readonly property var visibleIds: root.tileIds.filter(id =>
         id === "screenshot" || id === "record" ? root.screenCaptureAvailable
+        : id === "desktopPeek" && !root.desktopPeek ? false
         : id === "inhibit"
             ? !root.omittedEntries.inhibit
                 && (LegacyItems.forced(root.itemModes, root.showAll, "energy")
@@ -211,6 +213,7 @@ ColumnLayout {
                 readonly property bool hasDevices: tile.isStorage && tile.deviceCount > 0
                 readonly property bool tileActive: tile.dndActive
                     || tile.inhibitActive
+                    || (modelData === "desktopPeek" && !!root.desktopPeek?.showingDesktop)
                     || (tile.isStorage && root.storageDrawerOpen)
                 readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
@@ -227,6 +230,7 @@ ColumnLayout {
                 visible: position >= 0 && (pageIndex === root.currentPage || viewport.animatingPage)
                 activeFocusOnTab: activeFocus || (visible && pageIndex === root.currentPage)
                 enabled: (!entry || entry.enabled !== false) && tile.dndInteractive && tile.inhibitInteractive
+                    && (modelData !== "desktopPeek" || !root.desktopPeek?.pending)
                 x: pageIndex >= 0
                     ? columnIndex * (root.tileWidth + root.gap)
                         + (pageIndex - viewport.visualPage) * viewport.pageStride

@@ -364,6 +364,7 @@ TestCase {
         id: trayControlsComponent
         QtObject {
             property var tray: null
+            property var desktopPeek: null
             property var media: null
             property var network: null
             property var bluetooth: null
@@ -565,6 +566,65 @@ TestCase {
         balloon.systemMonitorRequested.connect(() => { monCalls++ })
         mouseClick(findChild(perfTab, "clockPerfSystemMonitor"))
         compare(monCalls, 1)
+    }
+
+    function test_desktopPreviewsClipToTheHostOutput(): void {
+        const desktops = createTemporaryObject(desktopsComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            desktops: desktops,
+            previewScreen: Qt.rect(-1000, 0, 1000, 800),
+            previewWindows: [
+                { x: -1100, y: 100, width: 500, height: 400, desktops: ["d1"], pinned: false },
+                { x: -700, y: 400, width: 350, height: 250, desktops: ["d2"], pinned: false },
+                { x: 100, y: 100, width: 300, height: 300, desktops: ["d1"], pinned: false }
+            ]
+        })
+        balloon.currentTab = 3
+        verify(waitForRendering(balloon))
+        const view = findChild(balloon, "clockDesktopsTab")
+        compare(view.windowsByDesktop.d1, [Qt.rect(0, 100, 400, 400)])
+        compare(view.windowsByDesktop.d2, [Qt.rect(300, 400, 350, 250)])
+        const preview = findChild(balloon, "clockDesktopPreview-d1")
+        const window = findChild(preview, "clockDesktopPreviewWindow")
+        verify(window && window.visible)
+        verify(window.x >= 0 && window.x + window.width <= preview.width)
+        balloon.previewWindows = []
+        compare(findChild(preview, "clockDesktopPreviewWindow"), null)
+    }
+
+    Component {
+        id: desktopPeekComponent
+        QtObject {
+            property bool available: true
+            property bool pending: false
+            property bool showingDesktop: false
+            property int calls: 0
+            function toggle(): bool {
+                ++calls
+                return true
+            }
+        }
+    }
+
+    function test_desktopPeekIsAtRightEdgeInBothClockModes(): void {
+        const peek = createTemporaryObject(desktopPeekComponent, test)
+        const controls = createTemporaryObject(trayControlsComponent, test, { desktopPeek: peek })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls })
+        verify(waitForRendering(view))
+        const button = findChild(view, "topBarDesktopPeek")
+        verify(button && !button.visible)
+        view.panelItemModes = { desktopPeek: "shown" }
+        tryCompare(button, "visible", true)
+        waitForRendering(view)
+        const right = button.mapToItem(view, button.width, 0).x
+        const clock = findChild(view, "topBarClock")
+        verify(right > view.width * 0.95)
+        verify(clock.mapToItem(view, clock.width, 0).x <= right - button.width)
+        view.clockAlignment = view.clockCentered ? "right" : "center"
+        waitForRendering(view)
+        fuzzyCompare(button.mapToItem(view, button.width, 0).x, right, 1)
+        mouseClick(button)
+        compare(peek.calls, 1)
     }
 
     function test_desktopsTabAndDashboardSwitcher(): void {

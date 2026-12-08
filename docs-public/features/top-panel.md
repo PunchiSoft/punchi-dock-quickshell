@@ -458,6 +458,17 @@ session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
   first-run default.
 - [Desktop integration](desktop-integration.md): coexistence with Plasma.
 
+### Peek at Desktop and workspace previews
+
+Control Centre includes **Peek at Desktop**. It toggles KWin's desktop mode.
+Use **Panel entries** to place a shortcut at the far right of the panel. That
+position stays fixed in both clock alignments.
+
+The Clock Balloon's **Desktops** tab shows an outline of the windows on each
+virtual desktop for the output hosting the balloon. It uses window geometry
+from KDE's task model. Desktops remain switchable when preview data is
+unavailable.
+
 ## Panel entries and centre access
 
 The top-panel system-tray / quick-controls module uses KDE's native

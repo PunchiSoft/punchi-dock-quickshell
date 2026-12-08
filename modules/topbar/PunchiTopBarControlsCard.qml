@@ -310,6 +310,7 @@ RowLayout {
                 storageDeviceCount: root.controls && root.controls.storage
                     ? root.controls.storage.devices.length : 0
                 dndControl: root.controls ? root.controls.dnd : null
+                desktopPeek: root.controls && root.controls.desktopPeek ? root.controls.desktopPeek : null
                 storageDrawerOpen: root.storageDrawerOpen
                 energyControl: root.controls ? root.controls.energy : null
                 energyColorEnabled: root.powerProfileColorEnabled

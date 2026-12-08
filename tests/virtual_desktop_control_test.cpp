@@ -6,6 +6,8 @@
 #include <QDBusMetaType>
 #include <QDBusVariant>
 #include <QSignalSpy>
+#include <QScopeGuard>
+#include "adapters/kde/native/windows/desktoppeekcontrol.h"
 #include "adapters/kde/native/windows/virtualdesktopcontrol.h"
 
 struct MockDesktopEntry {
@@ -119,10 +121,58 @@ private:
     MockVirtualDesktopManager *m_mgr;
 };
 
+class MockDesktopPeek : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.KWin")
+    Q_PROPERTY(bool showingDesktop READ showingDesktop NOTIFY showingDesktopChanged)
+
+public:
+    bool showingDesktop() const { return showing; }
+
+public slots:
+    void showDesktop(bool enabled)
+    {
+        showing = enabled;
+        emit showingDesktopChanged(enabled);
+    }
+
+signals:
+    void showingDesktopChanged(bool showing);
+
+private:
+    bool showing = false;
+};
+
 class VirtualDesktopControlTest : public QObject
 {
     Q_OBJECT
 private slots:
+    void desktopPeekFollowsKWin()
+    {
+        auto bus = QDBusConnection::sessionBus();
+        const QString service = QStringLiteral("org.kde.KWin");
+        const QString path = QStringLiteral("/KWin");
+        MockDesktopPeek kwin;
+        QVERIFY(bus.registerService(service));
+        auto cleanup = qScopeGuard([&] {
+            bus.unregisterObject(path);
+            bus.unregisterService(service);
+        });
+        QVERIFY(bus.registerObject(path, &kwin, QDBusConnection::ExportAllContents));
+        DesktopPeekControl peek(nullptr, bus);
+        QTRY_VERIFY(peek.available());
+        QVERIFY(!peek.showingDesktop());
+        QVERIFY(peek.toggle());
+        QTRY_VERIFY(peek.showingDesktop() && !peek.pending());
+        QVERIFY(kwin.showingDesktop());
+        kwin.showDesktop(false);
+        QTRY_VERIFY(!peek.showingDesktop());
+        QVERIFY(bus.unregisterService(service));
+        QTRY_VERIFY(!peek.available());
+        QVERIFY(!peek.toggle());
+    }
+
     void managesKWinDesktopsSafely()
     {
         qDBusRegisterMetaType<MockDesktopEntry>();

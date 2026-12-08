@@ -79,7 +79,7 @@ ShellRoot {
     PunchiTopBarServices {
         id: topBarServices
         settings: shellSettings; sharedDistribution: dockServices.distribution
-        windowVisibility: dockServices.runningApplications.visibilityState
+        runningApplications: dockServices.runningApplications
         updateNotice: dockServices.updateNotice
     }
     PunchiTopBarHost {
