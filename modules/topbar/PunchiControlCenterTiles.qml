@@ -36,7 +36,7 @@ ColumnLayout {
     readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "clipboard", "energy", "desktopPeek"]
     readonly property var visibleIds: root.tileIds.filter(id =>
         id === "screenshot" || id === "record" ? root.screenCaptureAvailable
-        : id === "desktopPeek" && !root.desktopPeek ? false
+        : id === "desktopPeek" && !root.desktopPeek?.available ? false
         : id === "inhibit"
             ? !root.omittedEntries.inhibit
                 && (LegacyItems.forced(root.itemModes, root.showAll, "energy")

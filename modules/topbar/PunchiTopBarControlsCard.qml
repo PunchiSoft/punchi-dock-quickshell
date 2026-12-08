@@ -30,6 +30,7 @@ RowLayout {
     property bool showAll: false
     signal panelSettingsRequested()
     function sectionVisible(id: string, relevant: bool): bool {
+        if (id === "desktopPeek" && !root.controls?.desktopPeek?.available) return false
         return PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
             && (root.sectionForced(id) || !root.omittedEntries[id])
     }
