@@ -31,7 +31,8 @@ inline QJsonArray desktopPreviewWindows(const QAbstractItemModel &model, const Q
             || index.data(skipTaskbar).toBool() || index.data(protectedWindow).toBool())
             continue;
         const QStringList assignedActivities = index.data(activities).toStringList();
-        if (!assignedActivities.isEmpty() && !assignedActivities.contains(activity))
+        if (!activity.isEmpty() && !assignedActivities.isEmpty()
+            && !assignedActivities.contains(activity))
             continue;
         const QRect rect = index.data(geometry).toRect();
         if (rect.isEmpty() || rect.x() < -100000 || rect.x() > 100000 || rect.y() < -100000

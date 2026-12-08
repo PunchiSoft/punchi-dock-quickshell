@@ -7,6 +7,7 @@ QtObject {
     id: root
     required property var catalog
     readonly property Native.RunningApplications backend: Native.RunningApplications {
+        id: backendObject
         executable: Quickshell.env("PUNCHI_WINDOW_BACKEND") || ""
         enabled: executable.length > 0
     }
@@ -24,6 +25,10 @@ QtObject {
     }
     readonly property var windowActivation: backend.windowActivation
     readonly property var visibilityState: backend.visibilityState
+    // Forwarded so the top-panel service can request geometry only while the
+    // Clock Balloon's Desktops tab is open.
+    readonly property var desktopPreviewWindows: backendObject.desktopPreviewWindows
+    property alias desktopPreviewsRequested: backendObject.desktopPreviewsRequested
     signal thumbnailReady(int requestId, string desktopId, string status,
         string source, int width, int height)
     readonly property Connections thumbnailChanges: Connections {

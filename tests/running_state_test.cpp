@@ -16,6 +16,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include "adapters/kde/window-state/snapshot.h"
+#include "adapters/kde/window-state/desktoppreview.h"
 #include "adapters/kde/native/applications/runningapplications.h"
 
 class RunningStateTest : public QObject
@@ -86,6 +87,65 @@ private slots:
         model.item(0)->setData(QRect(), Qt::UserRole + 2);
         visibility.accept(windowVisibilitySnapshot(&model, true, false));
         QVERIFY(!visibility.available());
+    }
+    void desktopPreviewProjectionFiltersAndOrdersWindows() {
+        QStandardItemModel model;
+        model.setItemRoleNames({{Qt::UserRole + 1, "IsWindow"}, {Qt::UserRole + 2, "Geometry"},
+            {Qt::UserRole + 3, "VirtualDesktops"}, {Qt::UserRole + 4, "IsOnAllVirtualDesktops"},
+            {Qt::UserRole + 5, "StackingOrder"}, {Qt::UserRole + 6, "Activities"},
+            {Qt::UserRole + 7, "IsMinimized"}, {Qt::UserRole + 8, "SkipTaskbar"},
+            {Qt::UserRole + 9, "IsExcludedFromCapture"}});
+        auto append = [&](bool window, QRect rect, const QStringList &desktops, bool pinned,
+                          int stacking, const QStringList &activities = {},
+                          bool minimized = false, bool skip = false, bool excluded = false) {
+            auto item = new QStandardItem;
+            item->setData(window, Qt::UserRole + 1); item->setData(rect, Qt::UserRole + 2);
+            item->setData(desktops, Qt::UserRole + 3); item->setData(pinned, Qt::UserRole + 4);
+            item->setData(stacking, Qt::UserRole + 5); item->setData(activities, Qt::UserRole + 6);
+            item->setData(minimized, Qt::UserRole + 7); item->setData(skip, Qt::UserRole + 8);
+            item->setData(excluded, Qt::UserRole + 9);
+            model.appendRow(item);
+        };
+        append(true, QRect(100, 100, 300, 200), {QStringLiteral("d1")}, false, 20,
+            {QStringLiteral("a1")});
+        append(true, QRect(0, 0, 50, 50), {QStringLiteral("d2")}, false, 10);
+        append(true, QRect(10, 20, 30, 40), {}, true, 30, {QStringLiteral("a1")});
+        append(true, QRect(0, 0, 50, 50), {QStringLiteral("d1")}, false, 40,
+            {QStringLiteral("a1")}, true);
+        append(true, QRect(0, 0, 50, 50), {QStringLiteral("d1")}, false, 50,
+            {QStringLiteral("a1")}, false, true);
+        append(true, QRect(0, 0, 50, 50), {QStringLiteral("d1")}, false, 60,
+            {QStringLiteral("a1")}, false, false, true);
+        append(false, QRect(0, 0, 50, 50), {QStringLiteral("d1")}, false, 70);
+        append(true, QRect(0, 0, 50, 50), {QStringLiteral("d1")}, false, 80,
+            {QStringLiteral("other")});
+        append(true, QRect(200000, 0, 10, 10), {QStringLiteral("d1")}, false, 90);
+        append(true, QRect(), {QStringLiteral("d1")}, false, 100);
+
+        const auto previews = desktopPreviewWindows(model, QStringLiteral("a1"));
+        QCOMPARE(int(previews.size()), 3);
+        const auto first = previews.at(0).toObject();
+        QCOMPARE(first.value(QStringLiteral("desktops")).toArray().size(), 1);
+        QCOMPARE(first.value(QStringLiteral("desktops")).toArray().first().toString(),
+            QStringLiteral("d2"));
+        QCOMPARE(first.value(QStringLiteral("x")).toInt(), 0);
+        QCOMPARE(first.value(QStringLiteral("width")).toInt(), 50);
+        QVERIFY(!first.value(QStringLiteral("pinned")).toBool());
+        const auto second = previews.at(1).toObject();
+        QCOMPARE(second.value(QStringLiteral("x")).toInt(), 100);
+        QCOMPARE(second.value(QStringLiteral("height")).toInt(), 200);
+        const auto pinned = previews.at(2).toObject();
+        QVERIFY(pinned.value(QStringLiteral("pinned")).toBool());
+        QVERIFY(pinned.value(QStringLiteral("desktops")).toArray().isEmpty());
+
+        // Without activity metadata the activity filter stays inactive.
+        const auto unfiltered = desktopPreviewWindows(model, {});
+        QCOMPARE(int(unfiltered.size()), 4);
+        QCOMPARE(unfiltered.at(3).toObject().value(QStringLiteral("x")).toInt(), 0);
+
+        QStandardItemModel incomplete;
+        incomplete.setItemRoleNames({{Qt::UserRole + 1, "IsWindow"}, {Qt::UserRole + 2, "Geometry"}});
+        QVERIFY(desktopPreviewWindows(incomplete, {}).isEmpty());
     }
     void visibilityChannelIsReactiveIndependentAndBounded() {
         QTemporaryDir directory;

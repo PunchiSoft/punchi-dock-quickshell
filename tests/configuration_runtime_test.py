@@ -129,6 +129,24 @@ ShellRoot {
                         time.sleep(0.03)
                     raise RuntimeError(log_path.read_text() + '\nConfiguration probe timed out.')
 
+                def saved_profile(mode):
+                    # FileView owns an atomic asynchronous write. Wait for the
+                    # persisted value instead of reading before it lands.
+                    profile = Path(env['XDG_CONFIG_HOME']) / 'punchi-dock-quickshell.json'
+                    deadline = time.monotonic() + 4
+                    saved = {}
+                    while time.monotonic() < deadline:
+                        if process.poll() is not None:
+                            raise RuntimeError(log_path.read_text())
+                        try:
+                            saved = json.loads(profile.read_text())
+                        except (OSError, json.JSONDecodeError):
+                            saved = {}
+                        if saved.get('panelMode') == mode:
+                            break
+                        time.sleep(0.03)
+                    return saved
+
                 state_when(lambda s: s['mode'] == 'dodge-windows' and not s['viewReady'])
                 call('configurationProbe', 'prepare')
                 for _ in range(2):
@@ -172,8 +190,8 @@ ShellRoot {
                                        and s['mode'] == mode and not s['pending'])
                     assert (state['exclusiveZone'] > 0) == (mode == 'reserve'), state
                     assert state['draftMode'] == mode, state
-                    saved = json.loads((Path(env['XDG_CONFIG_HOME']) / 'punchi-dock-quickshell.json').read_text())
-                    assert saved['panelMode'] == mode, saved
+                    saved = saved_profile(mode)
+                    assert saved.get('panelMode') == mode, saved
                     call('configurationProbe', 'close')
                     state_when(lambda s: not s['settingsVisible'] and s['mode'] == mode)
                 call('configurationProbe', 'hideDock')

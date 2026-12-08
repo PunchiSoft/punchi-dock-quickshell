@@ -249,6 +249,7 @@ ColumnLayout {
                 hoverEnabled: true
                 Accessible.name: label
                 Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage
+                    || modelData === "desktopPeek"
                 Accessible.checked: tile.tileActive
                 Accessible.description: tile.isStorage
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)

@@ -76,6 +76,7 @@ ShellRoot {
     PunchiWeatherService { id: weatherService; provider: weather }
     PunchiVirtualDesktopAdapter { id: virtualDesktops }
     PunchiDesktopPeekAdapter { id: desktopPeek }
+    PunchiRunningApplications { id: runningService; catalog: QtObject {} }
     PunchiVirtualDesktopService { id: virtualDesktopService; provider: virtualDesktops }
     PunchiAudioSpectrumAdapter { id: audioSpectrum }
     PunchiAudioSpectrumService { id: audioSpectrumService; provider: audioSpectrum }
@@ -270,6 +271,14 @@ ShellRoot {
         probe.checkMethods(desktopPeek, "PunchiDesktopPeekAdapter", ["toggle"])
         probe.checkProperties(desktopPeek, "PunchiDesktopPeekAdapter",
             ["available", "showingDesktop", "pending"])
+        probe.checkProperties(runningService, "PunchiRunningApplications",
+            ["desktopPreviewWindows", "desktopPreviewsRequested"])
+        if (runningService.desktopPreviewsRequested !== undefined) {
+            runningService.desktopPreviewsRequested = true
+            if (runningService.backend.desktopPreviewsRequested !== true)
+                probe.fail("PunchiRunningApplications.desktopPreviewsRequested does not reach the backend")
+            runningService.desktopPreviewsRequested = false
+        }
         probe.checkMethods(virtualDesktops, "PunchiVirtualDesktopAdapter",
             ["refresh", "switchDesktop", "createDesktop", "removeDesktop", "renameDesktop"])
         probe.checkProperties(virtualDesktops, "PunchiVirtualDesktopAdapter",
