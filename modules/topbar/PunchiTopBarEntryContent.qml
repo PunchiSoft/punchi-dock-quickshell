@@ -9,7 +9,6 @@ import "../../components"
 Flickable {
     id: root
     property string entryId: ""
-    property var statusEntry: null
     property bool showBatteryPercentage: false
     property var controls: null
     property var audioMixer: null
@@ -17,8 +16,6 @@ Flickable {
     property bool reducedMotion: false
     property real maximumHeight: Kirigami.Units.gridUnit * 24
     signal backRequested()
-    signal statusEntryRequested()
-    signal energyMenuRequested()
     signal showBatteryPercentageRequested(bool value)
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
@@ -54,7 +51,6 @@ Flickable {
             case "dnd": return dnd
             case "energy": return energy
             case "energyMenu": return energyMenu
-            case "trayStatus": return status
             default: return null
             }
         }
@@ -111,51 +107,6 @@ Flickable {
         PunchiTopBarDoNotDisturbControl {
             control: root.controls ? root.controls.dnd : null
             onSettingsRequested: root.settingsRequested("notifications")
-        }
-    }
-    Component {
-        id: status
-        Column {
-            width: content.width
-            spacing: Kirigami.Units.smallSpacing
-            function focusFirst(): void { statusButton.forceActiveFocus(Qt.PopupFocusReason) }
-
-            Kirigami.Heading {
-                width: parent.width
-                level: 4
-                text: qsTr("System tray")
-            }
-            Button {
-                id: statusButton
-                objectName: "topBarTrayStatusEnergy"
-                width: parent.width
-                text: root.statusEntry ? root.statusEntry.text : ""
-                icon.name: root.statusEntry ? root.statusEntry.icon : ""
-                enabled: root.statusEntry && root.statusEntry.available
-                Accessible.description: root.controls?.energy?.trayTooltip ?? ""
-                hoverEnabled: true
-                PunchiBalloonTooltip {
-                    targetItem: statusButton
-                    text: statusButton.Accessible.description
-                    visible: statusButton.hovered && text.length > 0
-                }
-                TapHandler {
-                    acceptedButtons: Qt.MiddleButton | Qt.RightButton
-                    onTapped: (point, button) => {
-                        if (button === Qt.RightButton) root.energyMenuRequested()
-                        else root.controls?.energy?.toggleManualInhibition()
-                    }
-                }
-                Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Menu
-                        || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier)) {
-                        root.energyMenuRequested()
-                        event.accepted = true
-                    }
-                }
-                PunchiTopBarPowerWheel { energy: root.controls?.energy ?? null }
-                onClicked: root.statusEntryRequested()
-            }
         }
     }
     Component {

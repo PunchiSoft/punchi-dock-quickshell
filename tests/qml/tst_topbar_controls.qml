@@ -762,30 +762,25 @@ TestCase {
         }
     }
 
-    function test_energyTrayPlacementTracksNativeState(): void {
+    function test_energyIndicatorStaysAvailableAcrossPowerStates(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
         verify(waitForRendering(view))
-        const status = findItem(view, "topBarTrayStatus")
         const indicator = findItem(view, "panelIndicator-energy")
-        verify(status.visible && !indicator.visible)
+        verify(indicator.visible)
+        compare(indicator.text, "Power Management")
+        compare(findItem(view, "topBarTrayStatus"), null)
         openControls(view)
         compare(findItem(view, "controlCenterTile-energy"), null)
         verify(findItem(view, "controlCenterTile-inhibit").visible)
         view.closePopups()
         tryCompare(view, "popupOpen", false)
-        mouseClick(status)
-        const row = findItem(view, "topBarTrayStatusEnergy")
-        verify(row !== null && row.enabled)
-        compare(row.text, "Power Management")
-        verify(waitForRendering(view))
-        mouseClick(row)
+        mouseClick(indicator)
         tryVerify(() => findItem(view, "topBarEnergyControl") !== null)
         verify(findItem(view, "energyProfileSection").visible)
+        compare(findItem(view, "topBarEntryPopup").anchorItem, indicator)
         verify(waitForRendering(view))
         mouseClick(findItem(view, "energyDetailBack"))
-        tryVerify(() => findItem(view, "topBarTrayStatusEnergy") !== null)
-        view.closePopups()
         tryCompare(view, "popupOpen", false)
 
         energyProviderFake.currentProfile = "power-saver"
@@ -805,23 +800,21 @@ TestCase {
         energyProviderFake.percentKnown = true
         energyProviderFake.percent = 100
         energyProviderFake.chargeState = "fullyCharged"
-        tryCompare(status, "visible", true)
-        verify(!indicator.visible)
-        tryVerify(() => view.energyEntry.text === "Power and battery")
-        verify(waitForRendering(view))
-        mouseClick(status)
-        tryVerify(() => findItem(view, "topBarTrayStatusEnergy")?.text === "Power and battery")
-        view.closePopups()
-        tryCompare(view, "popupOpen", false)
+        tryCompare(indicator, "text", "Power and battery")
+        verify(indicator.visible)
         energyProviderFake.chargeState = "discharging"
-        tryCompare(indicator, "visible", true)
-        tryCompare(status, "visible", false)
+        verify(indicator.visible)
+        // Profiles saved before the fixed placement may still contain the old mode.
         view.panelItemModes = {energy: "hidden"}
-        tryCompare(status, "visible", true)
-        verify(!indicator.visible)
+        verify(indicator.visible)
+        view.width = 380
+        tryVerify(() => view.energyIndicatorReservation >= indicator.implicitWidth)
+        verify(waitForRendering(view))
+        verify(indicator.visible)
+        const bounds = indicator.mapToItem(view, 0, 0)
+        verify(bounds.x >= 0 && bounds.x + indicator.width <= view.width)
         energyProviderFake.available = false
-        tryCompare(status, "visible", false)
-        verify(!indicator.visible)
+        tryCompare(indicator, "visible", false)
     }
 
     function test_energyTrayPointerActionsUseTheSharedBalloon(): void {
@@ -871,12 +864,20 @@ TestCase {
         const icon = findItem(button, "topBarButtonIcon")
         compare(chip.displayText, "99%")
         verify(chip.mapToItem(button, 0, 0).x >= icon.mapToItem(button, icon.width, 0).x)
-        verify(button.implicitWidth > plainWidth)
-        verify(view.batteryChipReservation > 0)
         const chipWidth = button.implicitWidth
+        verify(chipWidth > plainWidth)
+        verify(view.energyIndicatorReservation >= chipWidth)
         energyProviderFake.percent = 4
         compare(chip.displayText, "4%")
         compare(button.implicitWidth, chipWidth)
+        const widePanel = view.width
+        view.width = 380
+        verify(waitForRendering(view))
+        verify(button.visible)
+        const bounds = button.mapToItem(view, 0, 0)
+        verify(bounds.x >= 0 && bounds.x + button.width <= view.width)
+        view.width = widePanel
+        verify(waitForRendering(view))
         const settings = createTemporaryObject(spyComponent, test)
         settings.target = view
         settings.signalName = "settingsModuleRequested"
@@ -885,26 +886,14 @@ TestCase {
         mouseClick(findItem(view, "topBarEnergyInformationAction"))
         compare(settings.signalArguments[0][0], "energyInfo")
         tryCompare(view, "popupOpen", false)
-        const widePanel = view.width
-        view.width = 380
-        tryCompare(button, "visible", false)
-        verify(findItem(view, "topBarTrayStatus").visible)
-        view.width = widePanel
-        tryCompare(button, "visible", true)
         energyProviderFake.chargeState = "fullyCharged"
         tryVerify(() => findItem(button, "topBarBatteryPercentageChip") === null)
         compare(button.implicitWidth, plainWidth)
 
-        mouseClick(findItem(view, "topBarTrayStatus"))
-        verify(waitForRendering(view))
-        const trayRow = findItem(view, "topBarTrayStatusEnergy")
-        verify(trayRow !== null)
-        mouseClick(trayRow, trayRow.width / 2, trayRow.height / 2, Qt.MiddleButton)
-        compare(energyProviderFake.manuallyInhibited, true)
-        compare(view.entryId, "trayStatus")
-        mouseClick(trayRow, trayRow.width / 2, trayRow.height / 2, Qt.RightButton)
-        compare(view.entryId, "energyMenu")
-        compare(popup.anchorItem, findItem(view, "topBarTrayStatus"))
+        verify(button.visible)
+        mouseClick(button)
+        tryVerify(() => findItem(view, "topBarEnergyControl") !== null)
+        compare(popup.anchorItem, button)
     }
 
     function test_clipboardRoutesToKlipperWithoutMountingAnEmptyBalloon(): void {

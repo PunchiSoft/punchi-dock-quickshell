@@ -141,7 +141,6 @@ Item {
         barRow.width
         - punchiButton.implicitWidth - searchButton.implicitWidth
         - quickControlsButton.implicitWidth
-        - root.trayStatusReservation
         - indicatorStrip.implicitWidth - (indicatorStrip.visible ? barRow.spacing : 0)
         - (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
         - barRow.spacing * (root.clockCentered ? 5 : 4)
@@ -287,18 +286,11 @@ Item {
     readonly property var centreOmissions: PanelItems.centreOmissions(root.panelItemModes,
         root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))
     readonly property var energyEntry: root.panelEntries.entries.find(entry => entry.id === "energy")
-    readonly property int energyIndicatorIndex: root.panelEntries.panelEntries.findIndex(entry => entry.id === "energy")
-    readonly property int batteryChipPercent: root.showBatteryPercentage && root.powerControl?.percentKnown
-        && root.powerControl.chargeState !== "fullyCharged" ? root.powerControl.percent : -1
-    readonly property real batteryChipReservation: {
-        if (root.batteryChipPercent < 0 || indicatorStrip.children.length === 0) return 0
+    readonly property real energyIndicatorReservation: {
+        if (!root.energyEntry.available || indicatorStrip.children.length === 0) return 0
         const button = indicatorRepeater.itemAt(PanelItems.ids.indexOf("energy")) as PunchiTopBarButton
-        return button ? button.trailingPercentWidth : 0
+        return button ? button.implicitWidth + indicatorStrip.spacing : 0
     }
-    readonly property bool energyInTray: root.energyEntry.available
-        && (root.energyIndicatorIndex < 0 || root.energyIndicatorIndex >= root.unreservedIndicatorCapacity)
-    readonly property real trayStatusReservation: trayStatusButton.visible
-        ? trayStatusButton.implicitWidth + barRow.spacing : 0
     readonly property PunchiConnectivityPopupSession scanning: PunchiConnectivityPopupSession {
         network: root.controls ? root.controls.network : null
         requested: (quickControlsPopup.openRequested && !!(root.controlsCard
@@ -326,17 +318,8 @@ Item {
         - quickControlsButton.implicitWidth - minimumClockMetrics.advanceWidth
         - clockButton.leftPadding - clockButton.rightPadding - clockButton.standbyChromeWidth
         - barRow.spacing * (root.clockCentered ? 6 : 5)
-    readonly property int unreservedIndicatorCapacity: root.fittedIndicatorCapacity(root.indicatorSpace)
-    readonly property int indicatorCapacity: root.fittedIndicatorCapacity(root.indicatorSpace - root.trayStatusReservation)
-    function fittedIndicatorCapacity(space: real): int {
-        const buttonWidth = root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2
-        const regular = PanelItems.capacity(space, buttonWidth, barRow.spacing)
-        if (root.energyIndicatorIndex < 0 || root.energyIndicatorIndex >= regular || !root.batteryChipReservation)
-            return regular
-        // Keep preceding indicators when the battery button with its chip no longer fits.
-        const expanded = PanelItems.capacity(space - root.batteryChipReservation, buttonWidth, barRow.spacing)
-        return Math.max(root.energyIndicatorIndex, expanded)
-    }
+    readonly property int indicatorCapacity: PanelItems.capacity(root.indicatorSpace - root.energyIndicatorReservation,
+        root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
     TextMetrics { id: minimumClockMetrics; text: root.clockTimeOnlyText; font: Kirigami.Theme.defaultFont }
     function pointerOver(button: Item): bool {
         if (!barPointer.hovered || !button.visible || !button.enabled) return false
@@ -345,7 +328,7 @@ Item {
         const tracked = button.x + button.y + button.width + button.height
             + clockCenterSlot.x + clockRightSlot.x
             + indicatorStrip.x + indicatorStrip.y + trayStrip.x + trayStrip.y
-            + trayStatusButton.x + trayStatusButton.y + barRow.x + barRow.y + barRow.width + barRow.height
+            + barRow.x + barRow.y + barRow.width + barRow.height
         return button.contains(button.mapFromItem(barSurface,
             position.x + tracked * 0, position.y))
     }
@@ -369,7 +352,7 @@ Item {
             root.toggleDesktopPeek()
             return
         }
-        if (id !== "trayStatus" && id !== "energyMenu" && PanelItems.ids.indexOf(id) < 0) return
+        if (id !== "energyMenu" && PanelItems.ids.indexOf(id) < 0) return
         if (id === "clipboard") {
             if (root.controls && root.controls.clipboard && root.controls.clipboard.available) {
                 root.closePopups()
@@ -536,7 +519,6 @@ Item {
                 readonly property real rightUsed:
                     (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
                     + (indicatorStrip.visible ? indicatorStrip.implicitWidth + barRow.spacing : 0)
-                    + root.trayStatusReservation
                     + searchButton.implicitWidth + quickControlsButton.implicitWidth
                     + barRow.spacing * 3
                 readonly property real slack: Math.max(0,
@@ -583,7 +565,8 @@ Item {
                 id: indicatorStrip
                 objectName: "panelIndicatorStrip"
                 spacing: barRow.spacing
-                visible: root.panelEntries.panelEntries.length > 0 && root.indicatorCapacity > 0
+                visible: root.energyEntry.available
+                    || (root.panelEntries.panelEntries.length > 0 && root.indicatorCapacity > 0)
                 Repeater {
                     id: indicatorRepeater
                     model: PanelItems.ids
@@ -599,7 +582,8 @@ Item {
                         readonly property int panelIndex: root.panelEntries.panelEntries.findIndex(
                             item => item.id === indicator.modelData)
                         objectName: "panelIndicator-" + modelData
-                        visible: panelIndex >= 0 && panelIndex < root.indicatorCapacity
+                        visible: modelData === "energy" ? entry.available
+                            : panelIndex >= 0 && panelIndex < root.indicatorCapacity
                         enabled: entry.enabled !== false
                         iconName: entry.icon
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
@@ -608,7 +592,9 @@ Item {
                         toolTipText: modelData === "energy" && root.powerControl
                             ? root.powerControl.trayTooltip
                             : entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
-                        trailingPercent: modelData === "energy" ? root.batteryChipPercent : -1
+                        trailingPercent: modelData === "energy" && root.showBatteryPercentage
+                            && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
+                            ? root.powerControl.percent : -1
                         showLabel: false
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
@@ -638,36 +624,12 @@ Item {
                         }
                         onVisibleChanged: {
                             if (!visible && entryPopup.anchorItem === indicator && entryPopup.openRequested) {
-                                if (modelData === "energy" && root.energyInTray) {
-                                    entryPopup.anchorItem = trayStatusButton
-                                    return
-                                }
                                 entryPopup.suppressFocusRestore = true
                                 entryPopup.close()
                                 if (root.windowActive) quickControlsButton.forceActiveFocus(Qt.PopupFocusReason)
                             }
                         }
                     }
-                }
-            }
-            PunchiTopBarButton {
-                id: trayStatusButton
-                objectName: "topBarTrayStatus"
-                visible: root.energyInTray || (root.energyEntry.available
-                    && entryPopup.openRequested && entryPopup.anchorItem === trayStatusButton)
-                pointerHovered: root.pointerOver(trayStatusButton)
-                selectionActive: root.popupOpen
-                tooltipAnchorFloorY: root.popupAnchorFloorY
-                iconName: "arrow-down"
-                text: qsTr("System tray")
-                toolTipText: text
-                showLabel: false
-                iconSize: root.effectiveIconSize
-                motionEnabled: !root.reducedMotion
-                selected: entryPopup.openRequested && entryPopup.anchorItem === trayStatusButton
-                onClicked: root.openEntry("trayStatus", trayStatusButton)
-                onVisibleChanged: {
-                    if (!visible && selected) entryPopup.close()
                 }
             }
             PunchiTopBarButton {
@@ -999,18 +961,10 @@ Item {
             reducedMotion: root.reducedMotion
             audioMixer: root.audioMixer
             entryId: root.entryId
-            statusEntry: root.energyEntry
             showBatteryPercentage: root.showBatteryPercentage
             active: entryPopup.visible
             maximumHeight: entryPopup.maximumContentHeight
-            onBackRequested: {
-                if (root.entryId === "energy" && entryPopup.anchorItem === trayStatusButton)
-                    root.entryId = "trayStatus"
-                else
-                    entryPopup.close()
-            }
-            onStatusEntryRequested: root.openEntry("energy", trayStatusButton)
-            onEnergyMenuRequested: root.openEntry("energyMenu", trayStatusButton)
+            onBackRequested: entryPopup.close()
             onShowBatteryPercentageRequested: value => {
                 root.showBatteryPercentageRequested(value)
                 entryPopup.close()

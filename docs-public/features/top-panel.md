@@ -108,16 +108,15 @@ backed by `kdeglobals` (`DefaultLightLookAndFeel` / `DefaultDarkLookAndFeel`),
 
 ### Power and battery
 
-The **Power and battery** tray entry uses KDE PowerDevil and UPower via
-`PunchiEnergyService` and `PunchiEnergyAdapter`. Automatic placement shows the
-panel indicator when sleep or screen locking is manually inhibited, when the active
-power profile differs from the configured default, or when an internal/cumulative
-battery is charging or discharging. An idle entry or one that does not fit
-stays accessible from the tray arrow. Battery-free systems show **Power
-Management** and the available power controls. Battery and lid information
+The **Power and battery** indicator uses KDE PowerDevil and UPower via
+`PunchiEnergyService` and `PunchiEnergyAdapter`. It stays in the panel while
+the system reports supported power controls or batteries, including at full
+charge and in the default profile. Battery-free systems show **Power
+Management** and the available power controls. Clicking the icon opens the
+power detail balloon. Battery and lid information
 uses the hardware reported by the system. The hover balloon shows battery
 status, estimated time when available, and the current power profile.
-Middle-clicking the indicator or its tray row toggles the manual sleep and
+Middle-clicking the indicator toggles the manual sleep and
 screen-locking inhibition lease. Scrolling steps through the available power
 profiles. Right-click opens an anchored balloon with **Show Energy Information**,
 the optional battery percentage chip, and **Configure Power Management**.
@@ -518,8 +517,8 @@ Settings → Panel → Panel entries selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.
 **Always show** keeps its indicator in the panel. **Only in control centre**
 removes the panel indicator while keeping the function accessible in the centre.
-**Power and battery** uses the tray arrow for **Only in system tray** and for
-overflow. For **Clipboard**, use **Hidden** to remove the panel shortcut.
+**Power and battery** has a fixed indicator. For **Clipboard**, use **Hidden**
+to remove the panel shortcut.
 Automatic media placement keeps one visible access when the indicator fits.
 Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
 **Show all** promotes entries without overwriting saved modes.

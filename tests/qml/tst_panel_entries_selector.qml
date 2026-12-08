@@ -38,7 +38,7 @@ TestCase {
         const card = createTemporaryObject(cardComponent, test, { settings: settings, width: 760 })
         verify(waitForRendering(card))
 
-        const ids = ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage", "clipboard", "energy"]
+        const ids = ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage", "clipboard", "desktopPeek"]
         for (const id of ids) {
             const group = findByObjectName(card, "controlCenterMode-" + id)
             verify(group !== null)
@@ -50,6 +50,8 @@ TestCase {
             compare(opt0.Accessible.role, Accessible.RadioButton)
         }
 
+        compare(findByObjectName(card, "controlCenterMode-energy"), null)
+
         // Tab stops once per row (at the currently selected option); Right arrow moves within the row.
         const wifiOpt0 = findByObjectName(card, "controlCenterMode-wifi-option-0")
         const btOpt0 = findByObjectName(card, "controlCenterMode-bluetooth-option-0")
@@ -59,16 +61,16 @@ TestCase {
         verify(btOpt0.activeFocus)
 
         // Keyboard navigation: Right arrow moves within the group and Space selects while keeping focus.
-        const energyOpt0 = findByObjectName(card, "controlCenterMode-energy-option-0")
-        const energyOpt1 = findByObjectName(card, "controlCenterMode-energy-option-1")
-        energyOpt0.forceActiveFocus(Qt.TabFocusReason)
-        verify(energyOpt0.activeFocus)
+        const storageOpt0 = findByObjectName(card, "controlCenterMode-storage-option-0")
+        const storageOpt1 = findByObjectName(card, "controlCenterMode-storage-option-1")
+        storageOpt0.forceActiveFocus(Qt.TabFocusReason)
+        verify(storageOpt0.activeFocus)
         keyClick(Qt.Key_Right)
-        verify(energyOpt1.activeFocus)
+        verify(storageOpt1.activeFocus)
         keyClick(Qt.Key_Space)
-        compare(settings.panelItemModes.energy, "shown")
-        verify(energyOpt1.checked)
-        verify(energyOpt1.activeFocus)
+        compare(settings.panelItemModes.storage, "shown")
+        verify(storageOpt1.checked)
+        verify(storageOpt1.activeFocus)
 
         // Show all shows approved notice while preserving editable per-entry modes.
         const notice = findByObjectName(card, "controlCenterShowAllNotice")
@@ -78,15 +80,15 @@ TestCase {
         verify(settings.panelShowAll)
         verify(notice.visible)
 
-        const energyOpt2 = findByObjectName(card, "controlCenterMode-energy-option-2")
-        mouseClick(energyOpt2)
-        compare(settings.panelItemModes.energy, "hidden")
+        const storageOpt2 = findByObjectName(card, "controlCenterMode-storage-option-2")
+        mouseClick(storageOpt2)
+        compare(settings.panelItemModes.storage, "hidden")
 
         mouseClick(showAll)
         verify(!settings.panelShowAll)
         verify(!notice.visible)
-        compare(settings.panelItemModes.energy, "hidden")
-        verify(energyOpt2.checked)
+        compare(settings.panelItemModes.storage, "hidden")
+        verify(storageOpt2.checked)
     }
 
     function test_narrowWidthStacksSegmentedRowAndDesignPreviewSwitches(): void {

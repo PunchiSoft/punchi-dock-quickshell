@@ -14,9 +14,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   and a right-click balloon with energy information, an optional percentage
   chip next to the battery icon, and power settings.
 
-- Move Power and battery to the system tray. Automatic placement uses the
-  current charge and power profile, and idle power controls stay under the
-  tray arrow.
+- Keep a direct Power and battery indicator in the panel whenever the
+  system exposes power controls or batteries.
 
 - Restore top-panel hover balloons, use the KDE Peek at Desktop icon and
   state label, and remove the Clipboard shortcut from Control Centre.
