@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Restore top-panel hover balloons, use the KDE Peek at Desktop icon and
+  state label, and remove the Clipboard shortcut from Control Centre.
+
 - Add Peek at Desktop to Control Centre, with an optional button at the panel's
   right edge. Show the window layout for each virtual desktop in Clock Balloon.
 - Keep animated third-party tray buttons stable across icon updates, preserve

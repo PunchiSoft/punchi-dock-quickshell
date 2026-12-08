@@ -623,8 +623,19 @@ TestCase {
         view.clockAlignment = view.clockCentered ? "right" : "center"
         waitForRendering(view)
         fuzzyCompare(button.mapToItem(view, button.width, 0).x, right, 1)
+        compare(button.iconName, "user-desktop")
         mouseClick(button)
         compare(peek.calls, 1)
+        peek.showingDesktop = true
+        compare(button.Accessible.checked, true)
+        compare(button.toolTipText, "Stop Peeking at Desktop")
+        view.openQuickControls()
+        tryVerify(() => view.controlsCard !== null)
+        const tile = findChild(view.controlsCard, "controlCenterTile-desktopPeek")
+        verify(tile !== null)
+        compare(findChild(tile, "controlCenterTileIcon").source, "user-desktop")
+        compare(tile.Accessible.checked, true)
+        compare(tile.Accessible.name, button.toolTipText)
     }
 
     function test_desktopsTabAndDashboardSwitcher(): void {

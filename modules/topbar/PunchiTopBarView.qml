@@ -168,6 +168,7 @@ Item {
         : calendarPopup.openRequested ? calendarPopup
         : menuPopup.openRequested ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
+    readonly property bool barHovered: barPointer.hovered
     readonly property bool clockBalloonOpen: calendarPopup.visible && root.clockPopupMode === "balloon"
     readonly property int clockBalloonTab: root.loadedClockPopup && root.loadedClockPopup.currentTab !== undefined
         ? Number(root.loadedClockPopup.currentTab) : 0
@@ -652,10 +653,13 @@ Item {
             selectionActive: root.popupOpen
             tooltipAnchorFloorY: root.popupAnchorFloorY
             iconName: "user-desktop"
-            text: qsTr("Peek at Desktop")
+            text: selected ? qsTr("Stop Peeking at Desktop") : qsTr("Peek at Desktop")
             accessibleName: text
+            toolTipText: text
+            Accessible.checkable: true
+            Accessible.checked: selected
             showLabel: false
-            iconSize: root.effectiveIconSize
+            iconSize: Math.min(Kirigami.Units.iconSizes.medium, parent.height)
             selected: !!root.desktopPeek?.showingDesktop
             motionEnabled: !root.reducedMotion
             onClicked: root.toggleDesktopPeek()

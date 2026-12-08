@@ -772,17 +772,18 @@ TestCase {
         view.panelItemModes = {clipboard:"hidden"}
         openControls(view)
         compare(button.visible,false)
-        const tile = findItem(view,"controlCenterTile-clipboard")
-        verify(tile.visible && tile.enabled)
-        mouseClick(tile)
-        compare(spy.count,2)
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
+        view.controlCenterShowAll = true
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
+        compare(spy.count,1)
+        view.closePopups()
         tryCompare(view,"popupOpen",false)
         clipboardFake.available = false
         view.panelItemModes = {clipboard:"shown"}
         verify(waitForRendering(view))
         verify(button.visible && !button.enabled)
         openControls(view)
-        verify(tile.visible && !tile.enabled)
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
         clipboardFake.available = true
     }
     function test_entryBalloonsGiveTheirLoadedControlsVisibleGeometry_data(): var {
@@ -826,7 +827,7 @@ TestCase {
         resetFakes()
         const view = createTemporaryObject(fixture,test,{reducedMotion:true})
         openControls(view)
-        for (const id of ["dnd","storage","clipboard"]) {
+        for (const id of ["dnd","storage"]) {
             const tile = findItem(view,"controlCenterTile-" + id)
             compare(tile.text, "", "The native style must not paint a button label")
             verify(tile.label.length > 0)
@@ -928,7 +929,7 @@ TestCase {
         const viewport = findItem(view, "controlCenterTileViewport")
         tryCompare(strip, "pageSize", 4)
         compare(strip.pageCount, 2)
-        compare(strip.emptySlotCount, 1)
+        compare(strip.emptySlotCount, 2)
 
         const expectedIcons = {
             dnd: "notifications",
@@ -936,7 +937,6 @@ TestCase {
             inhibit: "system-suspend-uninhibited-symbolic",
             screenshot: "spectacle",
             record: "media-record",
-            clipboard: "klipper",
             energy: "preferences-system-power-management"
         }
         for (const id of Object.keys(expectedIcons)) {
@@ -961,10 +961,12 @@ TestCase {
         mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
         compare(strip.currentPage, 1)
 
-        // Remaining page slot shows a centered enlarged "+" placeholder with hover tooltip and matching tile geometry.
+        // Remaining page slots show "+" placeholders with matching tile geometry.
         const addTile0 = findItem(view, "controlCenterTileAdd-0")
+        const addTile1 = findItem(view, "controlCenterTileAdd-1")
         verify(addTile0 !== null && addTile0.visible)
-        compare(findItem(view, "controlCenterTileAdd-1"), null)
+        verify(addTile1 !== null && addTile1.visible)
+        compare(findItem(view, "controlCenterTileAdd-2"), null)
         compare(addTile0.width, strip.tileWidth)
         compare(addTile0.height, strip.tileHeight)
         compare(addTile0.Accessible.name, "Add")
@@ -1216,7 +1218,9 @@ TestCase {
         verify(!view.controlCenterSize.split,"Automatic placement must not leave an empty media column")
         verify(findItem(view,"panelIndicator-media").visible)
         verify(!findItem(view,"topBarMediaSection").visible)
-        for(const id of ["dnd","storage","clipboard"]) {
+        verify(findItem(view,"panelIndicator-clipboard").visible)
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
+        for(const id of ["dnd","storage"]) {
             verify(findItem(view,"panelIndicator-"+id).visible)
             verify(findItem(view,"controlCenterTile-"+id).visible,
                 "Pinned Control Centre tile must stay anchored while its panel indicator is shown: " + id)
@@ -1227,13 +1231,13 @@ TestCase {
         verify(waitForRendering(view))
         compare(findItem(view,"topBarMediaSection").visible,!findItem(view,"panelIndicator-media").visible)
         const tilesStrip=findItem(view,"controlCenterTiles")
-        for(const id of ["dnd","storage","clipboard"])
+        for(const id of ["dnd","storage"])
             verify(tilesStrip.visibleIds.indexOf(id)>=0)
         view.width=1280
         view.panelItemModes={media:"shown",storage:"hidden",dnd:"shown",clipboard:"hidden"}
         verify(waitForRendering(view))
         verify(findItem(view,"topBarMediaSection").visible)
-        for(const id of ["dnd","storage","clipboard"])
+        for(const id of ["dnd","storage"])
             verify(findItem(view,"controlCenterTile-"+id).visible)
     }
     function test_dynamicPlacementPreservesVisibleFocus(): void {
@@ -1286,16 +1290,14 @@ TestCase {
         const mediaSection = findItem(view, "topBarMediaSection")
         const dndTile = findItem(view, "controlCenterTile-dnd")
         const storageTile = findItem(view, "controlCenterTile-storage")
-        const clipboardTile = findItem(view, "controlCenterTile-clipboard")
         verify(!mediaSection.visible)
-        verify(dndTile.visible && storageTile.visible && clipboardTile.visible)
+        verify(dndTile.visible && storageTile.visible)
         compare(view.controlCenterSize.split, false)
         view.controlCenterItemModes = {media: "shown", dnd: "shown"}
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         compare(view.controlCenterSize.split, true)
         compare(storageTile.visible, true)
-        compare(clipboardTile.visible, true)
         view.controlCenterItemModes = ({})
         tryCompare(mediaSection, "visible", false)
         tryCompare(dndTile, "visible", true)
@@ -1304,14 +1306,12 @@ TestCase {
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         tryCompare(storageTile, "visible", true)
-        tryCompare(clipboardTile, "visible", true)
         compare(view.controlCenterSize.split, true)
         view.controlCenterItemModes = {media: "disabled", dnd: "disabled"}
         tryCompare(mediaSection, "visible", false)
         tryCompare(dndTile, "visible", false)
         compare(view.controlCenterSize.split, false)
         compare(storageTile.visible, true)
-        compare(clipboardTile.visible, true)
     }
     function test_panelOverflowKeepsClockAndTilesReachable(): void {
         resetFakes()

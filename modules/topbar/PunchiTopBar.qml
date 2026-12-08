@@ -77,7 +77,9 @@ PanelWindow {
     WlrLayershell.layer: PunchiPanelLayers.topBarUsesOverlay(
         root.menuMapped, root.topBarOverMenu) ? WlrLayer.Overlay : WlrLayer.Top
     // qmllint enable unqualified
-    WlrLayershell.namespace: "punchi-topbar"
+    // KWin uses the "dock" namespace for panels that remain visible during
+    // Peek at Desktop. Normal windows are moved aside by the compositor.
+    WlrLayershell.namespace: "dock"
     WlrLayershell.keyboardFocus: root.barShown && view.popupOpen
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     // The full-screen allocation is transparent; only the bar and the open
@@ -111,7 +113,7 @@ PanelWindow {
         autoHide: root.visibilityMode === "autohide" && !(root.settings.avoidInnerEdgeAutoHide
             && root.screenPolicy && root.screenPolicy.isSharedEdge(root.screen, "top"))
         configuring: root.configuring
-        pointerInside: barHover.hovered || nativeEdge.pointerInside
+        pointerInside: (autoHide && view.barHovered) || barHover.hovered || nativeEdge.pointerInside
         menuOpen: view.popupOpen || (root.menuMapped && root.topBarOverMenu)
         keyboardFocused: root.barShown && view.Window.active
         reducedMotion: root.settings.effectiveReducedMotion
@@ -129,7 +131,9 @@ PanelWindow {
         onRevealRequested: visibilityController.reveal()
     }
     Item {
-        z: 1
+        // Qt Quick visits this edge surface during hover hit testing even when
+        // disabled. Keep it behind the panel so its buttons receive hover.
+        z: -1
         width: root.width
         height: Math.max(root.barInputHeight, !nativeEdge.available ? root.edgeHeight : 0)
         enabled: root.barAllowed && visibilityController.autoHide

@@ -33,7 +33,7 @@ ColumnLayout {
     signal screenCaptureRequested(bool recording)
     signal configureRequested()
 
-    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "clipboard", "energy", "desktopPeek"]
+    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "energy", "desktopPeek"]
     readonly property var visibleIds: root.tileIds.filter(id =>
         id === "screenshot" || id === "record" ? root.screenCaptureAvailable
         : id === "desktopPeek" && !root.desktopPeek?.available ? false
@@ -88,8 +88,8 @@ ColumnLayout {
             return "spectacle"
         case "record":
             return "media-record"
-        case "clipboard":
-            return "klipper"
+        case "desktopPeek":
+            return "user-desktop"
         default:
             return "preferences-system-power-management"
         }
@@ -185,6 +185,7 @@ ColumnLayout {
                 readonly property bool isStorage: modelData === "storage"
                 readonly property bool isInhibit: modelData === "inhibit"
                 readonly property bool isEnergy: modelData === "energy"
+                readonly property bool isDesktopPeek: modelData === "desktopPeek"
                 readonly property bool dndActive: tile.isDnd
                     && ((root.dndControl && root.dndControl.active === true)
                         || (!!entry && entry.relevant === true))
@@ -213,12 +214,13 @@ ColumnLayout {
                 readonly property bool hasDevices: tile.isStorage && tile.deviceCount > 0
                 readonly property bool tileActive: tile.dndActive
                     || tile.inhibitActive
-                    || (modelData === "desktopPeek" && !!root.desktopPeek?.showingDesktop)
+                    || (tile.isDesktopPeek && !!root.desktopPeek?.showingDesktop)
                     || (tile.isStorage && root.storageDrawerOpen)
                 readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
                     : tile.isStorage ? qsTr("Storage")
                     : tile.isInhibit ? qsTr("Block sleep and screen locking")
+                    : tile.isDesktopPeek && tile.tileActive ? qsTr("Stop Peeking at Desktop")
                     : entry ? entry.text : ""
                 readonly property string tooltipLabel: tile.isStorage && tile.deviceCount > 0
                     ? qsTr("Storage · %n device(s)", "", tile.deviceCount)
@@ -230,7 +232,7 @@ ColumnLayout {
                 visible: position >= 0 && (pageIndex === root.currentPage || viewport.animatingPage)
                 activeFocusOnTab: activeFocus || (visible && pageIndex === root.currentPage)
                 enabled: (!entry || entry.enabled !== false) && tile.dndInteractive && tile.inhibitInteractive
-                    && (modelData !== "desktopPeek" || !root.desktopPeek?.pending)
+                    && (!tile.isDesktopPeek || !root.desktopPeek?.pending)
                 x: pageIndex >= 0
                     ? columnIndex * (root.tileWidth + root.gap)
                         + (pageIndex - viewport.visualPage) * viewport.pageStride
@@ -248,8 +250,7 @@ ColumnLayout {
                 bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
                 hoverEnabled: true
                 Accessible.name: label
-                Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage
-                    || modelData === "desktopPeek"
+                Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage || tile.isDesktopPeek
                 Accessible.checked: tile.tileActive
                 Accessible.description: tile.isStorage
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)

@@ -181,7 +181,8 @@ PunchiSettingsCard {
             Layout.fillWidth: true
             text: row.modelData.text
             controlObjectName: "controlCenterMode-" + row.modelData.id
-            options: root.modeLabels
+            options: row.modelData.id === "clipboard"
+                ? [root.modeLabels[0], root.modeLabels[1], qsTr("Hidden")] : root.modeLabels
             mutedOverride: !!(root.settings && root.settings.panelShowAll)
             showSeparator: row.index + 1 < root.entries.length
             currentIndex: PunchiPanelItems.modes.indexOf(

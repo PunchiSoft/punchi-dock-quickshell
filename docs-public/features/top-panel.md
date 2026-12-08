@@ -460,7 +460,10 @@ session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
 
 ### Peek at Desktop and workspace previews
 
-Control Centre includes **Peek at Desktop**. It toggles KWin's desktop mode.
+Control Centre includes **Peek at Desktop** with the desktop icon from the
+active KDE icon theme. It temporarily moves windows aside through KWin.
+Activate **Stop Peeking at Desktop** to bring the windows back.
+The top bar stays available during Peek.
 Use **Panel entries** to place a shortcut at the far right of the panel. That
 position stays fixed in both clock alignments.
 
@@ -525,11 +528,11 @@ Entry balloon viewports fill the available width so loaded controls remain
 visible and clickable. A selected popup suppresses competing panel hover fills;
 keyboard focus keeps its own outline. Centre tiles paint one accessible label.
 
-Clipboard has a configurable panel indicator and a centre tile. It delegates to
+Clipboard has a configurable panel indicator. It delegates to
 the running Klipper service's native popup, retaining KDE's history, image
 previews, search and actions. KDE controls this popup's position and dismissal;
 it is not embedded in a Punchi balloon. Automatic shows the indicator while
-Klipper is available; centre-only keeps the tile. Unavailable access is disabled.
+Klipper is available. Choose **Hidden** to hide the indicator.
 
 **Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
 through the local D-Bus session. Klipper retains ownership of clipboard access,
