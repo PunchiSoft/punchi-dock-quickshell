@@ -120,7 +120,8 @@ status, estimated time when available, and the current power profile.
 Middle-clicking the indicator or its tray row toggles the manual sleep and
 screen-locking inhibition lease. Scrolling steps through the available power
 profiles. Right-click opens an anchored balloon with **Show Energy Information**,
-the battery percentage preference, and **Configure Power Management**.
+the optional battery percentage chip, and **Configure Power Management**.
+The chip appears next to the battery icon until UPower reports a full charge.
 The detail view exposes the advertised power
 profile selector, per-battery charge, health and charge-threshold rows, manual
 inhibition switch with consumption warning, external-monitor lid note, active

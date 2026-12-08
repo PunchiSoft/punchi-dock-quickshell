@@ -11,8 +11,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 - Add battery status and shortcut hints to the energy balloon. Support middle
   click for manual sleep and lock inhibition, wheel input for power profiles,
-  and a right-click balloon with energy information, the icon percentage
-  preference, and power settings.
+  and a right-click balloon with energy information, an optional percentage
+  chip next to the battery icon, and power settings.
 
 - Move Power and battery to the system tray. Automatic placement uses the
   current charge and power profile, and idle power controls stay under the

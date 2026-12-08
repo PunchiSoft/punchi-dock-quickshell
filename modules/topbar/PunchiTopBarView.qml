@@ -288,6 +288,13 @@ Item {
         root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))
     readonly property var energyEntry: root.panelEntries.entries.find(entry => entry.id === "energy")
     readonly property int energyIndicatorIndex: root.panelEntries.panelEntries.findIndex(entry => entry.id === "energy")
+    readonly property int batteryChipPercent: root.showBatteryPercentage && root.powerControl?.percentKnown
+        && root.powerControl.chargeState !== "fullyCharged" ? root.powerControl.percent : -1
+    readonly property real batteryChipReservation: {
+        if (root.batteryChipPercent < 0 || indicatorStrip.children.length === 0) return 0
+        const button = indicatorRepeater.itemAt(PanelItems.ids.indexOf("energy")) as PunchiTopBarButton
+        return button ? button.trailingPercentWidth : 0
+    }
     readonly property bool energyInTray: root.energyEntry.available
         && (root.energyIndicatorIndex < 0 || root.energyIndicatorIndex >= root.unreservedIndicatorCapacity)
     readonly property real trayStatusReservation: trayStatusButton.visible
@@ -319,10 +326,17 @@ Item {
         - quickControlsButton.implicitWidth - minimumClockMetrics.advanceWidth
         - clockButton.leftPadding - clockButton.rightPadding - clockButton.standbyChromeWidth
         - barRow.spacing * (root.clockCentered ? 6 : 5)
-    readonly property int unreservedIndicatorCapacity: PanelItems.capacity(root.indicatorSpace,
-        root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
-    readonly property int indicatorCapacity: PanelItems.capacity(root.indicatorSpace - root.trayStatusReservation,
-        root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
+    readonly property int unreservedIndicatorCapacity: root.fittedIndicatorCapacity(root.indicatorSpace)
+    readonly property int indicatorCapacity: root.fittedIndicatorCapacity(root.indicatorSpace - root.trayStatusReservation)
+    function fittedIndicatorCapacity(space: real): int {
+        const buttonWidth = root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2
+        const regular = PanelItems.capacity(space, buttonWidth, barRow.spacing)
+        if (root.energyIndicatorIndex < 0 || root.energyIndicatorIndex >= regular || !root.batteryChipReservation)
+            return regular
+        // Keep preceding indicators when the battery button with its chip no longer fits.
+        const expanded = PanelItems.capacity(space - root.batteryChipReservation, buttonWidth, barRow.spacing)
+        return Math.max(root.energyIndicatorIndex, expanded)
+    }
     TextMetrics { id: minimumClockMetrics; text: root.clockTimeOnlyText; font: Kirigami.Theme.defaultFont }
     function pointerOver(button: Item): bool {
         if (!barPointer.hovered || !button.visible || !button.enabled) return false
@@ -571,6 +585,7 @@ Item {
                 spacing: barRow.spacing
                 visible: root.panelEntries.panelEntries.length > 0 && root.indicatorCapacity > 0
                 Repeater {
+                    id: indicatorRepeater
                     model: PanelItems.ids
                     delegate: PunchiTopBarButton {
                         id: indicator
@@ -593,9 +608,7 @@ Item {
                         toolTipText: modelData === "energy" && root.powerControl
                             ? root.powerControl.trayTooltip
                             : entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
-                        iconBadgeText: modelData === "energy" && root.showBatteryPercentage
-                            && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
-                            ? String(root.powerControl.percent) : ""
+                        trailingPercent: modelData === "energy" ? root.batteryChipPercent : -1
                         showLabel: false
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion

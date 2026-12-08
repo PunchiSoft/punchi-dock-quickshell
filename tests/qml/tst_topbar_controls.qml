@@ -837,6 +837,8 @@ TestCase {
         verify(waitForRendering(view))
         const button = findItem(view, "panelIndicator-energy")
         verify(button.visible)
+        compare(findItem(button, "topBarBatteryPercentageChip"), null)
+        const plainWidth = button.implicitWidth
         verify(button.toolTipText.includes("Battery at 99%"))
         verify(button.toolTipText.includes("Power Profile: Balanced"))
         verify(button.toolTipText.includes("Middle-click to block"))
@@ -863,7 +865,18 @@ TestCase {
         mouseClick(percentage)
         tryCompare(view, "popupOpen", false)
         compare(view.showBatteryPercentage, true)
-        compare(button.iconBadgeText, "99")
+        tryVerify(() => findItem(button, "topBarBatteryPercentageChip")?.visible === true)
+        verify(waitForRendering(view))
+        const chip = findItem(button, "topBarBatteryPercentageChip")
+        const icon = findItem(button, "topBarButtonIcon")
+        compare(chip.displayText, "99%")
+        verify(chip.mapToItem(button, 0, 0).x >= icon.mapToItem(button, icon.width, 0).x)
+        verify(button.implicitWidth > plainWidth)
+        verify(view.batteryChipReservation > 0)
+        const chipWidth = button.implicitWidth
+        energyProviderFake.percent = 4
+        compare(chip.displayText, "4%")
+        compare(button.implicitWidth, chipWidth)
         const settings = createTemporaryObject(spyComponent, test)
         settings.target = view
         settings.signalName = "settingsModuleRequested"
@@ -872,8 +885,15 @@ TestCase {
         mouseClick(findItem(view, "topBarEnergyInformationAction"))
         compare(settings.signalArguments[0][0], "energyInfo")
         tryCompare(view, "popupOpen", false)
+        const widePanel = view.width
+        view.width = 380
+        tryCompare(button, "visible", false)
+        verify(findItem(view, "topBarTrayStatus").visible)
+        view.width = widePanel
+        tryCompare(button, "visible", true)
         energyProviderFake.chargeState = "fullyCharged"
-        tryCompare(button, "iconBadgeText", "")
+        tryVerify(() => findItem(button, "topBarBatteryPercentageChip") === null)
+        compare(button.implicitWidth, plainWidth)
 
         mouseClick(findItem(view, "topBarTrayStatus"))
         verify(waitForRendering(view))

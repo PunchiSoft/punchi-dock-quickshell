@@ -175,7 +175,7 @@ Flickable {
             PunchiPopupActionRow {
                 objectName: "topBarBatteryPercentageAction"
                 width: parent.width
-                text: qsTr("Show Battery Percentage on Icon When Not Fully Charged")
+                text: qsTr("Show Battery Percentage When Not Fully Charged")
                 icon.name: "format-number-percent"
                 motionEnabled: !root.reducedMotion
                 visible: !!root.controls?.energy?.hasInternalBatteries

@@ -19,7 +19,9 @@ AbstractButton {
     // Used only when the preferred icon name no longer resolves in the active
     // theme; the stored preference is never rewritten by the fallback.
     property string fallbackIconName: ""
-    property string iconBadgeText: ""
+    property int trailingPercent: -1
+    readonly property real trailingPercentWidth: percentage.item
+        ? (percentage.item as Item).implicitWidth + contentRow.spacing : 0
     property bool showLabel: true
     property real maximumLabelWidth: Number.POSITIVE_INFINITY
     property int iconSize: Kirigami.Units.iconSizes.smallMedium
@@ -47,7 +49,8 @@ AbstractButton {
     bottomPadding: Kirigami.Units.smallSpacing
     implicitWidth: (root.showLabel && root.text.length > 0
         ? contentRow.implicitWidth
-        : (root.iconName.length > 0 ? root.iconSize : 0)) + leftPadding + rightPadding
+        : (root.iconName.length > 0 ? root.iconSize : 0) + root.trailingPercentWidth)
+        + leftPadding + rightPadding
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.75,
         contentRow.implicitHeight + topPadding + bottomPadding)
     font: Kirigami.Theme.defaultFont
@@ -83,19 +86,16 @@ AbstractButton {
             isMask: root.hasAccentColor
             color: root.hasAccentColor ? root.accentColor : root.contentColor
             Accessible.ignored: true
-            Label {
-                objectName: "topBarButtonIconBadge"
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                visible: root.iconBadgeText.length > 0
-                text: root.iconBadgeText
-                font.pixelSize: Math.max(8, Math.round(root.iconSize * 0.42))
-                color: root.contentColor
-                Accessible.ignored: true
-                background: Rectangle {
-                    color: Kirigami.Theme.backgroundColor
-                    radius: Kirigami.Units.cornerRadius
-                }
+        }
+        Loader {
+            id: percentage
+            active: root.trailingPercent >= 0
+            visible: active
+            Layout.alignment: Qt.AlignVCenter
+            sourceComponent: PunchiTopBarPercentageChip {
+                objectName: "topBarBatteryPercentageChip"
+                percent: root.trailingPercent
+                emphasized: root.selected
             }
         }
         Label {
