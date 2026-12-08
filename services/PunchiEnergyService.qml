@@ -242,6 +242,30 @@ QtObject {
         return ""
     }
 
+    readonly property var selectableProfiles: root.profiles.filter(profile => profile.known && !profile.inhibited)
+    readonly property bool canStepProfile: root.selectableProfiles.length > 1
+        && root.selectableProfiles.some(profile => profile.id === root.activeProfile)
+    readonly property string trayTooltip: {
+        const lines = [root.percentKnown ? qsTr("Battery at %1%").arg(root.percent)
+            : root.hasBatteries ? qsTr("Power and battery") : qsTr("Power Management")]
+        if ((root.chargeState === "charging" || root.chargeState === "discharging")
+            && root.remainingTimeText.length > 0)
+            lines.push(root.chargeState === "charging"
+                ? qsTr("%1 until fully charged").arg(root.remainingTimeText)
+                : qsTr("%1 remaining").arg(root.remainingTimeText))
+        else if (root.hasCumulative && root.chargeState !== "unknown")
+            lines.push(root.chargeStateLabel)
+        if (root.manualInhibitionAvailable)
+            lines.push(root.manuallyInhibited
+                ? qsTr("Middle-click to resume automatic sleep and screen locking")
+                : qsTr("Middle-click to block automatic sleep and screen locking"))
+        if (root.activeProfileValid)
+            lines.push(qsTr("Power Profile: %1").arg(root.activeProfileLabel))
+        if (root.canStepProfile)
+            lines.push(qsTr("Scroll to change the power profile"))
+        return lines.join("\n")
+    }
+
     readonly property var batteries: {
         if (!root.batteriesAvailable || !root.isList(root.provider.batteries))
             return []
@@ -352,5 +376,18 @@ QtObject {
         if (typeof root.provider.setManualInhibition !== "function") return false
         return root.provider.setManualInhibition(
             inhibited, qsTr("Manually blocking automatic sleep and screen locking"))
+    }
+
+    function toggleManualInhibition(): bool {
+        return root.setManualInhibition(!root.manuallyInhibited)
+    }
+
+    function stepProfile(steps: int): bool {
+        if (!root.canStepProfile || steps === 0 || root.profilePending) return false
+        const profiles = root.selectableProfiles
+        const current = profiles.findIndex(profile => profile.id === root.activeProfile)
+        if (current < 0) return false
+        const next = Math.max(0, Math.min(profiles.length - 1, current + steps))
+        return next !== current && root.setProfile(profiles[next].id)
     }
 }

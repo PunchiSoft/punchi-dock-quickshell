@@ -824,6 +824,69 @@ TestCase {
         verify(!indicator.visible)
     }
 
+    function test_energyTrayPointerActionsUseTheSharedBalloon(): void {
+        resetFakes()
+        energyProviderFake.hasBatteries = true
+        energyProviderFake.hasInternalBatteries = true
+        energyProviderFake.hasCumulative = true
+        energyProviderFake.percentKnown = true
+        energyProviderFake.percent = 99
+        energyProviderFake.chargeState = "discharging"
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        view.showBatteryPercentageRequested.connect(value => { view.showBatteryPercentage = value })
+        verify(waitForRendering(view))
+        const button = findItem(view, "panelIndicator-energy")
+        verify(button.visible)
+        verify(button.toolTipText.includes("Battery at 99%"))
+        verify(button.toolTipText.includes("Power Profile: Balanced"))
+        verify(button.toolTipText.includes("Middle-click to block"))
+        const before = energyProviderFake.inhibitionCalls.length
+        mouseClick(button, button.width / 2, button.height / 2, Qt.MiddleButton)
+        compare(energyProviderFake.inhibitionCalls.length, before + 1)
+        compare(energyProviderFake.manuallyInhibited, true)
+        compare(view.popupOpen, false)
+        verify(button.toolTipText.includes("Middle-click to resume"))
+        mouseClick(button, button.width / 2, button.height / 2, Qt.MiddleButton)
+        compare(energyProviderFake.manuallyInhibited, false)
+        mouseWheel(button, button.width / 2, button.height / 2, 0, -120)
+        compare(energyProviderFake.currentProfile, "performance")
+        mouseWheel(button, button.width / 2, button.height / 2, 0, 120)
+        compare(energyProviderFake.currentProfile, "balanced")
+
+        mouseClick(button, button.width / 2, button.height / 2, Qt.RightButton)
+        compare(view.entryId, "energyMenu")
+        const popup = findItem(view, "topBarEntryPopup")
+        compare(popup.anchorItem, button)
+        verify(waitForRendering(view))
+        const percentage = findItem(view, "topBarBatteryPercentageAction")
+        verify(percentage !== null && percentage.visible && !percentage.checked)
+        mouseClick(percentage)
+        tryCompare(view, "popupOpen", false)
+        compare(view.showBatteryPercentage, true)
+        compare(button.iconBadgeText, "99")
+        const settings = createTemporaryObject(spyComponent, test)
+        settings.target = view
+        settings.signalName = "settingsModuleRequested"
+        mouseClick(button, button.width / 2, button.height / 2, Qt.RightButton)
+        verify(waitForRendering(view))
+        mouseClick(findItem(view, "topBarEnergyInformationAction"))
+        compare(settings.signalArguments[0][0], "energyInfo")
+        tryCompare(view, "popupOpen", false)
+        energyProviderFake.chargeState = "fullyCharged"
+        tryCompare(button, "iconBadgeText", "")
+
+        mouseClick(findItem(view, "topBarTrayStatus"))
+        verify(waitForRendering(view))
+        const trayRow = findItem(view, "topBarTrayStatusEnergy")
+        verify(trayRow !== null)
+        mouseClick(trayRow, trayRow.width / 2, trayRow.height / 2, Qt.MiddleButton)
+        compare(energyProviderFake.manuallyInhibited, true)
+        compare(view.entryId, "trayStatus")
+        mouseClick(trayRow, trayRow.width / 2, trayRow.height / 2, Qt.RightButton)
+        compare(view.entryId, "energyMenu")
+        compare(popup.anchorItem, findItem(view, "topBarTrayStatus"))
+    }
+
     function test_clipboardRoutesToKlipperWithoutMountingAnEmptyBalloon(): void {
         resetFakes()
         clipboardFake.available = true

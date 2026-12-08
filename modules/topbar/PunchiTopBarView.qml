@@ -73,6 +73,9 @@ Item {
     property bool clockMediaSpectrumMulticolor: true
     property string clockMediaArtworkStyle: "rounded"
     property bool powerProfileColorEnabled: true
+    property bool showBatteryPercentage: false
+    signal showBatteryPercentageRequested(bool value)
+    readonly property var powerControl: root.controls?.energy ?? null
     property string powerSaverColor: "blue"
     property string balancedColor: "normal"
     property string performanceColor: "red"
@@ -352,7 +355,7 @@ Item {
             root.toggleDesktopPeek()
             return
         }
-        if (id !== "trayStatus" && PanelItems.ids.indexOf(id) < 0) return
+        if (id !== "trayStatus" && id !== "energyMenu" && PanelItems.ids.indexOf(id) < 0) return
         if (id === "clipboard") {
             if (root.controls && root.controls.clipboard && root.controls.clipboard.available) {
                 root.closePopups()
@@ -587,17 +590,38 @@ Item {
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
                         accessibleName: entry.text
                         text: entry.text
-                        toolTipText: entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
+                        toolTipText: modelData === "energy" && root.powerControl
+                            ? root.powerControl.trayTooltip
+                            : entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
+                        iconBadgeText: modelData === "energy" && root.showBatteryPercentage
+                            && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
+                            ? String(root.powerControl.percent) : ""
                         showLabel: false
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
                         hasAccentColor: modelData === "energy" && root.activePowerProfileTinted
                         accentColor: root.activePowerProfileColor
-                        selected: entryPopup.openRequested && root.entryId === modelData
+                        selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
+                        Accessible.description: modelData === "energy" ? indicator.toolTipText : ""
                         onClicked: root.openEntry(modelData, indicator)
                         onMiddleClicked: {
-                            if (modelData === "energy" && root.controls && root.controls.energy)
-                                root.controls.energy.setManualInhibition(!root.controls.energy.manuallyInhibited)
+                            if (modelData === "energy" && root.powerControl)
+                                root.powerControl.toggleManualInhibition()
+                        }
+                        TapHandler {
+                            enabled: indicator.modelData === "energy"
+                            acceptedButtons: Qt.RightButton
+                            onTapped: root.openEntry("energyMenu", indicator)
+                        }
+                        Keys.onPressed: event => {
+                            if (indicator.modelData === "energy" && (event.key === Qt.Key_Menu
+                                || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
+                                root.openEntry("energyMenu", indicator)
+                                event.accepted = true
+                            }
+                        }
+                        PunchiTopBarPowerWheel {
+                            energy: indicator.modelData === "energy" ? root.powerControl : null
                         }
                         onVisibleChanged: {
                             if (!visible && entryPopup.anchorItem === indicator && entryPopup.openRequested) {
@@ -951,7 +975,8 @@ Item {
         }
 
         alignment: "center"
-        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "volume" || root.entryId === "storage" ? 25 : 21)
+        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "energyMenu" ? 29
+            : root.entryId === "volume" || root.entryId === "storage" ? 25 : 21)
         revealOnOpen: true
         reducedMotion: root.reducedMotion
         PunchiTopBarEntryContent {
@@ -962,6 +987,7 @@ Item {
             audioMixer: root.audioMixer
             entryId: root.entryId
             statusEntry: root.energyEntry
+            showBatteryPercentage: root.showBatteryPercentage
             active: entryPopup.visible
             maximumHeight: entryPopup.maximumContentHeight
             onBackRequested: {
@@ -971,6 +997,11 @@ Item {
                     entryPopup.close()
             }
             onStatusEntryRequested: root.openEntry("energy", trayStatusButton)
+            onEnergyMenuRequested: root.openEntry("energyMenu", trayStatusButton)
+            onShowBatteryPercentageRequested: value => {
+                root.showBatteryPercentageRequested(value)
+                entryPopup.close()
+            }
             onBluetoothPairingRequested: {
                 root.closePopups()
                 root.bluetoothPairingRequested()

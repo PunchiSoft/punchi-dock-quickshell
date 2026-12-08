@@ -30,6 +30,7 @@ QtObject {
         case "storage": return "kcm_device_automounter"
         case "notifications": return "kcm_notifications"
         case "energy": return "kcm_powerdevilprofilesconfig"
+        case "energyInfo": return "kcm_energyinfo"
         case "clock": return "kcm_clock"
         case "region": return "kcm_regionandlang"
         case "display": return "kcm_kscreen"

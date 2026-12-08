@@ -115,8 +115,13 @@ power profile differs from the configured default, or when an internal/cumulativ
 battery is charging or discharging. An idle entry or one that does not fit
 stays accessible from the tray arrow. Battery-free systems show **Power
 Management** and the available power controls. Battery and lid information
-uses the hardware reported by the system. Middle-clicking the panel indicator toggles the manual sleep and
-screen-locking inhibition lease, and the detail view exposes the advertised power
+uses the hardware reported by the system. The hover balloon shows battery
+status, estimated time when available, and the current power profile.
+Middle-clicking the indicator or its tray row toggles the manual sleep and
+screen-locking inhibition lease. Scrolling steps through the available power
+profiles. Right-click opens an anchored balloon with **Show Energy Information**,
+the battery percentage preference, and **Configure Power Management**.
+The detail view exposes the advertised power
 profile selector, per-battery charge, health and charge-threshold rows, manual
 inhibition switch with consumption warning, external-monitor lid note, active
 external inhibitions, and a link to **Power Management** (`kcm_powerdevilprofilesconfig`).

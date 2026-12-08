@@ -16,6 +16,7 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_solid_actions"),
     QStringLiteral("kcm_notifications"),
     QStringLiteral("kcm_powerdevilprofilesconfig"),
+    QStringLiteral("kcm_energyinfo"),
     QStringLiteral("kcm_clock"),
     QStringLiteral("kcm_regionandlang"),
     QStringLiteral("kcm_kscreen"),
@@ -138,5 +139,7 @@ bool KdeToolLauncher::openSystemMonitor()
 bool KdeToolLauncher::openSettingsModule(const QString &moduleId) const
 {
     if (!settingsModuleSupported(moduleId)) return false;
+    if (moduleId == QStringLiteral("kcm_energyinfo"))
+        return startDetachedExecutable(QStringLiteral("kinfocenter"), {moduleId});
     return startDetachedExecutable(QStringLiteral("kcmshell6"), {moduleId});
 }

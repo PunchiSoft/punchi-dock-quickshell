@@ -305,6 +305,16 @@ TestCase {
         verify(PunchiProfileDocument.parse(JSON.stringify({version: 16})).ok)
     }
 
+    function test_batteryPercentagePreferenceIsOptionalAndBoolean() {
+        verify(PunchiProfileDocument.parse(JSON.stringify({version: 24})).ok)
+        const parsed = PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            topBarShowBatteryPercentage: true}))
+        verify(parsed.ok)
+        compare(parsed.profile.topBarShowBatteryPercentage, true)
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            topBarShowBatteryPercentage: "yes"})).reason, "invalid-field")
+    }
+
     function test_accepts_windowPreviewGeometry() {
         const parsed = PunchiProfileDocument.parse(JSON.stringify({version: 17,
             windowPreviewGeometry: "width"}))

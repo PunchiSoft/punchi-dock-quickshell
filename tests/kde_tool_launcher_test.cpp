@@ -112,6 +112,7 @@ void KdeToolLauncherTest::allowsExpectedSettingsModulesAndWeatherLaunchers()
 {
     KdeToolLauncher launcher;
     QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_powerdevilprofilesconfig")), true);
+    QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_energyinfo")), true);
     QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_clock")), true);
     QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_regionandlang")), true);
     QCOMPARE(launcher.settingsModuleSupported(QStringLiteral("kcm_nonexistent")), false);

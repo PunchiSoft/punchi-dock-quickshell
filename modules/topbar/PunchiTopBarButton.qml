@@ -19,6 +19,7 @@ AbstractButton {
     // Used only when the preferred icon name no longer resolves in the active
     // theme; the stored preference is never rewritten by the fallback.
     property string fallbackIconName: ""
+    property string iconBadgeText: ""
     property bool showLabel: true
     property real maximumLabelWidth: Number.POSITIVE_INFINITY
     property int iconSize: Kirigami.Units.iconSizes.smallMedium
@@ -82,6 +83,20 @@ AbstractButton {
             isMask: root.hasAccentColor
             color: root.hasAccentColor ? root.accentColor : root.contentColor
             Accessible.ignored: true
+            Label {
+                objectName: "topBarButtonIconBadge"
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                visible: root.iconBadgeText.length > 0
+                text: root.iconBadgeText
+                font.pixelSize: Math.max(8, Math.round(root.iconSize * 0.42))
+                color: root.contentColor
+                Accessible.ignored: true
+                background: Rectangle {
+                    color: Kirigami.Theme.backgroundColor
+                    radius: Kirigami.Units.cornerRadius
+                }
+            }
         }
         Label {
             objectName: "topBarButtonLabel"
