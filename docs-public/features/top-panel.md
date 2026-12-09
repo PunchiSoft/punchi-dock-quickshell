@@ -206,8 +206,10 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    Settings (`kcm_regionandlang`).
 2. **Performance**: native CPU, Memory, optional vendor-colored GPU (AMD red,
    Intel blue, NVIDIA green), and Root Disk `/` ring gauges (four rings when a
-   GPU sensor is present, keeping Disk `/` visible) with CPU/GPU temperatures
-   and load averages (`1m · 5m · 15m`), powered by `SystemTelemetryControl`
+   GPU sensor is present, keeping Disk `/` visible), followed by the same
+   Power profile selector used in Dashboard and a details card with CPU/GPU
+   temperatures and load averages (`1m · 5m · 15m`). Telemetry is powered by
+   `SystemTelemetryControl`
    reading `/proc/stat`, `/proc/meminfo`, `/sys/class/hwmon` (`amdgpu`,
    `radeon`, `nouveau`, `i915`, `xe`), `QStorageInfo`, Linux DRM sysfs, and
    lazy `libnvidia-ml.so.1` NVML telemetry (skipping suspended `D3cold`

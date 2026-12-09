@@ -12,9 +12,16 @@ import "PunchiTelemetryStyle.js" as TelemetryStyle
 ColumnLayout {
     id: root
     property var telemetry: null
+    property var energy: null
+    property string powerProfileShortcut: ""
+    property bool powerProfileColorEnabled: true
+    property string powerSaverColor: "blue"
+    property string balancedColor: "normal"
+    property string performanceColor: "red"
     property bool reducedMotion: false
 
     signal systemMonitorRequested()
+    signal powerSettingsRequested()
 
     objectName: "clockPerformanceTab"
     spacing: Kirigami.Units.smallSpacing * 1.5
@@ -94,6 +101,18 @@ ColumnLayout {
                 reducedMotion: root.reducedMotion
             }
         }
+    }
+
+    PunchiTopBarPowerProfileCard {
+        Layout.fillWidth: true
+        energy: root.energy
+        shortcutText: root.powerProfileShortcut
+        colorEnabled: root.powerProfileColorEnabled
+        powerSaverColor: root.powerSaverColor
+        balancedColor: root.balancedColor
+        performanceColor: root.performanceColor
+        reducedMotion: root.reducedMotion
+        onSettingsRequested: root.powerSettingsRequested()
     }
 
     PunchiTopBarSection {

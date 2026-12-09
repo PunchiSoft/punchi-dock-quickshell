@@ -183,8 +183,15 @@ ColumnLayout {
             width: tabViewport.width
             visible: root.currentTab === 1
             telemetry: root.telemetry
+            energy: root.energy
+            powerProfileShortcut: root.powerProfileShortcut
+            powerProfileColorEnabled: root.powerProfileColorEnabled
+            powerSaverColor: root.powerSaverColor
+            balancedColor: root.balancedColor
+            performanceColor: root.performanceColor
             reducedMotion: root.reducedMotion
             onSystemMonitorRequested: root.systemMonitorRequested()
+            onPowerSettingsRequested: root.powerSettingsRequested()
         }
 
         PunchiTopBarClockMedia {
