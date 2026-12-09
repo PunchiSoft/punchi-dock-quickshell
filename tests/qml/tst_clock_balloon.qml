@@ -974,6 +974,9 @@ TestCase {
         verify(!perfBtn.checked)
         compare(powerCard.activeColorId, "normal")
         compare(powerCard.activeTinted, false)
+        compare(powerCard.color, Qt.alpha(powerCard.activeAccentColor, 0.12))
+        compare(powerCard.border.color, Qt.alpha(powerCard.activeAccentColor, 0.35))
+        const balancedFill = String(powerCard.color)
 
         mouseClick(perfBtn)
         compare(energy.requestedProfiles, ["performance"])
@@ -981,18 +984,27 @@ TestCase {
         verify(perfBtn.checked)
         compare(powerCard.activeColorId, "red")
         compare(powerCard.activeTinted, true)
+        compare(powerCard.color, Qt.alpha(powerCard.activeAccentColor, 0.12))
+        compare(powerCard.border.color, Qt.alpha(powerCard.activeAccentColor, 0.35))
+        verify(String(powerCard.color) !== balancedFill)
+        const performanceFill = String(powerCard.color)
 
         mouseClick(saverBtn)
         compare(energy.activeProfile, "power-saver")
         compare(powerCard.activeColorId, "blue")
         compare(powerCard.activeTinted, true)
+        compare(powerCard.color, Qt.alpha(powerCard.activeAccentColor, 0.12))
+        verify(String(powerCard.color) !== performanceFill)
 
         // User-configured profile color overrides apply immediately.
         balloon.powerSaverColor = "green"
         compare(powerCard.activeColorId, "green")
+        compare(powerCard.color, Qt.alpha(powerCard.activeAccentColor, 0.12))
         balloon.powerProfileColorEnabled = false
         compare(powerCard.activeColorId, "normal")
         compare(powerCard.activeTinted, false)
+        verify(!powerCard.cardTinted)
+        verify(String(powerCard.color) !== balancedFill)
 
         let settingsCalls = 0
         balloon.powerSettingsRequested.connect(() => { settingsCalls++ })

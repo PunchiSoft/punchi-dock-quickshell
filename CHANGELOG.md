@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Tint the whole Dashboard power profile card using the active profile's
+  configured color.
+
 - Keep Do Not Disturb in Control Centre and add an independent panel bell
   that opens the native Plasma history when its widget has a configured
   activation shortcut.

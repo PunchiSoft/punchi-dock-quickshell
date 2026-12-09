@@ -2,7 +2,7 @@
 .pragma library
 
 // Semantic color token identifiers configurable for Power Save, Balanced,
-// and Performance profiles across Dashboard and Control Centre Energy tiles.
+// and Performance profiles across the Dashboard card and panel indicator.
 const colorIds = ["normal", "blue", "red", "amber", "green"]
 
 function validColor(value) {
