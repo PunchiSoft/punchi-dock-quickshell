@@ -119,6 +119,7 @@ TestCase {
             settings: PunchiShellSettings {}
             tilingEditor: QtObject {
                 property bool available: true
+                property string shortcutText: "Meta+T"
                 property int opens: 0
                 function open(): bool { opens += 1; return true }
             }
@@ -221,7 +222,10 @@ TestCase {
         const note = control(window, "tilingEditorNote")
         // The shown window renders the page, so its explanatory note is visible.
         tryVerify(function() { return note.visible }, 5000)
-        compare(note.text, "Opens KWin's native tiling editor (the same action as Meta+T), where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout. To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.")
+        compare(note.text, "Opens KWin's native tiling editor, where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout. To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.")
+        const shortcut = control(window, "tilingEditorShortcut")
+        tryCompare(shortcut, "visible", true)
+        compare(button.Accessible.description, "Meta + T")
         // Keyboard activation reaches the native intent without a pointer.
         button.forceActiveFocus(Qt.TabFocusReason)
         tryCompare(button, "activeFocus", true)

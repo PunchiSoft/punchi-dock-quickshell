@@ -343,7 +343,7 @@ ShellRoot {
             ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])
         probe.checkMethods(tilingEditor, "KWinTilingEditor", ["open", "refresh"])
         probe.checkProperties(tilingEditor, "KWinTilingEditor",
-            ["available", "availabilityKnown"])
+            ["available", "availabilityKnown", "shortcutText"])
         probe.checkMethods(sessionActions, "PunchiSessionActionService", ["canRequest", "request"])
         probe.checkProperties(sessionActions, "PunchiSessionActionService",
             ["ready", "canSuspend", "canLock", "canReboot", "canShutdown", "canLogout"])

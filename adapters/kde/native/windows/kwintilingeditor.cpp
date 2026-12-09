@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "kwintilingeditor.h"
 
+#include <KGlobalShortcutInfo>
 #include <QDBusError>
 #include <QDBusMessage>
+#include <QDBusMetaType>
 #include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
 #include <QVariant>
 
@@ -22,6 +25,8 @@ constexpr int kInvokeTimeoutMs = 3000;
 KWinTilingEditor::KWinTilingEditor(QObject *parent)
     : QObject(parent)
 {
+    qDBusRegisterMetaType<QKeySequence>();
+    qDBusRegisterMetaType<QList<QKeySequence>>();
     // A late KGlobalAccel or KWin start must enable the button without a shell
     // restart. WatchForOwnerChange reports both appearance and disappearance.
     m_watcher = new QDBusServiceWatcher(kGlobalAccelService, m_bus,
@@ -64,10 +69,44 @@ void KWinTilingEditor::refresh()
 
 void KWinTilingEditor::setAvailability(bool available, bool known)
 {
+    if (!available) setShortcutText({});
     if (m_available == available && m_availabilityKnown == known) return;
     m_available = available;
     m_availabilityKnown = known;
     emit availableChanged();
+}
+
+void KWinTilingEditor::setShortcutText(const QString &shortcutText)
+{
+    if (m_shortcutText == shortcutText) return;
+    m_shortcutText = shortcutText;
+    emit shortcutTextChanged();
+}
+
+void KWinTilingEditor::refreshShortcut(quint64 generation)
+{
+    auto request = QDBusMessage::createMethodCall(kGlobalAccelService,
+        QStringLiteral("/kglobalaccel"), QStringLiteral("org.kde.KGlobalAccel"),
+        QStringLiteral("shortcutKeys"));
+    request.setAutoStartService(false);
+    request << QStringList{QStringLiteral("kwin"), kActionName, QString(), QString()};
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(request, kProbeTimeoutMs), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, generation](QDBusPendingCallWatcher *call) {
+            const QDBusPendingReply<QList<QKeySequence>> reply = *call;
+            call->deleteLater();
+            if (generation != m_probeGeneration) return;
+            if (!reply.isError()) {
+                const auto shortcuts = reply.value();
+                for (const auto &shortcut : shortcuts) {
+                    if (!shortcut.isEmpty()) {
+                        setShortcutText(shortcut.toString(QKeySequence::NativeText));
+                        return;
+                    }
+                }
+            }
+            setShortcutText({});
+        });
 }
 
 void KWinTilingEditor::refreshAvailability()
@@ -115,7 +154,9 @@ void KWinTilingEditor::refreshAvailability()
                         setAvailability(false, true);
                         return;
                     }
-                    setAvailability(advertised.toStringList().contains(kActionName), true);
+                    const bool available = advertised.toStringList().contains(kActionName);
+                    setAvailability(available, true);
+                    if (available) refreshShortcut(generation);
                 });
         });
 }

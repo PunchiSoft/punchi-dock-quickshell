@@ -36,6 +36,7 @@ TestCase {
         id: tilingEditorFixture
         QtObject {
             property bool available: true
+            property string shortcutText: "Meta+T"
             property int revisions: 0
             property int opens: 0
             function refresh(): void { revisions += 1 }
@@ -80,7 +81,19 @@ TestCase {
         // The page explains what the native editor can do, not only how to open it.
         const note = findChild(page, "tilingEditorNote")
         verify(note !== null)
-        compare(note.text, "Opens KWin's native tiling editor (the same action as Meta+T), where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout. To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.")
+        compare(note.text, "Opens KWin's native tiling editor, where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout. To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.")
+        const shortcut = findChild(page, "tilingEditorShortcut")
+        verify(shortcut !== null)
+        compare(shortcut.shortcutTokens.map(token => token.label), ["Meta", "T"])
+        compare(button.Accessible.description, "Meta + T")
+        editor.shortcutText = "Super+T"
+        compare(shortcut.shortcutTokens.map(token => token.label), ["Meta", "T"])
+        editor.shortcutText = "Ctrl+Alt+Y"
+        compare(shortcut.shortcutTokens.map(token => token.label), ["Ctrl", "Alt", "Y"])
+        editor.shortcutText = ""
+        compare(shortcut.shortcutTokens.length, 0)
+        compare(button.Accessible.description, "")
+        verify(button.enabled)
         // The view fixture is not a shown window, so activation is exercised
         // through the control's signal; the window test below covers real
         // pointer and keyboard delivery.

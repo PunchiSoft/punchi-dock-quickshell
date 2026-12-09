@@ -588,7 +588,7 @@ motion, resting geometry and the preserved auto-hide policy.
 The native edge request regression now requires scope `dock`; this is the
 corrected KDE classification contract. Fake compositor checks prove the request,
 not KWin's Showing Desktop handling. Main-window type recognition, physical
-geometry, edge reveal after Super+D and multiple-monitor desktop/activity behavior
+geometry, edge reveal after Meta+D and multiple-monitor desktop/activity behavior
 still need manual session validation. The registered settings_reload issue remains
 separate and is not disabled to validate this feature.
 

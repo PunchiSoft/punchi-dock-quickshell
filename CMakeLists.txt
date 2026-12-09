@@ -239,7 +239,7 @@ if(BUILD_TESTING)
     add_executable(kwin_tiling_editor_test tests/kwin_tiling_editor_test.cpp
         adapters/kde/native/windows/kwintilingeditor.cpp)
     target_include_directories(kwin_tiling_editor_test PRIVATE ${CMAKE_SOURCE_DIR})
-    target_link_libraries(kwin_tiling_editor_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
+    target_link_libraries(kwin_tiling_editor_test PRIVATE Qt6::Test Qt6::DBus Qt6::Gui KF6::GlobalAccel)
     add_executable(virtual_desktop_control_test tests/virtual_desktop_control_test.cpp
         adapters/kde/native/windows/virtualdesktopcontrol.cpp
         adapters/kde/native/windows/desktoppeekcontrol.cpp)

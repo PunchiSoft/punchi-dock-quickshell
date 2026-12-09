@@ -962,7 +962,7 @@ TestCase {
         const shortcutRow = findChild(balloon, "clockDashboardPowerShortcut")
         verify(shortcutRow !== null && shortcutRow.visible)
         compare(shortcutRow.text, "Meta+B")
-        compare(shortcutRow.shortcutTokens.map(t => t.label), ["Super", "B"])
+        compare(shortcutRow.shortcutTokens.map(t => t.label), ["Meta", "B"])
         verify(findChild(balloon, "clockDashboardPowerShortcut-cap-0") !== null)
         verify(findChild(balloon, "clockDashboardPowerShortcut-cap-1") !== null)
 
