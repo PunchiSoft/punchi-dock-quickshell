@@ -180,9 +180,7 @@ ColumnLayout {
                 readonly property bool isStorage: modelData === "storage"
                 readonly property bool isInhibit: modelData === "inhibit"
                 readonly property bool isDesktopPeek: modelData === "desktopPeek"
-                readonly property bool dndActive: tile.isDnd
-                    && ((root.dndControl && root.dndControl.active === true)
-                        || (!!entry && entry.relevant === true))
+                readonly property bool dndActive: tile.isDnd && root.dndControl?.active === true
                 readonly property bool inhibitActive: tile.isInhibit
                     && !!(root.energyControl && root.energyControl.manuallyInhibited === true)
                 readonly property bool accentActive: tile.tileActive
@@ -200,6 +198,7 @@ ColumnLayout {
                     || (tile.isStorage && root.storageDrawerOpen)
                 readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
+                    : tile.isDnd ? qsTr("Do Not Disturb")
                     : tile.isStorage ? qsTr("Storage")
                     : tile.isInhibit ? qsTr("Block sleep and screen locking")
                     : tile.isDesktopPeek && tile.tileActive ? qsTr("Stop Peeking at Desktop")
@@ -240,19 +239,28 @@ ColumnLayout {
                     : tile.isInhibit
                         ? (tile.inhibitActive ? qsTr("Sleep and screen locking blocked")
                             : qsTr("Sleep and screen locking allowed"))
-                    : tile.isDnd && root.dndControl ? (root.dndControl.statusText || "")
-                    : tile.isDnd && entry ? (entry.status || "") : ""
+                    : tile.isDnd ? (root.dndControl?.statusText || "") : ""
                 PunchiBalloonTooltip {
                     objectName: "controlCenterTileTooltip"
                     targetItem: tile
                     text: tile.tooltipLabel
                     visible: tile.hovered && !tile.pressed && !viewport.animatingPage && tile.tooltipLabel.length > 0
                 }
+                TapHandler {
+                    enabled: tile.isDnd
+                    acceptedButtons: Qt.RightButton
+                    onTapped: root.entryRequested("dnd", tile)
+                }
                 Keys.onLeftPressed: event => { event.accepted = root.focusTile(position - 1, -1) }
                 Keys.onRightPressed: event => { event.accepted = root.focusTile(position + 1, 1) }
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Home) event.accepted = root.focusTile(0, 1)
                     else if (event.key === Qt.Key_End) event.accepted = root.focusTile(root.visibleCount - 1, -1)
+                    else if (tile.isDnd && (event.key === Qt.Key_Menu
+                        || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
+                        root.entryRequested("dnd", tile)
+                        event.accepted = true
+                    }
                 }
                 onClicked: {
                     if (capture) {

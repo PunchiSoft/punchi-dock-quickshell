@@ -14,7 +14,9 @@ TestCase {
         verify(Items.inPanel({}, false, "wifi", true))
         verify(Items.inPanel({wifi: "hidden"}, true, "wifi", false))
         verify(!Items.valid({wifi: "disabled"}))
-        verify(!Items.valid({notifications: "shown"}))
+        verify(Items.valid({notifications: "shown"}))
+        verify(Items.valid({dnd: "shown", wifi: "hidden"}))
+        verify(!Items.inPanel({dnd: "shown"}, true, "dnd", true))
     }
     function test_legacyMigrationAndSnapshot() {
         const settings = createTemporaryObject(fixture, this)

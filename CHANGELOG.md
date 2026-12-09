@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep Do Not Disturb in Control Centre and add an independent panel bell
+  that opens the native Plasma history when its widget has a configured
+  activation shortcut.
+
 - Add battery status and shortcut hints to the energy balloon. Support middle
   click for manual sleep and lock inhibition, wheel input for power profiles,
   and a right-click balloon with energy information, an optional percentage

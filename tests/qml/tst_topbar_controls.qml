@@ -375,6 +375,7 @@ TestCase {
     QtObject {
         id: fakeControls
         property var dnd: PunchiDoNotDisturbService { provider: notificationProvider }
+        property var notificationHistory: null
         property var media: PunchiMediaControlService { provider: mediaProvider }
         property var brightness: PunchiBrightnessControlService { provider: brightnessProvider }
         property var audio: PunchiAudioControlService { provider: audioProvider }
@@ -383,6 +384,17 @@ TestCase {
         property var storage: storageFake
         property var clipboard: clipboardFake
         property var energy: PunchiEnergyService { provider: energyProviderFake }
+    }
+    Component {
+        id: notificationHistoryFixture
+        QtObject {
+            property bool available: false
+            property int openCalls: 0
+            function open(): bool {
+                ++openCalls
+                return true
+            }
+        }
     }
     Component { id: spyComponent; SignalSpy {} }
     Component {
@@ -459,11 +471,15 @@ TestCase {
         openControls(view)
         const tile = findItem(view, "controlCenterTile-" + id)
         verify(tile !== null && tile.visible)
-        view.openEntry(id, tile)
+        if (id === "dnd")
+            mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton)
+        else
+            view.openEntry(id, tile)
         tryCompare(findItem(view, "topBarEntryPopup"), "opened", true)
         verify(waitForRendering(view))
     }
     function resetFakes(): void {
+        fakeControls.notificationHistory = null
         notificationProvider.available = true
         notificationProvider.reading = false
         notificationProvider.valid = true
@@ -729,7 +745,7 @@ TestCase {
         const view = createTemporaryObject(fixture, test, {panelShowAll:true})
         const storage = findItem(view, "panelIndicator-storage")
         compare(storage.iconName, "device-notifier-symbolic")
-        for (const id of ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"])
+        for (const id of ["wifi", "bluetooth", "brightness", "volume", "media", "storage"])
             verify(findItem(view, "panelIndicator-" + id).iconName.endsWith("-symbolic"))
         const media = findItem(view, "panelIndicator-media")
         compare(media.iconName, "media-playback-stopped-symbolic")
@@ -746,7 +762,7 @@ TestCase {
     function test_panelIconsFollowTheirLocalThemePalette(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {panelShowAll:true})
-        for (const id of ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"]) {
+        for (const id of ["wifi", "bluetooth", "brightness", "volume", "media", "storage"]) {
             const button = findItem(view, "panelIndicator-" + id)
             const icon = findItem(button, "topBarButtonIcon")
             // Change only the attached theme of the test-owned control. This
@@ -942,8 +958,11 @@ TestCase {
         resetFakes()
         const view = createTemporaryObject(fixture,test,{reducedMotion:true,panelShowAll:true})
         verify(waitForRendering(view))
-        const button = findItem(view,"panelIndicator-" + data.id)
-        mouseClick(button)
+        if (data.id === "dnd") {
+            openEntry(view, "dnd")
+        } else {
+            mouseClick(findItem(view,"panelIndicator-" + data.id))
+        }
         const popup = findItem(view,"topBarEntryPopup")
         tryCompare(popup,"opened",true)
         verify(waitForRendering(view))
@@ -1251,39 +1270,66 @@ TestCase {
         compare(volume.background.color.a,0)
     }
 
-    function test_panelPlacementLeavesTilesAndSharesNativeState(): void {
+    function test_notificationBellOnlyOpensHistory(): void {
+        resetFakes()
+        const history = createTemporaryObject(notificationHistoryFixture, test)
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        fakeControls.notificationHistory = history
+        const bell = findItem(view, "topBarNotifications")
+        verify(!bell.visible)
+        history.available = true
+        tryCompare(bell, "visible", true)
+        verify(waitForRendering(view))
+        compare(bell.toolTipText, "Notifications")
+        mouseClick(bell)
+        compare(history.openCalls, 1)
+        compare(notificationProvider.manualRequests, [])
+        notificationProvider.inhibited = true
+        verify(bell.visible)
+        bell.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        compare(history.openCalls, 2)
+        compare(notificationProvider.manualRequests, [])
+        view.panelItemModes = {notifications: "hidden"}
+        tryCompare(bell, "visible", false)
+        view.panelShowAll = true
+        tryCompare(bell, "visible", true)
+        history.available = false
+        tryCompare(bell, "visible", false)
+    }
+
+    function test_doNotDisturbPlacementIsExclusiveToControlCentre(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test, {reducedMotion: true})
-        const dnd = findItem(view, "panelIndicator-dnd")
-        verify(!dnd.visible)
         notificationProvider.inhibited = true
-        tryCompare(dnd, "visible", true)
-        view.panelItemModes = {dnd: "hidden", storage: "hidden"}
-        tryCompare(dnd, "visible", false)
+        for (const legacyMode of ["auto", "shown", "hidden"]) {
+            view.panelItemModes = {dnd: legacyMode, storage: "hidden"}
+            for (const showAll of [false, true]) {
+                view.panelShowAll = showAll
+                compare(findItem(view, "panelIndicator-dnd"), null)
+            }
+        }
+        view.panelShowAll = false
+        view.openEntry("dnd", findItem(view, "topBarQuickControls"))
+        compare(view.popupOpen, false)
         openControls(view)
-        verify(findItem(view, "controlCenterTile-dnd").visible)
+        const tile = findItem(view, "controlCenterTile-dnd")
+        verify(tile.visible)
         verify(findItem(view, "controlCenterTile-storage").visible)
-        view.closePopups()
-        view.panelItemModes = {dnd: "shown"}
-        notificationProvider.inhibited = false
-        tryCompare(dnd, "visible", true)
-        verify(waitForRendering(view))
-        mouseClick(dnd)
+        tile.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Menu)
         const popup = findItem(view, "topBarEntryPopup")
         tryCompare(popup, "opened", true)
-        compare(popup.anchorItem, dnd)
-        const anchorX = dnd.mapToItem(view, dnd.width / 2, 0).x
+        const quickButton = findItem(view, "topBarQuickControls")
+        compare(popup.anchorItem, quickButton)
+        const anchorX = quickButton.mapToItem(view, quickButton.width / 2, 0).x
         fuzzyCompare(popup.x + popup.pointerX, anchorX, 1)
         compare(view.entryId, "dnd")
         verify(findItem(view, "topBarDoNotDisturbControl") !== null)
-        compare(findItem(view, "topBarQuickControlsPopup").openRequested, false)
+        compare(notificationProvider.manualRequests.length, 0)
         keyClick(Qt.Key_Escape)
-        tryCompare(popup, "visible", false)
-        view.panelItemModes = {dnd: "hidden"}
-        view.panelShowAll = true
-        tryCompare(dnd, "visible", true)
-        view.panelShowAll = false
-        tryCompare(dnd, "visible", false)
+        tryCompare(findItem(view, "topBarQuickControlsPopup"), "opened", true)
+        tryCompare(findItem(view, "controlCenterTile-dnd"), "activeFocus", true)
     }
     function test_centreTileEscapeRestoresTheCentreAndTileFocus(): void {
         resetFakes()
@@ -1311,19 +1357,18 @@ TestCase {
         const tile = findItem(view, "controlCenterTile-dnd")
         const icon = findItem(tile, "controlCenterTileIcon")
         verify(tile !== null && tile.visible && tile.enabled)
-        compare(dndIndicator.visible, false)
+        compare(dndIndicator, null)
         compare(icon.isMask, true)
         compare(icon.source, "notifications")
         compare(tile.Accessible.checkable, true)
         compare(tile.Accessible.checked, false)
 
-        // Clicking DND in Control Centre toggles directly without opening an entry dialog
-        // and keeps the tile anchored in Control Centre even while the panel indicator appears.
+        // Clicking DND toggles directly while Control Centre stays open.
         mouseClick(tile)
         compare(notificationProvider.manualRequests, [true])
         compare(quickPopup.visible, true)
         compare(entryPopup.visible, false)
-        tryCompare(dndIndicator, "visible", true)
+        compare(findItem(view, "panelIndicator-dnd"), null)
         compare(tile.visible, true)
         compare(icon.source, "notifications-disabled")
         compare(tile.Accessible.checked, true)
@@ -1332,7 +1377,7 @@ TestCase {
         compare(notificationProvider.manualRequests, [true, false])
         compare(quickPopup.visible, true)
         compare(entryPopup.visible, false)
-        tryCompare(dndIndicator, "visible", false)
+        compare(findItem(view, "panelIndicator-dnd"), null)
         compare(tile.visible, true)
         compare(icon.source, "notifications")
         compare(tile.Accessible.checked, false)
@@ -1361,11 +1406,10 @@ TestCase {
         verify(!findItem(view,"topBarMediaSection").visible)
         verify(findItem(view,"panelIndicator-clipboard").visible)
         compare(findItem(view,"controlCenterTile-clipboard"), null)
-        for(const id of ["dnd","storage"]) {
-            verify(findItem(view,"panelIndicator-"+id).visible)
-            verify(findItem(view,"controlCenterTile-"+id).visible,
-                "Pinned Control Centre tile must stay anchored while its panel indicator is shown: " + id)
-        }
+        compare(findItem(view,"panelIndicator-dnd"), null)
+        verify(findItem(view,"panelIndicator-storage").visible)
+        verify(findItem(view,"controlCenterTile-dnd").visible)
+        verify(findItem(view,"controlCenterTile-storage").visible)
         for(const id of ["topBarWifiSection","topBarBrightnessSection","topBarVolumeSection"])
             verify(findItem(view,id).visible)
         view.width=380
@@ -1460,7 +1504,7 @@ TestCase {
             panelShowAll: true})
         verify(waitForRendering(view))
         let shown = 0
-        for (const id of ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage"])
+        for (const id of ["wifi", "bluetooth", "brightness", "volume", "media", "storage"])
             if (findItem(view, "panelIndicator-" + id).visible) shown++
         verify(shown <= view.indicatorCapacity)
         const clock = findItem(view, "topBarClock")

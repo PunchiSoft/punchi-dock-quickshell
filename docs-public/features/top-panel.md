@@ -377,9 +377,8 @@ the KDE pairing wizard.
   Wayland selection flow; **System Monitor…** is the honest fallback. Session
   action confirmation, physical suspend, real About/Discover/System Monitor
   launches and recent-application activation are manual checks.
-- Notifications (notification history/server replacement), application global menu
-  and additional third-party Plasma applets remain outside this panel. Notification
-  status stays limited to read-only DND state and opening `kcm_notifications`.
+- Plasma owns notification history and popups. Punchi can open the native
+  history when the Notifications widget has an activation shortcut.
 - The panel does not read or change plasma-pa's amplification preference: it
   mirrors a boost the provider already reports and never introduces a higher
   maximum by itself.
@@ -526,9 +525,10 @@ Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
 Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media, removable storage
 and Power and battery share the existing native providers. Panel indicators open
 their own balloon anchored to the clicked icon. In the Control Centre, the
-**Do Not Disturb** tile toggles manual Do Not Disturb directly in place using a
-monochrome symbolic bell icon (`notifications` / `notifications-disabled`)
-without opening a separate dialog. **Storage** opens its drawer in the centre.
+**Do Not Disturb** tile toggles manual Do Not Disturb in place. Right-click
+the tile or press the menu key to open its details and KDE settings. Its
+legacy panel placement remains readable in saved profiles. **Storage** opens
+its drawer in the centre.
 Brightness and volume retain their direct bands.
 Entry balloon viewports fill the available width so loaded controls remain
 visible and clickable. A selected popup suppresses competing panel hover fills;
@@ -547,8 +547,12 @@ log clipboard contents. It collects no telemetry, makes no network requests and
 sends no clipboard data to external services. Native popup placement and physical
 activation still require session acceptance.
 
-Notifications are distinct from Do Not Disturb: Punchi currently reads Plasma's
-inhibition state, and does not claim access to active notification rows/history.
+The **Notifications** bell opens Plasma's own history at the native widget.
+It is available when exactly one Notifications widget has a registered
+activation shortcut. Punchi leaves the shortcut and the user's notification
+settings in KDE. The bell opens history without changing Do Not Disturb.
+Unread counts and history management remain in Plasma's history view.
+Use **Hidden** in Panel entries to hide the Punchi bell.
 
 The Wi-Fi indicator reads the connected network's live signal strength and uses
 KDE's 0/20/40/60/80/100 icon levels. Off, disconnected and connected states stay

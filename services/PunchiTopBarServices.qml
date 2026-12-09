@@ -53,6 +53,7 @@ QtObject {
         precision: PunchiClockPresets.showsSeconds(root.settings.topBarClockTimeFormat)
             ? SystemClock.Seconds : SystemClock.Minutes
     }
+    readonly property var notificationHistory: notificationHistoryLoader.item
     readonly property var notificationProvider: notificationLoader.item
     readonly property var mediaProvider: mediaLoader.item
     readonly property var brightnessProvider: brightnessLoader.item
@@ -161,6 +162,10 @@ QtObject {
     function openSystemMonitor(): bool { return root.tools.openSystemMonitor() }
     function requestSessionAction(action: string): bool {
         return root.sessionActions.request(action)
+    }
+    readonly property LazyLoader notificationHistoryLoader: LazyLoader {
+        active: root.active
+        component: Component { PunchiNotificationHistoryAdapter {} }
     }
     readonly property LazyLoader notificationLoader: LazyLoader {
         active: root.active
