@@ -25,6 +25,12 @@ PunchiTopBarSection {
     objectName: "clockDashboardPowerCard"
     padding: Kirigami.Units.mediumSpacing
     spacing: Kirigami.Units.smallSpacing
+    color: root.cardTinted
+        ? Qt.alpha(root.activeAccentColor, 0.12)
+        : Qt.alpha(Kirigami.Theme.alternateBackgroundColor, 0.55)
+    border.color: root.cardTinted
+        ? Qt.alpha(root.activeAccentColor, 0.35)
+        : Qt.alpha(Kirigami.Theme.textColor, 0.07)
 
     readonly property var profiles: root.energy && root.energy.powerProfilesAvailable
         && Array.isArray(root.energy.profiles)
@@ -42,6 +48,7 @@ PunchiTopBarSection {
         root.activeProfile, root.colorEnabled,
         root.powerSaverColor, root.balancedColor, root.performanceColor)
     readonly property bool activeTinted: PowerProfileColors.hasTint(root.activeColorId)
+    readonly property bool cardTinted: root.colorEnabled && root.activeIndex >= 0
     readonly property color activeAccentColor: PowerProfileColors.resolveThemeColor(
         root.activeColorId, Kirigami.Theme)
 

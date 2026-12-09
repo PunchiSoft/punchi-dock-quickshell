@@ -195,9 +195,10 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    GPU and CPU/GPU temperatures), **Power profile**, and **Weather** cards on
    the right. **Power profile** (`PunchiTopBarPowerProfileCard`) provides a
    3-mode switcher backed by PowerDevil with live `KGlobalAccel` shortcut keycaps (such as `Meta + B`),
-   configurable active mode tinting across Dashboard, Control Centre's Energy
-   tile, and panel indicator (`red` Performance, `normal` Balanced, `blue`
-   Power Save by default in **Settings → Panel → Dashboard**), and KDE Power
+   configurable active mode tinting across the full Dashboard card and its
+   selected segment, with custom colors also used by the panel indicator
+   (`red` Performance, `normal` Balanced, `blue` Power Save by default in
+   **Settings → Panel → Dashboard**), and KDE Power
    Management link (`kcm_powerdevilprofilesconfig`), plus the **Weather** card
    (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
    city/commune search, 3-day forecast, and direct buttons for KDE's native
