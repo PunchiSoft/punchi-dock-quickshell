@@ -156,6 +156,7 @@ QtObject {
         if (JSON.stringify(normalized) !== JSON.stringify(topBarWeatherLocation))
             topBarWeatherLocation = normalized
     }
+    property bool topBarShowBatteryPercentage: defaultProfile.topBarShowBatteryPercentage
     property bool topBarPowerProfileColorEnabled: defaultProfile.topBarPowerProfileColorEnabled
     property string topBarPowerSaverColor: defaultProfile.topBarPowerSaverColor
     onTopBarPowerSaverColorChanged: {
@@ -526,7 +527,7 @@ QtObject {
             topBarClockMediaArtworkStyle,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
-            topBarThirdPartyTrayEnabled,
+            topBarThirdPartyTrayEnabled, topBarShowBatteryPercentage,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
@@ -636,6 +637,8 @@ QtObject {
             topBarWeatherLocation = PunchiWeatherLocation.validLocation(data.topBarWeatherLocation)
                 ? PunchiWeatherLocation.normalizeLocation(data.topBarWeatherLocation)
                 : PunchiWeatherLocation.defaultLocation()
+            topBarShowBatteryPercentage = typeof data.topBarShowBatteryPercentage === "boolean"
+                ? data.topBarShowBatteryPercentage : defaultProfile.topBarShowBatteryPercentage
             topBarPowerProfileColorEnabled = typeof data.topBarPowerProfileColorEnabled === "boolean"
                 ? data.topBarPowerProfileColorEnabled : defaultProfile.topBarPowerProfileColorEnabled
             topBarPowerSaverColor = PunchiPowerProfileColors.validColor(data.topBarPowerSaverColor)

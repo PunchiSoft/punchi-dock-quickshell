@@ -9,12 +9,14 @@ import "../../components"
 Flickable {
     id: root
     property string entryId: ""
+    property bool showBatteryPercentage: false
     property var controls: null
     property var audioMixer: null
     property bool active: false
     property bool reducedMotion: false
     property real maximumHeight: Kirigami.Units.gridUnit * 24
     signal backRequested()
+    signal showBatteryPercentageRequested(bool value)
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
     objectName: "topBarEntryContent"
@@ -48,6 +50,7 @@ Flickable {
             case "storage": return storage
             case "dnd": return dnd
             case "energy": return energy
+            case "energyMenu": return energyMenu
             default: return null
             }
         }
@@ -104,6 +107,42 @@ Flickable {
         PunchiTopBarDoNotDisturbControl {
             control: root.controls ? root.controls.dnd : null
             onSettingsRequested: root.settingsRequested("notifications")
+        }
+    }
+    Component {
+        id: energyMenu
+        Column {
+            width: content.width
+            function focusFirst(): void { information.forceActiveFocus(Qt.PopupFocusReason) }
+            PunchiPopupActionRow {
+                id: information
+                objectName: "topBarEnergyInformationAction"
+                width: parent.width
+                text: qsTr("Show Energy Information…")
+                icon.name: "documentinfo"
+                motionEnabled: !root.reducedMotion
+                onClicked: root.settingsRequested("energyInfo")
+            }
+            PunchiPopupActionRow {
+                objectName: "topBarBatteryPercentageAction"
+                width: parent.width
+                text: qsTr("Show Battery Percentage When Not Fully Charged")
+                icon.name: "format-number-percent"
+                motionEnabled: !root.reducedMotion
+                visible: !!root.controls?.energy?.hasInternalBatteries
+                checkable: true
+                checked: root.showBatteryPercentage
+                marked: checked
+                onClicked: root.showBatteryPercentageRequested(!root.showBatteryPercentage)
+            }
+            PunchiPopupActionRow {
+                objectName: "topBarEnergySettingsAction"
+                width: parent.width
+                text: qsTr("Configure Power Management…")
+                icon.name: "configure"
+                motionEnabled: !root.reducedMotion
+                onClicked: root.settingsRequested("energy")
+            }
         }
     }
     Component {

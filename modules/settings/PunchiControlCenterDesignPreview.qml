@@ -111,7 +111,7 @@ Rectangle {
                         model: [
                             "notifications-disabled",
                             "device-notifier",
-                            "klipper-symbolic"
+                            "user-desktop"
                         ]
                         delegate: Rectangle {
                             id: miniTile

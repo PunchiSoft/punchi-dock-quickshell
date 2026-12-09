@@ -31,7 +31,7 @@ ColumnLayout {
         }
         Label {
             objectName: "energyDetailTitle"
-            text: qsTr("Power and battery")
+            text: root.control && root.control.hasBatteries ? qsTr("Power and battery") : qsTr("Power Management")
             Layout.fillWidth: true
             elide: Text.ElideRight
             textFormat: Text.PlainText

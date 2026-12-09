@@ -48,7 +48,8 @@ ToolTip {
         return Math.max(1, Math.min(root.maximumTextWidth, boundsWidth))
     }
 
-    readonly property real singleLineWidth: Math.ceil(labelMetrics.advanceWidth(root.text))
+    readonly property real singleLineWidth: Math.ceil(root.text.split("\n").reduce(
+        (width, line) => Math.max(width, labelMetrics.advanceWidth(line)), 0))
     readonly property real clampedTextWidth: Math.min(root.availableTextWidth, root.singleLineWidth)
 
     implicitWidth: root.clampedTextWidth + leftPadding + rightPadding
@@ -127,7 +128,7 @@ ToolTip {
         text: root.text
         font: root.font
         color: root.Kirigami.Theme.textColor
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: root.text.includes("\n") ? Text.AlignLeft : Text.AlignHCenter
         wrapMode: root.singleLineWidth > root.availableTextWidth ? Text.WordWrap : Text.NoWrap
     }
 

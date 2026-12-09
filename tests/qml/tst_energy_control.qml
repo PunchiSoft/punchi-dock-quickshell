@@ -282,42 +282,12 @@ TestCase {
         compare(settingsCount, 1)
     }
 
-    function test_controlCenterTileFallbackAndMiddleClick(): void {
-        const modes = { energy: "auto" }
-        const omittedWhenRelevant = PanelItems.centreOmissions(modes, ["energy"])
-        verify(!omittedWhenRelevant.energy)
-
-        const omittedWhenIdle = PanelItems.centreOmissions(modes, [])
-        verify(!omittedWhenIdle.energy)
-
+    function test_inhibitionShortcutAndMiddleClick(): void {
         const provider = createTemporaryObject(providerComponent, test)
         const service = createTemporaryObject(serviceComponent, test, { provider: provider })
-        const tiles = createTemporaryObject(tilesComponent, test, {
-            entries: [{ id: "energy", text: "Power and battery", icon: "speedometer", status: "Balanced" }],
-            omittedEntries: omittedWhenRelevant,
-            itemModes: modes,
-            energyControl: service
-        })
+        const tiles = createTemporaryObject(tilesComponent, test, {energyControl: service})
         waitForRendering(tiles)
-        const energyTile = findByObjectName(tiles, "controlCenterTile-energy")
-        verify(tiles.focusTileById("energy"))
-        waitForRendering(tiles)
-        verify(energyTile !== null && energyTile.visible)
-        compare(energyTile.energyColorId, "normal")
-        compare(energyTile.energyTinted, false)
-
-        provider.currentProfile = "performance"
-        compare(energyTile.energyColorId, "red")
-        compare(energyTile.energyTinted, true)
-
-        provider.currentProfile = "power-saver"
-        compare(energyTile.energyColorId, "blue")
-        compare(energyTile.energyTinted, true)
-
-        tiles.powerSaverColor = "amber"
-        compare(energyTile.energyColorId, "amber")
-        tiles.energyColorEnabled = false
-        compare(energyTile.energyTinted, false)
+        compare(findByObjectName(tiles, "controlCenterTile-energy"), null)
 
         const btn = createTemporaryObject(buttonComponent, test)
         waitForRendering(btn)

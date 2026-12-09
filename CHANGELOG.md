@@ -9,6 +9,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add battery status and shortcut hints to the energy balloon. Support middle
+  click for manual sleep and lock inhibition, wheel input for power profiles,
+  and a right-click balloon with energy information, an optional percentage
+  chip next to the battery icon, and power settings.
+
+- Keep a direct Power and battery indicator in the panel whenever the
+  system exposes power controls or batteries.
+
+- Restore top-panel hover balloons, use the KDE Peek at Desktop icon and
+  state label, and remove the Clipboard shortcut from Control Centre.
+
 - Add Peek at Desktop to Control Centre, with an optional button at the panel's
   right edge. Show the window layout for each virtual desktop in Clock Balloon.
 - Keep animated third-party tray buttons stable across icon updates, preserve

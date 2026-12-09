@@ -7,7 +7,6 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiControlCenterItems.js" as LegacyItems
 import "../../config/PunchiMotion.js" as PunchiMotion
-import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
 ColumnLayout {
     id: root
@@ -21,10 +20,6 @@ ColumnLayout {
     property var desktopPeek: null
     property bool storageDrawerOpen: false
     property var energyControl: null
-    property bool energyColorEnabled: true
-    property string powerSaverColor: "blue"
-    property string balancedColor: "normal"
-    property string performanceColor: "red"
     property int currentPage: 0
     property bool reducedMotion: false
     property real wheelAccumulator: 0
@@ -33,7 +28,7 @@ ColumnLayout {
     signal screenCaptureRequested(bool recording)
     signal configureRequested()
 
-    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "clipboard", "energy", "desktopPeek"]
+    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "desktopPeek"]
     readonly property var visibleIds: root.tileIds.filter(id =>
         id === "screenshot" || id === "record" ? root.screenCaptureAvailable
         : id === "desktopPeek" && !root.desktopPeek?.available ? false
@@ -76,7 +71,7 @@ ColumnLayout {
         return true
     }
 
-    function colorfulGlyph(id: string, entryObj: var, dndActive: bool, inhibitActive: bool): string {
+    function colorfulGlyph(id: string, dndActive: bool, inhibitActive: bool): string {
         switch (id) {
         case "dnd":
             return dndActive ? "notifications-disabled" : "notifications"
@@ -88,10 +83,10 @@ ColumnLayout {
             return "spectacle"
         case "record":
             return "media-record"
-        case "clipboard":
-            return "klipper"
+        case "desktopPeek":
+            return "user-desktop"
         default:
-            return "preferences-system-power-management"
+            return ""
         }
     }
 
@@ -184,26 +179,14 @@ ColumnLayout {
                 readonly property bool isDnd: modelData === "dnd"
                 readonly property bool isStorage: modelData === "storage"
                 readonly property bool isInhibit: modelData === "inhibit"
-                readonly property bool isEnergy: modelData === "energy"
+                readonly property bool isDesktopPeek: modelData === "desktopPeek"
                 readonly property bool dndActive: tile.isDnd
                     && ((root.dndControl && root.dndControl.active === true)
                         || (!!entry && entry.relevant === true))
                 readonly property bool inhibitActive: tile.isInhibit
                     && !!(root.energyControl && root.energyControl.manuallyInhibited === true)
-                readonly property string energyActiveProfile: tile.isEnergy && root.energyControl
-                    && root.energyControl.powerProfilesAvailable
-                    ? String(root.energyControl.activeProfile || "") : ""
-                readonly property string energyColorId: tile.isEnergy
-                    ? PowerProfileColors.colorIdForProfile(tile.energyActiveProfile,
-                        root.energyColorEnabled, root.powerSaverColor,
-                        root.balancedColor, root.performanceColor)
-                    : "normal"
-                readonly property bool energyTinted: tile.isEnergy
-                    && PowerProfileColors.hasTint(tile.energyColorId)
-                readonly property bool accentActive: tile.tileActive || tile.energyTinted
-                readonly property color accentColor: tile.energyTinted
-                    ? PowerProfileColors.resolveThemeColor(tile.energyColorId, Kirigami.Theme)
-                    : Kirigami.Theme.highlightColor
+                readonly property bool accentActive: tile.tileActive
+                readonly property color accentColor: Kirigami.Theme.highlightColor
                 readonly property bool dndInteractive: !tile.isDnd
                     || !root.dndControl || root.dndControl.canToggle === true
                 readonly property bool inhibitInteractive: !tile.isInhibit
@@ -213,24 +196,25 @@ ColumnLayout {
                 readonly property bool hasDevices: tile.isStorage && tile.deviceCount > 0
                 readonly property bool tileActive: tile.dndActive
                     || tile.inhibitActive
-                    || (modelData === "desktopPeek" && !!root.desktopPeek?.showingDesktop)
+                    || (tile.isDesktopPeek && !!root.desktopPeek?.showingDesktop)
                     || (tile.isStorage && root.storageDrawerOpen)
                 readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
                     : tile.isStorage ? qsTr("Storage")
                     : tile.isInhibit ? qsTr("Block sleep and screen locking")
+                    : tile.isDesktopPeek && tile.tileActive ? qsTr("Stop Peeking at Desktop")
                     : entry ? entry.text : ""
                 readonly property string tooltipLabel: tile.isStorage && tile.deviceCount > 0
                     ? qsTr("Storage · %n device(s)", "", tile.deviceCount)
                     : tile.label
-                readonly property string glyph: root.colorfulGlyph(modelData, entry, dndActive, inhibitActive)
+                readonly property string glyph: root.colorfulGlyph(modelData, dndActive, inhibitActive)
 
                 objectName: "controlCenterTile-" + modelData
                 PunchiPointerCursor {}
                 visible: position >= 0 && (pageIndex === root.currentPage || viewport.animatingPage)
                 activeFocusOnTab: activeFocus || (visible && pageIndex === root.currentPage)
                 enabled: (!entry || entry.enabled !== false) && tile.dndInteractive && tile.inhibitInteractive
-                    && (modelData !== "desktopPeek" || !root.desktopPeek?.pending)
+                    && (!tile.isDesktopPeek || !root.desktopPeek?.pending)
                 x: pageIndex >= 0
                     ? columnIndex * (root.tileWidth + root.gap)
                         + (pageIndex - viewport.visualPage) * viewport.pageStride
@@ -248,8 +232,7 @@ ColumnLayout {
                 bottomPadding: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
                 hoverEnabled: true
                 Accessible.name: label
-                Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage
-                    || modelData === "desktopPeek"
+                Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage || tile.isDesktopPeek
                 Accessible.checked: tile.tileActive
                 Accessible.description: tile.isStorage
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)
@@ -307,7 +290,7 @@ ColumnLayout {
                         height: root.tileIconSize
                         smooth: true
                         source: tile.glyph
-                        isMask: tile.isDnd || tile.isInhibit || tile.isStorage || tile.energyTinted
+                        isMask: tile.isDnd || tile.isInhibit || tile.isStorage
                         color: tile.accentActive ? tile.accentColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
                         Accessible.ignored: true

@@ -73,6 +73,9 @@ Item {
     property bool clockMediaSpectrumMulticolor: true
     property string clockMediaArtworkStyle: "rounded"
     property bool powerProfileColorEnabled: true
+    property bool showBatteryPercentage: false
+    signal showBatteryPercentageRequested(bool value)
+    readonly property var powerControl: root.controls?.energy ?? null
     property string powerSaverColor: "blue"
     property string balancedColor: "normal"
     property string performanceColor: "red"
@@ -168,6 +171,7 @@ Item {
         : calendarPopup.openRequested ? calendarPopup
         : menuPopup.openRequested ? menuPopup : null
     readonly property bool popupOpen: root.visiblePopup !== null
+    readonly property bool barHovered: barPointer.hovered
     readonly property bool clockBalloonOpen: calendarPopup.visible && root.clockPopupMode === "balloon"
     readonly property int clockBalloonTab: root.loadedClockPopup && root.loadedClockPopup.currentTab !== undefined
         ? Number(root.loadedClockPopup.currentTab) : 0
@@ -281,6 +285,12 @@ Item {
     }
     readonly property var centreOmissions: PanelItems.centreOmissions(root.panelItemModes,
         root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))
+    readonly property var energyEntry: root.panelEntries.entries.find(entry => entry.id === "energy")
+    readonly property real energyIndicatorReservation: {
+        if (!root.energyEntry.available || indicatorStrip.children.length === 0) return 0
+        const button = indicatorRepeater.itemAt(PanelItems.ids.indexOf("energy")) as PunchiTopBarButton
+        return button ? button.implicitWidth + indicatorStrip.spacing : 0
+    }
     readonly property PunchiConnectivityPopupSession scanning: PunchiConnectivityPopupSession {
         network: root.controls ? root.controls.network : null
         requested: (quickControlsPopup.openRequested && !!(root.controlsCard
@@ -304,11 +314,11 @@ Item {
             })
         }
     }
-    readonly property int indicatorCapacity: PanelItems.capacity(Math.max(0,
-        barRow.width - punchiButton.implicitWidth - searchButton.implicitWidth
+    readonly property real indicatorSpace: barRow.width - punchiButton.implicitWidth - searchButton.implicitWidth
         - quickControlsButton.implicitWidth - minimumClockMetrics.advanceWidth
         - clockButton.leftPadding - clockButton.rightPadding - clockButton.standbyChromeWidth
-        - barRow.spacing * (root.clockCentered ? 6 : 5)),
+        - barRow.spacing * (root.clockCentered ? 6 : 5)
+    readonly property int indicatorCapacity: PanelItems.capacity(root.indicatorSpace - root.energyIndicatorReservation,
         root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
     TextMetrics { id: minimumClockMetrics; text: root.clockTimeOnlyText; font: Kirigami.Theme.defaultFont }
     function pointerOver(button: Item): bool {
@@ -317,7 +327,8 @@ Item {
         const position = barPointer.point.position
         const tracked = button.x + button.y + button.width + button.height
             + clockCenterSlot.x + clockRightSlot.x
-            + indicatorStrip.x + indicatorStrip.y + trayStrip.x + trayStrip.y + barRow.x + barRow.y + barRow.width + barRow.height
+            + indicatorStrip.x + indicatorStrip.y + trayStrip.x + trayStrip.y
+            + barRow.x + barRow.y + barRow.width + barRow.height
         return button.contains(button.mapFromItem(barSurface,
             position.x + tracked * 0, position.y))
     }
@@ -341,7 +352,7 @@ Item {
             root.toggleDesktopPeek()
             return
         }
-        if (PanelItems.ids.indexOf(id) < 0) return
+        if (id !== "energyMenu" && PanelItems.ids.indexOf(id) < 0) return
         if (id === "clipboard") {
             if (root.controls && root.controls.clipboard && root.controls.clipboard.available) {
                 root.closePopups()
@@ -554,8 +565,10 @@ Item {
                 id: indicatorStrip
                 objectName: "panelIndicatorStrip"
                 spacing: barRow.spacing
-                visible: root.panelEntries.panelEntries.length > 0 && root.indicatorCapacity > 0
+                visible: root.energyEntry.available
+                    || (root.panelEntries.panelEntries.length > 0 && root.indicatorCapacity > 0)
                 Repeater {
+                    id: indicatorRepeater
                     model: PanelItems.ids
                     delegate: PunchiTopBarButton {
                         id: indicator
@@ -569,23 +582,45 @@ Item {
                         readonly property int panelIndex: root.panelEntries.panelEntries.findIndex(
                             item => item.id === indicator.modelData)
                         objectName: "panelIndicator-" + modelData
-                        visible: panelIndex >= 0 && panelIndex < root.indicatorCapacity
+                        visible: modelData === "energy" ? entry.available
+                            : panelIndex >= 0 && panelIndex < root.indicatorCapacity
                         enabled: entry.enabled !== false
                         iconName: entry.icon
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
                         accessibleName: entry.text
                         text: entry.text
-                        toolTipText: entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
+                        toolTipText: modelData === "energy" && root.powerControl
+                            ? root.powerControl.trayTooltip
+                            : entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
+                        trailingPercent: modelData === "energy" && root.showBatteryPercentage
+                            && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
+                            ? root.powerControl.percent : -1
                         showLabel: false
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
                         hasAccentColor: modelData === "energy" && root.activePowerProfileTinted
                         accentColor: root.activePowerProfileColor
-                        selected: entryPopup.openRequested && root.entryId === modelData
+                        selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
+                        Accessible.description: modelData === "energy" ? indicator.toolTipText : ""
                         onClicked: root.openEntry(modelData, indicator)
                         onMiddleClicked: {
-                            if (modelData === "energy" && root.controls && root.controls.energy)
-                                root.controls.energy.setManualInhibition(!root.controls.energy.manuallyInhibited)
+                            if (modelData === "energy" && root.powerControl)
+                                root.powerControl.toggleManualInhibition()
+                        }
+                        TapHandler {
+                            enabled: indicator.modelData === "energy"
+                            acceptedButtons: Qt.RightButton
+                            onTapped: root.openEntry("energyMenu", indicator)
+                        }
+                        Keys.onPressed: event => {
+                            if (indicator.modelData === "energy" && (event.key === Qt.Key_Menu
+                                || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
+                                root.openEntry("energyMenu", indicator)
+                                event.accepted = true
+                            }
+                        }
+                        PunchiTopBarPowerWheel {
+                            energy: indicator.modelData === "energy" ? root.powerControl : null
                         }
                         onVisibleChanged: {
                             if (!visible && entryPopup.anchorItem === indicator && entryPopup.openRequested) {
@@ -652,10 +687,13 @@ Item {
             selectionActive: root.popupOpen
             tooltipAnchorFloorY: root.popupAnchorFloorY
             iconName: "user-desktop"
-            text: qsTr("Peek at Desktop")
+            text: selected ? qsTr("Stop Peeking at Desktop") : qsTr("Peek at Desktop")
             accessibleName: text
+            toolTipText: text
+            Accessible.checkable: true
+            Accessible.checked: selected
             showLabel: false
-            iconSize: root.effectiveIconSize
+            iconSize: Math.min(Kirigami.Units.iconSizes.medium, parent.height)
             selected: !!root.desktopPeek?.showingDesktop
             motionEnabled: !root.reducedMotion
             onClicked: root.toggleDesktopPeek()
@@ -863,10 +901,6 @@ Item {
                     primaryWidth: root.controlCenterSize.primaryWidth - quickControlsPopup.inset * 2
                     itemModes: root.controlCenterItemModes
                     showAll: root.controlCenterShowAll
-                    powerProfileColorEnabled: root.powerProfileColorEnabled
-                    powerSaverColor: root.powerSaverColor
-                    balancedColor: root.balancedColor
-                    performanceColor: root.performanceColor
                     onPanelSettingsRequested: { root.closePopups(); root.dockSettingsRequested() }
                     maximumHeight: root.controlCenterSize.maximumContentHeight
                     fillHeight: root.controlCenterSize.fillHeight
@@ -916,7 +950,8 @@ Item {
         }
 
         alignment: "center"
-        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "volume" || root.entryId === "storage" ? 25 : 21)
+        preferredWidth: Kirigami.Units.gridUnit * (root.entryId === "energyMenu" ? 29
+            : root.entryId === "volume" || root.entryId === "storage" ? 25 : 21)
         revealOnOpen: true
         reducedMotion: root.reducedMotion
         PunchiTopBarEntryContent {
@@ -926,9 +961,14 @@ Item {
             reducedMotion: root.reducedMotion
             audioMixer: root.audioMixer
             entryId: root.entryId
+            showBatteryPercentage: root.showBatteryPercentage
             active: entryPopup.visible
             maximumHeight: entryPopup.maximumContentHeight
             onBackRequested: entryPopup.close()
+            onShowBatteryPercentageRequested: value => {
+                root.showBatteryPercentageRequested(value)
+                entryPopup.close()
+            }
             onBluetoothPairingRequested: {
                 root.closePopups()
                 root.bluetoothPairingRequested()

@@ -43,13 +43,15 @@ QtObject {
                 : (storage.devices.length === 1
                     ? String(storage.devices[0].name || "")
                     : qsTr("%n device(s)", "", storage.devices.length))},
-        {id: "energy", text: qsTr("Power and battery"), icon: energy ? energy.iconName : "speedometer",
-            relevant: !!(energy && energy.autoRelevant), status: energy ? energy.statusText : ""},
+        {id: "energy", text: energy && energy.hasBatteries ? qsTr("Power and battery") : qsTr("Power Management"),
+            icon: energy ? energy.iconName : "speedometer", available: !!(energy && energy.trayAvailable),
+            status: energy ? energy.statusText : ""},
         {id: "clipboard", text: qsTr("Clipboard"), icon: "klipper-symbolic",
             relevant: !!(clipboard && clipboard.available), enabled: !!(clipboard && clipboard.available), status: ""},
         {id: "desktopPeek", text: qsTr("Peek at Desktop"), icon: "user-desktop",
             relevant: false, enabled: !!(desktopPeek && desktopPeek.available), status: ""}
     ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))
     readonly property var panelEntries: root.entries.filter(
-        entry => entry.id !== "desktopPeek" && PanelItems.inPanel(root.modes, root.showAll, entry.id, entry.relevant))
+        entry => entry.id !== "desktopPeek" && entry.id !== "energy"
+            && PanelItems.inPanel(root.modes, root.showAll, entry.id, entry.relevant))
 }

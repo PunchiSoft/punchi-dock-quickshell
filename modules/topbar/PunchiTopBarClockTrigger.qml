@@ -50,7 +50,7 @@ AbstractButton {
         : Kirigami.Units.smallSpacing
     readonly property real adaptivePillHeight: root.availableBarHeight > 0
         ? Math.max(14, Math.min(Kirigami.Units.gridUnit * 1.08, root.maxWellHeight - 6))
-        : Math.max(Kirigami.Units.gridUnit * 1.05, cpuPillLabel.implicitHeight + 4)
+        : Math.max(Kirigami.Units.gridUnit * 1.05, cpuPill.labelHeight + 4)
     readonly property bool focusVisible: root.activeFocus && root.Window.active
     property bool selected: false
     property bool selectionActive: root.selected
@@ -87,6 +87,7 @@ AbstractButton {
             contentRow.implicitHeight + topPadding + bottomPadding)
     font: Kirigami.Theme.defaultFont
     Accessible.name: root.accessibleName.length > 0 ? root.accessibleName : root.text
+    Accessible.description: root.cpuPillVisible ? qsTr("CPU usage: %1").arg(cpuPill.displayText) : ""
     Accessible.role: Accessible.Button
     Accessible.onPressAction: root.clicked()
     PunchiBalloonTooltip {
@@ -157,56 +158,14 @@ AbstractButton {
             }
         }
 
-        Rectangle {
+        PunchiTopBarPercentageChip {
             id: cpuPill
             objectName: "topBarClockCpuPill"
             visible: root.cpuPillVisible
-            implicitWidth: cpuPillRow.implicitWidth + Kirigami.Units.smallSpacing * 2
-            implicitHeight: Math.max(root.adaptivePillHeight, cpuPillLabel.implicitHeight + 2)
-            radius: height / 2
-            color: root.selected
-                ? Qt.alpha(Kirigami.Theme.highlightColor, 0.24)
-                : Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+            percent: Math.round(root.cpuPercent)
+            minimumHeight: root.adaptivePillHeight
+            emphasized: root.selected
             Layout.alignment: Qt.AlignVCenter
-
-            TextMetrics {
-                id: cpuMaxMetrics
-                font: cpuPillLabel.font
-                text: qsTr("%1%").arg(100)
-            }
-
-            TextMetrics {
-                id: cpuWideDigitMetrics
-                font: cpuPillLabel.font
-                text: "000%"
-            }
-
-            Row {
-                id: cpuPillRow
-                anchors.centerIn: parent
-                spacing: Math.max(3, Math.round(Kirigami.Units.smallSpacing * 0.75))
-
-                Rectangle {
-                    width: 6
-                    height: 6
-                    radius: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Kirigami.Theme.highlightColor
-                    Accessible.ignored: true
-                }
-
-                Label {
-                    id: cpuPillLabel
-                    objectName: "topBarClockCpuLabel"
-                    text: root.cpuPercent >= 0 ? qsTr("%1%").arg(Math.round(root.cpuPercent)) : ""
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.textColor
-                    textFormat: Text.PlainText
-                    horizontalAlignment: Text.AlignRight
-                    width: Math.ceil(Math.max(implicitWidth,
-                        cpuMaxMetrics.advanceWidth, cpuWideDigitMetrics.advanceWidth))
-                }
-            }
         }
 
         Rectangle {

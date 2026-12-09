@@ -106,6 +106,7 @@ const profile = {
     topBarClockShowWeatherPill: false,
     topBarWeatherUnit: "system",
     topBarPowerProfileColorEnabled: true,
+    topBarShowBatteryPercentage: false,
     topBarPowerSaverColor: "blue",
     topBarBalancedColor: "normal",
     topBarPerformanceColor: "red",

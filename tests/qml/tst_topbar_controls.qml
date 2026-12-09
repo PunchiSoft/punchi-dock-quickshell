@@ -499,11 +499,18 @@ TestCase {
         networkProvider.wirelessEnabled = false
         networkProvider.wirelessHardwareEnabled = true
         networkProvider.connected = false
+        energyProviderFake.available = true
         energyProviderFake.manualInhibitionAvailable = true
         energyProviderFake.manuallyInhibited = false
         energyProviderFake.inhibitionPending = false
         energyProviderFake.inhibitionCalls = []
         energyProviderFake.currentProfile = "balanced"
+        energyProviderFake.hasBatteries = false
+        energyProviderFake.hasInternalBatteries = false
+        energyProviderFake.hasCumulative = false
+        energyProviderFake.chargeState = "unknown"
+        energyProviderFake.percentKnown = false
+        energyProviderFake.percent = -1
         networkProvider.connectionName = ""
         networkProvider.networks = []
         networkProvider.lastRequest = false
@@ -755,6 +762,140 @@ TestCase {
         }
     }
 
+    function test_energyIndicatorStaysAvailableAcrossPowerStates(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        verify(waitForRendering(view))
+        const indicator = findItem(view, "panelIndicator-energy")
+        verify(indicator.visible)
+        compare(indicator.text, "Power Management")
+        compare(findItem(view, "topBarTrayStatus"), null)
+        openControls(view)
+        compare(findItem(view, "controlCenterTile-energy"), null)
+        verify(findItem(view, "controlCenterTile-inhibit").visible)
+        view.closePopups()
+        tryCompare(view, "popupOpen", false)
+        mouseClick(indicator)
+        tryVerify(() => findItem(view, "topBarEnergyControl") !== null)
+        verify(findItem(view, "energyProfileSection").visible)
+        compare(findItem(view, "topBarEntryPopup").anchorItem, indicator)
+        verify(waitForRendering(view))
+        mouseClick(findItem(view, "energyDetailBack"))
+        tryCompare(view, "popupOpen", false)
+
+        energyProviderFake.currentProfile = "power-saver"
+        tryCompare(indicator, "visible", true)
+        verify(indicator.hasAccentColor)
+        compare(view.activePowerProfileColorId, "blue")
+        view.powerSaverColor = "amber"
+        compare(view.activePowerProfileColorId, "amber")
+        energyProviderFake.currentProfile = "performance"
+        compare(view.activePowerProfileColorId, "red")
+        view.powerProfileColorEnabled = false
+        compare(indicator.hasAccentColor, false)
+        energyProviderFake.currentProfile = "balanced"
+        energyProviderFake.hasBatteries = true
+        energyProviderFake.hasInternalBatteries = true
+        energyProviderFake.hasCumulative = true
+        energyProviderFake.percentKnown = true
+        energyProviderFake.percent = 100
+        energyProviderFake.chargeState = "fullyCharged"
+        tryCompare(indicator, "text", "Power and battery")
+        verify(indicator.visible)
+        energyProviderFake.chargeState = "discharging"
+        verify(indicator.visible)
+        // Profiles saved before the fixed placement may still contain the old mode.
+        view.panelItemModes = {energy: "hidden"}
+        verify(indicator.visible)
+        view.width = 380
+        tryVerify(() => view.energyIndicatorReservation >= indicator.implicitWidth)
+        verify(waitForRendering(view))
+        verify(indicator.visible)
+        const bounds = indicator.mapToItem(view, 0, 0)
+        verify(bounds.x >= 0 && bounds.x + indicator.width <= view.width)
+        energyProviderFake.available = false
+        tryCompare(indicator, "visible", false)
+    }
+
+    function test_energyTrayPointerActionsUseTheSharedBalloon(): void {
+        resetFakes()
+        energyProviderFake.hasBatteries = true
+        energyProviderFake.hasInternalBatteries = true
+        energyProviderFake.hasCumulative = true
+        energyProviderFake.percentKnown = true
+        energyProviderFake.percent = 99
+        energyProviderFake.chargeState = "discharging"
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        view.showBatteryPercentageRequested.connect(value => { view.showBatteryPercentage = value })
+        verify(waitForRendering(view))
+        const button = findItem(view, "panelIndicator-energy")
+        verify(button.visible)
+        compare(findItem(button, "topBarBatteryPercentageChip"), null)
+        const plainWidth = button.implicitWidth
+        verify(button.toolTipText.includes("Battery at 99%"))
+        verify(button.toolTipText.includes("Power Profile: Balanced"))
+        verify(button.toolTipText.includes("Middle-click to block"))
+        const before = energyProviderFake.inhibitionCalls.length
+        mouseClick(button, button.width / 2, button.height / 2, Qt.MiddleButton)
+        compare(energyProviderFake.inhibitionCalls.length, before + 1)
+        compare(energyProviderFake.manuallyInhibited, true)
+        compare(view.popupOpen, false)
+        verify(button.toolTipText.includes("Middle-click to resume"))
+        mouseClick(button, button.width / 2, button.height / 2, Qt.MiddleButton)
+        compare(energyProviderFake.manuallyInhibited, false)
+        mouseWheel(button, button.width / 2, button.height / 2, 0, -120)
+        compare(energyProviderFake.currentProfile, "performance")
+        mouseWheel(button, button.width / 2, button.height / 2, 0, 120)
+        compare(energyProviderFake.currentProfile, "balanced")
+
+        mouseClick(button, button.width / 2, button.height / 2, Qt.RightButton)
+        compare(view.entryId, "energyMenu")
+        const popup = findItem(view, "topBarEntryPopup")
+        compare(popup.anchorItem, button)
+        verify(waitForRendering(view))
+        const percentage = findItem(view, "topBarBatteryPercentageAction")
+        verify(percentage !== null && percentage.visible && !percentage.checked)
+        mouseClick(percentage)
+        tryCompare(view, "popupOpen", false)
+        compare(view.showBatteryPercentage, true)
+        tryVerify(() => findItem(button, "topBarBatteryPercentageChip")?.visible === true)
+        verify(waitForRendering(view))
+        const chip = findItem(button, "topBarBatteryPercentageChip")
+        const icon = findItem(button, "topBarButtonIcon")
+        compare(chip.displayText, "99%")
+        verify(chip.mapToItem(button, 0, 0).x >= icon.mapToItem(button, icon.width, 0).x)
+        const chipWidth = button.implicitWidth
+        verify(chipWidth > plainWidth)
+        verify(view.energyIndicatorReservation >= chipWidth)
+        energyProviderFake.percent = 4
+        compare(chip.displayText, "4%")
+        compare(button.implicitWidth, chipWidth)
+        const widePanel = view.width
+        view.width = 380
+        verify(waitForRendering(view))
+        verify(button.visible)
+        const bounds = button.mapToItem(view, 0, 0)
+        verify(bounds.x >= 0 && bounds.x + button.width <= view.width)
+        view.width = widePanel
+        verify(waitForRendering(view))
+        const settings = createTemporaryObject(spyComponent, test)
+        settings.target = view
+        settings.signalName = "settingsModuleRequested"
+        mouseClick(button, button.width / 2, button.height / 2, Qt.RightButton)
+        verify(waitForRendering(view))
+        mouseClick(findItem(view, "topBarEnergyInformationAction"))
+        compare(settings.signalArguments[0][0], "energyInfo")
+        tryCompare(view, "popupOpen", false)
+        energyProviderFake.chargeState = "fullyCharged"
+        tryVerify(() => findItem(button, "topBarBatteryPercentageChip") === null)
+        compare(button.implicitWidth, plainWidth)
+
+        verify(button.visible)
+        mouseClick(button)
+        tryVerify(() => findItem(view, "topBarEnergyControl") !== null)
+        compare(popup.anchorItem, button)
+    }
+
     function test_clipboardRoutesToKlipperWithoutMountingAnEmptyBalloon(): void {
         resetFakes()
         clipboardFake.available = true
@@ -772,17 +913,18 @@ TestCase {
         view.panelItemModes = {clipboard:"hidden"}
         openControls(view)
         compare(button.visible,false)
-        const tile = findItem(view,"controlCenterTile-clipboard")
-        verify(tile.visible && tile.enabled)
-        mouseClick(tile)
-        compare(spy.count,2)
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
+        view.controlCenterShowAll = true
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
+        compare(spy.count,1)
+        view.closePopups()
         tryCompare(view,"popupOpen",false)
         clipboardFake.available = false
         view.panelItemModes = {clipboard:"shown"}
         verify(waitForRendering(view))
         verify(button.visible && !button.enabled)
         openControls(view)
-        verify(tile.visible && !tile.enabled)
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
         clipboardFake.available = true
     }
     function test_entryBalloonsGiveTheirLoadedControlsVisibleGeometry_data(): var {
@@ -826,7 +968,7 @@ TestCase {
         resetFakes()
         const view = createTemporaryObject(fixture,test,{reducedMotion:true})
         openControls(view)
-        for (const id of ["dnd","storage","clipboard"]) {
+        for (const id of ["dnd","storage"]) {
             const tile = findItem(view,"controlCenterTile-" + id)
             compare(tile.text, "", "The native style must not paint a button label")
             verify(tile.label.length > 0)
@@ -902,7 +1044,7 @@ TestCase {
         tryCompare(screenshotTile, "activeFocus", true)
         keyClick(Qt.Key_End)
         tryCompare(strip, "currentPage", 1)
-        tryCompare(findItem(view, "controlCenterTile-energy"), "activeFocus", true)
+        tryCompare(recorder, "activeFocus", true)
         keyClick(Qt.Key_Home)
         tryCompare(strip, "currentPage", 0)
         tryCompare(firstRow[0], "activeFocus", true)
@@ -928,16 +1070,14 @@ TestCase {
         const viewport = findItem(view, "controlCenterTileViewport")
         tryCompare(strip, "pageSize", 4)
         compare(strip.pageCount, 2)
-        compare(strip.emptySlotCount, 1)
+        compare(strip.emptySlotCount, 3)
 
         const expectedIcons = {
             dnd: "notifications",
             storage: "device-notifier-symbolic",
             inhibit: "system-suspend-uninhibited-symbolic",
             screenshot: "spectacle",
-            record: "media-record",
-            clipboard: "klipper",
-            energy: "preferences-system-power-management"
+            record: "media-record"
         }
         for (const id of Object.keys(expectedIcons)) {
             const tile = findItem(view, "controlCenterTile-" + id)
@@ -961,10 +1101,13 @@ TestCase {
         mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
         compare(strip.currentPage, 1)
 
-        // Remaining page slot shows a centered enlarged "+" placeholder with hover tooltip and matching tile geometry.
+        // Remaining page slots show "+" placeholders with matching tile geometry.
         const addTile0 = findItem(view, "controlCenterTileAdd-0")
+        const addTile1 = findItem(view, "controlCenterTileAdd-1")
         verify(addTile0 !== null && addTile0.visible)
-        compare(findItem(view, "controlCenterTileAdd-1"), null)
+        verify(addTile1 !== null && addTile1.visible)
+        verify(findItem(view, "controlCenterTileAdd-2").visible)
+        compare(findItem(view, "controlCenterTileAdd-3"), null)
         compare(addTile0.width, strip.tileWidth)
         compare(addTile0.height, strip.tileHeight)
         compare(addTile0.Accessible.name, "Add")
@@ -1216,7 +1359,9 @@ TestCase {
         verify(!view.controlCenterSize.split,"Automatic placement must not leave an empty media column")
         verify(findItem(view,"panelIndicator-media").visible)
         verify(!findItem(view,"topBarMediaSection").visible)
-        for(const id of ["dnd","storage","clipboard"]) {
+        verify(findItem(view,"panelIndicator-clipboard").visible)
+        compare(findItem(view,"controlCenterTile-clipboard"), null)
+        for(const id of ["dnd","storage"]) {
             verify(findItem(view,"panelIndicator-"+id).visible)
             verify(findItem(view,"controlCenterTile-"+id).visible,
                 "Pinned Control Centre tile must stay anchored while its panel indicator is shown: " + id)
@@ -1227,13 +1372,13 @@ TestCase {
         verify(waitForRendering(view))
         compare(findItem(view,"topBarMediaSection").visible,!findItem(view,"panelIndicator-media").visible)
         const tilesStrip=findItem(view,"controlCenterTiles")
-        for(const id of ["dnd","storage","clipboard"])
+        for(const id of ["dnd","storage"])
             verify(tilesStrip.visibleIds.indexOf(id)>=0)
         view.width=1280
         view.panelItemModes={media:"shown",storage:"hidden",dnd:"shown",clipboard:"hidden"}
         verify(waitForRendering(view))
         verify(findItem(view,"topBarMediaSection").visible)
-        for(const id of ["dnd","storage","clipboard"])
+        for(const id of ["dnd","storage"])
             verify(findItem(view,"controlCenterTile-"+id).visible)
     }
     function test_dynamicPlacementPreservesVisibleFocus(): void {
@@ -1286,16 +1431,14 @@ TestCase {
         const mediaSection = findItem(view, "topBarMediaSection")
         const dndTile = findItem(view, "controlCenterTile-dnd")
         const storageTile = findItem(view, "controlCenterTile-storage")
-        const clipboardTile = findItem(view, "controlCenterTile-clipboard")
         verify(!mediaSection.visible)
-        verify(dndTile.visible && storageTile.visible && clipboardTile.visible)
+        verify(dndTile.visible && storageTile.visible)
         compare(view.controlCenterSize.split, false)
         view.controlCenterItemModes = {media: "shown", dnd: "shown"}
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         compare(view.controlCenterSize.split, true)
         compare(storageTile.visible, true)
-        compare(clipboardTile.visible, true)
         view.controlCenterItemModes = ({})
         tryCompare(mediaSection, "visible", false)
         tryCompare(dndTile, "visible", true)
@@ -1304,14 +1447,12 @@ TestCase {
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         tryCompare(storageTile, "visible", true)
-        tryCompare(clipboardTile, "visible", true)
         compare(view.controlCenterSize.split, true)
         view.controlCenterItemModes = {media: "disabled", dnd: "disabled"}
         tryCompare(mediaSection, "visible", false)
         tryCompare(dndTile, "visible", false)
         compare(view.controlCenterSize.split, false)
         compare(storageTile.visible, true)
-        compare(clipboardTile.visible, true)
     }
     function test_panelOverflowKeepsClockAndTilesReachable(): void {
         resetFakes()
