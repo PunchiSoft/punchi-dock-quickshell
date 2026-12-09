@@ -197,7 +197,7 @@ TestCase {
         }
         waitForRendering(menu)
         compare(monitorShortcut.text, "Meta+Escape")
-        compare(monitorShortcut.shortcutTokens.map(t => t.label), ["Super", "Esc"])
+        compare(monitorShortcut.shortcutTokens.map(t => t.label), ["Meta", "Esc"])
         verify(monitorShortcut.visible)
         verify(findChild(menu, "topBarSystemMonitorShortcut-cap-0") !== null)
         verify(findChild(menu, "topBarSystemMonitorShortcut-plus-1").visible)

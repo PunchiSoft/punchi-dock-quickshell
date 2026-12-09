@@ -18,12 +18,14 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QVariant>
+#include <KGlobalShortcutInfo>
 
 #include "adapters/kde/native/windows/kwintilingeditor.h"
 
 namespace {
 const QString kGlobalAccelService = QStringLiteral("org.kde.kglobalaccel");
 const QString kComponentPath = QStringLiteral("/component/kwin");
+const QString kAccelPath = QStringLiteral("/kglobalaccel");
 const QString kKWinService = QStringLiteral("org.kde.KWin");
 const QString kKWinPath = QStringLiteral("/KWin");
 const QString kFakeConnection = QStringLiteral("punchi-kglobalaccel-test");
@@ -56,12 +58,28 @@ public slots:
     void reconfigure() { ++reconfigureCalls; }
 };
 
+class FakeShortcutLookup final : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.KGlobalAccel")
+public:
+    QList<QKeySequence> keys;
+    QStringList lastAction;
+public slots:
+    QList<QKeySequence> shortcutKeys(const QStringList &action)
+    {
+        lastAction = action;
+        return keys;
+    }
+};
+
 class KWinTilingEditorTest final : public QObject
 {
     Q_OBJECT
 private:
     FakeKGlobalAccel m_component;
     FakeKWin m_kwin;
+    FakeShortcutLookup m_shortcuts;
     QDBusConnection m_fakeBus = QDBusConnection(QStringLiteral("invalid"));
     bool m_componentRegistered = false;
     bool m_kwinRegistered = false;
@@ -92,6 +110,8 @@ private:
         if (!m_componentRegistered) {
             if (!m_fakeBus.registerService(kGlobalAccelService)
                 || !m_fakeBus.registerObject(kComponentPath, &m_component,
+                    QDBusConnection::ExportAllSlots)
+                || !m_fakeBus.registerObject(kAccelPath, &m_shortcuts,
                     QDBusConnection::ExportAllSlots)) {
                 return false;
             }
@@ -112,6 +132,7 @@ private:
         if (!m_fakeBus.isConnected()) return;
         if (m_componentRegistered) {
             m_fakeBus.unregisterObject(kComponentPath);
+            m_fakeBus.unregisterObject(kAccelPath);
             m_fakeBus.unregisterService(kGlobalAccelService);
             m_componentRegistered = false;
         }
@@ -130,6 +151,8 @@ private:
         m_component.invokeCalls = 0;
         m_component.lastAction.clear();
         m_kwin.reconfigureCalls = 0;
+        m_shortcuts.keys.clear();
+        m_shortcuts.lastAction.clear();
     }
 
 private slots:
@@ -274,6 +297,28 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!editor.available(), 8000);
         QVERIFY(!editor.open());
         QCOMPARE(m_component.invokeCalls, 0);
+    }
+
+    void reportsConfiguredShortcutWithoutRequiringOneToOpen()
+    {
+        const QKeySequence defaultShortcut(Qt::META | Qt::Key_T);
+        m_shortcuts.keys = {defaultShortcut};
+        KWinTilingEditor editor;
+        QTRY_COMPARE(editor.shortcutText(), defaultShortcut.toString(QKeySequence::NativeText));
+        QCOMPARE(m_shortcuts.lastAction,
+            (QStringList{QStringLiteral("kwin"), QStringLiteral("Edit Tiles"), QString(), QString()}));
+
+        const QKeySequence remappedShortcut(Qt::CTRL | Qt::ALT | Qt::Key_Y);
+        m_shortcuts.keys = {remappedShortcut};
+        editor.refresh();
+        QTRY_COMPARE(editor.shortcutText(), remappedShortcut.toString(QKeySequence::NativeText));
+
+        m_shortcuts.keys.clear();
+        editor.refresh();
+        QTRY_VERIFY(editor.shortcutText().isEmpty());
+        QVERIFY(editor.available());
+        QVERIFY(editor.open());
+        QTRY_COMPARE(m_component.invokeCalls, 1);
     }
 };
 

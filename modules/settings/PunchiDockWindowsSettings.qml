@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 import "../../config"
 
 // Windows category. KWin owns window placement and the native tiling editor; this
@@ -19,6 +20,7 @@ ColumnLayout {
             root.tilingEditor.refresh()
     }
     onTilingEditorChanged: root.refreshEditor()
+    onVisibleChanged: if (visible) root.refreshEditor()
     Component.onCompleted: root.refreshEditor()
     PunchiSettingsCard {
         Layout.fillWidth: true
@@ -27,18 +29,21 @@ ColumnLayout {
             Layout.fillWidth: true
             text: qsTr("Native tiling editor")
             showSeparator: false
+            PunchiShortcutKeycaps {
+                id: tilingShortcut
+                shortcutObjectName: "tilingEditorShortcut"
+                shortcutText: editTilingButton.enabled ? root.tilingEditor.shortcutText : ""
+            }
             Button {
                 id: editTilingButton
                 objectName: "openTilingEditor"
                 text: qsTr("Edit tiling layout")
                 Accessible.name: text
+                Accessible.description: tilingShortcut.shortcutTokens.map(token => token.label).join(" + ")
                 enabled: root.tilingEditor !== null && root.tilingEditor.available === true
                 onClicked: if (root.tilingEditor !== null) root.tilingEditor.open()
             }
         }
-        // Explains what the native editor does, not only how it is opened. The
-        // shortcut is configurable in KDE's own shortcut settings and is not
-        // duplicated here.
         Label {
             objectName: "tilingEditorNote"
             Layout.fillWidth: true
@@ -46,7 +51,7 @@ ColumnLayout {
             Layout.rightMargin: Kirigami.Units.largeSpacing
             Layout.topMargin: Kirigami.Units.smallSpacing
             Layout.bottomMargin: Kirigami.Units.largeSpacing
-            text: qsTr("Opens KWin's native tiling editor (the same action as Meta+T), where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout. To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.")
+            text: qsTr("Opens KWin's native tiling editor, where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout. To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             font: Kirigami.Theme.smallFont
