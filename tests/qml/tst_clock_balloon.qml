@@ -568,6 +568,69 @@ TestCase {
         compare(monCalls, 1)
     }
 
+    function test_performanceProfileControlsShareDashboardState(): void {
+        const energy = createTemporaryObject(energyComponent, test)
+        const telemetry = createTemporaryObject(telemetryComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            energy: energy,
+            telemetry: telemetry,
+            powerProfileShortcut: "Meta+B"
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const dashboard = findChild(balloon, "clockDashboardTab")
+        balloon.currentTab = 1
+        verify(waitForRendering(balloon))
+        const performance = findChild(balloon, "clockPerformanceTab")
+        const card = findChild(performance, "clockDashboardPowerCard")
+        verify(card !== null && card.visible)
+        const saver = findChild(performance, "clockDashboardPowerProfile-power-saver")
+        const balanced = findChild(performance, "clockDashboardPowerProfile-balanced")
+        const fast = findChild(performance, "clockDashboardPowerProfile-performance")
+        verify(saver !== null && balanced !== null && fast !== null)
+        verify(balanced.checked)
+        compare(findChild(performance, "clockDashboardPowerShortcut").text, "Meta+B")
+        const gauge = findChild(performance, "clockPerfCpuGauge")
+        const bottomAction = findChild(performance, "clockPerfSystemMonitor")
+        verify(gauge.y < card.y)
+        verify(card.y + card.height < bottomAction.mapToItem(performance, 0, 0).y)
+
+        telemetry.gpuAvailable = true
+        verify(waitForRendering(performance))
+        verify(performance.implicitHeight <= dashboard.implicitHeight)
+        telemetry.gpuAvailable = false
+        verify(waitForRendering(performance))
+        verify(performance.implicitHeight <= dashboard.implicitHeight)
+
+        balloon.width = 430
+        verify(waitForRendering(balloon))
+        verify(performance.implicitHeight <= dashboard.implicitHeight)
+        verify(bottomAction.x + bottomAction.width <= performance.width)
+
+        mouseClick(fast)
+        compare(energy.requestedProfiles, ["performance"])
+        compare(card.activeColorId, "red")
+        balloon.currentTab = 0
+        verify(waitForRendering(balloon))
+        verify(findChild(dashboard, "clockDashboardPowerProfile-performance").checked)
+
+        energy.activeProfile = "power-saver"
+        balloon.currentTab = 1
+        verify(waitForRendering(balloon))
+        verify(saver.checked)
+        compare(card.activeColorId, "blue")
+
+        let settingsCalls = 0
+        balloon.powerSettingsRequested.connect(() => { settingsCalls++ })
+        mouseClick(findChild(performance, "clockDashboardPowerSettings"))
+        compare(settingsCalls, 1)
+
+        energy.profiles = []
+        verify(!fast.visible)
+        verify(findChild(performance, "clockDashboardPowerUnavailable").visible)
+    }
+
     function test_desktopPreviewsClipToTheHostOutput(): void {
         const desktops = createTemporaryObject(desktopsComponent, test)
         const balloon = createTemporaryObject(balloonComponent, test, {

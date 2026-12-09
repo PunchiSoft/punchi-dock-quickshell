@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add the shared power profile selector to the Clock Balloon's Performance tab
+  while keeping its content within the Dashboard height at the standard width.
+
 - Show KWin's configured tiling editor shortcut as keycaps beside the Settings
   button and use KDE's Meta label across shortcut keycaps.
 
