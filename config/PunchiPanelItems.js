@@ -2,12 +2,13 @@
 .pragma library
 .import "PunchiControlCenterItems.js" as LegacyItems
 
-const ids = LegacyItems.ids.slice()
+const ids = LegacyItems.ids.filter(id => id !== "dnd")
+const settingsIds = [...LegacyItems.ids, "notifications"]
 const modes = ["auto", "shown", "hidden"]
 
 function valid(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value)
-        && Object.keys(value).every(id => ids.indexOf(id) >= 0 && modes.indexOf(value[id]) >= 0)
+        && Object.keys(value).every(id => settingsIds.indexOf(id) >= 0 && modes.indexOf(value[id]) >= 0)
 }
 function mode(value, id) { return valid(value) && value[id] !== undefined ? value[id] : "auto" }
 function migrate(legacy) {
@@ -17,6 +18,7 @@ function migrate(legacy) {
     return result
 }
 function inPanel(value, showAll, id, relevant) {
+    if (id === "dnd") return false
     const selected = mode(value, id)
     return showAll || selected === "shown" || (selected === "auto" && relevant)
 }

@@ -135,12 +135,15 @@ Item {
     // Reserve the fixed buttons and the clock's own padding before deciding
     // whether the full date, its brief form or only the time fits.
     readonly property var desktopPeek: root.controls && root.controls.desktopPeek ? root.controls.desktopPeek : null
+    readonly property var notificationHistory: root.controls?.notificationHistory ?? null
+    readonly property real notificationBellReservation: notificationBell.visible
+        ? notificationBell.implicitWidth + barRow.spacing : 0
     readonly property real desktopPeekReservation: desktopPeekButton.visible
         ? desktopPeekButton.implicitWidth + barRow.spacing : 0
     readonly property real clockAvailableTextWidth: Math.max(0,
         barRow.width
         - punchiButton.implicitWidth - searchButton.implicitWidth
-        - quickControlsButton.implicitWidth
+        - quickControlsButton.implicitWidth - root.notificationBellReservation
         - indicatorStrip.implicitWidth - (indicatorStrip.visible ? barRow.spacing : 0)
         - (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
         - barRow.spacing * (root.clockCentered ? 5 : 4)
@@ -315,7 +318,7 @@ Item {
         }
     }
     readonly property real indicatorSpace: barRow.width - punchiButton.implicitWidth - searchButton.implicitWidth
-        - quickControlsButton.implicitWidth - minimumClockMetrics.advanceWidth
+        - quickControlsButton.implicitWidth - root.notificationBellReservation - minimumClockMetrics.advanceWidth
         - clockButton.leftPadding - clockButton.rightPadding - clockButton.standbyChromeWidth
         - barRow.spacing * (root.clockCentered ? 6 : 5)
     readonly property int indicatorCapacity: PanelItems.capacity(root.indicatorSpace - root.energyIndicatorReservation,
@@ -352,7 +355,13 @@ Item {
             root.toggleDesktopPeek()
             return
         }
-        if (id !== "energyMenu" && PanelItems.ids.indexOf(id) < 0) return
+        const fromTile = quickControlsPopup.openRequested
+            && anchor !== null && anchor.objectName.indexOf("controlCenterTile-") === 0
+        if (id === "dnd") {
+            if (!fromTile || anchor.objectName !== "controlCenterTile-dnd") return
+        } else if (id !== "energyMenu" && PanelItems.ids.indexOf(id) < 0) {
+            return
+        }
         if (id === "clipboard") {
             if (root.controls && root.controls.clipboard && root.controls.clipboard.available) {
                 root.closePopups()
@@ -365,8 +374,6 @@ Item {
             entryPopup.close()
             return
         }
-        const fromTile = quickControlsPopup.openRequested
-            && anchor !== null && anchor.objectName.indexOf("controlCenterTile-") === 0
         root.entryFromCentre = fromTile
         root.entryFromCentreOrigin = fromTile ? anchor : null
         root.preparePopupSwitch(entryPopup)
@@ -519,7 +526,7 @@ Item {
                 readonly property real rightUsed:
                     (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
                     + (indicatorStrip.visible ? indicatorStrip.implicitWidth + barRow.spacing : 0)
-                    + searchButton.implicitWidth + quickControlsButton.implicitWidth
+                    + searchButton.implicitWidth + quickControlsButton.implicitWidth + root.notificationBellReservation
                     + barRow.spacing * 3
                 readonly property real slack: Math.max(0,
                     barRow.width - leftUsed - rightUsed - clockCenterSlot.implicitWidth)
@@ -630,6 +637,26 @@ Item {
                             }
                         }
                     }
+                }
+            }
+            PunchiTopBarButton {
+                id: notificationBell
+                objectName: "topBarNotifications"
+                visible: !!root.notificationHistory?.available
+                    && PanelItems.inPanel(root.panelItemModes, root.panelShowAll, "notifications", true)
+                pointerHovered: root.pointerOver(notificationBell)
+                selectionActive: root.popupOpen
+                tooltipAnchorFloorY: root.popupAnchorFloorY
+                iconName: "notification-inactive-symbolic"
+                fallbackIconName: "notifications"
+                text: qsTr("Notifications")
+                toolTipText: text
+                showLabel: false
+                iconSize: root.effectiveIconSize
+                motionEnabled: !root.reducedMotion
+                onClicked: {
+                    if (root.notificationHistory?.open())
+                        root.preparePopupSwitch(null)
                 }
             }
             PunchiTopBarButton {

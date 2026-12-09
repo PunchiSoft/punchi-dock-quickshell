@@ -63,6 +63,7 @@ ShellRoot {
     PunchiEnergyService { id: energyService; provider: energy }
     PunchiMprisAdapter { id: mpris }
     PunchiNotificationStateAdapter { id: notificationState }
+    PunchiNotificationHistoryAdapter { id: notificationHistory }
     PunchiMprisAdapter { id: sessionMedia }
     PunchiAudioControlService { id: audioControl }
     PunchiKdeToolAdapter { id: tools }
@@ -155,6 +156,8 @@ ShellRoot {
             ["available", "adapterCount", "adapterName", "powered", "blocked", "devices"])
         probe.checkMethods(mpris, "PunchiMprisAdapter", ["playbackStatus"])
         probe.checkProperties(mpris, "PunchiMprisAdapter", ["players", "count"])
+        probe.checkMethods(notificationHistory, "PunchiNotificationHistoryAdapter", ["open"])
+        probe.checkProperties(notificationHistory, "PunchiNotificationHistoryAdapter", ["available"])
         probe.checkMethods(notificationState, "PunchiNotificationStateAdapter", ["refresh", "setManualEnabled"])
         probe.checkProperties(notificationState, "PunchiNotificationStateAdapter",
             ["available", "reading", "valid", "inhibited", "manualActive", "manualWritable", "lastError"])

@@ -16,7 +16,6 @@ QtObject {
     readonly property var nightLight: controls && controls.nightLight ? controls.nightLight : null
     readonly property var media: controls ? controls.media : null
     readonly property var storage: controls ? controls.storage : null
-    readonly property var dnd: controls ? controls.dnd : null
     readonly property var clipboard: controls && controls.clipboard ? controls.clipboard : null
     readonly property var energy: controls && controls.energy ? controls.energy : null
     readonly property var desktopPeek: controls && controls.desktopPeek ? controls.desktopPeek : null
@@ -25,8 +24,6 @@ QtObject {
             relevant: !!(network && network.devicePresent), status: network ? network.statusText : ""},
         {id: "bluetooth", text: qsTr("Bluetooth"), icon: bluetooth ? bluetooth.iconName : "network-bluetooth-inactive",
             relevant: !!(bluetooth && bluetooth.available && bluetooth.powered && !bluetooth.blocked), status: bluetooth ? bluetooth.statusText : ""},
-        {id: "dnd", text: qsTr("Do Not Disturb"), icon: "notifications-disabled",
-            relevant: !!(dnd && dnd.active), status: dnd ? dnd.statusText : ""},
         {id: "brightness", text: qsTr("Brightness and Color"),
             icon: nightLight && nightLight.running ? "redshift-status-on-symbolic" : "brightness-high",
             relevant: !!(brightness && brightness.hasControl)

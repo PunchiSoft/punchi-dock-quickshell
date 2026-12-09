@@ -91,6 +91,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/media/spectrumanalyzer.h adapters/kde/native/media/spectrumanalyzer.cpp
         adapters/kde/native/media/pipewireaudiobackend.h adapters/kde/native/media/pipewireaudiobackend.cpp
         adapters/kde/native/media/audiospectrumcontrol.h adapters/kde/native/media/audiospectrumcontrol.cpp
+        adapters/kde/native/notifications/notificationhistorylauncher.h adapters/kde/native/notifications/notificationhistorylauncher.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
         adapters/kde/native/power/energycontrol.h adapters/kde/native/power/energycontrol.cpp
         adapters/kde/native/power/energyparser.h adapters/kde/native/power/energyparser.cpp

@@ -33,12 +33,12 @@ TestCase {
         return null
     }
 
-    function test_segmentedNineRowsKeyboardAndShowAllNotice(): void {
+    function test_segmentedRowsKeyboardAndShowAllNotice(): void {
         const settings = createTemporaryObject(settingsComponent, test)
         const card = createTemporaryObject(cardComponent, test, { settings: settings, width: 760 })
         verify(waitForRendering(card))
 
-        const ids = ["wifi", "bluetooth", "dnd", "brightness", "volume", "media", "storage", "clipboard", "desktopPeek"]
+        const ids = ["wifi", "bluetooth", "brightness", "volume", "media", "storage", "clipboard", "notifications", "desktopPeek"]
         for (const id of ids) {
             const group = findByObjectName(card, "controlCenterMode-" + id)
             verify(group !== null)
@@ -51,6 +51,7 @@ TestCase {
         }
 
         compare(findByObjectName(card, "controlCenterMode-energy"), null)
+        compare(findByObjectName(card, "controlCenterMode-dnd"), null)
 
         // Tab stops once per row (at the currently selected option); Right arrow moves within the row.
         const wifiOpt0 = findByObjectName(card, "controlCenterMode-wifi-option-0")

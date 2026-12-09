@@ -26,12 +26,12 @@ PunchiSettingsCard {
     readonly property var entries: [
         {id: "wifi", text: qsTr("Wi-Fi")},
         {id: "bluetooth", text: qsTr("Bluetooth")},
-        {id: "dnd", text: qsTr("Do Not Disturb")},
         {id: "brightness", text: qsTr("Brightness")},
         {id: "volume", text: qsTr("Volume")},
         {id: "media", text: qsTr("Media")},
         {id: "storage", text: qsTr("Removable storage")},
         {id: "clipboard", text: qsTr("Clipboard")},
+        {id: "notifications", text: qsTr("Notifications")},
         {id: "desktopPeek", text: qsTr("Peek at Desktop")}
     ]
     readonly property var modeLabels: [
@@ -180,7 +180,7 @@ PunchiSettingsCard {
             Layout.fillWidth: true
             text: row.modelData.text
             controlObjectName: "controlCenterMode-" + row.modelData.id
-            options: row.modelData.id === "clipboard"
+            options: row.modelData.id === "clipboard" || row.modelData.id === "notifications"
                 ? [root.modeLabels[0], root.modeLabels[1], qsTr("Hidden")] : root.modeLabels
             mutedOverride: !!(root.settings && root.settings.panelShowAll)
             showSeparator: row.index + 1 < root.entries.length
