@@ -14,6 +14,7 @@ ColumnLayout {
     property var screens: []
     property string primaryScreenName: ""
     property var runningApplications: null
+    property var applicationCatalog: null
     spacing: Kirigami.Units.largeSpacing
 
     function focusFirst(): void {
@@ -94,6 +95,7 @@ ColumnLayout {
             PunchiControlCenterSettingsCard {
                 id: controlCenterCard
                 settings: root.settings
+                applicationCatalog: root.applicationCatalog
             }
             Item { Layout.fillHeight: true }
         }

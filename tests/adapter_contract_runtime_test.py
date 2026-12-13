@@ -215,7 +215,7 @@ ShellRoot {
              "lastTarget", "lastSuccess", "lastError"])
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "launchScreenCapture",
-             "launchPlasmaWeather", "launchKWeather",
+             "launchDisplayOsd", "launchPlasmaWeather", "launchKWeather",
              "openSettingsModule", "settingsModuleId", "openAbout",
              "openSystemSettings", "openSystemMonitor"])
         probe.checkMethods(sessionMedia, "PunchiMprisAdapter", ["playbackStatus", "refreshPosition", "seekTo"])
@@ -231,7 +231,7 @@ ShellRoot {
         probe.checkProperties(audioPreferences, "PunchiAudioPreferencesAdapter", ["osdVisible", "osdWritable", "boostEnabled", "boostWritable"])
         probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
         probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
-        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active", "screenCaptureAvailable", "plasmaWeatherAvailable", "kweatherAvailable"])
+        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active", "screenCaptureAvailable", "displayOsdAvailable", "plasmaWeatherAvailable", "kweatherAvailable"])
         probe.checkMethods(shortcutHints, "PunchiGlobalShortcutHintsAdapter", ["refresh"])
         probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
             ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout", "powerProfile"])

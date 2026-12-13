@@ -5,12 +5,15 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../config"
+import "../../components"
 import "../../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "../../config/PunchiPanelItems.js" as PunchiPanelItems
+import "../../config/PunchiControlCenterItems.js" as PunchiControlCenterItems
 
 PunchiSettingsCard {
     id: root
     required property PunchiShellSettings settings
+    property var applicationCatalog: null
     objectName: "controlCenterCard"
     title: qsTr("Layout")
     Layout.fillWidth: true
@@ -191,6 +194,88 @@ PunchiSettingsCard {
                 const modes = Object.assign({}, root.settings.panelItemModes)
                 modes[row.modelData.id] = PunchiPanelItems.modes[index]
                 root.settings.panelItemModes = modes
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("Quick launch apps")
+            font.weight: Font.DemiBold
+            color: Kirigami.Theme.textColor
+        }
+        Label {
+            objectName: "controlCenterQuickAppsCount"
+            text: qsTr("%1 / %2")
+                .arg(root.settings && root.settings.controlCenterPinnedApps
+                    ? root.settings.controlCenterPinnedApps.length : 0)
+                .arg(PunchiControlCenterItems.maximumQuickApps)
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+        }
+    }
+    Label {
+        objectName: "controlCenterQuickAppsEmpty"
+        visible: !(root.settings && root.settings.controlCenterPinnedApps
+            && root.settings.controlCenterPinnedApps.length > 0)
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        text: qsTr("Click any + slot in the Control centre to pin up to %1 apps.")
+            .arg(PunchiControlCenterItems.maximumQuickApps)
+        wrapMode: Text.WordWrap
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+    }
+    Repeater {
+        model: root.settings ? root.settings.controlCenterPinnedApps : []
+        delegate: RowLayout {
+            id: quickAppRow
+            required property string modelData
+            required property int index
+            readonly property var appEntry: {
+                if (!root.applicationCatalog) return null
+                root.applicationCatalog.revision
+                return root.applicationCatalog.application(quickAppRow.modelData)
+            }
+            readonly property string appTitle: quickAppRow.appEntry
+                && quickAppRow.appEntry.name && quickAppRow.appEntry.name.length > 0
+                ? quickAppRow.appEntry.name : quickAppRow.modelData
+            readonly property string appIcon: quickAppRow.appEntry
+                && quickAppRow.appEntry.appIconName && quickAppRow.appEntry.appIconName.length > 0
+                ? quickAppRow.appEntry.appIconName
+                : (quickAppRow.appEntry && quickAppRow.appEntry.iconName
+                    && quickAppRow.appEntry.iconName.length > 0
+                    ? quickAppRow.appEntry.iconName : "application-x-executable")
+
+            objectName: "controlCenterQuickAppRow-" + quickAppRow.modelData
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                source: quickAppRow.appIcon
+                isMask: false
+                Accessible.ignored: true
+            }
+            Label {
+                Layout.fillWidth: true
+                text: quickAppRow.appTitle
+                elide: Text.ElideRight
+            }
+            ToolButton {
+                objectName: "controlCenterQuickAppRemove-" + quickAppRow.modelData
+                PunchiPointerCursor {}
+                icon.name: "list-remove"
+                Accessible.name: qsTr("Remove %1").arg(quickAppRow.appTitle)
+                onClicked: if (root.settings) root.settings.removeControlCenterApp(quickAppRow.modelData)
             }
         }
     }

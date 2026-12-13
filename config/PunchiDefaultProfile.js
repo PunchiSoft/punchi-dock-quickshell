@@ -83,8 +83,9 @@ const profile = {
     topBarSelectedDesktops: [],
     topBarActivityMode: "all",
     topBarSelectedActivities: [],
-    topBarOpacity: "opaque",
+    topBarOpacity: "adaptive",
     topBarFloating: "panel",
+    topBarFloatingAttachOnContact: true,
     // Logical panel measurements. The defaults reproduce the pre-setting
     // 48 px bar and 22 px small-medium icons; 100 % is the former controls card.
     topBarHeight: 48,
@@ -133,6 +134,7 @@ const profile = {
     // percentage and only applies to the 21-unit base width.
     controlCenterLayout: "compact",
     controlCenterKeepOpen: false,
+    controlCenterPinnedApps: [],
     panelItemModes: {},
     panelShowAll: false,
     controlCenterItemModes: {},

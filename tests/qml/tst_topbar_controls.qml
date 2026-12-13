@@ -384,6 +384,8 @@ TestCase {
         property var storage: storageFake
         property var clipboard: clipboardFake
         property var energy: PunchiEnergyService { provider: energyProviderFake }
+        property var applicationCatalog: null
+        property var applicationSearch: null
     }
     Component {
         id: notificationHistoryFixture
@@ -1174,13 +1176,10 @@ TestCase {
         tryCompare(strip, "currentPage", 1)
         tryCompare(viewport, "visualPage", 1)
 
-        // Clicking an "Add" placeholder forwards to Dock configuration.
-        const dockSpy = createTemporaryObject(spyComponent, test, {
-            target: view,
-            signalName: "dockSettingsRequested"
-        })
+        // Clicking an "Add" placeholder opens the inline quick app picker.
+        const card = findItem(view, "topBarControlsCard")
         mouseClick(addTile0)
-        tryCompare(dockSpy, "count", 1)
+        tryCompare(card, "detailSection", "addApp")
     }
 
     function test_captureTilesDispatchAfterClosingTheCentre(): void {
@@ -3339,5 +3338,159 @@ TestCase {
         bluetoothProvider.changed()
         tryCompare(fakeControls.bluetooth, "pending", false)
         bluetoothProvider.devices = []
+    }
+
+    function test_displayTilePlacementAndClick(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test)
+        view.displayOsdAvailable = true
+        view.screenCaptureAvailable = true
+        view.multipleScreens = false
+        view.openQuickControls()
+        const strip = findItem(view, "controlCenterTiles")
+        verify(strip !== null)
+        // Auto mode hides display when only 1 screen is connected.
+        verify(strip.visibleIds.indexOf("display") < 0)
+
+        view.multipleScreens = true
+        const inhibitIdx = strip.visibleIds.indexOf("inhibit")
+        const displayIdx = strip.visibleIds.indexOf("display")
+        const screenshotIdx = strip.visibleIds.indexOf("screenshot")
+        verify(inhibitIdx >= 0 && displayIdx > inhibitIdx && screenshotIdx > displayIdx)
+
+        const displayTile = findItem(view, "controlCenterTile-display")
+        verify(displayTile !== null && displayTile.visible)
+        const osdSpy = createTemporaryObject(spyComponent, test)
+        osdSpy.target = view
+        osdSpy.signalName = "displayOsdRequested"
+        const settingsSpy = createTemporaryObject(spyComponent, test)
+        settingsSpy.target = view
+        settingsSpy.signalName = "settingsModuleRequested"
+
+        mouseClick(displayTile, displayTile.width / 2, displayTile.height / 2, Qt.RightButton)
+        compare(settingsSpy.count, 1)
+        compare(settingsSpy.signalArguments[0][0], "display")
+
+        view.openQuickControls()
+        const displayTileAgain = findItem(view, "controlCenterTile-display")
+        mouseClick(displayTileAgain)
+        tryCompare(osdSpy, "count", 1)
+    }
+
+    Component {
+        id: fakeCatalogComponent
+        QtObject {
+            property int revision: 0
+            property var apps: ({
+                "org.kde.konsole.desktop": {
+                    appId: "org.kde.konsole",
+                    desktopId: "org.kde.konsole.desktop",
+                    name: "Konsole",
+                    iconName: "utilities-terminal",
+                    appIconName: "utilities-terminal",
+                    description: "Terminal",
+                    installed: true
+                },
+                "org.kde.dolphin.desktop": {
+                    appId: "org.kde.dolphin",
+                    desktopId: "org.kde.dolphin.desktop",
+                    name: "Dolphin",
+                    iconName: "system-file-manager",
+                    appIconName: "system-file-manager",
+                    description: "File Manager",
+                    installed: true
+                }
+            })
+            function application(id) {
+                return apps[id] || ({ installed: false })
+            }
+        }
+    }
+
+    Component {
+        id: fakeSearchModelComponent
+        ListModel {
+            property string query: ""
+            Component.onCompleted: {
+                append({
+                    desktopId: "org.kde.konsole.desktop",
+                    name: "Konsole",
+                    iconName: "utilities-terminal",
+                    appIconName: "utilities-terminal",
+                    description: "Terminal"
+                })
+                append({
+                    desktopId: "org.kde.dolphin.desktop",
+                    name: "Dolphin",
+                    iconName: "system-file-manager",
+                    appIconName: "system-file-manager",
+                    description: "File Manager"
+                })
+            }
+        }
+    }
+
+    function test_quickAppsInlinePickerPinLaunchRemoveAndLimit(): void {
+        resetFakes()
+        const catalog = createTemporaryObject(fakeCatalogComponent, test)
+        const searchModel = createTemporaryObject(fakeSearchModelComponent, test)
+        fakeControls.applicationCatalog = catalog
+        fakeControls.applicationSearch = searchModel
+
+        const view = createTemporaryObject(fixture, test)
+        view.openQuickControls()
+        const strip = findItem(view, "controlCenterTiles")
+        const card = findItem(view, "topBarControlsCard")
+        verify(strip !== null && card !== null)
+        verify(strip.emptySlotCount > 0)
+
+        const pinSpy = createTemporaryObject(spyComponent, test)
+        pinSpy.target = view
+        pinSpy.signalName = "controlCenterQuickAppPinRequested"
+        const launchSpy = createTemporaryObject(spyComponent, test)
+        launchSpy.target = view
+        launchSpy.signalName = "controlCenterQuickAppLaunchRequested"
+        const removeSpy = createTemporaryObject(spyComponent, test)
+        removeSpy.target = view
+        removeSpy.signalName = "controlCenterQuickAppRemoveRequested"
+
+        const addTile = findItem(view, "controlCenterTileAdd-0")
+        verify(addTile !== null && addTile.visible)
+        mouseClick(addTile)
+        tryCompare(card, "detailSection", "addApp")
+        tryCompare(card, "detailProgress", 1)
+
+        const picker = findItem(view, "topBarQuickAppPicker")
+        verify(picker !== null && picker.visible)
+        const konsoleRow = findItem(picker, "quickAppPickerRow-org.kde.konsole.desktop")
+        verify(konsoleRow !== null)
+        mouseClick(konsoleRow)
+        compare(pinSpy.count, 1)
+        compare(pinSpy.signalArguments[0][0], "org.kde.konsole.desktop")
+        tryCompare(card, "detailProgress", 0)
+
+        view.controlCenterPinnedApps = ["org.kde.konsole.desktop"]
+        const pinnedTile = findItem(view, "controlCenterTile-app-org.kde.konsole.desktop")
+        verify(pinnedTile !== null)
+        strip.currentPage = Math.floor(strip.visibleIds.indexOf("app:org.kde.konsole.desktop") / strip.pageSize)
+        tryCompare(pinnedTile, "x", pinnedTile.columnIndex * (strip.tileWidth + strip.gap))
+        verify(pinnedTile.visible)
+
+        mouseClick(pinnedTile, pinnedTile.width / 2, pinnedTile.height / 2, Qt.RightButton)
+        compare(removeSpy.count, 1)
+        compare(removeSpy.signalArguments[0][0], "org.kde.konsole.desktop")
+
+        mouseClick(pinnedTile)
+        compare(launchSpy.count, 1)
+        compare(launchSpy.signalArguments[0][0], "org.kde.konsole.desktop")
+
+        const tenApps = []
+        for (let i = 0; i < 10; ++i) tenApps.push("app-" + i + ".desktop")
+        view.controlCenterPinnedApps = tenApps
+        compare(strip.canAddQuickApp, false)
+        compare(strip.emptySlotCount, 0)
+
+        fakeControls.applicationCatalog = null
+        fakeControls.applicationSearch = null
     }
 }

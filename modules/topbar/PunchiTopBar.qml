@@ -43,6 +43,12 @@ PanelWindow {
         && root.services.windowVisibility.available
         && root.services.windowVisibility.overlaps(Qt.rect(
             root.screenGeometry.x, root.screenGeometry.y, root.screenGeometry.width, view.barHeight)))
+    readonly property bool touchingWindow: !!(root.services && root.services.windowVisibility
+        && root.services.windowVisibility.available
+        && root.services.windowVisibility.overlaps(Qt.rect(
+            root.screenGeometry.x, root.screenGeometry.y, root.screenGeometry.width, view.barHeight + 2)))
+    readonly property bool barContact: root.visibilityMode === "reserve"
+        ? root.touchingWindow : root.contact
     readonly property bool dodgeHidden: root.visibilityMode === "dodge-windows" && root.contact
     readonly property bool barAllowed: root.windowAllowed && !root.fullscreenCovered
         && !root.dodgeHidden && !root.menuObscuresBar
@@ -198,7 +204,8 @@ PanelWindow {
         visibilityMode: root.visibilityMode
         floatingMode: root.settings ? root.settings.topBarFloating : "panel"
         opacityMode: root.settings ? root.settings.topBarOpacity : "opaque"
-        contact: root.contact
+        contact: root.barContact
+        floatingAttachOnContact: root.settings ? root.settings.topBarFloatingAttachOnContact : true
         configuredBarHeight: root.settings ? root.settings.topBarHeight : 48
         configuredIconSize: root.settings ? root.settings.topBarIconSize : 22
         clockTimeFormat: root.settings ? root.settings.topBarClockTimeFormat : "system"
@@ -248,6 +255,20 @@ PanelWindow {
                 console.warn("Punchi: could not start Spectacle for screen capture")
                 view.openQuickControls()
             }
+        }
+        displayOsdAvailable: !!(root.services && root.services.displayOsdAvailable)
+        multipleScreens: Quickshell.screens.length >= 2
+        onDisplayOsdRequested: if (root.services) root.services.launchDisplayOsd()
+        controlCenterPinnedApps: root.settings ? root.settings.controlCenterPinnedApps : []
+        onControlCenterQuickAppLaunchRequested: desktopId => {
+            if (!applicationLauncher.launch(desktopId))
+                console.warn("Punchi Dock Quickshell: quick app launch rejected", desktopId)
+        }
+        onControlCenterQuickAppPinRequested: desktopId => {
+            if (root.settings) root.settings.addControlCenterApp(desktopId)
+        }
+        onControlCenterQuickAppRemoveRequested: desktopId => {
+            if (root.settings) root.settings.removeControlCenterApp(desktopId)
         }
         onSettingsModuleRequested: function(module) {
             if (root.services) root.services.openSettingsModule(module)

@@ -36,6 +36,11 @@ for third-party desktop apps without replacing Plasma's tray.
   applies when another screen borders the top edge.
 - The surface stays transparent and input-transparent outside the bar and the open
   popup. Popups are clamped inside their screen.
+- When **Floating** is set to **Panel** and **Always visible** is active,
+  **Attach on window contact** (`topBarFloatingAttachOnContact`, enabled by
+  default in **Settings → Panel → Top panel**) smoothly docks the floating pill
+  into a full-width edge ribbon without corner gaps whenever a window touches
+  the bar's reserved edge.
 - Turning the switch off, removing a selected screen or stopping Punchi destroys
   the corresponding window, its popups, subscriptions and reserved area.
 - **Screens and desktops** in Settings → Panel can follow the dock's screen
@@ -58,7 +63,7 @@ for third-party desktop apps without replacing Plasma's tray.
 | --- | --- |
 | **Punchi** | Compact menu with **About This Computer…**, **System Settings…**, **Discover**, **Recent Files**, **System Monitor…**, **Dock Settings…**, and the session actions **Suspend**, **Restart…**, **Shut Down…**, **Lock Screen** and **Log Out &lt;user&gt;…** (with elided display name and passive right-aligned KDE global shortcut keycap pills joined by `+` read from `KGlobalAccel` when assigned) |
 | **Search** | Opens KRunner once per gesture through its `org.kde.krunner` D-Bus interface, falling back to the fixed `krunner` executable when no instance owns the name |
-| **Quick controls** | A compact card with Wi-Fi and Bluetooth, paginated shortcuts including Do Not Disturb, **Storage** with device count, **Block sleep and screen locking**, optional Spectacle capture and recording, and **Peek at Desktop**, plus brightness, volume, and contextual MPRIS playback |
+| **Quick controls** | A compact card with Wi-Fi and Bluetooth, paginated shortcuts including Do Not Disturb, **Storage** with device count, **Block sleep and screen locking**, **Display Configuration** (KScreen OSD selector), optional Spectacle capture and recording, **Peek at Desktop**, and up to 10 user-pinned quick-launch apps, plus brightness, volume, and contextual MPRIS playback |
 | **Clock** | Time and date from the system locale and time zone, configurable in position (**Center** Clock Well or **Right**) and popup mode (segmented 4-tab **Balloon** by default or classic **Calendar**), with optional CPU `%` and active MPRIS equalizer standby pills inside the Clock Well |
 
 The quick-controls card is pinned to the right margin of its screen and groups
@@ -72,12 +77,19 @@ without inline labels (top-bar indicators remain symbolic) and surfacing each
 tile's label in a hover tooltip and accessible name. Additional pages appear when
 the available width or the number of visible shortcuts requires them, and
 remaining unoccupied slots on the last page display centered **+** placeholder
-tiles (`Add` tooltip/accessible name) that open Dock settings toward future tile
-configuration. Users can switch pages with mouse-wheel or touchpad scrolling using the shared elastic transition (reduced motion settles
+tiles (`Add` tooltip/accessible name) while fewer than 10 quick apps are pinned.
+Clicking **+** opens an inline searchable application picker to pin installed
+applications into Control Centre; left-clicking a pinned app launches it, and
+right-clicking (or pressing Menu / Shift+F10) removes it (also manageable from
+**Settings → Panel → Control centre**). Users can switch pages with mouse-wheel
+or touchpad scrolling using the shared elastic transition (reduced motion settles
 immediately), clicking the page dots, or moving focused tiles with the arrow,
-Home and End keys. **Storage** shows the connected device count. When Spectacle
-is installed, **Screenshot** and **Record Screen** close the centre and open
-KDE's native region selector.
+Home and End keys. **Storage** shows the connected device count. **Display
+Configuration** appears between **Block sleep and screen locking** and
+**Screenshot** when `org.kde.kscreen.osdService` is available (auto-shown with
+multiple displays), opening KDE's native display mode selector on click and
+`kcm_kscreen` on right-click. When Spectacle is installed, **Screenshot** and
+**Record Screen** close the centre and open KDE's native region selector.
 
 The bar uses a short hover fade. The quick-controls card scales from the
 gear button with a short rise and fade and the same elastic easing as the

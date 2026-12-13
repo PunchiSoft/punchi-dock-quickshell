@@ -46,7 +46,7 @@ function utf8ByteLength(text) {
 
 const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "recentApplicationsEnabled", "updateBadgeEnabled", "runningMarkersFollowDesktop",
-    "avoidInnerEdgeAutoHide", "topBarEnabled", "controlCenterCustom",
+    "avoidInnerEdgeAutoHide", "topBarEnabled", "topBarFloatingAttachOnContact", "controlCenterCustom",
     "topBarMenuButtonShowText", "topBarClockShowCpuPill", "topBarClockShowMediaPill",
     "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor",
     "topBarClockShowWeatherPill", "topBarPowerProfileColorEnabled", "topBarThirdPartyTrayEnabled", "topBarShowBatteryPercentage",
@@ -218,6 +218,9 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "controlCenterKeepOpen")
             && typeof profile.controlCenterKeepOpen !== "boolean") return "invalid-field"
+    if (own(profile, "controlCenterPinnedApps")
+            && !PunchiControlCenterItems.validQuickApps(profile.controlCenterPinnedApps))
+        return "invalid-field"
     if (own(profile, "controlCenterLayout")
             && !PunchiControlCenterGeometry.validLayout(profile.controlCenterLayout)) return "invalid-field"
     if (own(profile, "panelItemModes") && !PunchiPanelItems.valid(profile.panelItemModes)) return "invalid-field"

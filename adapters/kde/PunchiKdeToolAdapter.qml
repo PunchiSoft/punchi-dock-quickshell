@@ -19,6 +19,8 @@ QtObject {
     function launchPlasmaWeather(): bool { return root.launcher.launchPlasmaWeather() }
     readonly property bool kweatherAvailable: root.active && root.launcher.kweatherAvailable()
     function launchKWeather(): bool { return root.launcher.launchKWeather() }
+    readonly property bool displayOsdAvailable: root.active && root.launcher.displayOsdAvailable()
+    function launchDisplayOsd(): bool { return root.launcher.launchDisplayOsd() }
     function openAbout(): bool { return root.launcher.openAbout() }
     function openSystemSettings(): bool { return root.launcher.openSystemSettings() }
     function openSystemMonitor(): bool { return root.launcher.openSystemMonitor() }
