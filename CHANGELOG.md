@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Use monochrome symbolic icons for the top-panel **Peek at Desktop** trigger
+  and Control Centre system tiles (`isMask: !tile.isApp` so pinned apps stay
+  full-color), add a responsive 3-column Dashboard layout in Clock Balloon with
+  radial **System Status** rings and vertical weather summary, bound balloon
+  width across narrow, wide, and ultra-wide screens, and keep centered popup
+  anchors aligned across output scale/resolution changes.
+
 - Add inline quick-launch app pinning (`controlCenterPinnedApps`, up to 10 apps)
   to Control Centre `+` slots via `PunchiTopBarQuickAppPicker` and
   `PunchiControlCenterSettingsCard`, a **Display Configuration** tile

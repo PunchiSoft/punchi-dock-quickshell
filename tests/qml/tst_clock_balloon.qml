@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
+import org.kde.kirigami as Kirigami
 import "../../modules/topbar"
 import "../../services"
 
@@ -686,7 +687,7 @@ TestCase {
         view.clockAlignment = view.clockCentered ? "right" : "center"
         waitForRendering(view)
         fuzzyCompare(button.mapToItem(view, button.width, 0).x, right, 1)
-        compare(button.iconName, "user-desktop")
+        compare(button.iconName, "user-desktop-symbolic")
         mouseClick(button)
         compare(peek.calls, 1)
         peek.showingDesktop = true
@@ -696,7 +697,7 @@ TestCase {
         tryVerify(() => view.controlsCard !== null)
         const tile = findChild(view.controlsCard, "controlCenterTile-desktopPeek")
         verify(tile !== null)
-        compare(findChild(tile, "controlCenterTileIcon").source, "user-desktop")
+        compare(findChild(tile, "controlCenterTileIcon").source, "user-desktop-symbolic")
         compare(tile.Accessible.checked, true)
         compare(tile.Accessible.name, button.toolTipText)
     }
@@ -1357,5 +1358,30 @@ TestCase {
         verify(waitForRendering(balloon))
         compare(layer.rotation, 0)
         verify(!cassette.visible && !cdOverlay.visible)
+    }
+
+    function test_dashboardAdaptsBetweenThreeTwoAndOneColumnLayouts(): void {
+        const telemetry = createTemporaryObject(telemetryComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            width: Math.round(Kirigami.Units.gridUnit * 42),
+            telemetry: telemetry
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+        const dash = findChild(balloon, "clockDashboardTab")
+        verify(dash !== null)
+        compare(dash.threeColumnLayout, true)
+        compare(findChild(balloon, "clockDashboardWeatherCard").verticalCompact, true)
+
+        balloon.width = Math.round(Kirigami.Units.gridUnit * 30)
+        wait(0)
+        compare(dash.threeColumnLayout, false)
+        compare(dash.wideLayout, true)
+        compare(findChild(balloon, "clockDashboardWeatherCard").verticalCompact, false)
+
+        balloon.width = Math.round(Kirigami.Units.gridUnit * 22)
+        wait(0)
+        compare(dash.threeColumnLayout, false)
+        compare(dash.wideLayout, false)
     }
 }

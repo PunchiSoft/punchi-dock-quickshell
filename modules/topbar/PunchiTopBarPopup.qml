@@ -70,15 +70,21 @@ Popup {
     // screen edge before the first layout.
     readonly property real anchorLeftX: root.anchorItem && root.parent
         ? root.anchorItem.mapToItem(root.parent, 0, 0).x + root.anchorItem.x * 0
+            + root.parent.width * 0
+            + (root.anchorItem.parent ? root.anchorItem.parent.x * 0 + root.anchorItem.parent.width * 0 : 0)
         : root.screenMargin
     readonly property real anchorRightX: root.anchorItem && root.parent
         ? root.anchorItem.mapToItem(root.parent, root.anchorItem.width, 0).x
             + root.anchorItem.width * 0 + root.anchorItem.x * 0
+            + root.parent.width * 0
+            + (root.anchorItem.parent ? root.anchorItem.parent.x * 0 + root.anchorItem.parent.width * 0 : 0)
         : root.screenMargin
     readonly property real anchorCenterX: (root.anchorLeftX + root.anchorRightX) / 2
     readonly property real rawAnchorBottomY: root.anchorItem && root.parent
         ? root.anchorItem.mapToItem(root.parent, 0, root.anchorItem.height).y
             + root.anchorItem.y * 0 + root.anchorItem.height * 0
+            + root.parent.height * 0
+            + (root.anchorItem.parent ? root.anchorItem.parent.y * 0 + root.anchorItem.parent.height * 0 : 0)
         : 0
     readonly property real anchorBottomY: Math.max(root.minimumAnchorBottomY,
         root.rawAnchorBottomY)

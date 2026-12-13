@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import "../../components"
 import "PunchiTelemetryStyle.js" as TelemetryStyle
@@ -35,6 +36,7 @@ ColumnLayout {
     signal weatherUnitChanged(string unit)
 
     objectName: "clockDashboardTab"
+    readonly property bool threeColumnLayout: width >= Kirigami.Units.gridUnit * 36
     readonly property bool wideLayout: width >= Kirigami.Units.gridUnit * 26
     spacing: Kirigami.Units.smallSpacing * 1.5
 
@@ -235,44 +237,68 @@ ColumnLayout {
 
     GridLayout {
         Layout.fillWidth: true
-        columns: root.wideLayout ? 2 : 1
+        columns: root.threeColumnLayout ? 3 : (root.wideLayout ? 2 : 1)
         columnSpacing: Kirigami.Units.smallSpacing * 1.5
         rowSpacing: Kirigami.Units.smallSpacing * 1.5
 
-        PunchiTopBarSection {
-            objectName: "clockDashboardCalendarCard"
+        ColumnLayout {
+            id: centerCol
+            Layout.column: root.threeColumnLayout ? 1 : 0
+            Layout.row: 0
+            Layout.rowSpan: root.threeColumnLayout ? 1 : (root.wideLayout ? 2 : 1)
             Layout.fillWidth: true
-            Layout.fillHeight: root.wideLayout
+            Layout.fillHeight: root.threeColumnLayout
             Layout.minimumWidth: root.wideLayout
                 ? Math.max(calendar.calendarWidth + Kirigami.Units.mediumSpacing * 2,
-                    Kirigami.Units.gridUnit * 13)
+                    Kirigami.Units.gridUnit * (root.threeColumnLayout ? 14 : 13))
                 : 0
-            Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.44) : root.width
-            Layout.alignment: Qt.AlignTop
-            clip: true
-            padding: Kirigami.Units.mediumSpacing
+            Layout.preferredWidth: root.threeColumnLayout
+                ? Math.round(root.width * 0.43)
+                : (root.wideLayout ? Math.round(root.width * 0.44) : root.width)
+            Layout.alignment: root.threeColumnLayout ? Qt.AlignLeft : Qt.AlignTop
+            spacing: Kirigami.Units.smallSpacing * 1.5
 
-            PunchiTopBarCalendar {
-                id: calendar
-                now: root.now
-                compact: true
-                fillHeight: root.wideLayout
+            PunchiTopBarSection {
+                objectName: "clockDashboardCalendarCard"
                 Layout.fillWidth: true
                 Layout.fillHeight: root.wideLayout
+                clip: true
+                padding: Kirigami.Units.mediumSpacing
+
+                PunchiTopBarCalendar {
+                    id: calendar
+                    now: root.now
+                    compact: true
+                    fillHeight: root.wideLayout
+                    Layout.fillWidth: true
+                    Layout.fillHeight: root.wideLayout
+                }
+            }
+
+            PunchiTopBarPowerProfileCard {
+                Layout.fillWidth: true
+                energy: root.energy
+                shortcutText: root.powerProfileShortcut
+                colorEnabled: root.powerProfileColorEnabled
+                powerSaverColor: root.powerSaverColor
+                balancedColor: root.balancedColor
+                performanceColor: root.performanceColor
+                reducedMotion: root.reducedMotion
+                onSettingsRequested: root.powerSettingsRequested()
             }
         }
 
-        ColumnLayout {
-            id: rightCol
-            Layout.fillWidth: true
-            Layout.minimumWidth: root.wideLayout ? Kirigami.Units.gridUnit * 15 : 0
-            Layout.preferredWidth: root.wideLayout ? Math.round(root.width * 0.56) : root.width
-            Layout.alignment: Qt.AlignTop
-            spacing: Kirigami.Units.smallSpacing * 1.5
-
         PunchiTopBarSection {
             objectName: "clockDashboardTelemetryCard"
+            Layout.column: root.threeColumnLayout ? 2 : (root.wideLayout ? 1 : 0)
+            Layout.row: root.threeColumnLayout ? 0 : (root.wideLayout ? 0 : 1)
             Layout.fillWidth: true
+            Layout.fillHeight: root.threeColumnLayout
+            Layout.minimumWidth: root.threeColumnLayout ? Kirigami.Units.gridUnit * 12 : 0
+            Layout.preferredWidth: root.threeColumnLayout
+                ? Math.round(root.width * 0.29)
+                : (root.wideLayout ? Math.round(root.width * 0.56) : root.width)
+            Layout.alignment: root.threeColumnLayout ? Qt.AlignLeft : Qt.AlignTop
             padding: Kirigami.Units.mediumSpacing
             spacing: Kirigami.Units.smallSpacing
 
@@ -280,7 +306,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
                 Label {
-                    text: qsTr("Telemetry")
+                    text: qsTr("System Status")
                     font.family: Kirigami.Theme.smallFont.family
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
                     font.weight: Font.DemiBold
@@ -313,7 +339,7 @@ ColumnLayout {
                     ? String(root.telemetry.gpuVendor) : ""
                 readonly property string gpuVendorLabel: TelemetryStyle.gpuVendorLabel(gpuVendor)
                 Layout.fillWidth: true
-                columns: hasGpu ? 2 : 3
+                columns: root.threeColumnLayout ? 1 : (hasGpu ? 2 : 3)
                 columnSpacing: Kirigami.Units.smallSpacing * 1.5
                 rowSpacing: Kirigami.Units.smallSpacing
 
@@ -325,7 +351,11 @@ ColumnLayout {
                         const cpuPct = hasTel && t.cpuPercent >= 0 ? Math.round(t.cpuPercent) : -1
                         const cpuTemp = hasTel && t.cpuTemperatureC >= 0 ? Math.round(t.cpuTemperatureC) : -1
                         const ramPct = hasTel && t.memoryPercent >= 0 ? Math.round(t.memoryPercent) : -1
+                        const ramUsed = hasTel && t.memoryUsedGiB >= 0 ? Number(t.memoryUsedGiB).toFixed(1) : ""
+                        const ramTotal = hasTel && t.memoryTotalGiB > 0 ? Number(t.memoryTotalGiB).toFixed(1) : ""
                         const diskPct = hasTel && t.rootDiskPercent >= 0 ? Math.round(t.rootDiskPercent) : -1
+                        const diskUsed = hasTel && t.rootDiskUsedGiB >= 0 ? Math.round(t.rootDiskUsedGiB) : -1
+                        const diskTotal = hasTel && t.rootDiskTotalGiB > 0 ? Math.round(t.rootDiskTotalGiB) : -1
                         const items = [
                             {
                                 key: "cpu",
@@ -333,13 +363,15 @@ ColumnLayout {
                                 value: cpuPct,
                                 reading: cpuPct >= 0
                                     ? (cpuTemp >= 0 ? qsTr("%1% · %2°").arg(cpuPct).arg(cpuTemp) : qsTr("%1%").arg(cpuPct))
-                                    : (cpuTemp >= 0 ? qsTr("%1°").arg(cpuTemp) : qsTr("—"))
+                                    : (cpuTemp >= 0 ? qsTr("%1°").arg(cpuTemp) : qsTr("—")),
+                                detail: cpuTemp >= 0 ? qsTr("%1 °C").arg(cpuTemp) : ""
                             },
                             {
                                 key: "ram",
                                 label: qsTr("RAM"),
                                 value: ramPct,
-                                reading: ramPct >= 0 ? qsTr("%1%").arg(ramPct) : qsTr("—")
+                                reading: ramPct >= 0 ? qsTr("%1%").arg(ramPct) : qsTr("—"),
+                                detail: ramTotal.length > 0 ? qsTr("%1 / %2 GiB").arg(ramUsed).arg(ramTotal) : ""
                             }
                         ]
                         if (hasGpuNow) {
@@ -352,18 +384,20 @@ ColumnLayout {
                                 value: gpuPct,
                                 reading: gpuPct >= 0
                                     ? (gpuTemp >= 0 ? qsTr("%1% · %2°").arg(gpuPct).arg(gpuTemp) : qsTr("%1%").arg(gpuPct))
-                                    : (gpuTemp >= 0 ? qsTr("%1°").arg(gpuTemp) : qsTr("—"))
+                                    : (gpuTemp >= 0 ? qsTr("%1°").arg(gpuTemp) : qsTr("—")),
+                                detail: gpuTemp >= 0 ? qsTr("%1 °C").arg(gpuTemp) : ""
                             })
                         }
                         items.push({
                             key: "disk",
                             label: qsTr("Disk"),
                             value: diskPct,
-                            reading: diskPct >= 0 ? qsTr("%1%").arg(diskPct) : qsTr("—")
+                            reading: diskPct >= 0 ? qsTr("%1%").arg(diskPct) : qsTr("—"),
+                            detail: diskTotal > 0 ? qsTr("%1 / %2 GiB").arg(diskUsed).arg(diskTotal) : ""
                         })
                         return items
                     }
-                    delegate: ColumnLayout {
+                    delegate: RowLayout {
                         id: metricCol
                         required property var modelData
                         readonly property color barColor: modelData.key === "ram"
@@ -374,69 +408,182 @@ ColumnLayout {
                                     ? TelemetryStyle.gpuVendorAccent(
                                         telemetryGrid.gpuVendor, Kirigami.Theme.highlightColor)
                                     : Kirigami.Theme.highlightColor))
+                        readonly property real clampedValue: modelData.value >= 0
+                            ? Math.max(0, Math.min(100, modelData.value)) : 0
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        spacing: 3
+                        spacing: Kirigami.Units.smallSpacing
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Label {
-                                objectName: "clockDashboardTelemetryLabel-" + metricCol.modelData.key
-                                text: metricCol.modelData.label
-                                font.family: Kirigami.Theme.smallFont.family
-                                font.pointSize: Kirigami.Theme.smallFont.pointSize
-                                color: Kirigami.Theme.disabledTextColor
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                elide: Text.ElideRight
-                                textFormat: Text.PlainText
+                        Item {
+                            visible: root.threeColumnLayout
+                            Layout.preferredWidth: Math.round(Kirigami.Units.gridUnit * 2.1)
+                            Layout.preferredHeight: Layout.preferredWidth
+                            Layout.alignment: Qt.AlignVCenter
+
+                            Shape {
+                                id: ringShape
+                                anchors.fill: parent
+                                preferredRendererType: Shape.CurveRenderer
+                                ShapePath {
+                                    fillColor: "transparent"
+                                    strokeColor: Qt.alpha(Kirigami.Theme.textColor, 0.14)
+                                    strokeWidth: 3.5
+                                    capStyle: ShapePath.RoundCap
+                                    PathAngleArc {
+                                        centerX: ringShape.width / 2
+                                        centerY: ringShape.height / 2
+                                        radiusX: Math.max(4, ringShape.width / 2 - 3)
+                                        radiusY: radiusX
+                                        startAngle: -90
+                                        sweepAngle: 360
+                                    }
+                                }
+                                ShapePath {
+                                    fillColor: "transparent"
+                                    strokeColor: metricCol.barColor
+                                    strokeWidth: 3.5
+                                    capStyle: ShapePath.RoundCap
+                                    PathAngleArc {
+                                        centerX: ringShape.width / 2
+                                        centerY: ringShape.height / 2
+                                        radiusX: Math.max(4, ringShape.width / 2 - 3)
+                                        radiusY: radiusX
+                                        startAngle: -90
+                                        sweepAngle: 360 * (metricCol.clampedValue / 100)
+                                    }
+                                }
                             }
+
                             Label {
-                                objectName: "clockDashboardTelemetryValue-" + metricCol.modelData.key
-                                text: metricCol.modelData.reading
+                                anchors.centerIn: parent
+                                text: metricCol.modelData.value >= 0
+                                    ? qsTr("%1%").arg(metricCol.modelData.value) : qsTr("—")
                                 font.family: Kirigami.Theme.smallFont.family
-                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                font.pointSize: Math.max(6, Kirigami.Theme.smallFont.pointSize - 1)
                                 font.weight: Font.DemiBold
                                 textFormat: Text.PlainText
                             }
                         }
 
-                        Rectangle {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            implicitHeight: Math.max(5, Math.round(Kirigami.Units.smallSpacing * 1.4))
-                            radius: height / 2
-                            color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
+                            Layout.minimumWidth: 0
+                            spacing: 2
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label {
+                                    objectName: "clockDashboardTelemetryLabel-" + metricCol.modelData.key
+                                    text: metricCol.modelData.label
+                                    font.family: Kirigami.Theme.smallFont.family
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                    font.weight: root.threeColumnLayout ? Font.DemiBold : Font.Normal
+                                    color: root.threeColumnLayout ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    elide: Text.ElideRight
+                                    textFormat: Text.PlainText
+                                }
+                                Label {
+                                    objectName: "clockDashboardTelemetryValue-" + metricCol.modelData.key
+                                    text: metricCol.modelData.reading
+                                    font.family: Kirigami.Theme.smallFont.family
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                    font.weight: Font.DemiBold
+                                    textFormat: Text.PlainText
+                                }
+                            }
 
                             Rectangle {
-                                objectName: "clockDashboardTelemetryBar-" + metricCol.modelData.key
-                                width: metricCol.modelData.value >= 0
-                                    ? Math.max(0, Math.min(parent.width,
-                                        parent.width * (metricCol.modelData.value / 100)))
-                                    : 0
-                                height: parent.height
-                                radius: parent.radius
-                                color: metricCol.barColor
+                                Layout.fillWidth: true
+                                implicitHeight: Math.max(4, Math.round(Kirigami.Units.smallSpacing * 1.1))
+                                radius: height / 2
+                                color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
+
+                                Rectangle {
+                                    objectName: "clockDashboardTelemetryBar-" + metricCol.modelData.key
+                                    width: metricCol.modelData.value >= 0
+                                        ? Math.max(0, Math.min(parent.width,
+                                            parent.width * (metricCol.modelData.value / 100)))
+                                        : 0
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: metricCol.barColor
+                                }
+                            }
+
+                            Label {
+                                visible: root.threeColumnLayout
+                                    && (metricCol.modelData.key === "ram" || metricCol.modelData.key === "disk")
+                                    && metricCol.modelData.detail.length > 0
+                                text: metricCol.modelData.detail
+                                font.family: Kirigami.Theme.smallFont.family
+                                font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+                                color: Kirigami.Theme.disabledTextColor
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                                textFormat: Text.PlainText
                             }
                         }
                     }
                 }
             }
-        }
 
-        PunchiTopBarPowerProfileCard {
-            Layout.fillWidth: true
-            energy: root.energy
-            shortcutText: root.powerProfileShortcut
-            colorEnabled: root.powerProfileColorEnabled
-            powerSaverColor: root.powerSaverColor
-            balancedColor: root.balancedColor
-            performanceColor: root.performanceColor
-            reducedMotion: root.reducedMotion
-            onSettingsRequested: root.powerSettingsRequested()
+            Item {
+                visible: root.threeColumnLayout
+                Layout.fillHeight: true
+            }
+
+            ColumnLayout {
+                visible: root.threeColumnLayout
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing * 0.5
+                spacing: 2
+
+                Label {
+                    visible: !!(root.telemetry && root.telemetry.loadAverageText)
+                    text: root.telemetry && root.telemetry.loadAverageText
+                        ? qsTr("Load avg: %1").arg(root.telemetry.loadAverageText) : ""
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.disabledTextColor
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
+
+                Label {
+                    visible: !!(root.hostInfo && root.hostInfo.uptimeText)
+                    text: root.hostInfo && root.hostInfo.uptimeText
+                        ? qsTr("Uptime: %1").arg(root.hostInfo.uptimeText) : ""
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.disabledTextColor
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                }
+
+                Button {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing * 0.5
+                    PunchiPointerCursor {}
+                    icon.name: "utilities-system-monitor"
+                    text: qsTr("Open System Monitor")
+                    onClicked: root.systemMonitorRequested()
+                }
+            }
         }
 
         PunchiTopBarWeatherCard {
+            Layout.column: root.threeColumnLayout ? 0 : (root.wideLayout ? 1 : 0)
+            Layout.row: root.threeColumnLayout ? 0 : (root.wideLayout ? 1 : 2)
             Layout.fillWidth: true
+            Layout.fillHeight: root.threeColumnLayout
+            Layout.minimumWidth: root.threeColumnLayout ? Kirigami.Units.gridUnit * 10 : 0
+            Layout.preferredWidth: root.threeColumnLayout
+                ? Math.round(root.width * 0.28)
+                : (root.wideLayout ? Math.round(root.width * 0.56) : root.width)
+            Layout.alignment: root.threeColumnLayout ? Qt.AlignLeft : Qt.AlignTop
+            verticalCompact: root.threeColumnLayout
             weather: root.weather
             plasmaWeatherAvailable: root.plasmaWeatherAvailable
             kweatherAvailable: root.kweatherAvailable
@@ -445,7 +592,6 @@ ColumnLayout {
             onRegionalSettingsRequested: root.regionalSettingsRequested()
             onKweatherRequested: root.kweatherRequested()
             onUnitPreferenceChanged: unit => root.weatherUnitChanged(unit)
-        }
         }
     }
 }
