@@ -21,15 +21,15 @@ TestCase {
             width: 1000
             height: 900
             property alias settingsView: view
-            property alias catalog: catalog
+            property alias catalog: fixtureCatalog
             property alias dock: dock
-            property alias settings: settings
+            property alias settings: fixtureSettings
             property alias launch: launcher
-            PunchiShellSettings { id: settings }
+            PunchiShellSettings { id: fixtureSettings }
             Native.DockItemCatalog {
-                id: catalog
+                id: fixtureCatalog
                 applications: PunchiApplicationCatalog {}
-                containers: settings.containers
+                containers: fixtureSettings.containers
                 trashTitle: "Owned Trash"
             }
             PunchiSettingsView {
@@ -37,10 +37,10 @@ TestCase {
                 width: 850
                 height: 650
                 currentPage: 0
-                settings: settings
-                applicationCatalog: catalog
+                settings: fixtureSettings
+                applicationCatalog: fixtureCatalog
             }
-            PunchiPinnedApplications { id: pinned; catalog: catalog; pinnedIds: settings.pinnedIds }
+            PunchiPinnedApplications { id: pinned; catalog: fixtureCatalog; pinnedIds: fixtureSettings.pinnedIds }
             PunchiDockView {
                 id: dock
                 anchors.bottom: parent.bottom
@@ -49,8 +49,8 @@ TestCase {
                 magnificationEnabled: false
                 onItemActivated: function(appId) { launcher.launch(appId) }
             }
-            Native.DesktopLauncher { id: adapter; activationItem: dock }
-            PunchiApplicationLaunchService { id: launcher; entries: pinned; adapter: adapter }
+            Native.DesktopLauncher { id: desktopAdapter; activationItem: dock }
+            PunchiApplicationLaunchService { id: launcher; entries: pinned; adapter: desktopAdapter }
         }
     }
     Component { id: settingsFixture; PunchiShellSettings {} }

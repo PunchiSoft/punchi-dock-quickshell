@@ -16,12 +16,12 @@ TestCase {
     QtObject { id: outputB; property int volume: 65536; property bool muted: false }
     QtObject { id: inputA; property int volume: 13107; property bool muted: false }
     QtObject { id: appA; property int volume: 72090; property bool muted: false }
-    ListModel { id: outputs; dynamicRoles: true }
-    ListModel { id: inputs; dynamicRoles: true }
-    ListModel { id: playback; dynamicRoles: true }
-    ListModel { id: recording; dynamicRoles: true }
+    ListModel { id: outputModel; dynamicRoles: true }
+    ListModel { id: inputModel; dynamicRoles: true }
+    ListModel { id: playbackModel; dynamicRoles: true }
+    ListModel { id: recordingModel; dynamicRoles: true }
     QtObject {
-        id: preferences
+        id: audioPreferences
         property bool osdVisible: true
         property bool osdWritable: true
         property bool boostEnabled: false
@@ -30,12 +30,12 @@ TestCase {
         function setBoostEnabled(value) { boostEnabled=value; return true }
     }
     QtObject {
-        id: provider
+        id: audioProvider
         property bool available: true
-        property var outputs: outputs
-        property var inputs: inputs
-        property var playback: playback
-        property var recording: recording
+        property var outputs: outputModel
+        property var inputs: inputModel
+        property var playback: playbackModel
+        property var recording: recordingModel
         property real normalVolume: 65536
         property real maximumVolume: 98304
         property bool acceptWrites: true
@@ -80,7 +80,7 @@ TestCase {
             return true
         }
     }
-    PunchiAudioMixerService { id: control; provider: provider; preferences: preferences }
+    PunchiAudioMixerService { id: mixerControl; provider: audioProvider; preferences: audioPreferences }
     QtObject {
         id: compactProvider
         property bool available: true
@@ -92,26 +92,26 @@ TestCase {
         function setVolume(value) { volume=value;return true }
         function setMuted(value) { muted=value;return true }
     }
-    PunchiAudioControlService { id: compactControl; provider: compactProvider; preferences: preferences }
+    PunchiAudioControlService { id: compactControl; provider: compactProvider; preferences: audioPreferences }
     Component { id: compactFixture; PunchiTopBarVolumeControl { width:450;control:compactControl } }
     Component {
         id: fixture
-        PunchiTopBarAudioDetail { width:450;height:implicitHeight;control:control;active:true }
+        PunchiTopBarAudioDetail { width:450;height:implicitHeight;control:mixerControl;active:true }
     }
     function init(): void {
-        outputs.clear();inputs.clear();playback.clear();recording.clear()
-        outputs.append({Description:"Analog output",PulseObject:outputA})
-        outputs.append({Description:"HDMI output",PulseObject:outputB})
-        inputs.append({Description:"Internal microphone",PulseObject:inputA})
-        playback.append({Name:"Browser",PulseObject:appA})
+        outputModel.clear();inputModel.clear();playbackModel.clear();recordingModel.clear()
+        outputModel.append({Description:"Analog output",PulseObject:outputA})
+        outputModel.append({Description:"HDMI output",PulseObject:outputB})
+        inputModel.append({Description:"Internal microphone",PulseObject:inputA})
+        playbackModel.append({Name:"Browser",PulseObject:appA})
         outputA.volume=26214;outputA.muted=false
         outputB.volume=65536;inputA.volume=13107;appA.volume=72090
-        provider.available=true;provider.acceptWrites=true;provider.defaultTarget=null;provider.optionTarget=null
-        provider.micTestAvailable=true;provider.micTestTarget=null;provider.micTestRecording=false
-        provider.micTestPlaying=false;provider.micTestHasRecording=false;provider.micTestLevel=0;provider.micTestError=""
-        provider.micClearCount=0
-        preferences.osdVisible=true;preferences.osdWritable=true
-        preferences.boostEnabled=false;preferences.boostWritable=true
+        audioProvider.available=true;audioProvider.acceptWrites=true;audioProvider.defaultTarget=null;audioProvider.optionTarget=null
+        audioProvider.micTestAvailable=true;audioProvider.micTestTarget=null;audioProvider.micTestRecording=false
+        audioProvider.micTestPlaying=false;audioProvider.micTestHasRecording=false;audioProvider.micTestLevel=0;audioProvider.micTestError=""
+        audioProvider.micClearCount=0
+        audioPreferences.osdVisible=true;audioPreferences.osdWritable=true
+        audioPreferences.boostEnabled=false;audioPreferences.boostWritable=true
     }
     function row(view,kind,index): var {
         const list=findChild(view,"audioObjectList-"+kind)
@@ -130,9 +130,9 @@ TestCase {
         compare(outputA.muted,true)
         compare(inputA.muted,false)
         mouseClick(findChild(second,"audioDefaultButton"))
-        compare(provider.defaultTarget,outputB)
+        compare(audioProvider.defaultTarget,outputB)
         mouseClick(findChild(microphone,"audioOptionsButton"))
-        compare(provider.optionTarget,inputA)
+        compare(audioProvider.optionTarget,inputA)
         const slider=findChild(first,"audioObjectVolumeSlider")
         slider.forceActiveFocus(Qt.TabFocusReason)
         keyClick(Qt.Key_Right)
@@ -147,7 +147,7 @@ TestCase {
         compare(findChild(view,"audioObjectList-2").count,1)
     }
     function test_tabSwitchKeepsDetailGeometryStable(): void {
-        playback.clear()
+        playbackModel.clear()
         const view=createTemporaryObject(fixture,test)
         verify(waitForRendering(view))
         const tabs=findChild(view,"audioDetailTabs")
@@ -167,21 +167,21 @@ TestCase {
         const eye=findChild(view,"audioOsdToggle")
         compare(eye.icon.name,"view-visible")
         mouseClick(eye)
-        compare(preferences.osdVisible,false)
+        compare(audioPreferences.osdVisible,false)
         compare(eye.icon.name,"view-hidden")
-        preferences.osdVisible=true
+        audioPreferences.osdVisible=true
         compare(eye.icon.name,"view-visible")
-        preferences.osdWritable=false
+        audioPreferences.osdWritable=false
         verify(!eye.enabled)
         mouseClick(findChild(view,"audioRaiseMaximumVolume"))
-        compare(preferences.boostEnabled,true)
-        compare(control.maximumPercent,150)
-        preferences.boostWritable=false
+        compare(audioPreferences.boostEnabled,true)
+        compare(mixerControl.maximumPercent,150)
+        audioPreferences.boostWritable=false
         verify(!findChild(view,"audioRaiseMaximumVolume").enabled)
     }
     function test_listsStayVirtualizedAndReleaseOnClose(): void {
-        outputs.clear()
-        for(let index=0;index<1000;index++) outputs.append({Description:"Output "+index,PulseObject:outputA})
+        outputModel.clear()
+        for(let index=0;index<1000;index++) outputModel.append({Description:"Output "+index,PulseObject:outputA})
         const view=createTemporaryObject(fixture,test)
         verify(waitForRendering(view))
         const list=findChild(view,"audioObjectList-0")
@@ -199,7 +199,7 @@ TestCase {
         const eye=findChild(compact,"topBarVolumeOsd")
         verify(eye.visible && eye.enabled)
         mouseClick(eye)
-        compare(preferences.osdVisible,false)
+        compare(audioPreferences.osdVisible,false)
         const detail=createTemporaryObject(fixture,test)
         verify(waitForRendering(detail))
         compare(findChild(detail,"audioOsdToggle").icon.name,"view-hidden")
@@ -207,7 +207,7 @@ TestCase {
         compare(eye.icon.name,"view-visible")
     }
     function test_emptyModelsExposeStatusAndRecoverReactively(): void {
-        outputs.clear();inputs.clear();playback.clear()
+        outputModel.clear();inputModel.clear();playbackModel.clear()
         const view=createTemporaryObject(fixture,test)
         verify(waitForRendering(view))
         const content=findChild(view,"audioDetailContent")
@@ -220,7 +220,7 @@ TestCase {
         verify(waitForRendering(view))
         compare(status.text,"No applications playing or recording audio")
         fuzzyCompare(status.y + status.height / 2, content.height / 2, 2)
-        playback.append({Name:"Browser",PulseObject:appA})
+        playbackModel.append({Name:"Browser",PulseObject:appA})
         row(view,2,0)
         verify(!status.visible)
     }
@@ -228,7 +228,7 @@ TestCase {
         const view=createTemporaryObject(fixture,test)
         verify(waitForRendering(view))
         const slider=findChild(row(view,0,0),"audioObjectVolumeSlider")
-        provider.acceptWrites=false
+        audioProvider.acceptWrites=false
         slider.forceActiveFocus(Qt.TabFocusReason)
         keyClick(Qt.Key_Right)
         compare(outputA.volume,26214)
@@ -248,11 +248,11 @@ TestCase {
         compare(slider.value,20)
     }
     function test_invalidAndUnavailableWritesAreRejected(): void {
-        compare(control.setPercent(null,50),false)
-        compare(control.setPercent(outputA,NaN),false)
-        provider.available=false
-        compare(control.setPercent(outputA,50),false)
-        compare(control.setDefault(outputA),false)
+        compare(mixerControl.setPercent(null,50),false)
+        compare(mixerControl.setPercent(outputA,NaN),false)
+        audioProvider.available=false
+        compare(mixerControl.setPercent(outputA,50),false)
+        compare(mixerControl.setDefault(outputA),false)
     }
     function test_unavailableProviderKeepsGeometryAndRecovers(): void {
         const view=createTemporaryObject(fixture,test)
@@ -263,13 +263,13 @@ TestCase {
         const empty=findChild(view,"audioEmptyStatus")
         const tabY=tabs.y
         const boostY=boost.y
-        provider.available=false
+        audioProvider.available=false
         verify(waitForRendering(view))
         verify(unavailable.visible)
         verify(!empty.visible)
         compare(tabs.y,tabY)
         compare(boost.y,boostY)
-        provider.available=true
+        audioProvider.available=true
         verify(waitForRendering(view))
         verify(!unavailable.visible)
         verify(!empty.visible)
@@ -290,11 +290,11 @@ TestCase {
         const micButton = findChild(inputRow, "audioMicTestButton")
         verify(micButton !== null && micButton.visible)
         mouseClick(micButton)
-        verify(provider.micTestRecording)
-        compare(provider.micTestTarget, inputA)
+        verify(audioProvider.micTestRecording)
+        compare(audioProvider.micTestTarget, inputA)
         verify(panel.visible)
         verify(waitForRendering(view))
-        provider.micTestLevel = 0.72
+        audioProvider.micTestLevel = 0.72
         const levelBar = findChild(view, "audioMicTestLevel")
         compare(levelBar.value, 0.72)
         const playButton = findChild(view, "audioMicTestPlayButton")
@@ -302,43 +302,43 @@ TestCase {
         const recordButton = findChild(view, "audioMicTestRecordButton")
         tryVerify(() => recordButton.visible && recordButton.width > 0 && recordButton.height > 0)
         mouseClick(recordButton)
-        verify(!provider.micTestRecording)
-        verify(provider.micTestHasRecording)
+        verify(!audioProvider.micTestRecording)
+        verify(audioProvider.micTestHasRecording)
         verify(playButton.enabled)
         tryVerify(() => playButton.visible && playButton.width > 0 && playButton.height > 0)
         mouseClick(playButton)
-        verify(provider.micTestPlaying)
+        verify(audioProvider.micTestPlaying)
         mouseClick(playButton)
-        verify(!provider.micTestPlaying)
-        provider.micTestError = "Synthetic mic failure"
+        verify(!audioProvider.micTestPlaying)
+        audioProvider.micTestError = "Synthetic mic failure"
         const errorLabel = findChild(view, "audioMicTestErrorLabel")
         verify(errorLabel.visible)
         compare(errorLabel.text, "Synthetic mic failure")
         // Switching tabs or deactivating the view releases any owned mic test state.
-        const clearsBeforeTab = provider.micClearCount
+        const clearsBeforeTab = audioProvider.micClearCount
         mouseClick(findChild(view, "audioApplicationsTab"))
-        verify(provider.micClearCount > clearsBeforeTab)
+        verify(audioProvider.micClearCount > clearsBeforeTab)
         verify(!panel.visible)
         mouseClick(findChild(view, "audioDevicesTab"))
         verify(waitForRendering(view))
         const restartedMicButton = findChild(row(view, 1, 0), "audioMicTestButton")
         verify(restartedMicButton !== null && restartedMicButton.visible)
         mouseClick(restartedMicButton)
-        verify(provider.micTestRecording)
-        const clearsBeforeDeactivate = provider.micClearCount
+        verify(audioProvider.micTestRecording)
+        const clearsBeforeDeactivate = audioProvider.micClearCount
         view.active = false
-        verify(provider.micClearCount > clearsBeforeDeactivate)
-        verify(!provider.micTestRecording)
+        verify(audioProvider.micClearCount > clearsBeforeDeactivate)
+        verify(!audioProvider.micTestRecording)
     }
     function test_scrollbarReservesRightClearanceAndTwoByTwoListsFitWithoutOverlap(): void {
-        outputs.clear()
-        inputs.clear()
-        outputs.append({Description: "Ryzen HD Audio Controller Estereo analogico", PulseObject: outputA})
-        outputs.append({Description: "GA107 High Definition Audio Controller Estereo digital (HDMI)", PulseObject: outputB})
-        inputs.append({Description: "Ryzen HD Audio Controller Estereo analogico", PulseObject: inputA})
-        inputs.append({Description: "HONOR CHOICE Earbuds X8i", PulseObject: inputA})
+        outputModel.clear()
+        inputModel.clear()
+        outputModel.append({Description: "Ryzen HD Audio Controller Estereo analogico", PulseObject: outputA})
+        outputModel.append({Description: "GA107 High Definition Audio Controller Estereo digital (HDMI)", PulseObject: outputB})
+        inputModel.append({Description: "Ryzen HD Audio Controller Estereo analogico", PulseObject: inputA})
+        inputModel.append({Description: "HONOR CHOICE Earbuds X8i", PulseObject: inputA})
         outputB.volume = 65536
-        preferences.boostEnabled = true
+        audioPreferences.boostEnabled = true
 
         const view = createTemporaryObject(fixture, test)
         verify(waitForRendering(view))
@@ -356,7 +356,7 @@ TestCase {
 
         // When outputs scroll, ScrollBar.vertical clearance keeps Options button and % label unobstructed.
         for (let index = 0; index < 10; ++index)
-            outputs.append({Description: "Extra HDMI Output Device " + index, PulseObject: outputB})
+            outputModel.append({Description: "Extra HDMI Output Device " + index, PulseObject: outputB})
         verify(waitForRendering(view))
         tryCompare(outputList, "scrollBarNeeded", true)
         verify(outputList.scrollBarClearance > 0)
@@ -377,7 +377,7 @@ TestCase {
             verify(pctRight <= vbar.x + 1, "Percentage label must not collide with ScrollBar.vertical")
         }
         mouseClick(optsButton)
-        compare(provider.optionTarget, outputA)
+        compare(audioProvider.optionTarget, outputA)
     }
 
 }

@@ -39,9 +39,12 @@ Item {
     Accessible.ignored: true
     onHoveredChanged: if (hovered) entered()
     function updateContainment(): void {
+        // The host can move during an edge reveal with the pointer stationary.
+        // Remap the last event position through the current item geometry.
+        const position = root.mapFromItem(null, pointer.point.scenePosition)
         containment.inside = enabled && visible && pointer.hovered
-            && pointer.point.position.x >= x && pointer.point.position.x < x + width
-            && pointer.point.position.y >= y && pointer.point.position.y < y + height
+            && position.x >= 0 && position.x < width
+            && position.y >= 0 && position.y < height
     }
     // Coalesce actual pointer/geometry events after layout; reveal can resize
     // the host, so never mutate it from a geometry-dependent hover binding.

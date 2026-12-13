@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQml
+import Quickshell
 import Quickshell.Services.Mpris
 
 // MPRIS players visible to the session through Quickshell's public service.
@@ -9,10 +10,8 @@ import Quickshell.Services.Mpris
 QtObject {
     id: root
     property bool active: false
-    readonly property var players: {
-        const model = Mpris.players
-        return root.active && model && model.values ? model.values : []
-    }
+    readonly property ObjectModel playerModel: Mpris.players
+    readonly property var players: root.active && root.playerModel ? root.playerModel.values : []
     readonly property int count: root.players.length
     // Emit Quickshell's MPRIS positionChanged() signal on demand so bound consumers
     // re-read player.position during bounded 1-second active playback sampling.

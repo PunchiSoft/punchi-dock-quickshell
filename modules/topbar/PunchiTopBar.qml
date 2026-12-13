@@ -16,6 +16,7 @@ import "../../services"
 // popup. The view is a plain Qt Quick item; this file owns the window concerns.
 PanelWindow {
     id: root
+    readonly property ShellScreen panelScreen: root.screen
     required property PunchiShellSettings settings
     required property var services
     property var menuController: null
@@ -25,11 +26,11 @@ PanelWindow {
     // Usable rect for popup geometry, supplied by the composition from the
     // Punchi dock's exclusive zones. A bar mounted without a dock keeps the
     // whole screen, so the existing probes and direct tests still work.
-    property rect workArea: root.screen
-        ? Qt.rect(0, 0, root.screen.width, root.screen.height)
+    property rect workArea: root.panelScreen
+        ? Qt.rect(0, 0, root.panelScreen.width, root.panelScreen.height)
         : Qt.rect(0, 0, 0, 0)
     signal settingsRequested()
-    readonly property string screenKey: root.screen ? root.screen.name : ""
+    readonly property string screenKey: root.panelScreen ? root.panelScreen.name : ""
     readonly property bool windowAllowed: root.settings.topBarEnabled
     readonly property bool menuMapped: root.menuController !== null
         && root.screenKey.length > 0 && root.menuController.isMapped(root.screenKey)
@@ -56,8 +57,8 @@ PanelWindow {
     readonly property int edgeHeight: Math.max(2, root.settings.metrics.padding)
     readonly property real barInputHeight: root.barShown
         ? Math.ceil(view.barHeight * visibilityController.boundedSlideProgress) : 0
-    readonly property var screenGeometry: root.screen
-        ? Qt.rect(root.screen.x, root.screen.y, root.screen.width, root.screen.height) : Qt.rect(0, 0, 1, 1)
+    readonly property var screenGeometry: root.panelScreen
+        ? Qt.rect(root.panelScreen.x, root.panelScreen.y, root.panelScreen.width, root.panelScreen.height) : Qt.rect(0, 0, 1, 1)
     readonly property bool fullscreenCovered: !!(root.windowAllowed
         && root.services && root.services.windowVisibility
         && root.services.windowVisibility.available
@@ -75,8 +76,8 @@ PanelWindow {
     exclusionMode: root.windowAllowed && !root.fullscreenCovered
         && root.visibilityMode === "reserve"
         ? ExclusionMode.Normal : ExclusionMode.Ignore
-    implicitWidth: root.screen ? root.screen.width : 1
-    implicitHeight: root.windowAllowed && root.screen ? root.screen.height : 1
+    implicitWidth: root.panelScreen ? root.panelScreen.width : 1
+    implicitHeight: root.windowAllowed && root.panelScreen ? root.panelScreen.height : 1
     color: "transparent"
     // An opted-in bar rises above the menu only while the menu is mapped.
     // qmllint disable unqualified
@@ -117,7 +118,7 @@ PanelWindow {
     PunchiPanelVisibilityController {
         id: visibilityController
         autoHide: root.visibilityMode === "autohide" && !(root.settings.avoidInnerEdgeAutoHide
-            && root.screenPolicy && root.screenPolicy.isSharedEdge(root.screen, "top"))
+            && root.screenPolicy && root.screenPolicy.isSharedEdge(root.panelScreen, "top"))
         configuring: root.configuring
         pointerInside: (autoHide && view.barHovered) || barHover.hovered || nativeEdge.pointerInside
         menuOpen: view.popupOpen || (root.menuMapped && root.topBarOverMenu)

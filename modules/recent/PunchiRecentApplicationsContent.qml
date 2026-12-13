@@ -134,8 +134,8 @@ Item {
             fan.requestInitialFocus(reason)
             return
         }
-        if (!grid || !list) return
-        const view = root.viewMode === "grid" ? grid : list
+        if (!gridView || !list) return
+        const view = root.viewMode === "grid" ? gridView : list
         if (view.currentItem) view.currentItem.forceActiveFocus(reason)
         else header.focusFirst(reason)
     }
@@ -144,7 +144,7 @@ Item {
             fan.requestInitialFocus(focusReason)
             return
         }
-        const view = root.viewMode === "grid" ? grid : list
+        const view = root.viewMode === "grid" ? gridView : list
         // The first row is where the keyboard starts when nothing was chosen.
         if (view.currentIndex < 0 && root.entryCount > 0) view.currentIndex = 0
         view.contentY = 0
@@ -161,8 +161,8 @@ Item {
     function selectGrid(index: int): void {
         if (index < 0 || index >= root.entryCount) return
         root.pointerEmphasis = false
-        grid.currentIndex = index
-        grid.positionViewAtIndex(index, GridView.Contain)
+        gridView.currentIndex = index
+        gridView.positionViewAtIndex(index, GridView.Contain)
         Qt.callLater(function() { if (root) root.focusFirst(Qt.TabFocusReason) })
     }
     function selectRow(index: int): void {
@@ -185,7 +185,7 @@ Item {
         Qt.callLater(function() { if (root) root.focusFirst(Qt.MouseFocusReason) })
     }
     onEntryCountChanged: {
-        if (grid.currentIndex >= root.entryCount) grid.currentIndex = root.entryCount - 1
+        if (gridView.currentIndex >= root.entryCount) gridView.currentIndex = root.entryCount - 1
         if (list.currentIndex >= root.entryCount) list.currentIndex = root.entryCount - 1
     }
 
@@ -235,7 +235,7 @@ Item {
                 enabled: !root.fanMode
                 acceptedDevices: PointerDevice.Mouse
                 onWheel: function(event) {
-                    const view = root.viewMode === "grid" ? grid : list
+                    const view = root.viewMode === "grid" ? gridView : list
                     if (view.contentHeight > view.height)
                         view.flick(0, event.angleDelta.y * 2)
                 }
@@ -252,7 +252,7 @@ Item {
                 color: Kirigami.Theme.disabledTextColor
             }
             GridView {
-                id: grid
+                id: gridView
                 objectName: "recentApplicationsGrid"
                 anchors.fill: parent
                 visible: root.viewMode === "grid"
@@ -270,7 +270,7 @@ Item {
                     required entryName
                     required entryIcon
                     objectName: "recentApplicationEntry-" + gridEntry.index
-                    width: grid.cellWidth; height: grid.cellHeight
+                    width: gridView.cellWidth; height: gridView.cellHeight
                     grid: true
                     textShadow: root.textShadow
                     metrics: root.metrics

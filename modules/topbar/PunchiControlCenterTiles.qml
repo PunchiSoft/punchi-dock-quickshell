@@ -205,7 +205,7 @@ ColumnLayout {
                 readonly property string desktopId: tile.isApp ? modelData.slice(4) : ""
                 readonly property var appEntry: {
                     if (!tile.isApp || !root.applicationCatalog) return null
-                    root.applicationCatalog.revision
+                    const revision = root.applicationCatalog.revision
                     return root.applicationCatalog.application(tile.desktopId)
                 }
                 readonly property bool dndActive: tile.isDnd && root.dndControl?.active === true

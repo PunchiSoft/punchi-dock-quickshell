@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQml
+import Quickshell
 import Quickshell.Bluetooth
 
 // Bluetooth adapters through Quickshell's BlueZ provider. The provider exposes
@@ -9,12 +10,8 @@ import Quickshell.Bluetooth
 QtObject {
     id: root
     property bool active: false
-    readonly property var adapterList: {
-        // qmllint disable missing-property
-        const model = Bluetooth.adapters
-        return model && model.values ? model.values : []
-        // qmllint enable missing-property
-    }
+    readonly property ObjectModel adapterModel: Bluetooth.adapters
+    readonly property var adapterList: root.adapterModel ? root.adapterModel.values : []
     readonly property int adapterCount: root.adapterList.length
     readonly property var providerAdapter: Bluetooth.defaultAdapter
     readonly property var adapter: root.providerAdapter !== null

@@ -432,37 +432,34 @@ gives this message no logging category, so there is no narrower filter.
 
 ## Quickshell 0.2.1 type metadata gaps
 
-Status recorded on 2026-10-13: three known tooling diagnostics remain with
-Quickshell 0.2.1 and Qt 6.11.2 on the observed Fedora environment. After fixing
-the editor's server and import paths, its remaining diagnostics match configured
-lint. These are unresolved upstream metadata defects, not corrected project bugs.
+Quickshell 0.2.1 has known type metadata gaps in standalone lint with both
+Qt 6.11.2 and Qt 6.12.1 on Fedora 45.
 
 On Fedora's installed 0.2.1 package, `Quickshell/_Window/quickshell-window.qmltypes`
 exports `PanelWindowInterface` as `PanelWindow` with `isCreatable: false` (lines
 123–128), although the Quickshell executable registers a usable platform window.
 Its `margins` property refers to `Margins` (lines 140–144), a value type exported
-by core metadata as lower-case `margins` (core file, lines 604–611). Qt 6.11's
-standalone lint cannot completely resolve this relationship.
+by core metadata as lower-case `margins` (core file, lines 604–611). Qt 6.12
+also sees opaque declarations for types from other Quickshell modules. Use the
+public `ShellScreen` and `ObjectModel` types where code reads their members.
 
-The official [PanelWindow documentation](https://quickshell.org/docs/v0.2.1/types/Quickshell/PanelWindow/)
-supports window creation and `margins.bottom`; actual Quickshell/KWin loading,
-frame rendering, hide/reopen, and shutdown pass. Keep the valid runtime syntax.
-Assigning a JavaScript object to `margins` fails at runtime and is not a workaround.
+Bind the dock's typed `margins` value through a Qt `Binding`. This keeps the
+three edge offsets declarative and lets the analyzer resolve their members.
+Quickshell can then parse the dock offscreen before a platform panel exists.
+See the official [PanelWindow documentation](https://quickshell.org/docs/v0.2.1/types/Quickshell/PanelWindow/).
 
-The remaining messages in `modules/dock/PunchiDock.qml` are:
+The baseline retains these exact diagnostics:
 
 | Diagnostic | Category | Explanation |
 |---|---|---|
-| `Type PanelWindow is not creatable.` | `uncreatable-type` | Static metadata describes the abstract interface as uncreatable; Quickshell supplies a usable platform implementation at runtime. |
-| `unknown grouped property scope margins.` | `unqualified` | The analyzer cannot resolve the grouped value-type property from the installed metadata. |
-| `Type margins is used but it is not resolved` | `unresolved-type` | The same unresolved value type prevents analysis of `margins.bottom`; this is not a separate margin-placement failure. |
+| `Type PanelWindow is not creatable.` | `uncreatable-type` | Metadata describes the abstract interface as uncreatable in the dock, menu and top panel. Quickshell provides a platform implementation. |
+| `Type "UntypedObjectModel" of property "adapters" not found.` and `Type "BluetoothAdapter" of property "defaultAdapter" not found.` | `unresolved-type` | The packaged Bluetooth module exposes these members at runtime, while the standalone analyzer reports incomplete metadata. |
 
 The official [0.2.1 setup guide](https://quickshell.org/docs/v0.2.1/guide/install-setup/)
 acknowledges the `PanelWindow` language-server limitation. The upstream
 [issue #543](https://github.com/quickshell-mirror/quickshell/issues/543) also
-reports the creation-metadata mismatch. The two `margins` diagnostics above are
-confirmed from this installation; the issue is not evidence for every diagnostic
-or every Qt/Quickshell combination.
+reports the creation-metadata mismatch. The other signatures are recorded from
+the packaged modules and observed tooling versions.
 
 ### Quality policy and resolution
 
@@ -472,7 +469,7 @@ in [the baseline](../tests/qmllint-upstream.json). Lint prints every warning and
 rejects additional files, messages, categories, or duplicates. Acceptance is
 limited to the documented signatures, not an entire warning category.
 
-Preserve the valid `PanelWindow` and grouped `margins.bottom` runtime syntax.
+Preserve the public `PanelWindow` and typed margin bindings.
 Do not disable checking, fabricate replacement types, patch installed metadata,
 or switch window implementations solely to clear the editor counter. A modified
 tooling description that stops reporting a warning does not establish that the

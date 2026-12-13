@@ -21,13 +21,18 @@ TestCase {
             x: 100
             y: test.height - height
             width: 600
-            height: state.surfaceVisible ? 280 : 1
+            height: visibility.surfaceVisible ? 280 : 1
             property bool nativeSensor: false
-            property alias visibilityState: state
+            readonly property alias edgeHovered: edgePointer.hovered
+            property alias visibilityState: visibility
             property alias area: area
             property alias view: view
+            HoverHandler {
+                id: edgePointer
+                enabled: host.nativeSensor
+            }
             PunchiDockVisibilityController {
-                id: state
+                id: visibility
                 hideDelay: 40
                 transitionDuration: 30
                 pointerInside: area.hovered
@@ -39,10 +44,10 @@ TestCase {
                 contentBounds: Qt.rect(view.x + view.interactionBounds.x,
                     view.y + view.interactionBounds.y, view.interactionBounds.width,
                     view.interactionBounds.height)
-                surfaceVisible: state.surfaceVisible
+                surfaceVisible: visibility.surfaceVisible
                 nativeEdgeAvailable: host.nativeSensor
-                enabled: state.edgeMode
-                onEntered: state.reveal()
+                enabled: visibility.edgeMode
+                onEntered: visibility.reveal()
             }
             PunchiDockView {
                 id: view
@@ -52,7 +57,7 @@ TestCase {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: metrics.edgeMargin
                 height: implicitHeight
-                visible: state.surfaceVisible
+                visible: visibility.surfaceVisible
             }
         }
     }
@@ -80,7 +85,13 @@ TestCase {
         tryCompare(host.visibilityState, "surfaceVisible", false)
         // The pointer stays at the same scene position as the host expands up.
         mouseMove(test, host.x + host.width / 2, test.height - 1)
-        if (data.native) host.visibilityState.reveal() // Native signal; no compositor here.
+        if (data.native) {
+            // Deliver hover to the collapsed host before simulating the native
+            // reveal signal. The actual dock input rectangle is still empty.
+            tryCompare(host, "edgeHovered", true)
+            compare(host.area.hovered, false)
+            host.visibilityState.reveal()
+        }
         tryCompare(host.visibilityState, "surfaceVisible", true)
         tryCompare(host.area, "hovered", true)
         tryCompare(host.visibilityState, "slideProgress", 1)

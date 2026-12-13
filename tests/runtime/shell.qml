@@ -11,11 +11,11 @@ ShellRoot {
     property int stage: 0
     property int renderedFrames: 0
 
-    PunchiShellSettings { id: settings }
-    PunchiDockServices { id: services; settings: settings }
+    PunchiShellSettings { id: fixtureSettings }
+    PunchiDockServices { id: dockServices; settings: fixtureSettings }
     PunchiDock {
         id: dock
-        services: services
+        services: dockServices
         onWindowConnected: console.warn("PUNCHI_WINDOW_CONNECTED")
     }
 

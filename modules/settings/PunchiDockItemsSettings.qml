@@ -19,7 +19,7 @@ ColumnLayout {
     // stacks below it in a narrow window.
     readonly property bool wide: width >= Kirigami.Units.gridUnit * 34
     readonly property var selectedEntry: {
-        root.orderRevision
+        const revision = root.orderRevision
         const id = editor.selectedAppId
         for (let row = 0; id.length > 0 && row < entries.count; ++row) {
             const entry = entries.get(row)
@@ -241,8 +241,8 @@ ColumnLayout {
                             activeFocusOnTab: true
                             Accessible.name: qsTr("Dock items")
                             currentIndex: {
-                                root.orderRevision
-                                root.settings.pinnedIds
+                                const revision = root.orderRevision
+                                const pinnedIds = root.settings.pinnedIds
                                 for (let row = 0; row < entries.count; ++row)
                                     if (entries.get(row).appId === editor.selectedAppId) return row
                                 return -1

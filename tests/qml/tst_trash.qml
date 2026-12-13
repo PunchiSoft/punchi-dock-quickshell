@@ -41,10 +41,10 @@ TestCase {
         id: orderFixture
         Item {
             width: 850; height: 800
-            property alias settings: settings
+            property alias settings: fixtureSettings
             property alias view: view
-            PunchiShellSettings { id: settings; pinnedIds: ["files", "browser", "item:trash"] }
-            PunchiSettingsEditService { id: edit; settings: settings }
+            PunchiShellSettings { id: fixtureSettings; pinnedIds: ["files", "browser", "item:trash"] }
+            PunchiSettingsEditService { id: edit; settings: fixtureSettings }
             ListModel {
                 id: catalog
                 ListElement { appId: "files"; desktopId: "org.kde.dolphin"; title: "Files"; iconName: "system-file-manager" }

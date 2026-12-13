@@ -63,7 +63,7 @@ QtObject {
     // "gimp" or "image editor", not by its long display name), and the query
     // matches any of them.
     readonly property var searchIndex: {
-        root.catalogueRevision
+        const revision = root.catalogueRevision
         const rows = []
         const count = Math.min(root.applicationCount(), root.maximumEntries)
         for (let index = 0; index < count; index++) {

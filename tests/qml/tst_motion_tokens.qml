@@ -8,11 +8,11 @@ import "../../config/PunchiMotion.js" as PunchiMotion
 TestCase {
     name: "MotionTokens"
 
-    QtObject { id: target; property real value: 0 }
+    QtObject { id: animationSubject; property real value: 0 }
 
     NumberAnimation {
         id: animation
-        target: target
+        target: animationSubject
         property: "value"
         from: 0
         to: 1
@@ -42,7 +42,7 @@ TestCase {
         wait(80)
         // The strong ease-out curve has covered most of the travel by 40% of the
         // duration; a rejected list would leave the value at its start.
-        verify(target.value > 0.5, "the token curve did not animate the property")
-        tryCompare(target, "value", 1, 2000)
+        verify(animationSubject.value > 0.5, "the token curve did not animate the property")
+        tryCompare(animationSubject, "value", 1, 2000)
     }
 }

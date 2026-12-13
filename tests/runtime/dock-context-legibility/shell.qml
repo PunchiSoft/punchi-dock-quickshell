@@ -59,7 +59,7 @@ ShellRoot {
     ]
 
     QtObject {
-        id: settings
+        id: fixtureSettings
         property bool menuTextShadow: true
         property bool effectiveReducedMotion: true
         property string panelMode: "autohide"
@@ -81,7 +81,7 @@ ShellRoot {
                 id: menu
                 x: 16
                 y: 16
-                settings: settings
+                settings: fixtureSettings
                 dockBackground: true
                 pointerEmphasis: false
                 actions: []
@@ -152,7 +152,7 @@ ShellRoot {
         menu.windowActions = appMenu ? probe.windowState : ({})
         menu.virtualDesktops = appMenu ? probe.desktops : []
         menu.pinned = appMenu
-        settings.menuTextShadow = index === 0 || index === 2
+        fixtureSettings.menuTextShadow = index === 0 || index === 2
         const windowRows = findItem(menu, "dockWindowActions")
         if (windowRows)
             windowRows.openSubmenu = index === 4 ? "desktops"
@@ -204,7 +204,7 @@ ShellRoot {
             probe.samples.push({
                 capture: name,
                 dockBackground: dockBackground,
-                textShadow: settings.menuTextShadow,
+                textShadow: fixtureSettings.menuTextShadow,
                 contentWidth: menu.width,
                 contentHeight: menu.height,
                 rows: dockBackground

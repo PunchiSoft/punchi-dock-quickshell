@@ -239,7 +239,7 @@ PunchiSettingsCard {
             required property int index
             readonly property var appEntry: {
                 if (!root.applicationCatalog) return null
-                root.applicationCatalog.revision
+                const revision = root.applicationCatalog.revision
                 return root.applicationCatalog.application(quickAppRow.modelData)
             }
             readonly property string appTitle: quickAppRow.appEntry

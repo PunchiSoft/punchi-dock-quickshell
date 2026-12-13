@@ -29,8 +29,8 @@ TestCase {
             visible: true
             property alias popup: popup
             property alias source: source
-            property alias settings: settings
-            property alias selection: selection
+            property alias settings: fixtureSettings
+            property alias selection: recentSelection
             property alias recentSource: recentSource
             ListModel {
                 id: recentSource
@@ -39,12 +39,12 @@ TestCase {
                 ListElement { storageId: "org.kde.okular.desktop"; name: "Okular"; icon: "okular" }
             }
             Native.RecentApplicationsModel {
-                id: selection
+                id: recentSelection
                 enabled: true
                 sourceModel: recentSource
                 maximumItems: 20
             }
-            PunchiShellSettings { id: settings }
+            PunchiShellSettings { id: fixtureSettings }
             Item {
                 anchors.fill: parent
                 PunchiDockTile {
@@ -57,8 +57,8 @@ TestCase {
                 PunchiRecentApplicationsPopup {
                     id: popup
                     hostWindow: window
-                    settings: settings
-                    selection: selection
+                    settings: fixtureSettings
+                    selection: recentSelection
                     onActivateRequested: function(appId) { test.activated(appId) }
                 }
             }
@@ -69,16 +69,16 @@ TestCase {
         Item {
             width: 460; height: 420
             property alias content: content
-            property alias selection: selection
+            property alias selection: recentSelection
             Native.RecentApplicationsModel {
-                id: selection
+                id: recentSelection
                 enabled: true
                 sourceModel: ListModel {}
             }
             PunchiRecentApplicationsContent {
                 id: content
                 anchors.fill: parent
-                selection: selection
+                selection: recentSelection
                 maximumWidth: parent.width
                 maximumHeight: parent.height
                 reducedMotion: true
@@ -103,9 +103,9 @@ TestCase {
         id: exclusionFixture
         Item {
             property alias recent: recent
-            property alias catalog: catalog
+            property alias catalog: recentCatalog
             QtObject {
-                id: catalog
+                id: recentCatalog
                 property int revision: 0
                 property var desktopIds: ({})
                 function application(appId) {
@@ -122,7 +122,7 @@ TestCase {
             PunchiRecentApplications {
                 id: recent
                 settings: preferences
-                catalog: catalog
+                catalog: recentCatalog
                 runningDesktopIds: ["org.kde.kate.desktop"]
             }
         }
