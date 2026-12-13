@@ -10,8 +10,10 @@ QtObject {
     id: root
     property bool active: false
     readonly property var adapterList: {
+        // qmllint disable missing-property
         const model = Bluetooth.adapters
         return model && model.values ? model.values : []
+        // qmllint enable missing-property
     }
     readonly property int adapterCount: root.adapterList.length
     readonly property var providerAdapter: Bluetooth.defaultAdapter
