@@ -710,6 +710,7 @@ TestCase {
         compare(peekBtn.iconName, "user-desktop-symbolic")
         compare(peekBtn.fallbackIconName, "user-desktop")
         compare(peekBtn.monochromeIcon, true)
+        compare(peekBtn.iconSize, view.effectiveIconSize)
 
         const calendarPopup = findChild(view, "topBarCalendarPopup")
         verify(calendarPopup !== null)

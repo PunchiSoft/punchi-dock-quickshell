@@ -752,7 +752,7 @@ Item {
             Accessible.checkable: true
             Accessible.checked: selected
             showLabel: false
-            iconSize: Math.min(Kirigami.Units.iconSizes.medium, parent.height)
+            iconSize: root.effectiveIconSize
             selected: !!root.desktopPeek?.showingDesktop
             motionEnabled: !root.reducedMotion
             onClicked: root.toggleDesktopPeek()
