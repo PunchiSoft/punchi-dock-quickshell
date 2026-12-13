@@ -205,7 +205,7 @@ compositor; `qml` also covers the 14 Quickshell probes that load the shell
 offscreen. The full command adds the four `session` probes
 (`settings_reload`, `topbar_runtime`, `brightness_runtime`, `dnd_runtime`) that
 need the live Plasma/KWin Wayland session. CI runs `scripts-dev/ci-headless.sh`
-inside Fedora 44 with the presets and never claims session or visual validation.
+inside Fedora 45 with the presets and never claims session or visual validation.
 `build_dir_ownership` proves a stale build tree is removed only when its CMake
 cache names this checkout. `build_selection` gives the isolated runner two
 complete temporary trees and proves that the CTest binary directory, a conflicting
@@ -226,7 +226,7 @@ base cannot change the graph without a reviewable commit; the Fedora packages ar
 still resolved on every run. Refresh the digest with
 
 ```bash
-curl -s https://hub.docker.com/v2/repositories/library/fedora/tags/44 \
+curl -s https://hub.docker.com/v2/repositories/library/fedora/tags/45 \
     | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])'
 ```
 

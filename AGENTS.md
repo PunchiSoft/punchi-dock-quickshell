@@ -161,7 +161,7 @@ raise baselines or hide new diagnostics.
 The workflow lives in `docs-public/development.md`: `cmake --preset dev` and
 `ctest --preset headless` are the compositor-free route, every CTest entry carries
 the `unit`, `qml` or `session` label, and CI runs `scripts-dev/ci-headless.sh` on
-Fedora 44 selecting `unit|qml`. Lint metadata, component behavior, real Quickshell
+Fedora 45 selecting `unit|qml`. Lint metadata, component behavior, real Quickshell
 loading, visual inspection and desktop compatibility are separate levels of
 evidence: never present offscreen success as visual or KWin validation (`testing`,
 `verification-before-completion`).
