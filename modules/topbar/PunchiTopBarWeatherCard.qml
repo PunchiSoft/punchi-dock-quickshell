@@ -16,6 +16,7 @@ PunchiTopBarSection {
     property bool plasmaWeatherAvailable: false
     property bool kweatherAvailable: false
     property bool reducedMotion: false
+    property bool verticalCompact: false
 
     signal plasmaWeatherRequested()
     signal regionalSettingsRequested()
@@ -86,147 +87,232 @@ PunchiTopBarSection {
     onSearchResultsChanged: resultsFlickable.contentY = 0
 
     // 1A. Configured summary row
-    RowLayout {
+    ColumnLayout {
         id: configuredHeader
         objectName: "clockDashboardWeatherConfiguredHeader"
         visible: root.configured
         Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing * 1.2
+        spacing: Kirigami.Units.smallSpacing
 
-        Rectangle {
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
-            Layout.preferredHeight: Layout.preferredWidth
-            radius: Kirigami.Units.cornerRadius * 1.5
-            color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
-            border.width: 1
-            border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
-            Layout.alignment: Qt.AlignVCenter
+        RowLayout {
+            visible: root.verticalCompact
+            Layout.fillWidth: true
+            spacing: 4
 
             Kirigami.Icon {
-                anchors.centerIn: parent
-                source: root.hasForecast ? root.weather.iconName : "weather-none-available"
-                fallback: "weather-none-available"
-                width: Kirigami.Units.iconSizes.medium
-                height: Kirigami.Units.iconSizes.medium
+                source: "mark-location-symbolic"
+                fallback: "mark-location"
+                implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.85)
+                implicitHeight: implicitWidth
+                color: Kirigami.Theme.disabledTextColor
+                Layout.alignment: Qt.AlignVCenter
                 Accessible.ignored: true
             }
+            Label {
+                text: qsTr("Weather")
+                font.family: Kirigami.Theme.smallFont.family
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                font.weight: Font.DemiBold
+                color: Kirigami.Theme.disabledTextColor
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+            }
         }
 
-        ColumnLayout {
+        Item {
+            visible: root.verticalCompact
+            Layout.fillHeight: true
+            Layout.minimumHeight: Kirigami.Units.smallSpacing
+        }
+
+        Label {
+            id: heroTempLabel
+            visible: root.verticalCompact
+            text: root.hasForecast
+                ? (root.weather.temperature + root.weather.unitSymbol)
+                : qsTr("—")
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize + 34
+            font.weight: Font.Normal
+            horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            spacing: 1
+            textFormat: Text.PlainText
+        }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+        RowLayout {
+            Layout.fillWidth: !root.verticalCompact
+            Layout.alignment: root.verticalCompact ? Qt.AlignHCenter : Qt.AlignLeft
+            spacing: Kirigami.Units.smallSpacing * 1.2
 
-                Label {
-                    objectName: "clockDashboardWeatherTemp"
-                    text: root.hasForecast
-                        ? (root.weather.temperature + root.weather.unitSymbol)
-                        : qsTr("—")
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize + 3
-                    font.weight: Font.Bold
-                    textFormat: Text.PlainText
-                }
-
-                Label {
-                    objectName: "clockDashboardWeatherCondition"
-                    text: root.hasForecast
-                        ? root.weather.conditionLabel
-                        : (root.weather && root.weather.loadingForecast
-                            ? qsTr("Updating...") : qsTr("Unavailable"))
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 4
+            Rectangle {
+                visible: !root.verticalCompact
+                Layout.preferredWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
+                Layout.preferredHeight: Layout.preferredWidth
+                radius: Kirigami.Units.cornerRadius * 1.5
+                color: Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+                border.width: 1
+                border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
+                Layout.alignment: Qt.AlignVCenter
 
                 Kirigami.Icon {
-                    source: "mark-location-symbolic"
-                    fallback: "mark-location"
-                    implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.85)
-                    implicitHeight: implicitWidth
-                    color: Kirigami.Theme.disabledTextColor
-                    Layout.alignment: Qt.AlignVCenter
+                    anchors.centerIn: parent
+                    source: root.hasForecast ? root.weather.iconName : "weather-none-available"
+                    fallback: "weather-none-available"
+                    width: Kirigami.Units.iconSizes.medium
+                    height: width
                     Accessible.ignored: true
+                }
+            }
+
+            Kirigami.Icon {
+                visible: root.verticalCompact
+                source: root.hasForecast ? root.weather.iconName : "weather-none-available"
+                fallback: "weather-none-available"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.large
+                Layout.preferredHeight: Kirigami.Units.iconSizes.large
+                Layout.alignment: Qt.AlignVCenter
+                Accessible.ignored: true
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: !root.verticalCompact
+                Layout.maximumWidth: root.verticalCompact ? Kirigami.Units.gridUnit * 8 : Number.POSITIVE_INFINITY
+                Layout.minimumWidth: 0
+                spacing: 1
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Label {
+                        objectName: "clockDashboardWeatherTemp"
+                        visible: !root.verticalCompact
+                        text: heroTempLabel.text
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 3
+                        font.weight: Font.Bold
+                        textFormat: Text.PlainText
+                    }
+
+                    Label {
+                        objectName: "clockDashboardWeatherCondition"
+                        text: root.hasForecast
+                            ? root.weather.conditionLabel
+                            : (root.weather && root.weather.loadingForecast
+                                ? qsTr("Updating...") : qsTr("Unavailable"))
+                        font: Kirigami.Theme.smallFont
+                        color: root.verticalCompact ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                        horizontalAlignment: Text.AlignLeft
+                        wrapMode: root.verticalCompact ? Text.Wrap : Text.NoWrap
+                        maximumLineCount: root.verticalCompact ? 2 : 1
+                        elide: Text.ElideRight
+                        Layout.fillWidth: !root.verticalCompact
+                        textFormat: Text.PlainText
+                    }
                 }
 
                 Label {
-                    objectName: "clockDashboardWeatherCity"
-                    text: root.weather ? root.weather.cityName : ""
+                    visible: root.verticalCompact && root.hasForecast
+                    text: root.hasForecast
+                        ? qsTr("H %1° · L %2°").arg(root.weather.highTemp).arg(root.weather.lowTemp)
+                        : ""
                     font: Kirigami.Theme.smallFont
                     color: Kirigami.Theme.disabledTextColor
+                    horizontalAlignment: Text.AlignLeft
                     elide: Text.ElideRight
-                    Layout.fillWidth: true
                     textFormat: Text.PlainText
                 }
 
-                ToolButton {
-                    id: editLocationBtn
-                    objectName: "clockDashboardWeatherEditLocation"
-                    PunchiPointerCursor {}
-                    icon.name: "document-edit"
-                    Accessible.name: qsTr("Change weather location")
-                    PunchiBalloonTooltip {
-                        objectName: "clockDashboardWeatherEditTooltip"
-                        targetItem: editLocationBtn
-                        text: qsTr("Change location")
-                        visible: editLocationBtn.hovered
+                RowLayout {
+                    visible: !root.verticalCompact
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Kirigami.Icon {
+                        source: "mark-location-symbolic"
+                        fallback: "mark-location"
+                        implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.85)
+                        implicitHeight: implicitWidth
+                        color: Kirigami.Theme.disabledTextColor
+                        Layout.alignment: Qt.AlignVCenter
+                        Accessible.ignored: true
                     }
-                    onClicked: root.togglePicker()
+
+                    Label {
+                        objectName: "clockDashboardWeatherCity"
+                        text: root.weather ? root.weather.cityName : ""
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                    }
+
+                    ToolButton {
+                        id: editLocationBtn
+                        objectName: "clockDashboardWeatherEditLocation"
+                        PunchiPointerCursor {}
+                        icon.name: "document-edit"
+                        Accessible.name: qsTr("Change weather location")
+                        PunchiBalloonTooltip {
+                            objectName: "clockDashboardWeatherEditTooltip"
+                            targetItem: editLocationBtn
+                            text: qsTr("Change location")
+                            visible: editLocationBtn.hovered
+                        }
+                        onClicked: root.togglePicker()
+                    }
                 }
             }
+
+            ColumnLayout {
+                visible: !root.verticalCompact
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 1
+
+                Label {
+                    objectName: "clockDashboardWeatherHiLo"
+                    visible: root.hasForecast
+                    text: root.hasForecast
+                        ? qsTr("H %1°").arg(root.weather.highTemp) : ""
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.disabledTextColor
+                    horizontalAlignment: Text.AlignRight
+                    Layout.alignment: Qt.AlignRight
+                    textFormat: Text.PlainText
+                }
+                Label {
+                    visible: root.hasForecast
+                    text: root.hasForecast
+                        ? qsTr("L %1°").arg(root.weather.lowTemp) : ""
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.disabledTextColor
+                    horizontalAlignment: Text.AlignRight
+                    Layout.alignment: Qt.AlignRight
+                    textFormat: Text.PlainText
+                }
+            }
+
+            ToolButton {
+                id: refreshBtn
+                objectName: "clockDashboardWeatherRefresh"
+                visible: !root.verticalCompact
+                PunchiPointerCursor {}
+                icon.name: "view-refresh"
+                enabled: !!(root.weather && !root.weather.loadingForecast)
+                Accessible.name: qsTr("Refresh forecast")
+                PunchiBalloonTooltip {
+                    objectName: "clockDashboardWeatherRefreshTooltip"
+                    targetItem: refreshBtn
+                    text: qsTr("Refresh")
+                    visible: refreshBtn.hovered
+                }
+                onClicked: if (root.weather) root.weather.refresh(true)
+            }
         }
 
-        ColumnLayout {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 1
-
-            Label {
-                objectName: "clockDashboardWeatherHiLo"
-                visible: root.hasForecast
-                text: root.hasForecast
-                    ? qsTr("H %1°").arg(root.weather.highTemp) : ""
-                font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
-                horizontalAlignment: Text.AlignRight
-                Layout.alignment: Qt.AlignRight
-                textFormat: Text.PlainText
-            }
-            Label {
-                visible: root.hasForecast
-                text: root.hasForecast
-                    ? qsTr("L %1°").arg(root.weather.lowTemp) : ""
-                font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
-                horizontalAlignment: Text.AlignRight
-                Layout.alignment: Qt.AlignRight
-                textFormat: Text.PlainText
-            }
-        }
-
-        ToolButton {
-            id: refreshBtn
-            objectName: "clockDashboardWeatherRefresh"
-            PunchiPointerCursor {}
-            icon.name: "view-refresh"
-            enabled: !!(root.weather && !root.weather.loadingForecast)
-            Accessible.name: qsTr("Refresh forecast")
-            PunchiBalloonTooltip {
-                objectName: "clockDashboardWeatherRefreshTooltip"
-                targetItem: refreshBtn
-                text: qsTr("Refresh")
-                visible: refreshBtn.hovered
-            }
-            onClicked: if (root.weather) root.weather.refresh(true)
+        Item {
+            visible: root.verticalCompact
+            Layout.fillHeight: true
+            Layout.minimumHeight: Kirigami.Units.smallSpacing
         }
     }
 
@@ -384,11 +470,13 @@ PunchiTopBarSection {
                 border.width: 1
                 border.color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
 
-                RowLayout {
+                GridLayout {
                     id: dayRow
                     anchors.fill: parent
-                    anchors.margins: Kirigami.Units.smallSpacing
-                    spacing: 4
+                    anchors.margins: root.verticalCompact ? 3 : Kirigami.Units.smallSpacing
+                    columns: root.verticalCompact ? 1 : 3
+                    columnSpacing: 4
+                    rowSpacing: 2
 
                     Label {
                         text: dayCard.modelData.dayLabel
@@ -396,6 +484,8 @@ PunchiTopBarSection {
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         font.weight: Font.DemiBold
                         color: Kirigami.Theme.disabledTextColor
+                        horizontalAlignment: root.verticalCompact ? Text.AlignHCenter : Text.AlignLeft
+                        Layout.fillWidth: root.verticalCompact
                         textFormat: Text.PlainText
                     }
 
@@ -404,21 +494,56 @@ PunchiTopBarSection {
                         fallback: "weather-none-available"
                         implicitWidth: Kirigami.Units.iconSizes.small
                         implicitHeight: implicitWidth
-                        Layout.alignment: Qt.AlignVCenter
+                        Layout.alignment: root.verticalCompact ? Qt.AlignHCenter : Qt.AlignVCenter
                         Accessible.ignored: true
                     }
 
                     Label {
                         text: qsTr("%1°/%2°").arg(dayCard.modelData.highTemp).arg(dayCard.modelData.lowTemp)
-                        font: Kirigami.Theme.smallFont
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: root.verticalCompact
+                            ? Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
+                            : Kirigami.Theme.smallFont.pointSize
                         color: Kirigami.Theme.textColor
                         Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignRight
+                        horizontalAlignment: root.verticalCompact ? Text.AlignHCenter : Text.AlignRight
                         elide: Text.ElideRight
                         textFormat: Text.PlainText
                     }
                 }
             }
+        }
+    }
+
+    // 2B. Vertical compact footer (location + refresh + edit)
+    RowLayout {
+        visible: root.configured && root.verticalCompact
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.max(implicitHeight, Kirigami.Units.gridUnit * 1.9)
+        spacing: 2
+
+        Label {
+            text: root.weather ? root.weather.cityName : ""
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+        }
+
+        ToolButton {
+            PunchiPointerCursor {}
+            icon.name: "view-refresh"
+            enabled: !!(root.weather && !root.weather.loadingForecast)
+            Accessible.name: qsTr("Refresh forecast")
+            onClicked: if (root.weather) root.weather.refresh(true)
+        }
+
+        ToolButton {
+            PunchiPointerCursor {}
+            icon.name: "document-edit"
+            Accessible.name: qsTr("Change weather location")
+            onClicked: root.togglePicker()
         }
     }
 

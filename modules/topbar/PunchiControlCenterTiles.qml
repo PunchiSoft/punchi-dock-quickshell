@@ -92,19 +92,19 @@ ColumnLayout {
     function colorfulGlyph(id: string, dndActive: bool, inhibitActive: bool): string {
         switch (id) {
         case "dnd":
-            return dndActive ? "notifications-disabled" : "notifications"
+            return dndActive ? "notifications-disabled-symbolic" : "notifications-symbolic"
         case "storage":
             return "device-notifier-symbolic"
         case "inhibit":
             return inhibitActive ? "system-suspend-inhibited-symbolic" : "system-suspend-uninhibited-symbolic"
         case "display":
-            return "preferences-desktop-display"
+            return "preferences-desktop-display-randr-symbolic"
         case "screenshot":
-            return "spectacle"
+            return "camera-photo-symbolic"
         case "record":
-            return "media-record"
+            return "media-record-symbolic"
         case "desktopPeek":
-            return "user-desktop"
+            return "user-desktop-symbolic"
         default:
             return ""
         }
@@ -349,7 +349,7 @@ ColumnLayout {
                         height: root.tileIconSize
                         smooth: true
                         source: tile.glyph
-                        isMask: tile.isDnd || tile.isInhibit || tile.isStorage
+                        isMask: !tile.isApp
                         color: tile.accentActive ? tile.accentColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
                         Accessible.ignored: true

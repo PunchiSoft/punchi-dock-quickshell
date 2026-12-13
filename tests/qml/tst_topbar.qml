@@ -702,4 +702,31 @@ TestCase {
                 && findChild(view, "topBarClockBalloon") === null
         }, 2500, "closed popups must release their content trees")
     }
+
+    function test_desktopPeekUsesMonochromeSymbolicIconAndBalloonWidthIsBounded(): void {
+        const view = createTemporaryObject(fixture, test)
+        const peekBtn = findChild(view, "topBarDesktopPeek")
+        verify(peekBtn !== null)
+        compare(peekBtn.iconName, "user-desktop-symbolic")
+        compare(peekBtn.fallbackIconName, "user-desktop")
+        compare(peekBtn.monochromeIcon, true)
+
+        const calendarPopup = findChild(view, "topBarCalendarPopup")
+        verify(calendarPopup !== null)
+        view.width = 3440
+        wait(0)
+        verify(calendarPopup.preferredWidth <= Kirigami.Units.gridUnit * 39 + 1)
+        view.width = 600
+        wait(0)
+        verify(calendarPopup.preferredWidth <= calendarPopup.boundsWidth + 1)
+
+        // Resizing/rescaling the screen must keep the centered clock popup aligned with the clock trigger.
+        view.width = 1920
+        wait(0)
+        view.width = 1371
+        wait(0)
+        const clock = findChild(view, "topBarClock")
+        const clockCenter = clock.mapToItem(view, clock.width / 2, 0).x
+        fuzzyCompare(calendarPopup.anchorCenterX, clockCenter, 1.5)
+    }
 }

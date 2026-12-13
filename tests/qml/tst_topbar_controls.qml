@@ -1025,7 +1025,7 @@ TestCase {
             verify(tile.width > tile.height)
             verify(tile.x + tile.width <= strip.width)
             const icon = findItem(tile, "controlCenterTileIcon")
-            verify(icon !== null && icon.isMask === (names[index] === "dnd" || names[index] === "storage" || names[index] === "inhibit"))
+            verify(icon !== null && icon.isMask === true)
             verify(icon.width >= Kirigami.Units.iconSizes.medium)
             compare(icon.width, icon.height)
             compare(findItem(tile, "controlCenterTileLabel"), null)
@@ -1094,22 +1094,22 @@ TestCase {
         compare(strip.emptySlotCount, 3)
 
         const expectedIcons = {
-            dnd: "notifications",
+            dnd: "notifications-symbolic",
             storage: "device-notifier-symbolic",
             inhibit: "system-suspend-uninhibited-symbolic",
-            screenshot: "spectacle",
-            record: "media-record"
+            screenshot: "camera-photo-symbolic",
+            record: "media-record-symbolic"
         }
         for (const id of Object.keys(expectedIcons)) {
             const tile = findItem(view, "controlCenterTile-" + id)
             const icon = findItem(tile, "controlCenterTileIcon")
             verify(icon !== null)
-            compare(icon.isMask, id === "dnd" || id === "storage" || id === "inhibit")
+            compare(icon.isMask, true)
             compare(icon.source, expectedIcons[id])
         }
         notificationProvider.inhibited = true
         tryCompare(findItem(findItem(view, "controlCenterTile-dnd"), "controlCenterTileIcon"),
-            "source", "notifications-disabled")
+            "source", "notifications-disabled-symbolic")
         energyProviderFake.manuallyInhibited = true
         tryCompare(findItem(findItem(view, "controlCenterTile-inhibit"), "controlCenterTileIcon"),
             "source", "system-suspend-inhibited-symbolic")
@@ -1358,7 +1358,7 @@ TestCase {
         verify(tile !== null && tile.visible && tile.enabled)
         compare(dndIndicator, null)
         compare(icon.isMask, true)
-        compare(icon.source, "notifications")
+        compare(icon.source, "notifications-symbolic")
         compare(tile.Accessible.checkable, true)
         compare(tile.Accessible.checked, false)
 
@@ -1369,7 +1369,7 @@ TestCase {
         compare(entryPopup.visible, false)
         compare(findItem(view, "panelIndicator-dnd"), null)
         compare(tile.visible, true)
-        compare(icon.source, "notifications-disabled")
+        compare(icon.source, "notifications-disabled-symbolic")
         compare(tile.Accessible.checked, true)
 
         mouseClick(tile)
@@ -1378,14 +1378,14 @@ TestCase {
         compare(entryPopup.visible, false)
         compare(findItem(view, "panelIndicator-dnd"), null)
         compare(tile.visible, true)
-        compare(icon.source, "notifications")
+        compare(icon.source, "notifications-symbolic")
         compare(tile.Accessible.checked, false)
 
         // Rejection keeps confirmed icon/checked state instead of faking local toggle state.
         notificationProvider.manualReturnValue = false
         mouseClick(tile)
         compare(notificationProvider.manualRequests, [true, false, true])
-        compare(icon.source, "notifications")
+        compare(icon.source, "notifications-symbolic")
         compare(tile.Accessible.checked, false)
 
         // Read-only config disables direct toggling from the tile.
@@ -3472,6 +3472,7 @@ TestCase {
         view.controlCenterPinnedApps = ["org.kde.konsole.desktop"]
         const pinnedTile = findItem(view, "controlCenterTile-app-org.kde.konsole.desktop")
         verify(pinnedTile !== null)
+        compare(findItem(pinnedTile, "controlCenterTileIcon").isMask, false)
         strip.currentPage = Math.floor(strip.visibleIds.indexOf("app:org.kde.konsole.desktop") / strip.pageSize)
         tryCompare(pinnedTile, "x", pinnedTile.columnIndex * (strip.tileWidth + strip.gap))
         verify(pinnedTile.visible)

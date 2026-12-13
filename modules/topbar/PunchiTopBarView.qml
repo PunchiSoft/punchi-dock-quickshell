@@ -743,7 +743,9 @@ Item {
             pointerHovered: root.pointerOver(desktopPeekButton)
             selectionActive: root.popupOpen
             tooltipAnchorFloorY: root.popupAnchorFloorY
-            iconName: "user-desktop"
+            iconName: "user-desktop-symbolic"
+            fallbackIconName: "user-desktop"
+            monochromeIcon: true
             text: selected ? qsTr("Stop Peeking at Desktop") : qsTr("Peek at Desktop")
             accessibleName: text
             toolTipText: text
@@ -1062,7 +1064,9 @@ Item {
         minimumAnchorBottomY: root.popupAnchorFloorY
         alignment: root.clockCentered ? "center" : "right"
         preferredWidth: root.clockPopupMode === "balloon"
-            ? Math.min(Kirigami.Units.gridUnit * 35, Math.max(Kirigami.Units.gridUnit * 24, calendarPopup.boundsWidth))
+            ? Math.min(calendarPopup.boundsWidth,
+                Math.min(Kirigami.Units.gridUnit * 39,
+                    Math.max(Kirigami.Units.gridUnit * 24, Math.round(root.width * 0.54))))
             : Kirigami.Units.gridUnit * 20
         revealOnOpen: root.clockPopupMode === "balloon"
         reducedMotion: root.reducedMotion

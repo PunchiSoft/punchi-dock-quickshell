@@ -29,6 +29,7 @@ AbstractButton {
     property string toolTipText: ""
     property real tooltipAnchorFloorY: 0
     property bool hasAccentColor: false
+    property bool monochromeIcon: false
     property color accentColor: Kirigami.Theme.highlightColor
     signal middleClicked()
     readonly property bool focusVisible: root.activeFocus && root.Window.active
@@ -83,7 +84,7 @@ AbstractButton {
             Layout.preferredWidth: root.iconSize
             Layout.preferredHeight: root.iconSize
             Layout.alignment: Qt.AlignVCenter
-            isMask: root.hasAccentColor
+            isMask: root.hasAccentColor || root.monochromeIcon
             color: root.hasAccentColor ? root.accentColor : root.contentColor
             Accessible.ignored: true
         }
