@@ -19,13 +19,13 @@ QtObject {
     }
     readonly property var selectedApplication: {
         if (!catalog || selectedAppId.length === 0) return null
-        catalog.revision
+        const revision = catalog.revision
         const app = catalog.application(selectedAppId)
         return app.installed ? app : null
     }
     readonly property string selectedIconName: {
         if (!root.settings) return ""
-        root.settings.iconOverrides
+        const overrides = root.settings.iconOverrides
         if (root.pendingIconName.length > 0) return root.pendingIconName
         if (selectedAppId.length > 0 && root.settings.iconOverride(selectedAppId).length > 0)
             return root.settings.iconOverride(selectedAppId)

@@ -26,7 +26,7 @@ env:
   # docs-public/development.md. The Fedora packages are still resolved on every run, so
   # this pins the base image, not the dependency versions. stability.yml repeats
   # the value because workflows cannot share `env`.
-  FEDORA_IMAGE: fedora:44@sha256:43b29f65a41eb9c35e1cd5323e3bdf3b655c2357a9f4f1ff2f9c2798e5045d80
+  FEDORA_IMAGE: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -44,7 +44,7 @@ jobs:
           # The token stays out of .git/config: the workspace is mounted into
           # the build container, and pull request code must not reach it.
           persist-credentials: false
-      # The job runs Fedora 44 inside Docker instead of using `container:`
+      # The job runs Fedora 45 inside Docker instead of using `container:`
       # because the runner image has no git for actions/checkout. The script
       # owns the package list, the preset and the label filter.
       - name: Build and test the headless graph

@@ -17,15 +17,15 @@ TestCase {
         id: fixture
         Item {
             width: 650; height: 400
-            property alias catalog: catalog
+            property alias catalog: itemCatalog
             property alias dockPins: dockPins
             property alias settingsPins: settingsPins
             property alias view: view
             // Observe the native row before any QML title binding is supplied.
-            Native.DockItemCatalog { id: catalog }
-            PunchiPinnedApplications { id: dockPins; catalog: catalog; pinnedIds: ["item:trash"] }
-            PunchiPinnedApplications { id: settingsPins; catalog: catalog; pinnedIds: ["item:trash"] }
-            Native.DockApplicationsModel { id: items; pinned: dockPins; catalog: catalog }
+            Native.DockItemCatalog { id: itemCatalog }
+            PunchiPinnedApplications { id: dockPins; catalog: itemCatalog; pinnedIds: ["item:trash"] }
+            PunchiPinnedApplications { id: settingsPins; catalog: itemCatalog; pinnedIds: ["item:trash"] }
+            Native.DockApplicationsModel { id: items; pinned: dockPins; catalog: itemCatalog }
             PunchiDockView { id: view; anchors.bottom: parent.bottom; entries: items; magnificationEnabled: false }
         }
     }

@@ -16,13 +16,11 @@ QtObject {
     function renderedItemGeometry(item: var): rect {
         if (!item || !item.Window.contentItem) return capturedGeometry
         if (item.iconTopCenter === undefined || item.iconSize === undefined) return capturedGeometry
-        // mapToItem does not declare dependencies on the dock's translation.
-        // The source contract is a launcher directly parented to PunchiDockView.
-        item.parent.x; item.parent.y; item.parent.width; item.parent.height; item.parent.scale
-        // PunchiDockView publishes its transform as a notifying point property.
-        // Reading Item.transform itself would depend on a non-bindable list.
-        if (item.parent.sceneTranslation !== undefined) item.parent.sceneTranslation
-        const top = item.parent.mapToItem(item.Window.contentItem, item.iconTopCenter.x, item.iconTopCenter.y)
+        const dockView = item.parent
+        // Capture the geometry and the notifying translation before mapToItem,
+        // which does not register these binding dependencies itself.
+        const { x, y, width, height, scale, sceneTranslation } = dockView
+        const top = dockView.mapToItem(item.Window.contentItem, item.iconTopCenter.x, item.iconTopCenter.y)
         const size = item.iconSize * item.visualIconScale
         return Qt.rect(top.x - size / 2, top.y, size, size)
     }

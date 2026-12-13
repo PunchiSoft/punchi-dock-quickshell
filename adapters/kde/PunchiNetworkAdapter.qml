@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQml
+import Quickshell
 import Quickshell.Networking
 import Punchi.Kde as Native
 
@@ -10,10 +11,8 @@ import Punchi.Kde as Native
 QtObject {
     id: root
     property bool active: false
-    readonly property var deviceList: {
-        const model = Networking.devices
-        return model && model.values ? model.values : []
-    }
+    readonly property ObjectModel deviceModel: Networking.devices
+    readonly property var deviceList: root.deviceModel ? root.deviceModel.values : []
     readonly property var wifiDevice: {
         for (const device of root.deviceList)
             if (device && device.type === DeviceType.Wifi) return device

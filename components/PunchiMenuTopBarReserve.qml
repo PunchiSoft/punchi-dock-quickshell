@@ -13,19 +13,19 @@ QtObject {
     readonly property int revision: root.menuController
         ? root.menuController.topBarRevision : 0
     readonly property bool topBarVisible: {
-        root.revision
+        const revision = root.revision
         return root.menuController && root.screenKey.length > 0
             && root.menuController.topBarVisible(root.screenKey)
     }
     readonly property int effectiveHeight: {
-        root.revision
+        const revision = root.revision
         return root.menuController && root.screenKey.length > 0
             ? root.menuController.topBarEffectiveHeight(root.screenKey) : 0
     }
     // Zero while the bar is hidden; equal to the live effective height once it
     // is visible over the menu.
     readonly property real reserve: {
-        root.revision
+        const revision = root.revision
         return root.topBarOverMenu && root.topBarVisible
             ? PunchiPanelLayers.menuTopReserve(true, true, root.effectiveHeight) : 0
     }

@@ -37,7 +37,7 @@ QtObject {
     // optional, so the UI can name exactly what the count covers instead of
     // promising all three.
     readonly property var availableSources: {
-        backend.revision
+        const revision = backend.revision
         const sources = []
         if (backend.systemAvailable === true) sources.push("system")
         if (backend.flatpakAvailable === true) sources.push("flatpak")
@@ -49,7 +49,7 @@ QtObject {
     // in the catalog. An unpinned updater, or a dock without any of them, simply
     // shows no badge.
     readonly property string targetAppId: {
-        root.revision
+        const revision = root.revision
         if (!catalog || catalog.count === undefined) return ""
         for (const candidate of root.updaterDesktopIds) {
             for (let index = 0; index < catalog.count; ++index) {
@@ -63,7 +63,7 @@ QtObject {
     // Desktop id of the updater that owns the badge. The menu uses this to
     // avoid showing Discover's badge when KDE selected another updater.
     readonly property string targetDesktopId: {
-        root.revision
+        const revision = root.revision
         if (!catalog || catalog.count === undefined) return ""
         for (const candidate of root.updaterDesktopIds) {
             for (let index = 0; index < catalog.count; ++index) {

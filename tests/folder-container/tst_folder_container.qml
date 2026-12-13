@@ -94,10 +94,10 @@ TestCase {
             property alias popup: popup
             property alias source: source
             property alias homeSource: homeSource
-            property alias opener: opener
-            property alias settings: settings
+            property alias opener: fileOpener
+            property alias settings: fixtureSettings
             property alias copier: copier
-            PunchiShellSettings { id: settings }
+            PunchiShellSettings { id: fixtureSettings }
             QtObject {
                 id: copier
                 property var paths: []
@@ -107,7 +107,7 @@ TestCase {
                 }
             }
             QtObject {
-                id: opener
+                id: fileOpener
                 property bool accepted: true
                 property var calls: []
                 function openFolderUrl(model: var, location: url): bool {
@@ -123,17 +123,17 @@ TestCase {
                     x: 340; y: 640
                     title: "Downloads"; iconName: "folder-downloads"; appId: "item:downloads"
                     reducedMotion: true
-                    onActivated: popup.toggleForItem(source, "item:downloads", settings.container("item:downloads"))
+                    onActivated: popup.toggleForItem(source, "item:downloads", fixtureSettings.container("item:downloads"))
                 }
                 PunchiDockTile {
                     id: homeSource
                     x: 240; y: 640
                     title: "Home"; iconName: "user-home"; appId: "item:folder:home"
                     reducedMotion: true
-                    onActivated: popup.toggleForItem(homeSource, "item:folder:home", settings.container("item:folder:home"))
+                    onActivated: popup.toggleForItem(homeSource, "item:folder:home", fixtureSettings.container("item:folder:home"))
                 }
                 PunchiFolderContainerPopup {
-                    id: popup; hostWindow: window; settings: settings; opener: opener
+                    id: popup; hostWindow: window; settings: fixtureSettings; opener: fileOpener
                     clipboardService: copier
                 }
             }

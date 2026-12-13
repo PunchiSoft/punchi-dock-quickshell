@@ -827,22 +827,22 @@ Control {
             maximumIconScale: root.boundedIconScale
             running: {
                 if (!root.applicationState) return false
-                root.applicationState.revision
+                const revision = root.applicationState.revision
                 return root.applicationState.isRunning(tile.appId)
             }
             updateCount: {
                 if (!root.updateState) return 0
-                root.updateState.revision
+                const revision = root.updateState.revision
                 return root.updateState.badgeCount(tile.appId)
             }
             updateSecurityCount: {
                 if (!root.updateState) return 0
-                root.updateState.revision
+                const revision = root.updateState.revision
                 return root.updateState.badgeSecurityCount(tile.appId)
             }
             updateApplying: {
                 if (!root.updateState) return false
-                root.updateState.revision
+                const revision = root.updateState.revision
                 return root.updateState.badgeApplying(tile.appId)
             }
             magnificationEnabled: root.magnificationEnabled

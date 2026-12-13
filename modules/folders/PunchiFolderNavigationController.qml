@@ -18,7 +18,7 @@ QtObject {
     property real scrollPosition: 0
     readonly property bool canGoBack: history.length > 0
     readonly property int selectedIndex: {
-        contents.revision
+        const revision = contents.revision
         const index = selectedUrl.toString().length ? contents.indexOfUrl(selectedUrl) : -1
         return index >= 0 ? index : contents.count > 0 ? 0 : -1
     }

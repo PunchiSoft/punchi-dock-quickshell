@@ -20,6 +20,7 @@ import "../../adapters/kde"
 // it; otherwise the menu keeps the overlay layer.
 PanelWindow {
     id: root
+    readonly property ShellScreen panelScreen: root.screen
 
     required property PunchiShellSettings settings
     required property var menuController
@@ -29,12 +30,12 @@ PanelWindow {
     readonly property int topBarRevision: root.menuController
         ? root.menuController.topBarRevision : 0
     readonly property bool topBarVisible: {
-        root.topBarRevision
+        const revision = root.topBarRevision
         return root.menuController && root.screenKey.length > 0
             && root.menuController.topBarVisible(root.screenKey)
     }
 
-    readonly property string screenKey: root.screen ? root.screen.name : ""
+    readonly property string screenKey: root.panelScreen ? root.panelScreen.name : ""
     readonly property bool open: root.menuController
         ? root.menuController.isOpen(root.screenKey) : false
     // The shell assigns `settings` while the delegate is being created, so a
@@ -133,7 +134,7 @@ PanelWindow {
         }
     }
     PunchiMenuState {
-        id: menuState
+        id: applicationMenuState
         // The catalogue-derived search index and row model are only useful while
         // the surface is mapped. Keeping the closed menu's state empty releases
         // those arrays until the menu opens.
@@ -158,10 +159,10 @@ PanelWindow {
     Connections {
         // The header owns one plain text property so both presentations can bind
         // to it; the menu state stays the model and pushes resets and seeds back.
-        target: menuState
+        target: applicationMenuState
         function onSearchTextChanged() {
-            if (header.searchText !== menuState.searchText)
-                header.setSearchText(menuState.searchText)
+            if (header.searchText !== applicationMenuState.searchText)
+                header.setSearchText(applicationMenuState.searchText)
         }
     }
 
@@ -248,7 +249,7 @@ PanelWindow {
                     ? root.settings.menuHoverAnimation
                     : root.profileDefaults.menuHoverAnimation
                 sessionActions: root.sessionActions
-                onSearchEdited: function(text) { menuState.searchText = text }
+                onSearchEdited: function(text) { applicationMenuState.searchText = text }
                 onCloseRequested: root.menuController.close()
                 onSearchFocusRequested: header.focusSearch()
                 onSearchCollapsed: content.forceActiveFocus()
@@ -265,7 +266,7 @@ PanelWindow {
                 width: parent.width
                 height: Math.max(0, layout.height - header.height
                     - layout.spacing)
-                menuState: menuState
+                menuState: applicationMenuState
                 active: root.open
                 // Keep the rows through the closing fade, then release every
                 // delegate once the surface is unmapped.
@@ -283,7 +284,7 @@ PanelWindow {
                     ? root.settings.menuHoverAnimation
                     : root.profileDefaults.menuHoverAnimation
                 onLaunchRequested: function(index) {
-                    const application = menuState.filtered[index]
+                    const application = applicationMenuState.filtered[index]
                     if (!application) return
                     const appId = String(application.appId || "")
                     if (appId.length === 0) return
@@ -291,7 +292,7 @@ PanelWindow {
                     root.menuController.close()
                 }
                 onContextRequested: function(index, position) {
-                    const application = menuState.filtered[index]
+                    const application = applicationMenuState.filtered[index]
                     if (!application) return
                     const appId = String(application.appId || "")
                     if (appId.length === 0) return
@@ -304,10 +305,10 @@ PanelWindow {
         }
 
         Keys.onEscapePressed: root.closeOrCollapse()
-        Keys.onLeftPressed: { sections.takeKeyboardEmphasis(); menuState.moveHorizontal(-1) }
-        Keys.onRightPressed: { sections.takeKeyboardEmphasis(); menuState.moveHorizontal(1) }
-        Keys.onUpPressed: { sections.takeKeyboardEmphasis(); menuState.moveVertical(-1) }
-        Keys.onDownPressed: { sections.takeKeyboardEmphasis(); menuState.moveVertical(1) }
+        Keys.onLeftPressed: { sections.takeKeyboardEmphasis(); applicationMenuState.moveHorizontal(-1) }
+        Keys.onRightPressed: { sections.takeKeyboardEmphasis(); applicationMenuState.moveHorizontal(1) }
+        Keys.onUpPressed: { sections.takeKeyboardEmphasis(); applicationMenuState.moveVertical(-1) }
+        Keys.onDownPressed: { sections.takeKeyboardEmphasis(); applicationMenuState.moveVertical(1) }
         Keys.onPressed: function(event) {
             sections.takeKeyboardEmphasis()
             if (event.key === Qt.Key_Menu
@@ -315,12 +316,12 @@ PanelWindow {
                 sections.openContextForCurrent()
                 event.accepted = true
             }
-            else if (event.key === Qt.Key_PageDown) { menuState.selectPage(1); event.accepted = true }
-            else if (event.key === Qt.Key_PageUp) { menuState.selectPage(-1); event.accepted = true }
-            else if (event.key === Qt.Key_Home) { menuState.selectFirst(); event.accepted = true }
-            else if (event.key === Qt.Key_End) { menuState.selectLast(); event.accepted = true }
+            else if (event.key === Qt.Key_PageDown) { applicationMenuState.selectPage(1); event.accepted = true }
+            else if (event.key === Qt.Key_PageUp) { applicationMenuState.selectPage(-1); event.accepted = true }
+            else if (event.key === Qt.Key_Home) { applicationMenuState.selectFirst(); event.accepted = true }
+            else if (event.key === Qt.Key_End) { applicationMenuState.selectLast(); event.accepted = true }
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                const application = menuState.currentApplication
+                const application = applicationMenuState.currentApplication
                 if (application) {
                     const appId = String(application.appId || "")
                     if (appId.length > 0) {
@@ -334,7 +335,7 @@ PanelWindow {
                     && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
                 // The grid owns the key event, so focus alone would drop the
                 // first character: seed the search state and then move focus.
-                menuState.searchText = event.text
+                applicationMenuState.searchText = event.text
                 header.focusSearch()
             }
         }
@@ -347,7 +348,7 @@ PanelWindow {
             ignoreUnknownSignals: true
             function onOpened(screenKey) {
                 if (screenKey !== root.screenKey) return
-                menuState.reset()
+                applicationMenuState.reset()
                 header.resetCompactState()
                 if (root.compactPresentation)
                     Qt.callLater(function() { content.forceActiveFocus() })

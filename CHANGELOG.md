@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep Fedora 45 CI compatible with Qt 6.12 by resolving QML type and binding
+  diagnostics and synchronizing the offscreen native edge handoff test.
+
 - Use monochrome symbolic icons for the top-panel **Peek at Desktop** trigger
   and Control Centre system tiles (`isMask: !tile.isApp` so pinned apps stay
   full-color), add a responsive 3-column Dashboard layout in Clock Balloon with

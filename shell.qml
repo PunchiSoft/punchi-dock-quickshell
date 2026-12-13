@@ -29,14 +29,14 @@ ShellRoot {
     PunchiDockServices { id: dockServices; settings: shellSettings }
     // One owner decides which screen holds the fullscreen menu, so the
     // dock item, the IPC commands and the surfaces never disagree.
-    PunchiMenuController { id: menuController }
-    Native.ScreenInfo { id: screenInfo }
-    Native.KWinTilingEditor { id: tilingEditor }
+    PunchiMenuController { id: menuCoordinator }
+    Native.ScreenInfo { id: nativeScreens }
+    Native.KWinTilingEditor { id: nativeTilingEditor }
     PunchiScreenPolicy {
-        id: screenPolicy
+        id: dockScreenPolicy
         settings: shellSettings
         connectedScreens: Quickshell.screens
-        primaryScreenName: screenInfo.primaryName
+        primaryScreenName: nativeScreens.primaryName
     }
     // The dock button and the global shortcut share the same menu owner. The
     // shortcut resolves the pointer screen against this policy and falls back
@@ -45,12 +45,12 @@ ShellRoot {
         id: menuShortcut
         settings: shellSettings
         settingsReady: settingsStore.ready
-        menuController: menuController
-        screenPolicy: screenPolicy
-        screenInfo: screenInfo
+        menuController: menuCoordinator
+        screenPolicy: dockScreenPolicy
+        screenInfo: nativeScreens
     }
     PunchiVirtualDesktopPolicy {
-        id: desktopPolicy
+        id: dockDesktopPolicy
         settings: shellSettings
         runningApplications: dockServices.runningApplications
     }
@@ -61,13 +61,13 @@ ShellRoot {
         delegate: LazyLoader {
             id: menuLoader
             property var modelData
-            active: menuController.isOpen(modelData.name)
-                || menuController.isMapped(modelData.name)
+            active: menuCoordinator.isOpen(modelData.name)
+                || menuCoordinator.isMapped(modelData.name)
             component: Component {
                 PunchiMenuWindow {
                     screen: menuLoader.modelData
                     settings: shellSettings
-                    menuController: menuController
+                    menuController: menuCoordinator
                     applications: dockServices.catalog
                     distribution: dockServices.distribution
                     sessionActions: topBarServices.sessionActions
@@ -88,53 +88,53 @@ ShellRoot {
         // The dock instances reserve their edges; the top bar passes that
         // usable rect to the control-centre popup. The bar's own reserve is its
         // anchor and is not counted twice.
-        dockWindows: dockWindows.instances
-        menuController: menuController
+        dockWindows: dockInstances.instances
+        menuController: menuCoordinator
         screens: Quickshell.screens
         runningApplications: dockServices.runningApplications
-        primaryScreenName: screenInfo.primaryName
+        primaryScreenName: nativeScreens.primaryName
         configuring: settingsWindow.visible
         onSettingsRequested: settingsWindow.open()
     }
     Variants {
-        id: dockWindows
+        id: dockInstances
         model: Quickshell.screens
         delegate: PunchiDock {
             property var modelData
             services: dockServices
-            screenPolicy: screenPolicy
-            desktopPolicy: desktopPolicy
+            screenPolicy: dockScreenPolicy
+            desktopPolicy: dockDesktopPolicy
             screen: modelData
             configuring: settingsWindow.visible
-            menuOpen: shellSettings.menuShowDock && menuController.isOpen(modelData.name)
-            menuMapped: shellSettings.menuShowDock && menuController.isMapped(modelData.name)
-            menuCovered: !shellSettings.menuShowDock && menuController.isMapped(modelData.name)
+            menuOpen: shellSettings.menuShowDock && menuCoordinator.isOpen(modelData.name)
+            menuMapped: shellSettings.menuShowDock && menuCoordinator.isMapped(modelData.name)
+            menuCovered: !shellSettings.menuShowDock && menuCoordinator.isMapped(modelData.name)
             onSettingsRequested: settingsWindow.open()
-            onMenuDismissRequested: menuController.close()
-            onMenuRequested: function(screenKey) { menuController.toggle(screenKey) }
+            onMenuDismissRequested: menuCoordinator.close()
+            onMenuRequested: function(screenKey) { menuCoordinator.toggle(screenKey) }
         }
     }
     PunchiDockIpc {
-        docks: dockWindows.instances
-        menuController: menuController
+        docks: dockInstances.instances
+        menuController: menuCoordinator
         settings: shellSettings
-        primaryScreenName: screenPolicy.primaryScreenName
+        primaryScreenName: dockScreenPolicy.primaryScreenName
         onSettingsRequested: settingsWindow.open()
     }
     PunchiSettingsStore { id: settingsStore; settings: shellSettings }
-    PunchiAutostartService { id: autostart }
+    PunchiAutostartService { id: autostartService }
     PunchiLicenseDocument { id: licenseDocument }
     PunchiSettingsWindow {
         id: settingsWindow
         settings: shellSettings
         applicationCatalog: dockServices.applicationCatalog
-        autostart: autostart
+        autostart: autostartService
         license: licenseDocument
         recentApplications: dockServices.recentApplications
         updates: dockServices.updateNotice
         screens: Quickshell.screens
-        primaryScreenName: screenInfo.primaryName
+        primaryScreenName: nativeScreens.primaryName
         runningApplications: dockServices.runningApplications
-        tilingEditor: tilingEditor
+        tilingEditor: nativeTilingEditor
     }
 }

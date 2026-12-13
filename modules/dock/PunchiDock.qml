@@ -13,6 +13,7 @@ import "../recent"
 
 PanelWindow {
     id: root
+    readonly property ShellScreen panelScreen: root.screen
     required property PunchiDockServices services
     readonly property PunchiShellSettings settings: root.services.settings
     readonly property PunchiShellSettings preferences: root.settings
@@ -32,8 +33,8 @@ PanelWindow {
     // the dock is intentionally not over the menu. Keep the dock's reservation
     // but remove its visual and input surface for the whole mapped lifetime.
     property bool menuCovered: false
-    readonly property bool screenAllowed: screenPolicy && root.screen
-        ? screenPolicy.allows(root.screen) : true
+    readonly property bool screenAllowed: screenPolicy && root.panelScreen
+        ? screenPolicy.allows(root.panelScreen) : true
     readonly property bool desktopAllowed: desktopPolicy ? desktopPolicy.desktopAllowed : true
     readonly property bool activityAllowed: desktopPolicy ? desktopPolicy.activityAllowed : true
     readonly property bool policyAllowed: desktopPolicy ? desktopPolicy.allowed : true
@@ -75,11 +76,19 @@ PanelWindow {
     exclusiveZone: root.windowAllowed ? panelPolicy.exclusiveZone : 0
     exclusionMode: !root.windowAllowed || visibilityController.edgeMode
         ? ExclusionMode.Ignore : ExclusionMode.Normal
-    margins.bottom: !root.vertical && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
-    margins.left: root.settings.dockEdge === "left" && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
-    margins.right: root.settings.dockEdge === "right" && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
+    // Bind the typed value when a panel exists. Offscreen Quickshell parses
+    // this component without its platform implementation of PanelWindow.
+    property margins dockMargins
+    dockMargins.bottom: !root.vertical && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
+    dockMargins.left: root.settings.dockEdge === "left" && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
+    dockMargins.right: root.settings.dockEdge === "right" && !visibilityController.edgeMode ? root.settings.effectiveEdgeMargin : 0
+    Binding {
+        target: root
+        property: "margins"
+        value: root.dockMargins
+    }
     implicitWidth: root.windowAllowed
-        ? (root.screen ? root.screen.width : view.implicitWidth) : 1
+        ? (root.panelScreen ? root.panelScreen.width : view.implicitWidth) : 1
     readonly property real dockAllocationHeight: (root.vertical ? view.implicitWidth : view.implicitHeight)
         + root.edgeClearance
     readonly property real slideDistance: slideGeometry.distance
@@ -87,7 +96,7 @@ PanelWindow {
     // Opposite main-axis anchors let KWin supply the usable vertical extent.
     // The visible dock stays compact and centered inside this masked allocation.
     implicitHeight: !root.windowAllowed ? 1
-        : root.vertical && root.screen ? root.screen.height : windowGeometry.windowHeight
+        : root.vertical && root.panelScreen ? root.panelScreen.height : windowGeometry.windowHeight
     color: "transparent"
     // Stable transparent allocation must not intercept input in the surrounding desktop.
     mask: Region {
@@ -158,7 +167,7 @@ PanelWindow {
     PunchiDockWindowGeometry {
         id: windowGeometry
         baseHeight: root.dockAllocationHeight
-        screenHeight: root.screen ? (root.vertical ? root.screen.width : root.screen.height) : 0
+        screenHeight: root.panelScreen ? (root.vertical ? root.panelScreen.width : root.panelScreen.height) : 0
         bottomMargin: visibilityController.edgeMode ? 0 : root.settings.effectiveEdgeMargin
         edgeHeight: root.settings.metrics.borderWidth
         surfaceVisible: visibilityController.surfaceVisible && root.windowAllowed
@@ -195,9 +204,9 @@ PanelWindow {
         enabled: root.windowAllowed && visibilityController.edgeMode
         armed: enabled && !visibilityController.surfaceVisible
         width: root.vertical ? Math.max(2, root.settings.metrics.padding) : root.baseLength
-        height: root.vertical ? Math.min(root.baseLength, root.screen ? root.screen.height : root.baseLength)
+        height: root.vertical ? Math.min(root.baseLength, root.panelScreen ? root.panelScreen.height : root.baseLength)
             : Math.max(2, root.settings.metrics.padding)
-        screenName: root.screen ? root.screen.name : ""
+        screenName: root.panelScreen ? root.panelScreen.name : ""
         onRevealRequested: visibilityController.reveal()
     }
     PunchiDockInputArea {
@@ -220,7 +229,7 @@ PanelWindow {
         id: panelPolicy
         mode: root.settings.panelMode
         edgeTriggerAvailable: !(root.settings.avoidInnerEdgeAutoHide && root.screenPolicy
-            && root.screenPolicy.isSharedEdge(root.screen, root.settings.dockEdge))
+            && root.screenPolicy.isSharedEdge(root.panelScreen, root.settings.dockEdge))
         baseHeight: (view.itemCount > 0 ? view.itemSize : 0) + view.padding
             + (root.vertical ? view.padding : view.bottomContentPadding)
         // The compositor also accounts for the selected edge margin. Never reserve
@@ -234,7 +243,7 @@ PanelWindow {
             edge: root.settings.dockEdge,
             vertical: root.vertical,
             windowWidth: root.width,
-            screenWidth: root.screen ? root.screen.width : 0,
+            screenWidth: root.panelScreen ? root.panelScreen.width : 0,
             dockViewX: view.x,
             dockViewWidth: view.width,
             dockViewHeight: view.height,
@@ -244,7 +253,7 @@ PanelWindow {
             visible: root.visible,
             backingWindowVisible: root.backingWindowVisible,
             requestedVisible: root.requestedVisible,
-            screenName: root.screen ? root.screen.name : "",
+            screenName: root.panelScreen ? root.panelScreen.name : "",
             screenAllowed: root.screenAllowed,
             desktopAllowed: root.desktopAllowed,
             activityAllowed: root.activityAllowed,
@@ -319,13 +328,13 @@ PanelWindow {
     PunchiDockRestingGeometry {
         id: restingGeometry
         dockEdge: root.settings.dockEdge
-        screenX: root.screen ? root.screen.x : 0
-        screenY: root.screen ? root.screen.y : 0
-        screenWidth: root.screen ? root.screen.width : 0
-        screenHeight: root.screen ? root.screen.height : 0
+        screenX: root.panelScreen ? root.panelScreen.x : 0
+        screenY: root.panelScreen ? root.panelScreen.y : 0
+        screenWidth: root.panelScreen ? root.panelScreen.width : 0
+        screenHeight: root.panelScreen ? root.panelScreen.height : 0
         bodyWidth: root.vertical ? panelPolicy.baseHeight : root.baseLength
         bodyHeight: root.vertical ? Math.min(root.baseLength + view.bottomContentPadding,
-            root.screen ? root.screen.height : root.baseLength + view.bottomContentPadding) : panelPolicy.baseHeight
+            root.panelScreen ? root.panelScreen.height : root.baseLength + view.bottomContentPadding) : panelPolicy.baseHeight
         bottomClearance: view.waveBottomReserve
         edgeMargin: root.settings.effectiveEdgeMargin
     }
@@ -363,7 +372,7 @@ PanelWindow {
     PunchiApplicationActivationService {
         id: activation
         entries: root.services.dockItems
-        launcher: launcher
+        launcher: launchService
         newWindowLauncher: newInstanceLauncher
         windowState: root.services.runningApplications
         onActivationRejected: function(appId) {
@@ -441,7 +450,7 @@ PanelWindow {
                 onForgetRecentRequested: contextService.forgetRecent()
                 onNewWindowRequested: contextService.openNewWindow()
                 onApplicationRequested: function(appId) { menuAppsLauncher.launch(appId) }
-                onOpenMenuRequested: root.menuRequested(root.screen ? root.screen.name : "")
+                onOpenMenuRequested: root.menuRequested(root.panelScreen ? root.panelScreen.name : "")
                 onRemoveMenuRequested: root.settings.menuShowDockButton = false
                 onPinRequested: contextService.pin()
                 onUnpinRequested: contextService.unpin()
@@ -478,7 +487,7 @@ PanelWindow {
         onRequestRejected: function(appId) { console.warn("Punchi Dock Quickshell: context request rejected:", appId) }
     }
     PunchiApplicationLaunchService {
-        id: launcher
+        id: launchService
         entries: root.services.dockItems
         adapter: applicationAdapter
         onLaunchCompleted: function(desktopId, success, error) {
@@ -500,7 +509,7 @@ PanelWindow {
         }
     }
     Connections {
-        target: launcher
+        target: launchService
         function onLaunchDispatched(appId) { root.recentApplications.recordAccess(appId) }
     }
     Connections {
@@ -605,10 +614,10 @@ PanelWindow {
         }
         root.recentPopup.toggleForItem(tile, fromKeyboard)
     }
-    readonly property real previewRestingScreenX: root.screen
-        ? root.screen.x + (root.width - view.restingWidth) / 2 : 0
-    readonly property real previewRestingScreenY: root.screen
-        ? root.screen.y + root.screen.height - view.height - root.settings.effectiveEdgeMargin : 0
+    readonly property real previewRestingScreenX: root.panelScreen
+        ? root.panelScreen.x + (root.width - view.restingWidth) / 2 : 0
+    readonly property real previewRestingScreenY: root.panelScreen
+        ? root.panelScreen.y + root.panelScreen.height - view.height - root.settings.effectiveEdgeMargin : 0
     PunchiDockView {
         id: view
         objectName: "dock-view"
@@ -670,17 +679,17 @@ PanelWindow {
         bottomContentPadding: root.settings.bottomContentPadding
         magnificationEnabled: root.settings.effectiveMagnificationEnabled
         previewGeometry: root.settings.windowPreviewGeometry
-        previewAvailableFrame: root.screen ? Qt.rect(
-            root.screen.x + root.settings.effectiveEdgeMargin - root.previewRestingScreenX,
-            root.screen.y + root.settings.effectiveEdgeMargin - root.previewRestingScreenY,
-            root.screen.width - root.settings.effectiveEdgeMargin * 2,
-            root.screen.height - root.settings.effectiveEdgeMargin * 2) : Qt.rect(0, 0, 0, 0)
+        previewAvailableFrame: root.panelScreen ? Qt.rect(
+            root.panelScreen.x + root.settings.effectiveEdgeMargin - root.previewRestingScreenX,
+            root.panelScreen.y + root.settings.effectiveEdgeMargin - root.previewRestingScreenY,
+            root.panelScreen.width - root.settings.effectiveEdgeMargin * 2,
+            root.panelScreen.height - root.settings.effectiveEdgeMargin * 2) : Qt.rect(0, 0, 0, 0)
         reducedMotion: root.settings.effectiveReducedMotion
         windowMinimizeReaction: root.settings.windowMinimizeReaction
-        screenName: root.screen ? root.screen.name : ""
+        screenName: root.panelScreen ? root.panelScreen.name : ""
         screenOriginX: view.x
         screenOriginY: root.vertical ? view.y
-            : (root.screen ? root.screen.height - view.height - root.edgeClearance : view.y)
+            : (root.panelScreen ? root.panelScreen.height - view.height - root.edgeClearance : view.y)
         maximumIconScale: root.settings.effectiveMaximumIconScale
         waveEnterDuration: root.settings.waveEnterDuration
         waveLeaveDuration: root.settings.waveLeaveDuration
@@ -696,7 +705,7 @@ PanelWindow {
             if (appId === "item:menu") {
                 if (root.folderPopup) root.folderPopup.dismiss()
                 if (root.recentPopup) root.recentPopup.dismiss()
-                root.menuRequested(root.screen ? root.screen.name : "")
+                root.menuRequested(root.panelScreen ? root.panelScreen.name : "")
                 return
             }
             root.dismissMenu()

@@ -46,7 +46,7 @@ Item {
     width: 0
     height: 0
     PunchiPanelScreenPolicy {
-        id: screenPolicy
+        id: panelScreenPolicy
         settings: root.settings
         dockSettings: root.settings
         connectedScreens: root.screens
@@ -60,22 +60,22 @@ Item {
     Variants {
         id: bars
         model: root.settings.topBarEnabled && desktopPolicy.allowed
-            ? screenPolicy.activeScreens : []
+            ? panelScreenPolicy.activeScreens : []
         delegate: PunchiTopBar {
             property var modelData
             screen: modelData
             primaryBar: {
-                if (root.primaryScreenName.length > 0 && screenPolicy.activeScreens.some(
+                if (root.primaryScreenName.length > 0 && panelScreenPolicy.activeScreens.some(
                         entry => entry && entry.name === root.primaryScreenName))
                     return !!(modelData && modelData.name === root.primaryScreenName)
-                return screenPolicy.activeScreens.length > 0
-                    && modelData === screenPolicy.activeScreens[0]
+                return panelScreenPolicy.activeScreens.length > 0
+                    && modelData === panelScreenPolicy.activeScreens[0]
             }
             workArea: root.workAreaFor(modelData)
             settings: root.settings
             services: root.services
             menuController: root.menuController
-            screenPolicy: screenPolicy
+            screenPolicy: panelScreenPolicy
             configuring: root.configuring
             onSettingsRequested: root.settingsRequested()
         }

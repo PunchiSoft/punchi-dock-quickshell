@@ -52,7 +52,7 @@ TestCase {
             width: 600
             height: 420
             property alias sections: sections
-            property alias state: state
+            property alias state: menuModel
             property var catalogue: [
                 {appId: "desktop:one.desktop", desktopId: "one.desktop",
                     name: "One", title: "One", iconName: "application-x-executable",
@@ -62,7 +62,7 @@ TestCase {
                     installed: true}
             ]
             PunchiMenuState {
-                id: state
+                id: menuModel
                 applications: sectionsViewport.catalogue
                 columns: 4
                 rows: 3
@@ -70,7 +70,7 @@ TestCase {
             PunchiMenuSections {
                 id: sections
                 anchors.fill: parent
-                menuState: state
+                menuState: menuModel
                 active: true
                 motionEnabled: false
                 showLabels: true
