@@ -15,6 +15,12 @@ ColumnLayout {
     property var itemModes: ({})
     property bool showAll: false
     property bool screenCaptureAvailable: false
+    property bool displayOsdAvailable: false
+    property bool displayRelevant: false
+    property var pinnedApps: []
+    property var applicationCatalog: null
+    property int maximumQuickApps: LegacyItems.maximumQuickApps
+    readonly property bool canAddQuickApp: (root.pinnedApps ? root.pinnedApps.length : 0) < root.maximumQuickApps
     property int storageDeviceCount: 0
     property var dndControl: null
     property var desktopPeek: null
@@ -26,12 +32,23 @@ ColumnLayout {
     signal entryRequested(string id, Item anchor)
     signal storageDrawerRequested()
     signal screenCaptureRequested(bool recording)
+    signal displayOsdRequested()
+    signal displaySettingsRequested()
+    signal quickAppPickerRequested(Item anchor)
+    signal quickAppLaunchRequested(string desktopId)
+    signal quickAppRemoveRequested(string desktopId)
     signal configureRequested()
 
-    readonly property var tileIds: ["dnd", "storage", "inhibit", "screenshot", "record", "desktopPeek"]
+    readonly property var builtInIds: ["dnd", "storage", "inhibit", "display", "screenshot", "record", "desktopPeek"]
+    readonly property var appTileIds: (root.pinnedApps || []).map(id => "app:" + id)
+    readonly property var tileIds: root.builtInIds.concat(root.appTileIds)
     readonly property var visibleIds: root.tileIds.filter(id =>
-        id === "screenshot" || id === "record" ? root.screenCaptureAvailable
+        id.startsWith("app:") ? true
+        : id === "screenshot" || id === "record" ? root.screenCaptureAvailable
         : id === "desktopPeek" && !root.desktopPeek?.available ? false
+        : id === "display"
+            ? root.displayOsdAvailable && !root.omittedEntries.display
+                && LegacyItems.visible(root.itemModes, root.showAll, "display", root.displayRelevant)
         : id === "inhibit"
             ? !root.omittedEntries.inhibit
                 && (LegacyItems.forced(root.itemModes, root.showAll, "energy")
@@ -50,7 +67,8 @@ ColumnLayout {
     readonly property int tileHeight: Math.round(Kirigami.Units.gridUnit * 4.2)
     readonly property int tileIconSize: tileHeight >= Kirigami.Units.iconSizes.large + Kirigami.Units.largeSpacing
         ? Kirigami.Units.iconSizes.large : Kirigami.Units.iconSizes.medium
-    readonly property int emptySlotCount: Math.max(0, root.pageCount * root.pageSize - root.visibleCount)
+    readonly property int emptySlotCount: root.canAddQuickApp
+        ? Math.max(0, root.pageCount * root.pageSize - root.visibleCount) : 0
 
     objectName: "controlCenterTiles"
     Layout.minimumWidth: 0
@@ -79,6 +97,8 @@ ColumnLayout {
             return "device-notifier-symbolic"
         case "inhibit":
             return inhibitActive ? "system-suspend-inhibited-symbolic" : "system-suspend-uninhibited-symbolic"
+        case "display":
+            return "preferences-desktop-display"
         case "screenshot":
             return "spectacle"
         case "record":
@@ -179,7 +199,15 @@ ColumnLayout {
                 readonly property bool isDnd: modelData === "dnd"
                 readonly property bool isStorage: modelData === "storage"
                 readonly property bool isInhibit: modelData === "inhibit"
+                readonly property bool isDisplay: modelData === "display"
                 readonly property bool isDesktopPeek: modelData === "desktopPeek"
+                readonly property bool isApp: modelData.startsWith("app:")
+                readonly property string desktopId: tile.isApp ? modelData.slice(4) : ""
+                readonly property var appEntry: {
+                    if (!tile.isApp || !root.applicationCatalog) return null
+                    root.applicationCatalog.revision
+                    return root.applicationCatalog.application(tile.desktopId)
+                }
                 readonly property bool dndActive: tile.isDnd && root.dndControl?.active === true
                 readonly property bool inhibitActive: tile.isInhibit
                     && !!(root.energyControl && root.energyControl.manuallyInhibited === true)
@@ -196,7 +224,11 @@ ColumnLayout {
                     || tile.inhibitActive
                     || (tile.isDesktopPeek && !!root.desktopPeek?.showingDesktop)
                     || (tile.isStorage && root.storageDrawerOpen)
-                readonly property string label: modelData === "screenshot" ? qsTr("Screenshot")
+                readonly property string label: tile.isApp
+                    ? ((tile.appEntry && tile.appEntry.name && tile.appEntry.name.length > 0)
+                        ? tile.appEntry.name : tile.desktopId)
+                    : modelData === "display" ? qsTr("Display Configuration")
+                    : modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
                     : tile.isDnd ? qsTr("Do Not Disturb")
                     : tile.isStorage ? qsTr("Storage")
@@ -206,9 +238,14 @@ ColumnLayout {
                 readonly property string tooltipLabel: tile.isStorage && tile.deviceCount > 0
                     ? qsTr("Storage · %n device(s)", "", tile.deviceCount)
                     : tile.label
-                readonly property string glyph: root.colorfulGlyph(modelData, dndActive, inhibitActive)
+                readonly property string glyph: tile.isApp
+                    ? ((tile.appEntry && tile.appEntry.appIconName && tile.appEntry.appIconName.length > 0)
+                        ? tile.appEntry.appIconName
+                        : ((tile.appEntry && tile.appEntry.iconName && tile.appEntry.iconName.length > 0)
+                            ? tile.appEntry.iconName : "application-x-executable"))
+                    : root.colorfulGlyph(modelData, dndActive, inhibitActive)
 
-                objectName: "controlCenterTile-" + modelData
+                objectName: "controlCenterTile-" + (tile.isApp ? "app-" + tile.desktopId : modelData)
                 PunchiPointerCursor {}
                 visible: position >= 0 && (pageIndex === root.currentPage || viewport.animatingPage)
                 activeFocusOnTab: activeFocus || (visible && pageIndex === root.currentPage)
@@ -233,7 +270,11 @@ ColumnLayout {
                 Accessible.name: label
                 Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage || tile.isDesktopPeek
                 Accessible.checked: tile.tileActive
-                Accessible.description: tile.isStorage
+                Accessible.description: tile.isApp
+                    ? qsTr("Quick launch app · Right-click or press Menu to remove")
+                    : tile.isDisplay
+                        ? qsTr("Open display mode selector · Right-click for Display Configuration")
+                    : tile.isStorage
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)
                         : qsTr("Removable storage"))
                     : tile.isInhibit
@@ -247,23 +288,33 @@ ColumnLayout {
                     visible: tile.hovered && !tile.pressed && !viewport.animatingPage && tile.tooltipLabel.length > 0
                 }
                 TapHandler {
-                    enabled: tile.isDnd
+                    enabled: tile.isDnd || tile.isDisplay || tile.isApp
                     acceptedButtons: Qt.RightButton
-                    onTapped: root.entryRequested("dnd", tile)
+                    onTapped: {
+                        if (tile.isDnd) root.entryRequested("dnd", tile)
+                        else if (tile.isDisplay) root.displaySettingsRequested()
+                        else if (tile.isApp) root.quickAppRemoveRequested(tile.desktopId)
+                    }
                 }
                 Keys.onLeftPressed: event => { event.accepted = root.focusTile(position - 1, -1) }
                 Keys.onRightPressed: event => { event.accepted = root.focusTile(position + 1, 1) }
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Home) event.accepted = root.focusTile(0, 1)
                     else if (event.key === Qt.Key_End) event.accepted = root.focusTile(root.visibleCount - 1, -1)
-                    else if (tile.isDnd && (event.key === Qt.Key_Menu
+                    else if ((tile.isDnd || tile.isDisplay || tile.isApp) && (event.key === Qt.Key_Menu
                         || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
-                        root.entryRequested("dnd", tile)
+                        if (tile.isDnd) root.entryRequested("dnd", tile)
+                        else if (tile.isDisplay) root.displaySettingsRequested()
+                        else if (tile.isApp) root.quickAppRemoveRequested(tile.desktopId)
                         event.accepted = true
                     }
                 }
                 onClicked: {
-                    if (capture) {
+                    if (tile.isApp) {
+                        root.quickAppLaunchRequested(tile.desktopId)
+                    } else if (tile.isDisplay) {
+                        root.displayOsdRequested()
+                    } else if (capture) {
                         root.screenCaptureRequested(modelData === "record")
                     } else if (tile.isDnd) {
                         if (root.dndControl && root.dndControl.canToggle)
@@ -360,7 +411,7 @@ ColumnLayout {
                     text: qsTr("Add")
                     visible: addTile.hovered && !addTile.pressed && !viewport.animatingPage
                 }
-                onClicked: root.configureRequested()
+                onClicked: root.quickAppPickerRequested(addTile)
 
                 background: Rectangle {
                     radius: Kirigami.Units.cornerRadius

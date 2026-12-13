@@ -435,6 +435,7 @@ Pane {
                             screens: root.screens
                             primaryScreenName: root.primaryScreenName
                             runningApplications: root.runningApplications
+                            applicationCatalog: root.applicationCatalog
                             width: panelViewport.width
                         }
                     }

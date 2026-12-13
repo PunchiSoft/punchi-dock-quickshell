@@ -383,4 +383,37 @@ TestCase {
             }
         })).reason, "invalid-field")
     }
+
+    function test_validates_controlCenterQuickAppsAndFloatingAttach() {
+        const valid = PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarFloatingAttachOnContact: false,
+            controlCenterPinnedApps: ["org.kde.konsole.desktop", "org.kde.dolphin.desktop"]
+        }))
+        verify(valid.ok)
+        compare(valid.profile.topBarFloatingAttachOnContact, false)
+        compare(valid.profile.controlCenterPinnedApps, ["org.kde.konsole.desktop", "org.kde.dolphin.desktop"])
+
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarFloatingAttachOnContact: "yes"
+        })).reason, "invalid-field")
+
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            controlCenterPinnedApps: "org.kde.konsole.desktop"
+        })).reason, "invalid-field")
+
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            controlCenterPinnedApps: ["../evil.desktop"]
+        })).reason, "invalid-field")
+
+        const eleven = []
+        for (let i = 0; i < 11; ++i) eleven.push("app-" + i + ".desktop")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            controlCenterPinnedApps: eleven
+        })).reason, "invalid-field")
+    }
 }

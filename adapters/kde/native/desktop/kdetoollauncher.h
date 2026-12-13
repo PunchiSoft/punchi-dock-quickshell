@@ -29,6 +29,8 @@ public:
     Q_INVOKABLE bool launchPlasmaWeather();
     Q_INVOKABLE bool kweatherAvailable() const;
     Q_INVOKABLE bool launchKWeather();
+    Q_INVOKABLE bool displayOsdAvailable() const;
+    Q_INVOKABLE bool launchDisplayOsd();
     // Fixed KDE destinations that are not settings modules.
     Q_INVOKABLE bool openAbout();
     Q_INVOKABLE bool openSystemSettings();

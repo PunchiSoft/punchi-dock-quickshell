@@ -105,6 +105,7 @@ QtObject {
         if (["none", "applets", "panel"].indexOf(topBarFloating) < 0)
             topBarFloating = defaultProfile.topBarFloating
     }
+    property bool topBarFloatingAttachOnContact: defaultProfile.topBarFloatingAttachOnContact
     property int topBarHeight: defaultProfile.topBarHeight
     onTopBarHeightChanged: if (topBarHeight < 36 || topBarHeight > 96) topBarHeight = defaultProfile.topBarHeight
     property int topBarIconSize: defaultProfile.topBarIconSize
@@ -194,6 +195,28 @@ QtObject {
     // The stored mode is the last explicit profile; Custom is an independent
     // switch so turning it off returns to that profile and keeps the percentage.
     property bool controlCenterKeepOpen: defaultProfile.controlCenterKeepOpen
+    property var controlCenterPinnedApps: []
+    onControlCenterPinnedAppsChanged: {
+        if (!PunchiControlCenterItems.validQuickApps(controlCenterPinnedApps))
+            controlCenterPinnedApps = PunchiControlCenterItems.normalizeQuickApps(controlCenterPinnedApps)
+    }
+    function addControlCenterApp(desktopId: string): bool {
+        const clean = String(desktopId || "").trim()
+        if (!PunchiControlCenterItems.validQuickAppId(clean)) return false
+        const current = Array.isArray(controlCenterPinnedApps) ? controlCenterPinnedApps : []
+        if (current.indexOf(clean) >= 0 || current.length >= PunchiControlCenterItems.maximumQuickApps)
+            return false
+        controlCenterPinnedApps = current.concat([clean])
+        return true
+    }
+    function removeControlCenterApp(desktopId: string): bool {
+        const clean = String(desktopId || "").trim()
+        const current = Array.isArray(controlCenterPinnedApps) ? controlCenterPinnedApps : []
+        const next = current.filter(id => id !== clean)
+        if (next.length === current.length) return false
+        controlCenterPinnedApps = next
+        return true
+    }
     property string controlCenterLayout: defaultProfile.controlCenterLayout
     onControlCenterLayoutChanged: {
         if (!PunchiControlCenterGeometry.validLayout(controlCenterLayout))
@@ -521,6 +544,7 @@ QtObject {
             avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
+            topBarFloatingAttachOnContact,
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
             topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor,
@@ -529,7 +553,7 @@ QtObject {
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
             topBarThirdPartyTrayEnabled, topBarShowBatteryPercentage,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
-            topBarMenuButtonText, controlCenterKeepOpen, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
+            topBarMenuButtonText, controlCenterKeepOpen, controlCenterPinnedApps, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
@@ -608,6 +632,8 @@ QtObject {
                 ? data.topBarOpacity : defaultProfile.topBarOpacity
             topBarFloating = ["none", "applets", "panel"].indexOf(data.topBarFloating) >= 0
                 ? data.topBarFloating : defaultProfile.topBarFloating
+            topBarFloatingAttachOnContact = typeof data.topBarFloatingAttachOnContact === "boolean"
+                ? data.topBarFloatingAttachOnContact : defaultProfile.topBarFloatingAttachOnContact
             topBarHeight = Number.isInteger(data.topBarHeight) && data.topBarHeight >= 36 && data.topBarHeight <= 96
                 ? data.topBarHeight : defaultProfile.topBarHeight
             topBarIconSize = Number.isInteger(data.topBarIconSize) && data.topBarIconSize >= 16 && data.topBarIconSize <= 40
@@ -667,6 +693,9 @@ QtObject {
             // mode keep it; Custom is an explicit independent switch.
             const controlCenterRange = PunchiDefaultProfile.limits.controlCenterScale
             controlCenterKeepOpen = data.controlCenterKeepOpen === true
+            controlCenterPinnedApps = PunchiControlCenterItems.validQuickApps(data.controlCenterPinnedApps)
+                ? data.controlCenterPinnedApps.slice()
+                : PunchiControlCenterItems.normalizeQuickApps(data.controlCenterPinnedApps)
             controlCenterLayout = PunchiControlCenterGeometry.validLayout(data.controlCenterLayout)
                 ? data.controlCenterLayout : defaultProfile.controlCenterLayout
             panelItemModes = PunchiPanelItems.valid(data.panelItemModes)

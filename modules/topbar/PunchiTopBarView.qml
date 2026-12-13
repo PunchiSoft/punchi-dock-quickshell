@@ -33,6 +33,7 @@ Item {
     property string floatingMode: "panel"
     property string opacityMode: "opaque"
     property bool contact: false
+    property bool floatingAttachOnContact: true
     property bool reducedMotion: false
     property int configuredBarHeight: 48
     property int configuredIconSize: 22
@@ -102,7 +103,7 @@ Item {
     readonly property int barHeight: Math.max(root.edgeMargin * 2 + 12,
         root.configuredBarHeight > 0 ? root.configuredBarHeight : 48)
     readonly property int interactiveInterior: root.floatingMode === "panel"
-        && !(root.visibilityMode === "reserve" && root.contact)
+        && !(root.visibilityMode === "reserve" && root.floatingAttachOnContact && root.contact)
         ? Math.max(0, root.barHeight - root.edgeMargin * 2) : root.barHeight
     readonly property real popupAnchorFloorY: barSurface.y + barSurface.height
     readonly property int effectiveIconSize: Math.max(12,
@@ -226,6 +227,13 @@ Item {
     signal bluetoothPairingRequested()
     signal screenCaptureRequested(bool recording)
     property bool screenCaptureAvailable: false
+    signal displayOsdRequested()
+    property bool displayOsdAvailable: false
+    property bool multipleScreens: false
+    property var controlCenterPinnedApps: []
+    signal controlCenterQuickAppLaunchRequested(string desktopId)
+    signal controlCenterQuickAppPinRequested(string desktopId)
+    signal controlCenterQuickAppRemoveRequested(string desktopId)
     signal aboutRequested()
     signal systemSettingsRequested()
     signal discoverRequested()
@@ -482,16 +490,38 @@ Item {
         objectName: "topBarSurface"
         readonly property bool attached: root.floatingMode === "none"
             || root.floatingMode === "applets"
-            || (root.floatingMode === "panel" && root.visibilityMode === "reserve" && root.contact)
-        readonly property real materialOpacity: root.opacityMode === "adaptive"
+            || (root.floatingMode === "panel" && root.visibilityMode === "reserve"
+                && root.floatingAttachOnContact && root.contact)
+        property real attachProgress: attached ? 1 : 0
+        Behavior on attachProgress {
+            enabled: !root.reducedMotion && Kirigami.Units.longDuration > 0
+            NumberAnimation {
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: PunchiMotion.drawer
+            }
+        }
+        property real materialOpacity: root.opacityMode === "adaptive"
             ? (root.contact ? 1.0 : 0.78)
             : root.opacityMode === "translucent" ? 0.78 : 1.0
-        x: attached ? 0 : root.edgeMargin
-        y: attached ? 0 : root.edgeMargin
-        width: attached ? root.width : Math.max(0, root.width - root.edgeMargin * 2)
-        height: attached ? root.barHeight : Math.max(0, root.barHeight - root.edgeMargin * 2)
-        radius: attached ? 0 : Math.min(height / 2, Kirigami.Units.cornerRadius * 2)
-        color: Qt.alpha(Kirigami.Theme.backgroundColor, materialOpacity)
+        Behavior on materialOpacity {
+            enabled: !root.reducedMotion && Kirigami.Units.longDuration > 0
+            NumberAnimation {
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: PunchiMotion.drawer
+            }
+        }
+        x: root.edgeMargin * (1 - attachProgress)
+        y: root.edgeMargin * (1 - attachProgress)
+        width: Math.max(0, root.width - root.edgeMargin * 2 * (1 - attachProgress))
+        height: Math.max(0, root.barHeight - root.edgeMargin * 2 * (1 - attachProgress))
+        radius: Math.min(height / 2, Kirigami.Units.cornerRadius * 2) * (1 - attachProgress)
+        SystemPalette {
+            id: systemPalette
+            colorGroup: SystemPalette.Active
+        }
+        color: Qt.alpha(systemPalette.window, materialOpacity)
         border.width: attached ? 0 : 1
         border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
             Kirigami.Theme.textColor.b, 0.12)
@@ -842,6 +872,7 @@ Item {
         objectName: "topBarQuickControlsPopup"
         keepOpen: root.controlCenterKeepOpen
         property var pendingCapture: null
+        property bool pendingDisplayOsd: false
         parent: root
         anchorItem: quickControlsButton
         minimumAnchorBottomY: root.popupAnchorFloorY
@@ -935,11 +966,25 @@ Item {
                     reducedMotion: root.reducedMotion
                     onBluetoothPairingRequested: root.bluetoothPairingRequested()
                     screenCaptureAvailable: root.screenCaptureAvailable
+                    displayOsdAvailable: root.displayOsdAvailable
+                    multipleScreens: root.multipleScreens
+                    pinnedApps: root.controlCenterPinnedApps
                     onScreenCaptureRequested: recording => {
                         if (!quickControlsPopup.openRequested || quickControlsPopup.pendingCapture !== null) return
                         quickControlsPopup.pendingCapture = recording
                         quickControlsPopup.close()
                     }
+                    onDisplayOsdRequested: {
+                        if (!quickControlsPopup.openRequested || quickControlsPopup.pendingDisplayOsd) return
+                        quickControlsPopup.pendingDisplayOsd = true
+                        quickControlsPopup.close()
+                    }
+                    onQuickAppLaunchRequested: desktopId => {
+                        root.closePopups()
+                        root.controlCenterQuickAppLaunchRequested(desktopId)
+                    }
+                    onQuickAppPinRequested: desktopId => root.controlCenterQuickAppPinRequested(desktopId)
+                    onQuickAppRemoveRequested: desktopId => root.controlCenterQuickAppRemoveRequested(desktopId)
                     onSettingsRequested: function(module) {
                         root.closePopups()
                         root.settingsModuleRequested(module)
@@ -952,6 +997,9 @@ Item {
             const recording = quickControlsPopup.pendingCapture
             quickControlsPopup.pendingCapture = null
             if (recording !== null) root.screenCaptureRequested(recording)
+            const openDisplayOsd = quickControlsPopup.pendingDisplayOsd
+            quickControlsPopup.pendingDisplayOsd = false
+            if (openDisplayOsd) root.displayOsdRequested()
             if (!quickControlsPopup.visible && !quickControlsPopup.openRequested && root.controlsCardRequested)
                 controlsReleaseTimer.restart()
         }

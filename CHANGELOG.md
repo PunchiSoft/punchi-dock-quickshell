@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add inline quick-launch app pinning (`controlCenterPinnedApps`, up to 10 apps)
+  to Control Centre `+` slots via `PunchiTopBarQuickAppPicker` and
+  `PunchiControlCenterSettingsCard`, a **Display Configuration** tile
+  (`org.kde.kscreen.osdService` `showActionSelector`) between sleep inhibition
+  and screenshot, and **Attach on window contact** (`topBarFloatingAttachOnContact`)
+  to smoothly dock the floating top panel into a full-width ribbon using Plasma's
+  `SystemPalette.window` tone and animated adaptive opacity (`topBarOpacity`
+  defaulting to `"adaptive"`).
+
 - Add the shared power profile selector to the Clock Balloon's Performance tab
   while keeping its content within the Dashboard height at the standard width.
 

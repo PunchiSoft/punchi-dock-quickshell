@@ -23,7 +23,14 @@ RowLayout {
     property var omittedEntries: ({})
     signal entryRequested(string id, Item anchor)
     signal screenCaptureRequested(bool recording)
+    signal displayOsdRequested()
+    signal quickAppLaunchRequested(string desktopId)
+    signal quickAppPinRequested(string desktopId)
+    signal quickAppRemoveRequested(string desktopId)
     property bool screenCaptureAvailable: false
+    property bool displayOsdAvailable: false
+    property bool multipleScreens: false
+    property var pinnedApps: []
     property bool manageNetworkScanning: true
     property var controls: null
     property var itemModes: ({})
@@ -31,6 +38,7 @@ RowLayout {
     signal panelSettingsRequested()
     function sectionVisible(id: string, relevant: bool): bool {
         if (id === "desktopPeek" && !root.controls?.desktopPeek?.available) return false
+        if (id === "display" && !root.displayOsdAvailable) return false
         return PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
             && (root.sectionForced(id) || !root.omittedEntries[id])
     }
@@ -38,8 +46,8 @@ RowLayout {
         return PunchiControlCenterItems.forced(root.itemModes, root.showAll, id)
     }
     function reconcileVisibility(): void {
-        if (root.detailOpen && !root.sectionVisible(
-                root.detailSection === "network" ? "wifi" : "bluetooth", true))
+        if (root.detailOpen && (root.detailSection === "network" || root.detailSection === "bluetooth")
+                && !root.sectionVisible(root.detailSection === "network" ? "wifi" : "bluetooth", true))
             root.resetDetail()
         if (root.storageDrawerOpen && !root.sectionVisible("storage", true))
             root.closeStorageDrawer()
@@ -150,6 +158,7 @@ RowLayout {
     }
     function resetDetail(): void {
         root.setNetworkScanning(false)
+        quickAppPicker.resetSearch()
         root.resettingDetail = true
         root.detailSection = ""
         root.detailOpen = false
@@ -160,6 +169,7 @@ RowLayout {
     }
     function closeDetail(): void {
         root.setNetworkScanning(false)
+        quickAppPicker.resetSearch()
         root.detailOpen = false
         root.restoreDetailFocus()
     }
@@ -172,14 +182,18 @@ RowLayout {
     }
     function restoreDetailFocus(): void {
         if (root.detailOpen || root.detailProgress !== 0 || root.detailSection.length === 0) return
-        const wasBluetooth = root.detailSection === "bluetooth"
+        const prev = root.detailSection
         root.detailSection = ""
-        if (wasBluetooth && root.sectionVisible("bluetooth", true)) bluetooth.focusDetails()
-        else if (!wasBluetooth && root.sectionVisible("wifi", true)) wifi.focusDetails()
+        if (prev === "bluetooth" && root.sectionVisible("bluetooth", true)) bluetooth.focusDetails()
+        else if (prev === "network" && root.sectionVisible("wifi", true)) wifi.focusDetails()
+        else if (prev === "addApp" && tiles.focusFirst()) return
         else root.focusFirst()
     }
     onDetailProgressChanged: {
-        if (root.detailOpen && root.detailProgress === 1) detail.focusFirst()
+        if (root.detailOpen && root.detailProgress === 1) {
+            if (root.detailSection === "addApp") quickAppPicker.focusFirst()
+            else detail.focusFirst()
+        }
         root.restoreDetailFocus()
     }
     readonly property Connections networkState: Connections {
@@ -199,7 +213,10 @@ RowLayout {
             root.controls.storage.clearResult()
     }
     function focusFirst(): void {
-        if (root.detailOpen) detail.focusFirst()
+        if (root.detailOpen) {
+            if (root.detailSection === "addApp") quickAppPicker.focusFirst()
+            else detail.focusFirst()
+        }
         else if (root.storageDrawerOpen) storageDrawer.focusFirst()
         else if (wifiTile.visible && wifi.control && wifi.control.actionEnabled) wifi.focusFirst()
         else if (bluetoothTile.visible && bluetooth.control && bluetooth.control.actionEnabled) bluetooth.focusFirst()
@@ -304,6 +321,10 @@ RowLayout {
                 itemModes: root.itemModes
                 showAll: root.showAll
                 screenCaptureAvailable: root.screenCaptureAvailable
+                displayOsdAvailable: root.displayOsdAvailable
+                displayRelevant: root.multipleScreens
+                pinnedApps: root.pinnedApps
+                applicationCatalog: root.controls ? root.controls.applicationCatalog : null
                 storageDeviceCount: root.controls && root.controls.storage
                     ? root.controls.storage.devices.length : 0
                 dndControl: root.controls ? root.controls.dnd : null
@@ -314,6 +335,11 @@ RowLayout {
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
                 onStorageDrawerRequested: root.toggleStorageDrawer()
                 onScreenCaptureRequested: recording => root.screenCaptureRequested(recording)
+                onDisplayOsdRequested: root.displayOsdRequested()
+                onDisplaySettingsRequested: root.settingsRequested("display")
+                onQuickAppPickerRequested: anchor => root.showDetail("addApp", anchor)
+                onQuickAppLaunchRequested: desktopId => root.quickAppLaunchRequested(desktopId)
+                onQuickAppRemoveRequested: desktopId => root.quickAppRemoveRequested(desktopId)
                 onConfigureRequested: root.panelSettingsRequested()
             }
             Item {
@@ -408,15 +434,34 @@ RowLayout {
             id: detail
             parent: flick
             anchors.fill: parent
-            visible: root.detailProgress > 0.5
+            visible: (root.detailSection === "network" || root.detailSection === "bluetooth")
+                && root.detailProgress > 0.5
             opacity: Math.max(0, (root.detailProgress - 0.5) * 2)
-            enabled: root.detailOpen && root.detailProgress === 1
+            enabled: root.detailOpen
+                && (root.detailSection === "network" || root.detailSection === "bluetooth")
+                && root.detailProgress === 1
             bluetooth: root.detailSection === "bluetooth"
             control: root.controls ? (detail.bluetooth ? root.controls.bluetooth : root.controls.network) : null
             reducedMotion: root.reducedMotion
             onBackRequested: root.closeDetail()
             onSettingsRequested: root.settingsRequested(detail.bluetooth ? "bluetooth" : "network")
             onBluetoothPairingRequested: root.bluetoothPairingRequested()
+        }
+        PunchiTopBarQuickAppPicker {
+            id: quickAppPicker
+            parent: flick
+            anchors.fill: parent
+            visible: root.detailSection === "addApp" && root.detailProgress > 0.5
+            opacity: Math.max(0, (root.detailProgress - 0.5) * 2)
+            enabled: root.detailOpen && root.detailSection === "addApp" && root.detailProgress === 1
+            applicationSearch: root.controls ? root.controls.applicationSearch : null
+            pinnedApps: root.pinnedApps
+            maximumQuickApps: PunchiControlCenterItems.maximumQuickApps
+            onBackRequested: root.closeDetail()
+            onAppSelected: desktopId => {
+                root.quickAppPinRequested(desktopId)
+                root.closeDetail()
+            }
         }
     }
     Flickable {

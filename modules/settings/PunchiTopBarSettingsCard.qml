@@ -170,6 +170,17 @@ PunchiSettingsCard {
             }
         }
     }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        visible: root.settings.topBarFloating === "panel"
+        text: qsTr("Attach on window contact")
+        Switch {
+            objectName: "topBarFloatingAttachOnContact"
+            Accessible.name: qsTr("Attach top bar to screen edge when a window touches it")
+            checked: root.settings.topBarFloatingAttachOnContact
+            onToggled: root.settings.topBarFloatingAttachOnContact = checked
+        }
+    }
     Label {
         text: qsTr("Clock")
         font.weight: Font.DemiBold

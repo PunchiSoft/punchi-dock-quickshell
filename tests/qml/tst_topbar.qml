@@ -65,9 +65,8 @@ TestCase {
         view.floatingMode = "none"
         view.configuredBarHeight = 64
         view.configuredIconSize = 40
-        wait(0)
         compare(view.barHeight, 64)
-        compare(surface.height, 64)
+        tryCompare(surface, "height", 64)
         verify(view.effectiveIconSize <= view.barHeight - view.edgeMargin * 2 - 4)
         view.configuredBarHeight = 36
         wait(0)
@@ -276,27 +275,43 @@ TestCase {
         verify(surface !== null)
         view.visibilityMode = "reserve"
         view.floatingMode = "none"
-        wait(0)
-        compare(surface.x, 0)
+        tryCompare(surface, "x", 0)
         compare(surface.y, 0)
         compare(surface.width, view.width)
         compare(surface.height, view.barHeight)
         compare(surface.radius, 0)
         view.floatingMode = "panel"
         view.contact = false
-        wait(0)
-        compare(surface.x, view.edgeMargin)
+        tryCompare(surface, "x", view.edgeMargin)
         verify(surface.radius > 0)
         view.contact = true
+        tryCompare(surface, "x", 0)
+        view.contact = false
+        tryCompare(surface, "x", view.edgeMargin)
+        view.opacityMode = "translucent"
+        tryVerify(() => surface.color.a < 0.95)
+        view.opacityMode = "opaque"
+        tryVerify(() => Math.abs(surface.color.a - 1.0) < 0.001)
+    }
+    function test_floatingAttachOnContactControlsPanelAttachment(): void {
+        const view = createTemporaryObject(reducedMotionFixture, test)
+        const surface = findChild(view, "topBarSurface")
+        verify(surface !== null)
+        view.visibilityMode = "reserve"
+        view.floatingMode = "panel"
+        view.floatingAttachOnContact = false
+        view.contact = true
+        wait(0)
+        compare(surface.x, view.edgeMargin)
+        compare(surface.width, view.width - view.edgeMargin * 2)
+        verify(surface.radius > 0)
+
+        view.floatingAttachOnContact = true
         wait(0)
         compare(surface.x, 0)
-        view.contact = false
-        view.opacityMode = "translucent"
-        wait(0)
-        verify(surface.color.a < 0.95)
-        view.opacityMode = "opaque"
-        wait(0)
-        fuzzyCompare(surface.color.a, 1.0, 0.001)
+        compare(surface.width, view.width)
+        compare(surface.height, view.barHeight)
+        compare(surface.radius, 0)
     }
     function test_reducedMotionDisablesTheBarHoverFade(): void {
         const view = createTemporaryObject(fixture, test)

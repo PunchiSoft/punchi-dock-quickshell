@@ -118,6 +118,31 @@ bool KdeToolLauncher::launchKWeather()
     return startDetachedExecutable(QStringLiteral("kweather"), {});
 }
 
+bool KdeToolLauncher::displayOsdAvailable() const
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (bus.isConnected() && bus.interface()
+            && bus.interface()->isServiceRegistered(QStringLiteral("org.kde.kscreen.osdService"))) {
+        return true;
+    }
+    return !QStandardPaths::findExecutable(QStringLiteral("kscreen-doctor")).isEmpty();
+}
+
+bool KdeToolLauncher::launchDisplayOsd()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (bus.isConnected()) {
+        QDBusMessage message = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.kscreen.osdService"),
+            QStringLiteral("/org/kde/kscreen/osdService"),
+            QStringLiteral("org.kde.kscreen.osdService"),
+            QStringLiteral("showActionSelector"));
+        if (bus.send(message))
+            return true;
+    }
+    return openSettingsModule(QStringLiteral("kcm_kscreen"));
+}
+
 bool KdeToolLauncher::openAbout()
 {
     if (openSettingsModule(QStringLiteral("kcm_about-distro"))) return true;

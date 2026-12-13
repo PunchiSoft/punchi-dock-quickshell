@@ -25,6 +25,20 @@ public slots:
     }
 };
 
+class MockKScreenOsdObject : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kscreen.osdService")
+public:
+    int showActionSelectorCalls = 0;
+
+public slots:
+    Q_SCRIPTABLE void showActionSelector()
+    {
+        ++showActionSelectorCalls;
+    }
+};
+
 class KdeToolLauncherTest : public QObject
 {
     Q_OBJECT
@@ -32,6 +46,7 @@ private slots:
     void screenCaptureUnavailableWhenSpectacleMissing();
     void launchScreenCaptureUsesCliFallbackWhenDbusAbsent();
     void launchScreenCaptureUsesDbusWhenSpectacleRegistered();
+    void launchDisplayOsdCallsShowActionSelectorWhenRegistered();
     void allowsExpectedSettingsModulesAndWeatherLaunchers();
 };
 
@@ -106,6 +121,23 @@ void KdeToolLauncherTest::launchScreenCaptureUsesDbusWhenSpectacleRegistered()
 
     bus.unregisterObject(QStringLiteral("/"));
     bus.unregisterService(QStringLiteral("org.kde.Spectacle"));
+}
+
+void KdeToolLauncherTest::launchDisplayOsdCallsShowActionSelectorWhenRegistered()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    QVERIFY(bus.isConnected());
+    MockKScreenOsdObject osd;
+    QVERIFY(bus.registerService(QStringLiteral("org.kde.kscreen.osdService")));
+    QVERIFY(bus.registerObject(QStringLiteral("/org/kde/kscreen/osdService"), &osd, QDBusConnection::ExportAllSlots));
+
+    KdeToolLauncher launcher;
+    QCOMPARE(launcher.displayOsdAvailable(), true);
+    QVERIFY(launcher.launchDisplayOsd());
+    QTRY_COMPARE(osd.showActionSelectorCalls, 1);
+
+    bus.unregisterObject(QStringLiteral("/org/kde/kscreen/osdService"));
+    bus.unregisterService(QStringLiteral("org.kde.kscreen.osdService"));
 }
 
 void KdeToolLauncherTest::allowsExpectedSettingsModulesAndWeatherLaunchers()

@@ -34,6 +34,11 @@ QtObject {
         when: root.runningApplications !== null
     }
     property var updateNotice: null
+    property var sharedApplicationCatalog: null
+    readonly property var applicationCatalog: root.sharedApplicationCatalog
+    readonly property PunchiApplicationSearchAdapter applicationSearch: PunchiApplicationSearchAdapter {
+        sourceModel: root.sharedApplicationCatalog
+    }
     property bool clockBalloonOpen: false
     property int clockBalloonTab: 0
     readonly property bool active: root.settings.topBarEnabled
@@ -154,6 +159,8 @@ QtObject {
     function launchPlasmaWeather(): bool { return root.tools.launchPlasmaWeather() }
     readonly property bool kweatherAvailable: root.tools.kweatherAvailable
     function launchKWeather(): bool { return root.tools.launchKWeather() }
+    readonly property bool displayOsdAvailable: root.tools.displayOsdAvailable
+    function launchDisplayOsd(): bool { return root.tools.launchDisplayOsd() }
     function openSettingsModule(module: string): bool {
         return root.tools.openSettingsModule(module)
     }
