@@ -212,10 +212,11 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    (`red` Performance, `normal` Balanced, `blue` Power Save by default in
    **Settings → Panel → Dashboard**), and KDE Power
    Management link (`kcm_powerdevilprofilesconfig`), plus the **Weather** card
-   (`PunchiTopBarWeatherCard`) with an explicit unconfigured prompt, inline
-   city/commune search, 3-day forecast, and direct buttons for KDE's native
-   Weather widget (`plasmawindowed org.kde.plasma.weather`) and Regional
-   Settings (`kcm_regionandlang`).
+   (`PunchiTopBarWeatherCard`) with a subtle condition-aware sky backdrop and
+   watermark, an explicit unconfigured prompt, inline city/commune search,
+   3-day forecast, and direct buttons for KDE's native Weather widget
+   (`plasmawindowed org.kde.plasma.weather`) and Regional Settings
+   (`kcm_regionandlang`).
 2. **Performance**: native CPU, Memory, optional vendor-colored GPU (AMD red,
    Intel blue, NVIDIA green), and Root Disk `/` ring gauges (four rings when a
    GPU sensor is present, keeping Disk `/` visible), followed by the same
