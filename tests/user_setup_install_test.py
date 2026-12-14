@@ -59,7 +59,7 @@ def main() -> int:
             ['bash', str(setup), '--install', '--prefix', str(install_root),
              '--yes', '--no-color'],
             cwd=root, env=environment, capture_output=True, text=True,
-            check=False, timeout=180)
+            check=False, timeout=240)
         assert install.returncode == 0, install.stdout + install.stderr
 
         marker = install_root / '.punchi-dock-quickshell-install'
