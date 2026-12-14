@@ -4,8 +4,16 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QHash>
 #include <QProcess>
+#include <QRegularExpression>
+#include <QSettings>
 #include <QStandardPaths>
+#include <QTextStream>
+#include <QUrl>
 
 namespace {
 const QStringList kSettingsModules = {
@@ -23,6 +31,7 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_nightlight"),
     QStringLiteral("kcm_lookandfeel"),
     QStringLiteral("kcm_about-distro"),
+    QStringLiteral("kcm_kwin_virtualdesktops"),
 };
 }
 
@@ -167,4 +176,215 @@ bool KdeToolLauncher::openSettingsModule(const QString &moduleId) const
     if (moduleId == QStringLiteral("kcm_energyinfo"))
         return startDetachedExecutable(QStringLiteral("kinfocenter"), {moduleId});
     return startDetachedExecutable(QStringLiteral("kcmshell6"), {moduleId});
+}
+
+bool KdeToolLauncher::kwinEffectEnabled(const QString &pluginKey) const
+{
+    static const QStringList kAllowedPlugins = {
+        QStringLiteral("cube"),
+        QStringLiteral("overview"),
+    };
+    if (!kAllowedPlugins.contains(pluginKey)) return false;
+    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (configDir.isEmpty()) return false;
+    QSettings kwinSettings(configDir + QStringLiteral("/kwinrc"), QSettings::IniFormat);
+    kwinSettings.beginGroup(QStringLiteral("Plugins"));
+    return kwinSettings.value(pluginKey + QStringLiteral("Enabled"), false).toBool();
+}
+
+bool KdeToolLauncher::invokeKwinShortcut(const QString &shortcutName) const
+{
+    static const QStringList kAllowedShortcuts = {
+        QStringLiteral("Overview"),
+        QStringLiteral("Grid"),
+        QStringLiteral("Cube"),
+    };
+    if (!kAllowedShortcuts.contains(shortcutName)) return false;
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected() || !bus.interface()
+            || !bus.interface()->isServiceRegistered(QStringLiteral("org.kde.kglobalaccel"))) {
+        return false;
+    }
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        QStringLiteral("org.kde.kglobalaccel"),
+        QStringLiteral("/component/kwin"),
+        QStringLiteral("org.kde.kglobalaccel.Component"),
+        QStringLiteral("invokeShortcut"));
+    message << shortcutName;
+    return bus.send(message);
+}
+
+namespace {
+bool isSupportedWallpaperImage(const QString &suffix)
+{
+    static const QStringList kExtensions = {
+        QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"),
+        QStringLiteral("webp"), QStringLiteral("bmp"), QStringLiteral("avif"),
+    };
+    return kExtensions.contains(suffix.toLower());
+}
+
+QString resolveWallpaperPackageImage(const QString &packageDir, bool preferDark)
+{
+    static const QRegularExpression sizePattern(QStringLiteral("^(\\d+)x(\\d+)\\.[^.]+$"));
+    const QStringList subdirs = preferDark
+        ? QStringList{QStringLiteral("contents/images_dark"), QStringLiteral("contents/images")}
+        : QStringList{QStringLiteral("contents/images")};
+    for (const QString &sub : subdirs) {
+        const QDir dir(packageDir + QLatin1Char('/') + sub);
+        if (!dir.exists()) continue;
+        const QFileInfoList entries = dir.entryInfoList(QDir::Files | QDir::Readable, QDir::Name);
+        QString bestPath;
+        qint64 bestScore = -1;
+        bool bestAtLeastTarget = false;
+        for (const QFileInfo &entry : entries) {
+            if (!isSupportedWallpaperImage(entry.suffix())) continue;
+            const QString canonical = entry.canonicalFilePath();
+            if (canonical.isEmpty()) continue;
+            const QRegularExpressionMatch m = sizePattern.match(entry.fileName());
+            if (m.hasMatch()) {
+                const qint64 w = m.captured(1).toLongLong();
+                const qint64 h = m.captured(2).toLongLong();
+                // Prefer landscape candidates with at least thumbnail dimensions.
+                const bool landscape = w >= h;
+                const bool atLeast = w >= 240 && h >= 135;
+                const qint64 area = w * h;
+                if (bestPath.isEmpty()
+                    || (atLeast && !bestAtLeastTarget)
+                    || (atLeast == bestAtLeastTarget && landscape && area < bestScore)
+                    || (bestScore < 0)) {
+                    bestPath = canonical;
+                    bestScore = area;
+                    bestAtLeastTarget = atLeast;
+                }
+            } else if (bestPath.isEmpty()) {
+                bestPath = canonical;
+            }
+        }
+        if (!bestPath.isEmpty())
+            return QUrl::fromLocalFile(bestPath).toString();
+    }
+    return QString();
+}
+
+QString resolveWallpaperPath(const QString &rawValue, bool preferDark)
+{
+    const QString trimmed = rawValue.trimmed();
+    if (trimmed.isEmpty() || trimmed.size() > 4096) return QString();
+    QString localPath;
+    if (trimmed.startsWith(QStringLiteral("file://"))) {
+        const QUrl url(trimmed);
+        if (!url.isLocalFile()) return QString();
+        localPath = url.toLocalFile();
+    } else if (QDir::isAbsolutePath(trimmed)) {
+        localPath = trimmed;
+    } else {
+        return QString();
+    }
+    const QFileInfo info(localPath);
+    if (!info.exists()) return QString();
+    const QString canonical = info.canonicalFilePath();
+    if (canonical.isEmpty()) return QString();
+    if (info.isDir())
+        return resolveWallpaperPackageImage(canonical, preferDark);
+    if (info.isFile() && info.isReadable() && isSupportedWallpaperImage(info.suffix()))
+        return QUrl::fromLocalFile(canonical).toString();
+    return QString();
+}
+} // namespace
+
+QString KdeToolLauncher::desktopWallpaperUrl(int screenIndex, bool preferDark) const
+{
+    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (configDir.isEmpty()) return QString();
+    QFile file(configDir + QStringLiteral("/plasma-org.kde.plasma.desktop-appletsrc"));
+    if (!file.exists() || !file.open(QIODevice::ReadOnly | QIODevice::Text)
+        || file.size() > 2 * 1024 * 1024) {
+        return QString();
+    }
+
+    struct ContainmentInfo {
+        int lastScreen = -1;
+        QString plugin;
+        QString activityId;
+        QString wallpaperPlugin = QStringLiteral("org.kde.image");
+        QHash<QString, QString> wallpaperImages;
+    };
+
+    static const QRegularExpression containmentRe(QStringLiteral("^\\[Containments\\]\\[([0-9]+)\\]$"));
+    static const QRegularExpression wallpaperRe(
+        QStringLiteral("^\\[Containments\\]\\[([0-9]+)\\]\\[Wallpaper\\]\\[([^\\]]+)\\]\\[General\\]$"));
+
+    QHash<QString, ContainmentInfo> containments;
+    QStringList order;
+    QString activeCid;
+    QString activeWallpaperPlugin;
+
+    QTextStream stream(&file);
+    int lines = 0;
+    while (!stream.atEnd() && lines < 30000) {
+        const QString line = stream.readLine().trimmed();
+        ++lines;
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
+        if (line.startsWith(QLatin1Char('[')) && line.endsWith(QLatin1Char(']'))) {
+            activeCid.clear();
+            activeWallpaperPlugin.clear();
+            const QRegularExpressionMatch cm = containmentRe.match(line);
+            if (cm.hasMatch()) {
+                activeCid = cm.captured(1);
+                if (!containments.contains(activeCid)) order.append(activeCid);
+                continue;
+            }
+            const QRegularExpressionMatch wm = wallpaperRe.match(line);
+            if (wm.hasMatch()) {
+                activeCid = wm.captured(1);
+                activeWallpaperPlugin = wm.captured(2);
+                if (!containments.contains(activeCid)) order.append(activeCid);
+            }
+            continue;
+        }
+        if (activeCid.isEmpty()) continue;
+        const int eq = line.indexOf(QLatin1Char('='));
+        if (eq <= 0) continue;
+        const QString key = line.left(eq).trimmed();
+        const QString val = line.mid(eq + 1).trimmed();
+        auto &info = containments[activeCid];
+        if (activeWallpaperPlugin.isEmpty()) {
+            if (key == QLatin1String("lastScreen")) {
+                bool ok = false;
+                const int screen = val.toInt(&ok);
+                if (ok) info.lastScreen = screen;
+            } else if (key == QLatin1String("plugin")) {
+                info.plugin = val;
+            } else if (key == QLatin1String("activityId")) {
+                info.activityId = val;
+            } else if (key == QLatin1String("wallpaperplugin") && !val.isEmpty()) {
+                info.wallpaperPlugin = val;
+            }
+        } else if (key == QLatin1String("Image") && !val.isEmpty()) {
+            info.wallpaperImages.insert(activeWallpaperPlugin, val);
+        }
+    }
+
+    const auto findBestUrl = [&](int targetScreen, bool requireActivity) -> QString {
+        for (const QString &cid : order) {
+            const auto &c = containments[cid];
+            if (c.plugin == QLatin1String("org.kde.panel")) continue;
+            if (requireActivity && c.activityId.isEmpty()) continue;
+            if (targetScreen >= 0 && c.lastScreen != targetScreen) continue;
+            const QString raw = c.wallpaperImages.value(c.wallpaperPlugin,
+                c.wallpaperImages.value(QStringLiteral("org.kde.image")));
+            const QString resolved = resolveWallpaperPath(raw, preferDark);
+            if (!resolved.isEmpty()) return resolved;
+        }
+        return QString();
+    };
+
+    const int normalizedScreen = screenIndex >= 0 ? screenIndex : 0;
+    QString url = findBestUrl(normalizedScreen, true);
+    if (url.isEmpty()) url = findBestUrl(normalizedScreen, false);
+    if (url.isEmpty() && normalizedScreen != 0) url = findBestUrl(0, true);
+    if (url.isEmpty()) url = findBestUrl(-1, true);
+    if (url.isEmpty()) url = findBestUrl(-1, false);
+    return url;
 }

@@ -278,6 +278,22 @@ void RunningApplications::setDesktopPreviewsRequested(bool requested)
     emit desktopPreviewChanged();
 }
 
+bool RunningApplications::activatePreviewWindow(const QString &winId, const QString &desktopId)
+{
+    if (!m_available || m_process.state() != QProcess::Running)
+        return false;
+    if (winId.isEmpty() && desktopId.isEmpty())
+        return false;
+    const QJsonObject request{
+        {QStringLiteral("version"), 1},
+        {QStringLiteral("type"), QStringLiteral("activate-window")},
+        {QStringLiteral("requestId"), 1},
+        {QStringLiteral("winId"), winId},
+        {QStringLiteral("desktopId"), desktopId},
+    };
+    return m_process.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n') > 0;
+}
+
 void RunningApplications::requestDesktopPreviews()
 {
     m_previewGeneration = m_previewGeneration == INT_MAX ? 1 : m_previewGeneration + 1;
@@ -321,6 +337,10 @@ void RunningApplications::consume()
         if (error.error == QJsonParseError::NoError && document.isObject()
             && object.value(QStringLiteral("type")).toString() == QLatin1String("thumbnail-result")) {
             if (!acceptThumbnailResult(object)) { stop(); return; }
+            continue;
+        }
+        if (error.error == QJsonParseError::NoError && document.isObject()
+            && object.value(QStringLiteral("type")).toString() == QLatin1String("preview-activation-result")) {
             continue;
         }
         if (error.error == QJsonParseError::NoError && document.isObject()

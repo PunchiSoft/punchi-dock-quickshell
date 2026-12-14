@@ -123,7 +123,7 @@ private slots:
         append(true, QRect(), {QStringLiteral("d1")}, false, 100);
 
         const auto previews = desktopPreviewWindows(model, QStringLiteral("a1"));
-        QCOMPARE(int(previews.size()), 3);
+        QCOMPARE(int(previews.size()), 4);
         const auto first = previews.at(0).toObject();
         QCOMPARE(first.value(QStringLiteral("desktops")).toArray().size(), 1);
         QCOMPARE(first.value(QStringLiteral("desktops")).toArray().first().toString(),
@@ -131,17 +131,20 @@ private slots:
         QCOMPARE(first.value(QStringLiteral("x")).toInt(), 0);
         QCOMPARE(first.value(QStringLiteral("width")).toInt(), 50);
         QVERIFY(!first.value(QStringLiteral("pinned")).toBool());
+        QVERIFY(!first.value(QStringLiteral("minimized")).toBool());
         const auto second = previews.at(1).toObject();
         QCOMPARE(second.value(QStringLiteral("x")).toInt(), 100);
         QCOMPARE(second.value(QStringLiteral("height")).toInt(), 200);
         const auto pinned = previews.at(2).toObject();
         QVERIFY(pinned.value(QStringLiteral("pinned")).toBool());
         QVERIFY(pinned.value(QStringLiteral("desktops")).toArray().isEmpty());
+        const auto minimized = previews.at(3).toObject();
+        QVERIFY(minimized.value(QStringLiteral("minimized")).toBool());
 
         // Without activity metadata the activity filter stays inactive.
         const auto unfiltered = desktopPreviewWindows(model, {});
-        QCOMPARE(int(unfiltered.size()), 4);
-        QCOMPARE(unfiltered.at(3).toObject().value(QStringLiteral("x")).toInt(), 0);
+        QCOMPARE(int(unfiltered.size()), 5);
+        QCOMPARE(unfiltered.at(4).toObject().value(QStringLiteral("x")).toInt(), 0);
 
         QStandardItemModel incomplete;
         incomplete.setItemRoleNames({{Qt::UserRole + 1, "IsWindow"}, {Qt::UserRole + 2, "Geometry"}});

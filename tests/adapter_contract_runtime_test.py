@@ -215,7 +215,8 @@ ShellRoot {
              "lastTarget", "lastSuccess", "lastError"])
         probe.checkMethods(tools, "PunchiKdeToolAdapter",
             ["launchKRunner", "launchBluetoothWizard", "launchScreenCapture",
-             "launchDisplayOsd", "launchPlasmaWeather", "launchKWeather",
+             "launchDisplayOsd", "launchDesktopOverview", "launchDesktopCube",
+             "desktopWallpaperUrl", "launchPlasmaWeather", "launchKWeather",
              "openSettingsModule", "settingsModuleId", "openAbout",
              "openSystemSettings", "openSystemMonitor"])
         probe.checkMethods(sessionMedia, "PunchiMprisAdapter", ["playbackStatus", "refreshPosition", "seekTo"])
@@ -231,7 +232,7 @@ ShellRoot {
         probe.checkProperties(audioPreferences, "PunchiAudioPreferencesAdapter", ["osdVisible", "osdWritable", "boostEnabled", "boostWritable"])
         probe.checkMethods(clipboard, "PunchiClipboardAdapter", ["open"])
         probe.checkProperties(clipboard, "PunchiClipboardAdapter", ["active", "available", "lastError"])
-        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active", "screenCaptureAvailable", "displayOsdAvailable", "plasmaWeatherAvailable", "kweatherAvailable"])
+        probe.checkProperties(tools, "PunchiKdeToolAdapter", ["active", "screenCaptureAvailable", "displayOsdAvailable", "desktopCubeAvailable", "plasmaWeatherAvailable", "kweatherAvailable"])
         probe.checkMethods(shortcutHints, "PunchiGlobalShortcutHintsAdapter", ["refresh"])
         probe.checkProperties(shortcutHints, "PunchiGlobalShortcutHintsAdapter",
             ["active", "systemMonitor", "suspend", "restart", "shutdown", "lock", "logout", "powerProfile"])
@@ -335,6 +336,10 @@ ShellRoot {
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(about) is not the About KCM")
         if (!tools.launcher.settingsModuleSupported("kcm_about-distro"))
             probe.fail("KdeToolLauncher does not allow kcm_about-distro")
+        if (tools.settingsModuleId("desktops") !== "kcm_kwin_virtualdesktops")
+            probe.fail("PunchiKdeToolAdapter.settingsModuleId(desktops) is not kcm_kwin_virtualdesktops")
+        if (!tools.launcher.settingsModuleSupported("kcm_kwin_virtualdesktops"))
+            probe.fail("KdeToolLauncher does not allow kcm_kwin_virtualdesktops")
         if (tools.launcher.settingsModuleSupported("not-a-real-module"))
             probe.fail("KdeToolLauncher accepted an unknown module")
         probe.checkMethods(sessionAdapter, "PunchiSessionManagementAdapter",

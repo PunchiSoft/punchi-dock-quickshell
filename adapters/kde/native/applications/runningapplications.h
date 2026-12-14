@@ -54,6 +54,7 @@ public:
     Q_INVOKABLE bool isRunning(const QString &desktopId) const;
     Q_INVOKABLE int windowCount(const QString &desktopId) const;
     Q_INVOKABLE QVariantMap windowActions(const QString &desktopId) const;
+    Q_INVOKABLE bool activatePreviewWindow(const QString &winId, const QString &desktopId);
     Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries);
     // One bounded static capture request. The reply is asynchronous and carries
     // an opaque image token, never a window handle, title or PID.

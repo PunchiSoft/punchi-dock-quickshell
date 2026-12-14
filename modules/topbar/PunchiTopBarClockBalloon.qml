@@ -20,6 +20,9 @@ ColumnLayout {
     property var desktops: null
     property var previewWindows: []
     property rect previewScreen: Qt.rect(0, 0, 0, 0)
+    property bool desktopCubeAvailable: false
+    property var applicationCatalog: null
+    property string wallpaperSource: ""
     property var energy: null
     property string powerProfileShortcut: ""
     property bool powerProfileColorEnabled: true
@@ -38,6 +41,10 @@ ColumnLayout {
     signal regionalSettingsRequested()
     signal kweatherRequested()
     signal weatherUnitChanged(string unit)
+    signal desktopOverviewRequested()
+    signal desktopCubeRequested()
+    signal desktopSettingsRequested()
+    signal desktopWindowActivateRequested(string winId, string desktopId)
 
     objectName: "topBarClockBalloon"
     spacing: Kirigami.Units.smallSpacing * 1.5
@@ -212,6 +219,15 @@ ColumnLayout {
             desktops: root.desktops
             previewWindows: root.previewWindows
             previewScreen: root.previewScreen
+            desktopCubeAvailable: root.desktopCubeAvailable
+            applicationCatalog: root.applicationCatalog
+            wallpaperSource: root.wallpaperSource
+            onOverviewRequested: root.desktopOverviewRequested()
+            onCubeRequested: root.desktopCubeRequested()
+            onSettingsRequested: root.desktopSettingsRequested()
+            onWindowActivateRequested: function(winId, desktopId) {
+                root.desktopWindowActivateRequested(winId, desktopId)
+            }
         }
     }
 }
