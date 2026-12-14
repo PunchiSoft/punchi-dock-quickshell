@@ -643,7 +643,10 @@ if(BUILD_TESTING)
     # seconds; the runner deadline above it stays at 120 and this CTest timeout
     # leaves room for a slower CI host without hiding a hang.
     set_tests_properties(dock_components PROPERTIES TIMEOUT 150)
-    set_tests_properties(user_setup_install PROPERTIES TIMEOUT 240)
+    # setup.sh --install configures and builds build/build-<distro> from scratch
+    # in CI (~130-200 s on shared runners), so keep CTest's timeout above the
+    # 240 s install subprocess budget plus uninstall checks.
+    set_tests_properties(user_setup_install PROPERTIES TIMEOUT 300)
     set_tests_properties(cmake_install PROPERTIES TIMEOUT 180)
 
     # `unit` and `qml` run without a compositor; `qml` also covers the Quickshell
