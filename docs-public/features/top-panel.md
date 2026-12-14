@@ -494,7 +494,8 @@ Use **Panel entries** to place a shortcut at the far right of the panel. That
 position stays fixed in both clock alignments.
 
 The Clock Balloon's **Desktops** tab lays out virtual desktops in a horizontal
-strip (with horizontal wheel scrolling beyond 4 desktops), shows window geometry
+strip (with page dots, previous/next buttons, wheel paging, and auto-scroll to
+newly added desktops beyond 4 desktops), shows window geometry
 outlines and open/minimized counts per card, lists open and minimized windows in
 a hover tooltip and in an interactive window list below the strip (clicking a
 window activates or restores it), and provides header shortcuts for KWin

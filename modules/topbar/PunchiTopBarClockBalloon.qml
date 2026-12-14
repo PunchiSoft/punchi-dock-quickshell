@@ -222,6 +222,7 @@ ColumnLayout {
             desktopCubeAvailable: root.desktopCubeAvailable
             applicationCatalog: root.applicationCatalog
             wallpaperSource: root.wallpaperSource
+            reducedMotion: root.reducedMotion
             onOverviewRequested: root.desktopOverviewRequested()
             onCubeRequested: root.desktopCubeRequested()
             onSettingsRequested: root.desktopSettingsRequested()

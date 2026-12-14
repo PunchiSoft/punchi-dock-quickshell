@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add page dots, previous/next buttons, wheel paging, and automatic scroll to
+  newly created desktops when more than 4 virtual desktops exist in the Clock
+  Balloon **Desktops** strip (`PunchiTopBarClockDesktops`).
+
 - Add a subtle condition-reactive sky gradient and watermark backdrop to the
   Clock Balloon Dashboard **Weather** card (`PunchiTopBarWeatherCard`) using
   existing forecast state with `reducedMotion` support and zero extra memory or

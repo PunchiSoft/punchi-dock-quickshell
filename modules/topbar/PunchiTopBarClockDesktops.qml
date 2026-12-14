@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 // Virtual desktop strip, KWin overview/cube triggers, and per-desktop window
 // list hosted inside the Desktops tab of the top-panel clock balloon.
@@ -16,6 +17,7 @@ Item {
     property bool desktopCubeAvailable: false
     property var applicationCatalog: null
     property string wallpaperSource: ""
+    property bool reducedMotion: false
     property bool pointerEmphasis: true
 
     signal overviewRequested()
@@ -26,6 +28,12 @@ Item {
     objectName: "clockDesktopsTab"
     readonly property var desktopList: root.desktops && root.desktops.desktops ? root.desktops.desktops : []
     readonly property int desktopCount: root.desktopList.length
+    readonly property int pageSize: 4
+    readonly property int pageCount: Math.max(1, Math.ceil(root.desktopCount / root.pageSize))
+    property int currentPage: 0
+    property int lastDesktopCount: 0
+    property bool scrollToNewDesktopPending: false
+    property real wheelAccumulator: 0
     readonly property bool isAvailable: !!(root.desktops && root.desktops.available)
     readonly property real screenAspectRatio: root.previewScreen.width > 0 && root.previewScreen.height > 0
         ? Math.max(1.2, Math.min(2.4, root.previewScreen.width / root.previewScreen.height))
@@ -54,7 +62,46 @@ Item {
         return qsTr("Desktop")
     }
 
-    onCurrentDesktopIdChanged: root.selectedDesktopId = ""
+    function stepPage(delta: int): bool {
+        if (root.pageCount <= 1 || delta === 0) return false
+        const next = Math.max(0, Math.min(root.pageCount - 1, root.currentPage + delta))
+        if (next === root.currentPage) return false
+        root.currentPage = next
+        return true
+    }
+
+    Component.onCompleted: root.lastDesktopCount = root.desktopCount
+
+    onDesktopCountChanged: {
+        const computedPages = Math.max(1, Math.ceil(root.desktopCount / root.pageSize))
+        if (root.scrollToNewDesktopPending && root.desktopCount > root.lastDesktopCount) {
+            root.scrollToNewDesktopPending = false
+            root.currentPage = computedPages - 1
+        } else if (root.currentPage >= computedPages) {
+            root.currentPage = Math.max(0, computedPages - 1)
+        }
+        root.lastDesktopCount = root.desktopCount
+    }
+
+    onPageCountChanged: {
+        root.currentPage = Math.min(root.currentPage, Math.max(0, root.pageCount - 1))
+        root.wheelAccumulator = 0
+    }
+
+    onCurrentPageChanged: root.wheelAccumulator = 0
+
+    onCurrentDesktopIdChanged: {
+        root.selectedDesktopId = ""
+        const computedPages = Math.max(1, Math.ceil(root.desktopList.length / root.pageSize))
+        for (let i = 0; i < root.desktopList.length; ++i) {
+            if (String(root.desktopList[i].id) === root.currentDesktopId) {
+                const targetPage = Math.min(computedPages - 1, Math.floor(i / root.pageSize))
+                if (targetPage !== root.currentPage)
+                    root.currentPage = targetPage
+                break
+            }
+        }
+    }
 
     readonly property var windowDataByDesktop: {
         const grouped = {}
@@ -235,8 +282,11 @@ Item {
                 icon.name: "list-add"
                 text: qsTr("New desktop")
                 onClicked: {
-                    if (root.desktops && typeof root.desktops.createDesktop === "function")
-                        root.desktops.createDesktop("")
+                    if (root.desktops && typeof root.desktops.createDesktop === "function") {
+                        root.scrollToNewDesktopPending = true
+                        if (!root.desktops.createDesktop(""))
+                            root.scrollToNewDesktopPending = false
+                    }
                 }
             }
 
@@ -261,24 +311,54 @@ Item {
             objectName: "clockDesktopsStrip"
             visible: root.isAvailable
             Layout.fillWidth: true
-            readonly property int visibleSlots: Math.max(1, Math.min(4, root.desktopCount))
+            readonly property int visibleSlots: Math.max(1, Math.min(root.pageSize, root.desktopCount))
             readonly property real cardWidth: Math.max(Kirigami.Units.gridUnit * 6.5,
                 (width - spacing * (visibleSlots - 1)) / visibleSlots)
             readonly property real cardHeight: Math.round(cardWidth * 0.52) + Kirigami.Units.gridUnit * 3.1
+            readonly property real pageStride: cardWidth + spacing
+            readonly property real targetContentX: Math.min(
+                Math.max(0, contentWidth - width),
+                root.currentPage * root.pageSize * pageStride)
             implicitHeight: cardHeight
             orientation: ListView.Horizontal
             spacing: Kirigami.Units.smallSpacing
             clip: true
+            interactive: false
             boundsBehavior: Flickable.StopAtBounds
+            contentX: targetContentX
             model: root.desktopList
 
+            Behavior on contentX {
+                enabled: !root.reducedMotion && desktopStrip.visible && desktopStrip.width > 0
+                NumberAnimation {
+                    duration: root.reducedMotion ? 0 : Math.round(Kirigami.Units.longDuration * 1.3)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: PunchiMotion.drawer
+                }
+            }
+
             WheelHandler {
+                id: stripWheelPaging
+                objectName: "clockDesktopsWheel"
+                enabled: root.pageCount > 1
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
-                    const maxScroll = Math.max(0, desktopStrip.contentWidth - desktopStrip.width)
-                    if (maxScroll <= 0) return
-                    const delta = event.angleDelta.x !== 0 ? event.angleDelta.x : event.angleDelta.y
-                    desktopStrip.contentX = Math.max(0, Math.min(maxScroll, desktopStrip.contentX - delta))
+                    const useAngle = Math.abs(event.angleDelta.x) > 0 || Math.abs(event.angleDelta.y) > 0
+                    const rawDelta = useAngle
+                        ? (Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y)
+                            ? event.angleDelta.x : event.angleDelta.y)
+                        : (Math.abs(event.pixelDelta.x) > Math.abs(event.pixelDelta.y)
+                            ? event.pixelDelta.x : event.pixelDelta.y)
+                    if (rawDelta === 0) return
+                    if (root.wheelAccumulator !== 0 && ((rawDelta > 0) !== (root.wheelAccumulator > 0)))
+                        root.wheelAccumulator = 0
+                    const threshold = useAngle ? 120 : 40
+                    root.wheelAccumulator += rawDelta
+                    if (Math.abs(root.wheelAccumulator) >= threshold) {
+                        const step = root.wheelAccumulator < 0 ? 1 : -1
+                        root.wheelAccumulator = 0
+                        root.stepPage(step)
+                    }
                     event.accepted = true
                 }
             }
@@ -550,6 +630,70 @@ Item {
                         }
                     }
                 }
+            }
+        }
+
+        RowLayout {
+            id: desktopPagesRow
+            objectName: "clockDesktopsPages"
+            Layout.alignment: Qt.AlignHCenter
+            visible: root.isAvailable && root.pageCount > 1
+            spacing: Kirigami.Units.smallSpacing * 0.5
+
+            ToolButton {
+                id: prevPageBtn
+                objectName: "clockDesktopsPrevPage"
+                PunchiPointerCursor {}
+                icon.name: "go-previous-symbolic"
+                enabled: root.currentPage > 0
+                implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.4)
+                implicitHeight: Math.round(Kirigami.Units.gridUnit * 1.1)
+                Accessible.name: qsTr("Previous desktops page")
+                onClicked: root.stepPage(-1)
+            }
+
+            RowLayout {
+                spacing: 0
+                Repeater {
+                    model: root.pageCount > 1 ? root.pageCount : 0
+                    delegate: Button {
+                        id: desktopPageDot
+                        required property int index
+                        readonly property bool selected: desktopPageDot.index === root.currentPage
+                        objectName: "clockDesktopsPage-" + desktopPageDot.index
+                        PunchiPointerCursor {}
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 1.25
+                        Layout.preferredHeight: Kirigami.Units.gridUnit
+                        flat: true
+                        padding: 0
+                        Accessible.name: qsTr("Desktops page %1 of %2")
+                            .arg(desktopPageDot.index + 1).arg(root.pageCount)
+                        Accessible.selected: desktopPageDot.selected
+                        onClicked: root.currentPage = desktopPageDot.index
+                        contentItem: Item {
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: desktopPageDot.selected ? Kirigami.Units.smallSpacing * 4 : height
+                                height: Kirigami.Units.smallSpacing
+                                radius: height / 2
+                                color: desktopPageDot.selected ? Kirigami.Theme.highlightColor
+                                    : Qt.alpha(Kirigami.Theme.textColor, 0.36)
+                            }
+                        }
+                    }
+                }
+            }
+
+            ToolButton {
+                id: nextPageBtn
+                objectName: "clockDesktopsNextPage"
+                PunchiPointerCursor {}
+                icon.name: "go-next-symbolic"
+                enabled: root.currentPage < root.pageCount - 1
+                implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.4)
+                implicitHeight: Math.round(Kirigami.Units.gridUnit * 1.1)
+                Accessible.name: qsTr("Next desktops page")
+                onClicked: root.stepPage(1)
             }
         }
 
