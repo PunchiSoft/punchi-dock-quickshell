@@ -56,6 +56,18 @@ QtObject {
         network => network && network.stateChanging === true)
     property var trackedNetwork: null
     readonly property Native.WifiConnector connector: Native.WifiConnector {}
+    readonly property Native.NetworkRadioControl radioControl: Native.NetworkRadioControl {
+        active: root.active
+        deviceName: root.wifiDevice ? String(root.wifiDevice.name || "") : ""
+    }
+    readonly property bool wwanHardwareEnabled: root.radioControl.wwanHardwareEnabled
+    readonly property bool wwanEnabled: root.radioControl.wwanEnabled
+    readonly property bool hotspotSupported: root.wifiDevice !== null && root.radioControl.hotspotSupported
+    readonly property bool hotspotActive: root.radioControl.hotspotActive
+    readonly property bool hotspotBusy: root.radioControl.hotspotBusy
+    readonly property bool hotspotHasSavedConnection: root.radioControl.hotspotHasSavedConnection
+    readonly property string hotspotSsid: root.radioControl.hotspotSsid
+    readonly property string hotspotError: root.radioControl.hotspotError
     readonly property bool networkConnectSupported: root.wifiDevice !== null
     readonly property bool passphraseConnectSupported: root.wifiDevice !== null
         && String(root.wifiDevice.name || "").length > 0
@@ -185,6 +197,21 @@ QtObject {
         root.changed()
         return true
     }
+    function setWwanEnabled(enabled: bool): bool {
+        return root.radioControl.setWwanEnabled(enabled)
+    }
+    function startSavedHotspot(): bool {
+        return root.radioControl.startSavedHotspot()
+    }
+    function startHotspot(ssid: string, passphrase: string): bool {
+        return root.radioControl.startHotspot(ssid, passphrase)
+    }
+    function stopHotspot(): bool {
+        return root.radioControl.stopHotspot()
+    }
+    function clearHotspotError(): void {
+        root.radioControl.clearHotspotError()
+    }
     readonly property Connections networkingChanges: Connections {
         target: Networking
         function onWifiEnabledChanged() { root.changed() }
@@ -198,6 +225,13 @@ QtObject {
     readonly property Connections networkChanges: Connections {
         target: root.wifiDevice ? root.wifiDevice.networks : null
         function onValuesChanged() { root.changed() }
+    }
+    readonly property Connections radioChanges: Connections {
+        target: root.radioControl
+        function onWwanChanged() { root.changed() }
+        function onHotspotChanged() { root.changed() }
+        function onHotspotBusyChanged() { root.changed() }
+        function onHotspotErrorChanged() { root.changed() }
     }
     onDeviceListChanged: root.changed()
     // Disabling the top panel destroys the consumers before a detail can call

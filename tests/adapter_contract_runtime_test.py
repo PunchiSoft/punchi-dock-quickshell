@@ -143,14 +143,19 @@ ShellRoot {
             ["available", "ready", "description", "volume", "percent", "muted",
              "maximumPercent", "gestureStale"])
         probe.checkMethods(network, "PunchiNetworkAdapter",
-            ["setWirelessEnabled", "setScannerEnabled", "isSecure", "isOpenNetwork",
+            ["setWirelessEnabled", "setScannerEnabled", "setWwanEnabled",
+             "startSavedHotspot", "startHotspot", "stopHotspot", "clearHotspotError",
+             "isSecure", "isOpenNetwork",
              "requiresPassphrase", "securityName", "connectMode",
              "canConnectNetwork", "connectFailureCode", "connectNetwork",
              "connectNetworkWithPassphrase"])
         probe.checkProperties(network, "PunchiNetworkAdapter",
             ["available", "wirelessEnabled", "wirelessHardwareEnabled", "connected", "connectionName", "signalStrength", "connecting",
              "networks", "scannerEnabled", "scannerSupported", "devicePresent",
-             "networkConnectSupported", "passphraseConnectSupported"])
+             "networkConnectSupported", "passphraseConnectSupported",
+             "wwanHardwareEnabled", "wwanEnabled", "hotspotSupported",
+             "hotspotActive", "hotspotBusy", "hotspotHasSavedConnection",
+             "hotspotSsid", "hotspotError"])
         probe.checkMethods(bluetooth, "PunchiBluetoothAdapter", ["setPowered"])
         probe.checkProperties(bluetooth, "PunchiBluetoothAdapter",
             ["available", "adapterCount", "adapterName", "powered", "blocked", "devices"])

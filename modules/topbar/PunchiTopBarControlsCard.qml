@@ -39,6 +39,14 @@ RowLayout {
     function sectionVisible(id: string, relevant: bool): bool {
         if (id === "desktopPeek" && !root.controls?.desktopPeek?.available) return false
         if (id === "display" && !root.displayOsdAvailable) return false
+        if (id === "airplane") {
+            if (!root.controls?.airplaneMode?.available) return false
+            if (!PunchiControlCenterItems.forced(root.itemModes, root.showAll, "airplane")
+                    && PunchiControlCenterItems.mode(root.itemModes, "wifi") === "disabled"
+                    && PunchiControlCenterItems.mode(root.itemModes, "bluetooth") === "disabled")
+                return false
+        }
+        if (id === "hotspot" && !root.controls?.network?.hotspotSupported) return false
         return PunchiControlCenterItems.visible(root.itemModes, root.showAll, id, relevant)
             && (root.sectionForced(id) || !root.omittedEntries[id])
     }
@@ -331,12 +339,18 @@ RowLayout {
                 desktopPeek: root.controls && root.controls.desktopPeek ? root.controls.desktopPeek : null
                 storageDrawerOpen: root.storageDrawerOpen
                 energyControl: root.controls ? root.controls.energy : null
+                airplaneControl: root.controls ? root.controls.airplaneMode : null
+                networkControl: root.controls ? root.controls.network : null
                 reducedMotion: root.reducedMotion
                 onEntryRequested: function(id, anchor) { root.entryRequested(id, anchor) }
                 onStorageDrawerRequested: root.toggleStorageDrawer()
                 onScreenCaptureRequested: recording => root.screenCaptureRequested(recording)
                 onDisplayOsdRequested: root.displayOsdRequested()
                 onDisplaySettingsRequested: root.settingsRequested("display")
+                onHotspotConfigRequested: {
+                    detail.openHotspotEditor()
+                    root.showDetail("network", wifiTile)
+                }
                 onQuickAppPickerRequested: anchor => root.showDetail("addApp", anchor)
                 onQuickAppLaunchRequested: desktopId => root.quickAppLaunchRequested(desktopId)
                 onQuickAppRemoveRequested: desktopId => root.quickAppRemoveRequested(desktopId)

@@ -82,19 +82,40 @@ QtObject {
     readonly property string connectionName: root.connected
         ? String(root.provider.connectionName || "") : ""
     readonly property bool actionEnabled: root.available && root.hardwareEnabled && !root.pending
+    readonly property bool wwanHardwareEnabled: root.available
+        && root.provider.wwanHardwareEnabled === true
+    readonly property bool wwanEnabled: root.wwanHardwareEnabled
+        && root.provider.wwanEnabled === true
+    readonly property bool hotspotSupported: root.available && root.devicePresent
+        && root.provider.hotspotSupported === true
+    readonly property bool hotspotActive: root.hotspotSupported
+        && root.provider.hotspotActive === true
+    readonly property bool hotspotBusy: root.hotspotSupported
+        && root.provider.hotspotBusy === true
+    readonly property bool hotspotHasSavedConnection: root.hotspotSupported
+        && root.provider.hotspotHasSavedConnection === true
+    readonly property string hotspotSsid: root.hotspotSupported
+        && root.provider.hotspotSsid && String(root.provider.hotspotSsid).length > 0
+        ? String(root.provider.hotspotSsid) : qsTr("PunchiHotspot")
+    readonly property string hotspotError: root.hotspotSupported && root.provider.hotspotError
+        ? String(root.provider.hotspotError) : ""
+    readonly property bool hotspotActionEnabled: root.hotspotSupported && root.hardwareEnabled
+        && root.enabled && !root.hotspotBusy
     readonly property string statusText: {
         if (!root.available) return qsTr("Unavailable")
         if (!root.hardwareEnabled) return qsTr("Radio blocked")
         if (root.pending) return qsTr("Applying")
         if (root.errorCode.length > 0) return qsTr("Not confirmed")
+        if (root.hotspotActive) return qsTr("Hotspot · %1").arg(root.hotspotSsid)
         if (root.connecting) return qsTr("Connecting")
         if (root.connected)
             return root.connectionName.length > 0 ? root.connectionName : qsTr("Connected")
         return root.enabled ? qsTr("On") : qsTr("Off")
     }
     readonly property string iconName: !root.available || !root.hardwareEnabled || !root.enabled
-        ? "network-wireless-off" : root.connected
-        ? root.strengthIcon(root.signalStrength) : "network-wireless-disconnected"
+        ? "network-wireless-off"
+        : root.hotspotActive ? "network-wireless-hotspot-symbolic"
+        : root.connected ? root.strengthIcon(root.signalStrength) : "network-wireless-disconnected"
     signal changed()
     readonly property Connections providerChanges: Connections {
         target: root.provider
@@ -138,6 +159,35 @@ QtObject {
         root.connectError = ""
         root.connectErrorName = ""
         root.connectErrorTarget = null
+    }
+    function setWwanEnabled(enabled: bool): bool {
+        if (!root.wwanHardwareEnabled || !root.provider
+                || typeof root.provider.setWwanEnabled !== "function")
+            return false
+        return root.provider.setWwanEnabled(enabled)
+    }
+    function startHotspot(ssid: string, passphrase: string): bool {
+        if (!root.hotspotActionEnabled || !root.provider
+                || typeof root.provider.startHotspot !== "function")
+            return false
+        return root.provider.startHotspot(ssid, passphrase)
+    }
+    function stopHotspot(): bool {
+        if (!root.hotspotSupported || root.hotspotBusy || !root.provider
+                || typeof root.provider.stopHotspot !== "function")
+            return false
+        return root.provider.stopHotspot()
+    }
+    function toggleHotspot(): bool {
+        if (root.hotspotActive) return root.stopHotspot()
+        if (!root.hotspotActionEnabled || !root.hotspotHasSavedConnection
+                || !root.provider || typeof root.provider.startSavedHotspot !== "function")
+            return false
+        return root.provider.startSavedHotspot()
+    }
+    function clearHotspotError(): void {
+        if (root.provider && typeof root.provider.clearHotspotError === "function")
+            root.provider.clearHotspotError()
     }
     function finishConnect(success: bool, error: string): void {
         const target = root.pendingConnectTarget

@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add **Airplane Mode** (`PunchiAirplaneModeService`, `controlCenterTile-airplane`,
+  coordinating Wi-Fi, Bluetooth, and NetworkManager `WwanEnabled` with prior radio
+  snapshot restore and automatic hotspot teardown) and native **Wi-Fi Hotspot**
+  support (`NetworkRadioControl` via `org.freedesktop.NetworkManager` AP mode
+  `AddAndActivateConnection`/`ActivateConnection`/`DeactivateConnection`,
+  `controlCenterTile-hotspot`, and an inline drawer and configurator inside
+  `PunchiTopBarConnectivityDetail`) without shell calls or local passphrase
+  persistence.
+
 - Add page dots, previous/next buttons, wheel paging, and automatic scroll to
   newly created desktops when more than 4 virtual desktops exist in the Clock
   Balloon **Desktops** strip (`PunchiTopBarClockDesktops`).

@@ -88,6 +88,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
         adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
         adapters/kde/native/desktop/wificonnector.h adapters/kde/native/desktop/wificonnector.cpp
+        adapters/kde/native/desktop/networkradiocontrol.h adapters/kde/native/desktop/networkradiocontrol.cpp
         adapters/kde/native/media/spectrumanalyzer.h adapters/kde/native/media/spectrumanalyzer.cpp
         adapters/kde/native/media/pipewireaudiobackend.h adapters/kde/native/media/pipewireaudiobackend.cpp
         adapters/kde/native/media/audiospectrumcontrol.h adapters/kde/native/media/audiospectrumcontrol.cpp
@@ -378,7 +379,8 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kde_tool_launcher_test>)
     set_tests_properties(kde_tool_launcher PROPERTIES TIMEOUT 45)
     add_executable(wifi_connector_test tests/wifi_connector_test.cpp
-        adapters/kde/native/desktop/wificonnector.cpp)
+        adapters/kde/native/desktop/wificonnector.cpp
+        adapters/kde/native/desktop/networkradiocontrol.cpp)
     target_include_directories(wifi_connector_test PRIVATE ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(wifi_connector_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
