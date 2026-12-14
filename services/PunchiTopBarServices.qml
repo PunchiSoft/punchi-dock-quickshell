@@ -161,6 +161,15 @@ QtObject {
     function launchKWeather(): bool { return root.tools.launchKWeather() }
     readonly property bool displayOsdAvailable: root.tools.displayOsdAvailable
     function launchDisplayOsd(): bool { return root.tools.launchDisplayOsd() }
+    readonly property bool desktopCubeAvailable: root.tools.desktopCubeAvailable
+    function launchDesktopOverview(): bool { return root.tools.launchDesktopOverview() }
+    function launchDesktopCube(): bool { return root.tools.launchDesktopCube() }
+    function desktopWallpaperUrl(screenIndex: int, preferDark: bool): string {
+        return root.tools.desktopWallpaperUrl(screenIndex, preferDark)
+    }
+    function activateDesktopWindow(winId: string, desktopId: string): bool {
+        return root.runningApplications ? root.runningApplications.activatePreviewWindow(winId, desktopId) : false
+    }
     function openSettingsModule(module: string): bool {
         return root.tools.openSettingsModule(module)
     }

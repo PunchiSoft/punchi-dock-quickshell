@@ -20,7 +20,13 @@ QtObject {
     readonly property bool kweatherAvailable: root.active && root.launcher.kweatherAvailable()
     function launchKWeather(): bool { return root.launcher.launchKWeather() }
     readonly property bool displayOsdAvailable: root.active && root.launcher.displayOsdAvailable()
+    readonly property bool desktopCubeAvailable: root.active && root.launcher.kwinEffectEnabled("cube")
     function launchDisplayOsd(): bool { return root.launcher.launchDisplayOsd() }
+    function launchDesktopOverview(): bool { return root.launcher.invokeKwinShortcut("Overview") }
+    function launchDesktopCube(): bool { return root.launcher.invokeKwinShortcut("Cube") }
+    function desktopWallpaperUrl(screenIndex: int, preferDark: bool): string {
+        return root.active ? root.launcher.desktopWallpaperUrl(screenIndex, preferDark) : ""
+    }
     function openAbout(): bool { return root.launcher.openAbout() }
     function openSystemSettings(): bool { return root.launcher.openSystemSettings() }
     function openSystemMonitor(): bool { return root.launcher.openSystemMonitor() }
@@ -39,6 +45,7 @@ QtObject {
         case "nightlight": return "kcm_nightlight"
         case "theme": return "kcm_lookandfeel"
         case "about": return "kcm_about-distro"
+        case "desktops": return "kcm_kwin_virtualdesktops"
         }
         return ""
     }

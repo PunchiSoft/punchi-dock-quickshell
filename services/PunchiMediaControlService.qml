@@ -11,6 +11,7 @@ QtObject {
     property string selectedPlayerKey: ""
 
     signal openPlayerFallbackRequested(string desktopEntry, string playerName)
+    signal activatePlayerWindowRequested(string desktopEntry, string playerName)
 
     function observePosition(owner, enabled: bool): void {
         const next = root.positionOwners.filter(entry => entry !== owner)
@@ -133,7 +134,11 @@ QtObject {
     function raisePlayer(): bool {
         if (!root.available) return false
         if (root.canRaise && root.provider && typeof root.provider.raisePlayer === "function") {
-            if (root.provider.raisePlayer(root.player)) return true
+            if (root.provider.raisePlayer(root.player)) {
+                if (root.desktopEntry.length > 0 || root.playerName.length > 0)
+                    root.activatePlayerWindowRequested(root.desktopEntry, root.playerName)
+                return true
+            }
         }
         if (root.desktopEntry.length > 0 || root.playerName.length > 0) {
             root.openPlayerFallbackRequested(root.desktopEntry, root.playerName)

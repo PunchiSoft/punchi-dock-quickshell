@@ -245,10 +245,14 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    monochrome accent in **Settings → Panel → Clock**). **Settings → Panel →
    Clock** notes alongside the spectrum toggles that the PipeWire monitor is
    read-only and does not activate any physical microphone.
-4. **Desktops**: interactive workspace grid backed by KWin's
+4. **Desktops**: interactive horizontal workspace strip backed by KWin's
    `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)
    to switch, create and remove Plasma virtual desktops using proportional
-   screen-aspect cards (`16:9` default or active screen aspect ratio).
+   screen-aspect cards (`16:9` default or active screen aspect ratio), hover
+   window tooltips, KWin **Overview** and **Cube** effect triggers
+   (`org.kde.kglobalaccel` `/component/kwin`), a direct Virtual Desktops KCM
+   settings button (`kcm_kwin_virtualdesktops`), and a per-desktop interactive
+   window list with direct window activation.
 
 ### Control centre size
 
@@ -488,10 +492,14 @@ The top bar stays available during Peek.
 Use **Panel entries** to place a shortcut at the far right of the panel. That
 position stays fixed in both clock alignments.
 
-The Clock Balloon's **Desktops** tab shows an outline of the windows on each
-virtual desktop for the output hosting the balloon. It uses window geometry
-from KDE's task model. Desktops remain switchable when preview data is
-unavailable.
+The Clock Balloon's **Desktops** tab lays out virtual desktops in a horizontal
+strip (with horizontal wheel scrolling beyond 4 desktops), shows window geometry
+outlines and open/minimized counts per card, lists open and minimized windows in
+a hover tooltip and in an interactive window list below the strip (clicking a
+window activates or restores it), and provides header shortcuts for KWin
+**Overview**, **Cube** (when enabled in `kwinrc`), creating desktops, and
+opening KDE's Virtual Desktops settings (`kcm_kwin_virtualdesktops`). Desktops
+remain switchable when preview data is unavailable.
 
 ## Panel entries and centre access
 

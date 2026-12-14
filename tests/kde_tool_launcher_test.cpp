@@ -48,6 +48,8 @@ private slots:
     void launchScreenCaptureUsesDbusWhenSpectacleRegistered();
     void launchDisplayOsdCallsShowActionSelectorWhenRegistered();
     void allowsExpectedSettingsModulesAndWeatherLaunchers();
+    void readsKwinEffectEnabledAndRejectsUnknownShortcuts();
+    void resolvesLocalWallpaperUrlsAndRejectsRemote();
 };
 
 void KdeToolLauncherTest::screenCaptureUnavailableWhenSpectacleMissing()
@@ -181,6 +183,91 @@ void KdeToolLauncherTest::allowsExpectedSettingsModulesAndWeatherLaunchers()
     }());
     QCOMPARE(QString::fromUtf8(lines.at(0)), QStringLiteral("org.kde.plasma.weather"));
     qputenv("PATH", oldPath);
+}
+
+void KdeToolLauncherTest::readsKwinEffectEnabledAndRejectsUnknownShortcuts()
+{
+    KdeToolLauncher launcher;
+    QVERIFY(launcher.settingsModuleSupported(QStringLiteral("kcm_kwin_virtualdesktops")));
+    QCOMPARE(launcher.invokeKwinShortcut(QStringLiteral("UnknownAction")), false);
+
+    const QByteArray oldConfigHome = qgetenv("XDG_CONFIG_HOME");
+    QTemporaryDir configDir;
+    QVERIFY(configDir.isValid());
+    QFile kwinrc(configDir.filePath(QStringLiteral("kwinrc")));
+    QVERIFY(kwinrc.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    kwinrc.write("[Plugins]\ncubeEnabled=true\noverviewEnabled=false\n");
+    kwinrc.close();
+
+    qputenv("XDG_CONFIG_HOME", configDir.path().toUtf8());
+    QCOMPARE(launcher.kwinEffectEnabled(QStringLiteral("cube")), true);
+    QCOMPARE(launcher.kwinEffectEnabled(QStringLiteral("overview")), false);
+    QCOMPARE(launcher.kwinEffectEnabled(QStringLiteral("unknown")), false);
+
+    if (oldConfigHome.isEmpty()) qunsetenv("XDG_CONFIG_HOME");
+    else qputenv("XDG_CONFIG_HOME", oldConfigHome);
+}
+
+void KdeToolLauncherTest::resolvesLocalWallpaperUrlsAndRejectsRemote()
+{
+    const QByteArray oldConfigHome = qgetenv("XDG_CONFIG_HOME");
+    QTemporaryDir configDir;
+    QVERIFY(configDir.isValid());
+
+    const QString directFile = configDir.filePath(QStringLiteral("screen0.png"));
+    QFile img0(directFile);
+    QVERIFY(img0.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    img0.write("png");
+    img0.close();
+
+    QDir pkgDir(configDir.filePath(QStringLiteral("pkg")));
+    QVERIFY(pkgDir.mkpath(QStringLiteral("contents/images")));
+    QVERIFY(pkgDir.mkpath(QStringLiteral("contents/images_dark")));
+    const QString pkgLight = pkgDir.filePath(QStringLiteral("contents/images/1920x1080.png"));
+    const QString pkgDark = pkgDir.filePath(QStringLiteral("contents/images_dark/1920x1080.png"));
+    for (const QString &p : {pkgLight, pkgDark}) {
+        QFile f(p);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("png");
+        f.close();
+    }
+
+    QFile appletsRc(configDir.filePath(QStringLiteral("plasma-org.kde.plasma.desktop-appletsrc")));
+    QVERIFY(appletsRc.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    appletsRc.write(
+        "[Containments][10]\n"
+        "activityId=act1\n"
+        "lastScreen=0\n"
+        "plugin=org.kde.desktopcontainment\n"
+        "wallpaperplugin=org.kde.image\n\n"
+        "[Containments][10][Wallpaper][org.kde.image][General]\n"
+        "Image=file://" + directFile.toUtf8() + "\n\n"
+        "[Containments][20]\n"
+        "activityId=act1\n"
+        "lastScreen=1\n"
+        "plugin=org.kde.plasma.folder\n"
+        "wallpaperplugin=org.kde.image\n\n"
+        "[Containments][20][Wallpaper][org.kde.image][General]\n"
+        "Image=file://" + pkgDir.path().toUtf8() + "/\n\n"
+        "[Containments][30]\n"
+        "activityId=act1\n"
+        "lastScreen=2\n"
+        "plugin=org.kde.desktopcontainment\n"
+        "wallpaperplugin=org.kde.image\n\n"
+        "[Containments][30][Wallpaper][org.kde.image][General]\n"
+        "Image=https://example.com/evil.png\n"
+    );
+    appletsRc.close();
+
+    qputenv("XDG_CONFIG_HOME", configDir.path().toUtf8());
+    KdeToolLauncher launcher;
+    QCOMPARE(launcher.desktopWallpaperUrl(0, true), QUrl::fromLocalFile(QFileInfo(directFile).canonicalFilePath()).toString());
+    QCOMPARE(launcher.desktopWallpaperUrl(1, true), QUrl::fromLocalFile(QFileInfo(pkgDark).canonicalFilePath()).toString());
+    QCOMPARE(launcher.desktopWallpaperUrl(1, false), QUrl::fromLocalFile(QFileInfo(pkgLight).canonicalFilePath()).toString());
+    QCOMPARE(launcher.desktopWallpaperUrl(2, true), QUrl::fromLocalFile(QFileInfo(directFile).canonicalFilePath()).toString());
+
+    if (oldConfigHome.isEmpty()) qunsetenv("XDG_CONFIG_HOME");
+    else qputenv("XDG_CONFIG_HOME", oldConfigHome);
 }
 
 QTEST_MAIN(KdeToolLauncherTest)

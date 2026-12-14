@@ -95,6 +95,7 @@ Item {
     property rect workArea: Qt.rect(0, 0, root.width, root.height)
     property rect screenGeometry: Qt.rect(0, 0, 0, 0)
     property string screenName: ""
+    property int screenIndex: 0
     property bool primaryBar: true
     property string pendingTrayKey: ""
     property int pendingTrayRequestId: 0
@@ -229,6 +230,10 @@ Item {
     property bool screenCaptureAvailable: false
     signal displayOsdRequested()
     property bool displayOsdAvailable: false
+    property bool desktopCubeAvailable: false
+    signal desktopOverviewRequested()
+    signal desktopCubeRequested()
+    signal desktopWindowActivateRequested(string winId, string desktopId)
     property bool multipleScreens: false
     property var controlCenterPinnedApps: []
     signal controlCenterQuickAppLaunchRequested(string desktopId)
@@ -1113,6 +1118,13 @@ Item {
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
                 previewWindows: root.controls && root.controls.desktopPreviewWindows ? root.controls.desktopPreviewWindows : []
                 previewScreen: root.screenGeometry
+                desktopCubeAvailable: root.desktopCubeAvailable
+                applicationCatalog: root.controls && root.controls.applicationCatalog ? root.controls.applicationCatalog : null
+                wallpaperSource: root.clockBalloonOpen && root.clockBalloonTab === 3
+                    && root.controls && typeof root.controls.desktopWallpaperUrl === "function"
+                    ? root.controls.desktopWallpaperUrl(root.screenIndex,
+                        Kirigami.Theme.backgroundColor.hslLightness < 0.5)
+                    : ""
                 energy: root.controls && root.controls.energy ? root.controls.energy : null
                 powerProfileShortcut: root.shortcutHints && root.shortcutHints.powerProfile
                     ? String(root.shortcutHints.powerProfile) : ""
@@ -1145,6 +1157,22 @@ Item {
                     root.kweatherRequested()
                 }
                 onWeatherUnitChanged: unit => root.weatherUnitRequested(unit)
+                onDesktopOverviewRequested: {
+                    root.closePopups()
+                    root.desktopOverviewRequested()
+                }
+                onDesktopCubeRequested: {
+                    root.closePopups()
+                    root.desktopCubeRequested()
+                }
+                onDesktopSettingsRequested: {
+                    root.closePopups()
+                    root.settingsModuleRequested("desktops")
+                }
+                onDesktopWindowActivateRequested: function(winId, desktopId) {
+                    root.closePopups()
+                    root.desktopWindowActivateRequested(winId, desktopId)
+                }
             }
         }
         Component {

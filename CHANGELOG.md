@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Redesign the Clock Balloon **Desktops** tab as a horizontal workspace strip
+  with window geometry previews, thumbnail-sized Plasma desktop wallpaper
+  previews, open/minimized count chips, Plasma-style hover tooltips, an
+  interactive per-desktop window list with direct window activation
+  (`activate-window`), KWin **Overview** and **Cube** shortcut triggers
+  (`org.kde.kglobalaccel`), and a Virtual Desktops KCM launcher
+  (`kcm_kwin_virtualdesktops`); also bring MPRIS players to the front on
+  Wayland via `activateDesktopWindow`.
+
 - Keep Fedora 45 CI compatible with Qt 6.12 by resolving QML type and binding
   diagnostics and synchronizing the offscreen native edge handoff test.
 

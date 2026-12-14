@@ -31,6 +31,9 @@ public:
     Q_INVOKABLE bool launchKWeather();
     Q_INVOKABLE bool displayOsdAvailable() const;
     Q_INVOKABLE bool launchDisplayOsd();
+    Q_INVOKABLE bool kwinEffectEnabled(const QString &pluginKey) const;
+    Q_INVOKABLE bool invokeKwinShortcut(const QString &shortcutName) const;
+    Q_INVOKABLE QString desktopWallpaperUrl(int screenIndex, bool preferDark) const;
     // Fixed KDE destinations that are not settings modules.
     Q_INVOKABLE bool openAbout();
     Q_INVOKABLE bool openSystemSettings();

@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QRect>
 #include <algorithm>
+#include "taskidentity.h"
 
 inline QJsonArray desktopPreviewWindows(const QAbstractItemModel &model, const QString &activity)
 {
@@ -24,19 +25,21 @@ inline QJsonArray desktopPreviewWindows(const QAbstractItemModel &model, const Q
     const int minimized = roles.key("IsMinimized", -1);
     const int skipTaskbar = roles.key("SkipTaskbar", -1);
     const int protectedWindow = roles.key("IsExcludedFromCapture", -1);
+    const int winIdsRole = roles.key("WinIdList", -1);
     QList<QPair<int, QJsonObject>> ordered;
     for (int row = 0; row < model.rowCount() && ordered.size() < maxWindows; ++row) {
         const auto index = model.index(row, 0);
-        if (!index.data(window).toBool() || index.data(minimized).toBool()
+        if (!index.data(window).toBool()
             || index.data(skipTaskbar).toBool() || index.data(protectedWindow).toBool())
             continue;
+        const bool isMinimized = minimized >= 0 && index.data(minimized).toBool();
         const QStringList assignedActivities = index.data(activities).toStringList();
         if (!activity.isEmpty() && !assignedActivities.isEmpty()
             && !assignedActivities.contains(activity))
             continue;
         const QRect rect = index.data(geometry).toRect();
-        if (rect.isEmpty() || rect.x() < -100000 || rect.x() > 100000 || rect.y() < -100000
-            || rect.y() > 100000 || rect.width() > 32768 || rect.height() > 32768)
+        if (!isMinimized && (rect.isEmpty() || rect.x() < -100000 || rect.x() > 100000 || rect.y() < -100000
+            || rect.y() > 100000 || rect.width() > 32768 || rect.height() > 32768))
             continue;
         const bool onAll = index.data(pinned).toBool();
         const QVariantList assignedDesktops = index.data(desktops).toList();
@@ -50,8 +53,26 @@ inline QJsonArray desktopPreviewWindows(const QAbstractItemModel &model, const Q
         }
         if (!onAll && ids.isEmpty())
             continue;
+        QString winId;
+        if (winIdsRole >= 0) {
+            const QVariantList winIds = index.data(winIdsRole).toList();
+            for (const QVariant &v : winIds) {
+                const QString candidate = v.toString();
+                if (!candidate.isEmpty() && candidate.size() <= 128) {
+                    winId = candidate;
+                    break;
+                }
+            }
+        }
+        const QString title = index.data(Qt::DisplayRole).toString().trimmed().left(160);
+        const QStringList appIds = taskApplicationIds(model, index, roles);
+        const QString appId = appIds.isEmpty() ? QString() : appIds.first();
         ordered.append({index.data(z).toInt(), {
             {QStringLiteral("desktops"), ids}, {QStringLiteral("pinned"), onAll},
+            {QStringLiteral("minimized"), isMinimized},
+            {QStringLiteral("title"), title},
+            {QStringLiteral("appId"), appId},
+            {QStringLiteral("winId"), winId},
             {QStringLiteral("x"), rect.x()}, {QStringLiteral("y"), rect.y()},
             {QStringLiteral("width"), rect.width()}, {QStringLiteral("height"), rect.height()},
         }});

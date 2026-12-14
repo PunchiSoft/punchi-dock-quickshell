@@ -103,6 +103,10 @@ QtObject {
     function releaseThumbnail(requestId: int): void {
         if (root.configured && backend.available) backend.releaseThumbnail(requestId)
     }
+    function activatePreviewWindow(winId: string, desktopId: string): bool {
+        if (!root.configured || !backend.available) return false
+        return backend.activatePreviewWindow(winId, desktopId)
+    }
     // The dock publishes its resting icon rectangles so KWin can animate a
     // minimized window to the matching icon. The helper owns the protocol.
     function publishMinimizeGeometry(screen: string, entries): void {

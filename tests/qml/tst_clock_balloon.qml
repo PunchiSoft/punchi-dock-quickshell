@@ -730,6 +730,40 @@ TestCase {
         verify(waitForRendering(deskTab))
         mouseClick(findChild(deskTab, "clockDesktopsRemove-d3"))
         compare(desktops.desktopCount, 2)
+
+        // Header actions (Overview, Cube when available, Settings) and window list activation.
+        balloon.desktopCubeAvailable = true
+        balloon.previewWindows = [
+            { winId: "w1", appId: "firefox", title: "Firefox", minimized: false,
+              desktops: ["d1"], pinned: false, x: 0, y: 0, width: 400, height: 300 },
+            { winId: "w2", appId: "dolphin", title: "Dolphin", minimized: true,
+              desktops: ["d1"], pinned: false, x: 0, y: 0, width: 0, height: 0 },
+        ]
+        verify(waitForRendering(deskTab))
+        let overviewCount = 0
+        let cubeCount = 0
+        let settingsCount = 0
+        let activatedWin = ""
+        let activatedDesk = ""
+        balloon.desktopOverviewRequested.connect(() => { overviewCount++ })
+        balloon.desktopCubeRequested.connect(() => { cubeCount++ })
+        balloon.desktopSettingsRequested.connect(() => { settingsCount++ })
+        balloon.desktopWindowActivateRequested.connect((winId, desktopId) => {
+            activatedWin = winId
+            activatedDesk = desktopId
+        })
+        mouseClick(findChild(deskTab, "clockDesktopsOverviewButton"))
+        mouseClick(findChild(deskTab, "clockDesktopsCubeButton"))
+        mouseClick(findChild(deskTab, "clockDesktopsSettingsButton"))
+        compare(overviewCount, 1)
+        compare(cubeCount, 1)
+        compare(settingsCount, 1)
+
+        const winRow0 = findChild(deskTab, "clockDesktopsWindowRow-0")
+        verify(winRow0 !== null && winRow0.visible)
+        mouseClick(winRow0)
+        compare(activatedWin, "w1")
+        compare(activatedDesk, "firefox")
     }
 
     function test_mediaTabControlsAndRealSpectrumGate(): void {

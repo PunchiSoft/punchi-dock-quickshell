@@ -246,6 +246,15 @@ PanelWindow {
         primaryBar: root.primaryBar
         reducedMotion: root.settings.effectiveReducedMotion
         screenName: root.screenKey
+        screenIndex: {
+            if (!root.panelScreen) return 0
+            for (let i = 0; i < Quickshell.screens.length; ++i) {
+                if (Quickshell.screens[i] === root.panelScreen
+                        || Quickshell.screens[i].name === root.screenKey)
+                    return i
+            }
+            return 0
+        }
         onDockSettingsRequested: root.settingsRequested()
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()
@@ -258,8 +267,14 @@ PanelWindow {
             }
         }
         displayOsdAvailable: !!(root.services && root.services.displayOsdAvailable)
+        desktopCubeAvailable: !!(root.services && root.services.desktopCubeAvailable)
         multipleScreens: Quickshell.screens.length >= 2
         onDisplayOsdRequested: if (root.services) root.services.launchDisplayOsd()
+        onDesktopOverviewRequested: if (root.services) root.services.launchDesktopOverview()
+        onDesktopCubeRequested: if (root.services) root.services.launchDesktopCube()
+        onDesktopWindowActivateRequested: function(winId, desktopId) {
+            if (root.services) root.services.activateDesktopWindow(winId, desktopId)
+        }
         controlCenterPinnedApps: root.settings ? root.settings.controlCenterPinnedApps : []
         onControlCenterQuickAppLaunchRequested: desktopId => {
             if (!applicationLauncher.launch(desktopId))
@@ -292,12 +307,25 @@ PanelWindow {
                 const candidate = String(desktopEntry || "").trim()
                 if (candidate.length > 0) {
                     const desktopId = candidate.endsWith(".desktop") ? candidate : candidate + ".desktop"
-                    if (applicationLauncher.launch(desktopId))
+                    if (applicationLauncher.launch(desktopId)) {
+                        view.closePopups()
                         return
+                    }
                 }
                 const lower = String(playerName || "").trim().toLowerCase().replace(/\s+/g, "-")
-                if (lower.length > 0)
-                    applicationLauncher.launch(lower + ".desktop")
+                if (lower.length > 0 && applicationLauncher.launch(lower + ".desktop"))
+                    view.closePopups()
+            }
+            function onActivatePlayerWindowRequested(desktopEntry, playerName) {
+                if (!root.services) return
+                const candidate = String(desktopEntry || "").trim()
+                if (candidate.length > 0 && root.services.activateDesktopWindow("", candidate)) {
+                    view.closePopups()
+                    return
+                }
+                const lower = String(playerName || "").trim().toLowerCase().replace(/\s+/g, "-")
+                if (lower.length > 0 && root.services.activateDesktopWindow("", lower))
+                    view.closePopups()
             }
         }
         onSystemMonitorRequested: if (root.services) root.services.openSystemMonitor()
