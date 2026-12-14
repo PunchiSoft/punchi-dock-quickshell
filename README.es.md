@@ -15,13 +15,15 @@
 > **[3] Try it without installing**: compila este checkout y no instala nada,
 > así confirmas primero que el dock funciona en tu sistema.
 >
-> Fedora 44 con KDE Plasma 6.7.5 y KWin 6.7.5 en Wayland, comprobado el
-> 2026-10-20, es el entorno principal validado. Arch Linux y Debian 13.7 KDE
-> han superado una compilación y un arranque inicial; la validación de uso
-> prolongado y visual completa sigue pendiente. X11 queda fuera de alcance y no
-> hay trabajo de soporte previsto. Otras distribuciones y compositores no están
-> validados. Todavía no hay versión estable, paquete, compromiso de soporte ni
-> garantía de compatibilidad.
+> Fedora 45 (grafo de validación headless en CI más sesión diaria Wayland del
+> mantenedor en KDE Plasma 6.8.4, KWin 6.8.4, Qt 6.11.2 y Quickshell 0.2.1,
+> comprobado el 2026-12-14) y Fedora 44 (comprobado el 2026-10-20) son los
+> entornos principales validados. Arch Linux, CachyOS y Debian 13.7 KDE cuentan
+> con validación parcial de compilación y arranque inicial; la validación visual y
+> de uso prolongado sigue pendiente. X11 queda fuera de alcance y no hay trabajo
+> de soporte previsto. Otras distribuciones y compositores no están validados.
+> Todavía no hay versión estable, paquete, compromiso de soporte ni garantía de
+> compatibilidad.
 >
 > [Entornos validados](docs-public/getting-started/compatibility.md) ·
 > [Limitaciones conocidas](docs-public/troubleshooting.md#known-limitations)
@@ -173,13 +175,21 @@ interfaz KDE normal con `./scripts-user/restore-kde.sh`. Las instrucciones
 completas, incluida la instalación con CMake y la desinstalación, están en
 [Instalar y ejecutar](docs-public/getting-started/install.md).
 
+## Requisitos, RAM y GPU
+
+- **Requisitos de memoria:** **4 GiB mínimo** (acorde al límite de compilación de 1 trabajo por debajo de `4,6 GiB` en `scripts-user/lib/setup-resources.sh` y un pico de hasta `~400–450 MiB` PSS con popups abiertos junto a Plasma Wayland); **8 GiB+ recomendado** para múltiples monitores, vistas previas de ventanas, espectro PipeWire y compilaciones nativas paralelas.
+- **Consumo observado en ejecución** (medido con `/proc/<pid>/smaps_rollup` entre `qs`, `punchi-window-state` y el bloqueo en Fedora Wayland): `~232 MiB` PSS totales en arranque en frío y `~282–296 MiB` (`0,29 GiB`) PSS totales tras ~11 horas de uso continuo. Los popups del panel superior se cargan bajo demanda, se liberan al cerrarse y restringen las suscripciones de vista previa y fondo de **Desktops** a cuando esa pestaña está abierta.
+- **Reparto GPU vs CPU:** Qt Quick renderiza mediante RHI (`OpenGL`/`Vulkan` sobre Wayland EGL, sin respaldo por software), usando transformaciones por hardware (`Scale`/`Translate`/`opacity`) y shaders analíticos de una pasada (`Kirigami.ShadowedRectangle` / `ShadowedTexture`); el cálculo de onda en QML y los proveedores KDE/Wayland (`D-Bus`, `KService`, `PipeWire`, `sysfs`, `punchi-window-state`) corren en CPU. La telemetría NVIDIA (`libnvidia-ml.so.1`) omite GPUs dedicadas suspendidas en `D3cold` sin despertarlas.
+
 ## Compatibilidad
 
-Fedora 44 con KDE Plasma 6.7.5, KWin 6.7.5 y Quickshell 0.2.1 en Wayland es el
-único entorno con el grafo completo de validación automatizada. Arch Linux
-(rolling) y Debian 13.7 KDE compilan y arrancan; el uso prolongado y la inspección
-visual completa siguen pendientes. Quickshell usa API privadas de Qt, así que su
-binario debe coincidir con la versión de Qt con la que se compiló.
+Fedora 45 (grafo headless en CI más sesión Wayland diaria en KDE Plasma 6.8.4,
+KWin 6.8.4, Qt 6.11.2 y Quickshell 0.2.1) y Fedora 44 son los entornos
+validados. Arch Linux (rolling), CachyOS (incluido un reporte de usuario del
+2026-12-05 en KDE Plasma 6.8.3 y Quickshell 0.3.2 Wayland) y Debian 13.7 KDE
+tienen comprobaciones parciales de compilación y arranque; el uso prolongado y la
+inspección visual completa siguen pendientes. Quickshell usa API privadas de Qt,
+así que su binario debe coincidir con la versión de Qt con la que se compiló.
 
 Consulta [Compatibilidad](docs-public/getting-started/compatibility.md) para la
 matriz validada, qué ejercitó cada fila y los riesgos de dependencias.
@@ -193,7 +203,7 @@ ctest --preset headless
 ```
 
 `ctest --preset headless` ejecuta las etiquetas `unit` y `qml` sin sesión gráfica;
-GitHub Actions ejecuta `scripts-dev/ci-headless.sh` en Fedora 44. El grafo
+GitHub Actions ejecuta `scripts-dev/ci-headless.sh` en Fedora 45. El grafo
 completo añade la etiqueta `session`, que necesita una sesión KDE Plasma/KWin
 Wayland real. Lee [AGENTS.md](AGENTS.md) para las reglas del proyecto,
 [CONTRIBUTING.md](CONTRIBUTING.md) para el flujo de ramas y evidencias, y

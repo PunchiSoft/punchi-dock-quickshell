@@ -15,12 +15,14 @@
 > **[3] Try it without installing**: it builds this checkout and installs
 > nothing, so you can confirm the dock works on your system first.
 >
-> Fedora 44 with KDE Plasma 6.7.5 and KWin 6.7.5 on Wayland, checked 2026-10-20,
-> is the primary validated environment. Arch Linux and Debian 13.7 KDE have a
-> successful build and initial-start test; prolonged-use and full visual
-> validation remain pending. X11 is out of scope and no support work is planned.
-> Other distributions and compositors are unvalidated. There is no stable
-> release, package, support commitment or compatibility guarantee yet.
+> Fedora 45 (CI headless validation graph plus owner daily Wayland session on
+> KDE Plasma 6.8.4, KWin 6.8.4, Qt 6.11.2 and Quickshell 0.2.1, checked
+> 2026-12-14) and Fedora 44 (checked 2026-10-20) are the primary validated
+> environments. Arch Linux, CachyOS and Debian 13.7 KDE have partial build and
+> initial-start validation; prolonged-use and full visual validation remain
+> pending. X11 is out of scope and no support work is planned. Other distributions
+> and compositors are unvalidated. There is no stable release, package, support
+> commitment or compatibility guarantee yet.
 >
 > [Validated environments](docs-public/getting-started/compatibility.md) ·
 > [Known limitations](docs-public/troubleshooting.md#known-limitations)
@@ -167,13 +169,21 @@ plain KDE interface with `./scripts-user/restore-kde.sh`. Full instructions,
 including CMake installation and uninstall, are in
 [Install and run](docs-public/getting-started/install.md).
 
+## Requirements, RAM and GPU
+
+- **Memory requirements:** **4 GiB minimum** (matching the 1-job build cap below `4.6 GiB` in `scripts-user/lib/setup-resources.sh` and budgeting up to `~400–450 MiB` peak PSS with popups open alongside Plasma Wayland); **8 GiB+ recommended** for multi-monitor setups, window previews, PipeWire spectrum and parallel native builds.
+- **Observed runtime footprint** (measured via `/proc/<pid>/smaps_rollup` across `qs`, `punchi-window-state` and lock helper on Fedora Wayland): `~232 MiB` total PSS on cold start and `~282–296 MiB` (`0.29 GiB`) total PSS after ~11 hours of desktop use. Top-panel popups load on demand, release after closing, and gate the Desktops preview/wallpaper subscriptions to when the **Desktops** tab is open.
+- **GPU vs CPU split:** Qt Quick renders via RHI (`OpenGL`/`Vulkan` over Wayland EGL, never software fallback), using hardware transforms (`Scale`/`Translate`/`opacity`) and single-pass `Kirigami.ShadowedRectangle` / `ShadowedTexture` shaders; QML wave math and KDE/Wayland providers (`D-Bus`, `KService`, `PipeWire`, `sysfs`, `punchi-window-state`) run on the CPU. NVIDIA GPU telemetry (`libnvidia-ml.so.1`) skips suspended `D3cold` discrete GPUs without waking them.
+
 ## Compatibility
 
-Fedora 44 with KDE Plasma 6.7.5, KWin 6.7.5 and Quickshell 0.2.1 on Wayland is
-the only environment with the complete automated validation graph. Arch Linux
-(rolling) and Debian 13.7 KDE build and start; prolonged use and full visual
-inspection remain pending. Quickshell uses private Qt APIs, so its binary must
-match the Qt version it was built for.
+Fedora 45 (CI headless graph plus daily Wayland session on KDE Plasma 6.8.4, KWin
+6.8.4, Qt 6.11.2 and Quickshell 0.2.1) and Fedora 44 are the validated
+environments. Arch Linux (rolling), CachyOS (including a 2026-12-05 user report
+on KDE Plasma 6.8.3 and Quickshell 0.3.2 Wayland) and Debian 13.7 KDE have
+partial build/start checks; prolonged use and full visual inspection remain
+pending. Quickshell uses private Qt APIs, so its binary must match the Qt
+version it was built for.
 
 See [Compatibility](docs-public/getting-started/compatibility.md) for the
 validated matrix, what each row exercised, and the dependency risks.
@@ -187,7 +197,7 @@ ctest --preset headless
 ```
 
 `ctest --preset headless` runs the `unit` and `qml` labels without a graphical
-session; GitHub Actions runs `scripts-dev/ci-headless.sh` on Fedora 44. The
+session; GitHub Actions runs `scripts-dev/ci-headless.sh` on Fedora 45. The
 complete graph adds the `session` label, which needs a live KDE Plasma/KWin
 Wayland session. Read [AGENTS.md](AGENTS.md) for project rules,
 [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and evidence workflow, and

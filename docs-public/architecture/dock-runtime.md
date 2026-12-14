@@ -231,6 +231,27 @@ configuration without changing the saved mode or reservation;
 revealed. Native panel hosting remains in Dock; shared controllers can be tested
 with an offscreen window independently of KWin.
 
+## Memory footprint and GPU rendering
+
+- **GPU-rendered scene graph:** Qt Quick renders through RHI (`OpenGL`/`Vulkan`
+  over Wayland EGL, never software fallback). `PunchiDockTile` uses GPU
+  `Scale`/`Translate` transforms for magnification, `PunchiTopBarPopup` animates
+  `Scale`/`Translate`/`opacity`, and Clock Balloon media artwork overlays use
+  single-pass analytic shaders (`Kirigami.ShadowedRectangle` /
+  `ShadowedTexture`) instead of extra MSAA offscreen FBOs.
+- **CPU-bound providers:** QML/JS magnification wave calculations, `D-Bus` /
+  `KService` / `PipeWire` / `sysfs` adapters, and `punchi-window-state` run on
+  the CPU. NVIDIA GPU telemetry (`libnvidia-ml.so.1`) avoids waking suspended
+  `D3cold` dGPUs.
+- **Bounded runtime overhead:** Top-panel popups are lazily loaded and released
+  after closing, `PunchiVirtualDesktopAdapter` and `desktopWallpaperUrl`
+  (`sourceSize: 240×135`) activate only while the **Desktops** tab is open,
+  non-magnifying icons bound their decode size, and `PunchiDistributionInfo`
+  shares one probe instance. Measured Fedora Wayland PSS (`smaps_rollup` across
+  `qs`, `punchi-window-state`, and lock helper) was `~232 MiB` on cold start and
+  `~282–296 MiB` after ~11 hours of use (`4 GiB` minimum system RAM, `8 GiB+`
+  recommended).
+
 ## References
 
 Quickshell 0.2.1 installed type metadata and the versioned
