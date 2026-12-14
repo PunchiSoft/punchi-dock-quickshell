@@ -15,7 +15,7 @@ Status vocabulary:
 
 | Page | Covers | Status |
 | --- | --- | --- |
-| [Applications and windows](applications-and-windows.md) | Pinned launchers, launching, activation, context menus and running markers | Implemented; running markers in development, physical KDE checks pending |
+| [Applications and windows](applications-and-windows.md) | Pinned launchers, launching, activation, window previews with Aurorae close button, context menus and running markers | Implemented; headless checks pass, broader physical KDE checks pending |
 | [Containers](containers.md) | Folder containers, Home and Downloads, recent applications and item icons | Implemented; desktop/theme visual validation pending |
 | [PunchiMenu](punchimenu.md) | The fullscreen application menu | Implemented |
 | [Top panel](top-panel.md) | Optional top bar with the Punchi menu, KRunner, quick controls and clock/calendar | Implemented; physical USB, Bluetooth pairing and audio-device checks pending |
@@ -28,14 +28,16 @@ portable profiles live under [Configuration](../configuration/README.md).
 
 ## Not implemented yet
 
-- Top-panel controls beyond the documented set: brightness, do-not-disturb,
-  media transport, session actions, notifications and additional widgets.
+- Remaining top-panel controls beyond the documented set: application global
+  menu, airplane mode, Wi-Fi hotspot, embedded unread notification history and
+  additional widgets.
 - Drag and drop: reordering by dragging, pinning from the desktop or a menu, and
   dropping files onto a launcher or the Trash.
-- PunchiMenu favourites, named folders, hiding applications, drag and drop inside
-  the menu, and a configurable global shortcut.
-- The parent project's media cards with artwork and track information, audio
-  visualizer, quick notes, separators and further widget cards.
+- PunchiMenu favourites, named folders, hiding applications and drag and drop inside
+  the menu (a configurable global shortcut already exists).
+- Quick notes, separators and further widget cards beyond the implemented
+  Clock Balloon Media + PipeWire spectrum, Weather, Performance, Power Profile
+  and Desktops cards.
 
 The parent project's README is the comparison point for these groups
 ([Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered));
@@ -44,9 +46,12 @@ instead of implying it.
 
 ## Validation status
 
-Implementation and validation are separate claims. Fedora 44 with KDE Plasma
-6.7.5 and KWin 6.7.5 on Wayland is the primary validated environment. Arch Linux
-and Debian 13.7 KDE have passed a build and initial-start test. Physical KWin
-activation, native cursor feedback, prolonged use and full visual inspection
-remain pending; see [Compatibility](../getting-started/compatibility.md) and
+Implementation and validation are separate claims. Fedora 45 (CI headless graph
+plus maintainer Wayland session on KDE Plasma 6.8.4 and KWin 6.8.4) and Fedora
+44 (KDE Plasma 6.7.5 and KWin 6.7.5) are the validated environments. Arch Linux,
+CachyOS and Debian 13.7 KDE have passed partial build and initial-start checks.
+Physical USB safe removal, external DDC/CI brightness, physical KWin
+multi-monitor hot-plug, native cursor feedback, prolonged use outside Fedora and
+full visual inspection remain pending; see
+[Compatibility](../getting-started/compatibility.md) and
 [Troubleshooting](../troubleshooting.md).
