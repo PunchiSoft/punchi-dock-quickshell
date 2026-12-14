@@ -117,6 +117,10 @@ QtObject {
     readonly property PunchiBluetoothControlService bluetooth: PunchiBluetoothControlService {
         provider: root.bluetoothProvider
     }
+    readonly property PunchiAirplaneModeService airplaneMode: PunchiAirplaneModeService {
+        network: root.network
+        bluetooth: root.bluetooth
+    }
     readonly property PunchiEnergyService energy: PunchiEnergyService {
         provider: root.energyProvider
     }

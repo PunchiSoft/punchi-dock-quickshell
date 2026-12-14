@@ -142,8 +142,45 @@ TestCase {
         property bool disconnectReturnValue: true
         property var passphraseRequests: []
         property bool passphraseReturnValue: true
+        property bool wwanHardwareEnabled: false
+        property bool wwanEnabled: false
+        property bool hotspotSupported: false
+        property bool hotspotActive: false
+        property bool hotspotBusy: false
+        property bool hotspotHasSavedConnection: false
+        property string hotspotSsid: ""
+        property string hotspotError: ""
+        property var wwanRequests: []
+        property var hotspotRequests: []
+        property int startSavedHotspotCalls: 0
+        property int stopHotspotCalls: 0
+        property int clearHotspotErrorCalls: 0
         signal connectRequestFailed(var network, string errorCode)
         function setWirelessEnabled(enabled) { lastRequest = enabled; return true }
+        function setWwanEnabled(enabled) {
+            if (!wwanHardwareEnabled) return false
+            wwanRequests.push(enabled)
+            return true
+        }
+        function startSavedHotspot() {
+            if (!hotspotSupported || !hotspotHasSavedConnection) return false
+            startSavedHotspotCalls++
+            return true
+        }
+        function startHotspot(ssid, passphrase) {
+            if (!hotspotSupported) return false
+            hotspotRequests.push({ssid: String(ssid || ""), passphrase: String(passphrase || "")})
+            return true
+        }
+        function stopHotspot() {
+            if (!hotspotSupported) return false
+            stopHotspotCalls++
+            return true
+        }
+        function clearHotspotError() {
+            clearHotspotErrorCalls++
+            hotspotError = ""
+        }
         function setScannerEnabled(enabled) {
             if (!scannerSupported || (enabled && !devicePresent)) return false
             scannerCalls++
@@ -381,6 +418,10 @@ TestCase {
         property var audio: PunchiAudioControlService { provider: audioProvider }
         property var network: PunchiNetworkControlService { provider: networkProvider }
         property var bluetooth: PunchiBluetoothControlService { provider: bluetoothProvider }
+        property var airplaneMode: PunchiAirplaneModeService {
+            network: fakeControls.network
+            bluetooth: fakeControls.bluetooth
+        }
         property var storage: storageFake
         property var clipboard: clipboardFake
         property var energy: PunchiEnergyService { provider: energyProviderFake }
@@ -546,6 +587,23 @@ TestCase {
         networkProvider.disconnectReturnValue = true
         networkProvider.passphraseRequests = []
         networkProvider.passphraseReturnValue = true
+        networkProvider.wwanHardwareEnabled = false
+        networkProvider.wwanEnabled = false
+        networkProvider.hotspotSupported = false
+        networkProvider.hotspotActive = false
+        networkProvider.hotspotBusy = false
+        networkProvider.hotspotHasSavedConnection = false
+        networkProvider.hotspotSsid = ""
+        networkProvider.hotspotError = ""
+        networkProvider.wwanRequests = []
+        networkProvider.hotspotRequests = []
+        networkProvider.startSavedHotspotCalls = 0
+        networkProvider.stopHotspotCalls = 0
+        networkProvider.clearHotspotErrorCalls = 0
+        fakeControls.airplaneMode.hasSnapshot = false
+        fakeControls.airplaneMode.rememberedWifi = true
+        fakeControls.airplaneMode.rememberedBluetooth = false
+        fakeControls.airplaneMode.rememberedWwan = false
         bluetoothProvider.powered = false
         bluetoothProvider.blocked = false
         bluetoothProvider.discovering = false
@@ -1065,7 +1123,7 @@ TestCase {
         tryCompare(screenshotTile, "activeFocus", true)
         keyClick(Qt.Key_End)
         tryCompare(strip, "currentPage", 1)
-        tryCompare(recorder, "activeFocus", true)
+        tryCompare(findItem(view, "controlCenterTile-airplane"), "activeFocus", true)
         keyClick(Qt.Key_Home)
         tryCompare(strip, "currentPage", 0)
         tryCompare(firstRow[0], "activeFocus", true)
@@ -1091,14 +1149,15 @@ TestCase {
         const viewport = findItem(view, "controlCenterTileViewport")
         tryCompare(strip, "pageSize", 4)
         compare(strip.pageCount, 2)
-        compare(strip.emptySlotCount, 3)
+        compare(strip.emptySlotCount, 2)
 
         const expectedIcons = {
             dnd: "notifications-symbolic",
             storage: "device-notifier-symbolic",
             inhibit: "system-suspend-uninhibited-symbolic",
             screenshot: "camera-photo-symbolic",
-            record: "media-record-symbolic"
+            record: "media-record-symbolic",
+            airplane: "network-flightmode-on-symbolic"
         }
         for (const id of Object.keys(expectedIcons)) {
             const tile = findItem(view, "controlCenterTile-" + id)
@@ -1127,7 +1186,7 @@ TestCase {
         const addTile1 = findItem(view, "controlCenterTileAdd-1")
         verify(addTile0 !== null && addTile0.visible)
         verify(addTile1 !== null && addTile1.visible)
-        verify(findItem(view, "controlCenterTileAdd-2").visible)
+        compare(findItem(view, "controlCenterTileAdd-2"), null)
         compare(findItem(view, "controlCenterTileAdd-3"), null)
         compare(addTile0.width, strip.tileWidth)
         compare(addTile0.height, strip.tileHeight)
@@ -3454,8 +3513,12 @@ TestCase {
         removeSpy.target = view
         removeSpy.signalName = "controlCenterQuickAppRemoveRequested"
 
+        const viewport = findItem(view, "controlCenterTileViewport")
+        strip.currentPage = Math.floor(strip.visibleCount / strip.pageSize)
+        tryCompare(viewport, "visualPage", strip.currentPage)
         const addTile = findItem(view, "controlCenterTileAdd-0")
         verify(addTile !== null && addTile.visible)
+        tryCompare(addTile, "x", 0)
         mouseClick(addTile)
         tryCompare(card, "detailSection", "addApp")
         tryCompare(card, "detailProgress", 1)
@@ -3493,5 +3556,115 @@ TestCase {
 
         fakeControls.applicationCatalog = null
         fakeControls.applicationSearch = null
+    }
+
+    function test_airplaneModeCoordinatesRadiosAndRestoresPreviousState(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        bluetoothProvider.powered = true
+        networkProvider.wwanHardwareEnabled = true
+        networkProvider.wwanEnabled = true
+        networkProvider.hotspotSupported = true
+        networkProvider.hotspotActive = true
+
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            controlCenterShowAll: true
+        })
+        openControls(view)
+
+        const airplaneTile = findItem(view, "controlCenterTile-airplane")
+        verify(airplaneTile !== null && airplaneTile.visible)
+        compare(fakeControls.airplaneMode.active, false)
+        compare(findItem(airplaneTile, "controlCenterTileIcon").source, "network-flightmode-off-symbolic")
+
+        mouseClick(airplaneTile)
+        compare(networkProvider.stopHotspotCalls, 1)
+        compare(networkProvider.lastRequest, false)
+        compare(bluetoothProvider.lastRequest, false)
+        compare(networkProvider.wwanRequests, [false])
+
+        networkProvider.hotspotActive = false
+        networkProvider.wirelessEnabled = false
+        bluetoothProvider.powered = false
+        networkProvider.wwanEnabled = false
+        tryCompare(fakeControls.airplaneMode, "active", true)
+        compare(findItem(airplaneTile, "controlCenterTileIcon").source, "network-flightmode-on-symbolic")
+
+        // Let pending confirmations settle before restoring radios.
+        fakeControls.network.finish(true, "")
+        fakeControls.bluetooth.finish(true, "")
+
+        // Clear and restore only previously enabled radios (Wi-Fi disabled if hardware off).
+        networkProvider.lastRequest = false
+        bluetoothProvider.lastRequest = false
+        networkProvider.wwanRequests = []
+        mouseClick(airplaneTile)
+        compare(networkProvider.lastRequest, true)
+        compare(bluetoothProvider.lastRequest, true)
+        compare(networkProvider.wwanRequests, [true])
+    }
+
+    function test_hotspotTileAndConnectivityDrawerConfigureStartAndStop(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        networkProvider.hotspotSupported = true
+        networkProvider.hotspotHasSavedConnection = false
+
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            controlCenterShowAll: true
+        })
+        openControls(view)
+
+        const strip = findItem(view, "controlCenterTiles")
+        verify(strip !== null && strip.focusTileById("hotspot"))
+        const hotspotTile = findItem(view, "controlCenterTile-hotspot")
+        tryCompare(hotspotTile, "visible", true)
+        compare(findItem(hotspotTile, "controlCenterTileIcon").source, "network-wireless-hotspot-symbolic")
+
+        // Without a saved AP connection, clicking the Hotspot tile opens the inline editor.
+        mouseClick(hotspotTile)
+        const section = findItem(view, "topBarHotspotSection")
+        const editor = findItem(view, "topBarHotspotEditor")
+        verify(section !== null && section.visible)
+        tryCompare(editor, "visible", true)
+
+        const ssidField = findItem(view, "topBarHotspotSsidField")
+        const passField = findItem(view, "topBarHotspotPassphraseField")
+        const startButton = findItem(view, "topBarHotspotStartButton")
+        verify(ssidField !== null && passField !== null && startButton !== null)
+
+        ssidField.text = "PunchiLab"
+        passField.text = "short"
+        compare(startButton.enabled, false)
+
+        passField.text = "secret-ap-1"
+        compare(startButton.enabled, true)
+        mouseClick(startButton)
+        compare(networkProvider.hotspotRequests.length, 1)
+        compare(networkProvider.hotspotRequests[0].ssid, "PunchiLab")
+        compare(networkProvider.hotspotRequests[0].passphrase, "secret-ap-1")
+
+        networkProvider.hotspotHasSavedConnection = true
+        networkProvider.hotspotSsid = "PunchiLab"
+        networkProvider.hotspotActive = true
+        compare(passField.text, "")
+        const hotspotSwitch = findItem(view, "topBarHotspotSwitch")
+        verify(hotspotSwitch !== null && hotspotSwitch.checked)
+
+        mouseClick(hotspotSwitch)
+        compare(networkProvider.stopHotspotCalls, 1)
+
+        networkProvider.hotspotActive = false
+        mouseClick(hotspotSwitch)
+        compare(networkProvider.startSavedHotspotCalls, 1)
+
+        mouseClick(findItem(view, "topBarConnectivityBack"))
+        tryCompare(findItem(view, "topBarControlsCard"), "detailProgress", 0)
+        verify(strip.focusTileById("hotspot"))
+        tryCompare(hotspotTile, "visible", true)
+        mouseClick(hotspotTile)
+        compare(networkProvider.startSavedHotspotCalls, 2)
     }
 }

@@ -21,6 +21,8 @@ FocusScope {
     property string searchQuery: ""
     property var passphraseTarget: null
     property var bluetoothTarget: null
+    property bool hotspotExpanded: false
+    property bool hotspotPassphraseVisible: false
     readonly property string trimmedSearch: root.searchQuery.trim().toLowerCase()
     readonly property bool wifiAvailable: !root.bluetooth && root.control !== null
         && root.control.available === true
@@ -94,17 +96,32 @@ FocusScope {
         if (root.bluetooth && root.control && typeof root.control.setPowered === "function")
             bluetoothSwitch.checked = root.control.powered === true
     }
+    function openHotspotEditor(): void {
+        if (root.bluetooth) return
+        root.passphraseTarget = null
+        root.dismissSearch(false)
+        if (hotspotSsidField.text.length === 0)
+            hotspotSsidField.text = root.control && root.control.hotspotSsid
+                ? root.control.hotspotSsid : qsTr("PunchiHotspot")
+        root.hotspotExpanded = true
+        Qt.callLater(() => hotspotSsidField.forceActiveFocus(Qt.TabFocusReason))
+    }
 
     onVisibleChanged: {
         if (!root.visible) {
             root.passphraseTarget = null
             root.bluetoothTarget = null
+            root.hotspotExpanded = false
+            root.hotspotPassphraseVisible = false
+            if (hotspotPassphraseField.text.length > 0) hotspotPassphraseField.text = ""
             root.dismissSearch(false)
             if (root.bluetooth && root.control && root.control.discovering === true
                     && typeof root.control.setDiscovering === "function")
                 root.control.setDiscovering(false)
             if (!root.bluetooth && root.control && typeof root.control.clearConnectError === "function")
                 root.control.clearConnectError()
+            if (!root.bluetooth && root.control && typeof root.control.clearHotspotError === "function")
+                root.control.clearHotspotError()
             if (root.bluetooth && root.control && typeof root.control.clearDeviceError === "function")
                 root.control.clearDeviceError()
         }
@@ -320,6 +337,194 @@ FocusScope {
                     function onEnabledChanged() { if (!wifiSwitch.pressed) root.syncWifiChecked() }
                     function onPendingChanged() { if (!root.control.pending) root.syncWifiChecked() }
                     function onErrorCodeChanged() { root.syncWifiChecked() }
+                    function onHotspotActiveChanged() {
+                        if (root.control.hotspotActive === true) {
+                            root.hotspotExpanded = false
+                            root.hotspotPassphraseVisible = false
+                            if (hotspotPassphraseField.text.length > 0) hotspotPassphraseField.text = ""
+                        }
+                    }
+                }
+            }
+        }
+
+        // Wi-Fi Hotspot (AP mode) card with saved quick toggle and inline SSID/passphrase setup.
+        PunchiTopBarSection {
+            id: hotspotSection
+            objectName: "topBarHotspotSection"
+            visible: !root.bluetooth && root.control !== null && root.control.hotspotSupported === true
+            Layout.fillWidth: true
+            padding: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Icon {
+                    source: "network-wireless-hotspot-symbolic"
+                    color: root.control && root.control.hotspotActive
+                        ? Kirigami.Theme.highlightColor
+                        : (root.wifiEnabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor)
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    Layout.alignment: Qt.AlignVCenter
+                    Accessible.ignored: true
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Label {
+                        text: qsTr("Wi-Fi Hotspot")
+                        font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        objectName: "topBarHotspotStatus"
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        font: Kirigami.Theme.smallFont
+                        color: root.control && root.control.hotspotError && root.control.hotspotError.length > 0
+                            ? Kirigami.Theme.negativeTextColor
+                            : Kirigami.Theme.disabledTextColor
+                        text: {
+                            if (!root.control) return qsTr("Unavailable")
+                            if (root.control.hotspotBusy) return qsTr("Applying…")
+                            if (root.control.hotspotError === "auth") return qsTr("Invalid passphrase or permission denied")
+                            if (root.control.hotspotError.length > 0) return qsTr("Could not update hotspot")
+                            if (!root.wifiEnabled) return qsTr("Turn Wi-Fi on to use hotspot")
+                            if (root.control.hotspotActive) return qsTr("Active · %1").arg(root.control.hotspotSsid)
+                            return root.control.hotspotHasSavedConnection
+                                ? qsTr("Ready · %1").arg(root.control.hotspotSsid)
+                                : qsTr("Configure SSID and passphrase")
+                        }
+                    }
+                }
+
+                ToolButton {
+                    id: hotspotConfigureButton
+                    objectName: "topBarHotspotConfigure"
+                    PunchiPointerCursor {}
+                    icon.name: "settings-configure"
+                    icon.color: Kirigami.Theme.textColor
+                    Accessible.name: qsTr("Configure Wi-Fi Hotspot")
+                    PunchiBalloonTooltip {
+                        targetItem: hotspotConfigureButton
+                        text: root.hotspotExpanded ? qsTr("Hide hotspot settings") : qsTr("Configure hotspot")
+                        visible: hotspotConfigureButton.hovered
+                    }
+                    onClicked: {
+                        if (root.hotspotExpanded) {
+                            root.hotspotExpanded = false
+                            root.hotspotPassphraseVisible = false
+                            if (hotspotPassphraseField.text.length > 0) hotspotPassphraseField.text = ""
+                        } else {
+                            root.openHotspotEditor()
+                        }
+                    }
+                }
+
+                Switch {
+                    id: hotspotSwitch
+                    objectName: "topBarHotspotSwitch"
+                    PunchiPointerCursor {}
+                    Accessible.name: qsTr("Wi-Fi Hotspot")
+                    checked: !root.bluetooth && root.control ? root.control.hotspotActive === true : false
+                    enabled: !root.bluetooth && root.control !== null
+                        && root.control.hotspotActionEnabled === true
+                        && (root.control.hotspotActive === true || root.control.hotspotHasSavedConnection === true)
+                    onToggled: {
+                        if (!root.bluetooth && root.control && typeof root.control.toggleHotspot === "function")
+                            root.control.toggleHotspot()
+                    }
+                }
+            }
+
+            ColumnLayout {
+                id: hotspotEditorDrawer
+                objectName: "topBarHotspotEditor"
+                visible: root.hotspotExpanded
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing * 0.75
+
+                Label {
+                    visible: root.control !== null && root.control.connected === true
+                        && root.control.hotspotActive !== true
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.neutralTextColor
+                    text: qsTr("Starting a hotspot on a single Wi-Fi adapter disconnects the active network.")
+                    textFormat: Text.PlainText
+                }
+
+                TextField {
+                    id: hotspotSsidField
+                    objectName: "topBarHotspotSsidField"
+                    Layout.fillWidth: true
+                    maximumLength: 32
+                    placeholderText: qsTr("Hotspot name (SSID)")
+                    Accessible.name: qsTr("Hotspot name")
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing / 2
+
+                    TextField {
+                        id: hotspotPassphraseField
+                        objectName: "topBarHotspotPassphraseField"
+                        Layout.fillWidth: true
+                        maximumLength: 64
+                        echoMode: root.hotspotPassphraseVisible ? TextInput.Normal : TextInput.Password
+                        placeholderText: qsTr("Passphrase (8–63 characters)")
+                        Accessible.name: qsTr("Hotspot passphrase")
+                    }
+
+                    ToolButton {
+                        objectName: "topBarHotspotPassphraseToggle"
+                        PunchiPointerCursor {}
+                        icon.name: root.hotspotPassphraseVisible ? "view-hidden" : "view-visible"
+                        icon.color: Kirigami.Theme.textColor
+                        Accessible.name: root.hotspotPassphraseVisible
+                            ? qsTr("Hide passphrase") : qsTr("Show passphrase")
+                        onClicked: root.hotspotPassphraseVisible = !root.hotspotPassphraseVisible
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Item { Layout.fillWidth: true }
+
+                    Button {
+                        objectName: "topBarHotspotCancel"
+                        PunchiPointerCursor {}
+                        text: qsTr("Cancel")
+                        onClicked: {
+                            root.hotspotExpanded = false
+                            root.hotspotPassphraseVisible = false
+                            if (hotspotPassphraseField.text.length > 0) hotspotPassphraseField.text = ""
+                        }
+                    }
+
+                    Button {
+                        objectName: "topBarHotspotStartButton"
+                        PunchiPointerCursor {}
+                        text: root.control && root.control.hotspotActive ? qsTr("Restart") : qsTr("Start Hotspot")
+                        enabled: root.control !== null && root.control.hotspotActionEnabled === true
+                            && hotspotSsidField.text.trim().length > 0
+                            && hotspotPassphraseField.text.length >= 8
+                            && hotspotPassphraseField.text.length <= 63
+                        onClicked: {
+                            if (root.control && typeof root.control.startHotspot === "function")
+                                root.control.startHotspot(hotspotSsidField.text.trim(), hotspotPassphraseField.text)
+                        }
+                    }
                 }
             }
         }

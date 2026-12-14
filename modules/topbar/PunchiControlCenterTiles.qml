@@ -26,6 +26,8 @@ ColumnLayout {
     property var desktopPeek: null
     property bool storageDrawerOpen: false
     property var energyControl: null
+    property var airplaneControl: null
+    property var networkControl: null
     property int currentPage: 0
     property bool reducedMotion: false
     property real wheelAccumulator: 0
@@ -34,18 +36,28 @@ ColumnLayout {
     signal screenCaptureRequested(bool recording)
     signal displayOsdRequested()
     signal displaySettingsRequested()
+    signal hotspotConfigRequested()
     signal quickAppPickerRequested(Item anchor)
     signal quickAppLaunchRequested(string desktopId)
     signal quickAppRemoveRequested(string desktopId)
     signal configureRequested()
 
-    readonly property var builtInIds: ["dnd", "storage", "inhibit", "display", "screenshot", "record", "desktopPeek"]
+    readonly property var builtInIds: ["dnd", "storage", "inhibit", "display", "screenshot", "record", "desktopPeek", "airplane", "hotspot"]
     readonly property var appTileIds: (root.pinnedApps || []).map(id => "app:" + id)
     readonly property var tileIds: root.builtInIds.concat(root.appTileIds)
     readonly property var visibleIds: root.tileIds.filter(id =>
         id.startsWith("app:") ? true
         : id === "screenshot" || id === "record" ? root.screenCaptureAvailable
         : id === "desktopPeek" && !root.desktopPeek?.available ? false
+        : id === "airplane"
+            ? !!(root.airplaneControl && root.airplaneControl.available)
+                && LegacyItems.visible(root.itemModes, root.showAll, "airplane", true)
+                && (LegacyItems.forced(root.itemModes, root.showAll, "airplane")
+                    || LegacyItems.mode(root.itemModes, "wifi") !== "disabled"
+                    || LegacyItems.mode(root.itemModes, "bluetooth") !== "disabled")
+        : id === "hotspot"
+            ? !!(root.networkControl && root.networkControl.hotspotSupported)
+                && LegacyItems.visible(root.itemModes, root.showAll, "hotspot", true)
         : id === "display"
             ? root.displayOsdAvailable && !root.omittedEntries.display
                 && LegacyItems.visible(root.itemModes, root.showAll, "display", root.displayRelevant)
@@ -62,7 +74,8 @@ ColumnLayout {
     readonly property int gap: Kirigami.Units.smallSpacing * 2
     readonly property int pageSize: Math.max(1, Math.min(4, Math.floor(
         (width + gap) / (Kirigami.Units.gridUnit * 4 + gap))))
-    readonly property int pageCount: Math.ceil(visibleCount / pageSize)
+    readonly property int pageCount: visibleCount > 0
+        ? Math.ceil((visibleCount + (root.canAddQuickApp ? 1 : 0)) / pageSize) : 0
     readonly property int tileWidth: Math.max(0, Math.floor((width - gap * (pageSize - 1)) / pageSize))
     readonly property int tileHeight: Math.round(Kirigami.Units.gridUnit * 4.2)
     readonly property int tileIconSize: tileHeight >= Kirigami.Units.iconSizes.large + Kirigami.Units.largeSpacing
@@ -89,7 +102,7 @@ ColumnLayout {
         return true
     }
 
-    function colorfulGlyph(id: string, dndActive: bool, inhibitActive: bool): string {
+    function colorfulGlyph(id: string, dndActive: bool, inhibitActive: bool, airplaneActive: bool): string {
         switch (id) {
         case "dnd":
             return dndActive ? "notifications-disabled-symbolic" : "notifications-symbolic"
@@ -105,6 +118,10 @@ ColumnLayout {
             return "media-record-symbolic"
         case "desktopPeek":
             return "user-desktop-symbolic"
+        case "airplane":
+            return airplaneActive ? "network-flightmode-on-symbolic" : "network-flightmode-off-symbolic"
+        case "hotspot":
+            return "network-wireless-hotspot-symbolic"
         default:
             return ""
         }
@@ -201,6 +218,8 @@ ColumnLayout {
                 readonly property bool isInhibit: modelData === "inhibit"
                 readonly property bool isDisplay: modelData === "display"
                 readonly property bool isDesktopPeek: modelData === "desktopPeek"
+                readonly property bool isAirplane: modelData === "airplane"
+                readonly property bool isHotspot: modelData === "hotspot"
                 readonly property bool isApp: modelData.startsWith("app:")
                 readonly property string desktopId: tile.isApp ? modelData.slice(4) : ""
                 readonly property var appEntry: {
@@ -211,6 +230,10 @@ ColumnLayout {
                 readonly property bool dndActive: tile.isDnd && root.dndControl?.active === true
                 readonly property bool inhibitActive: tile.isInhibit
                     && !!(root.energyControl && root.energyControl.manuallyInhibited === true)
+                readonly property bool airplaneActive: tile.isAirplane
+                    && !!(root.airplaneControl && root.airplaneControl.active === true)
+                readonly property bool hotspotActive: tile.isHotspot
+                    && !!(root.networkControl && root.networkControl.hotspotActive === true)
                 readonly property bool accentActive: tile.tileActive
                 readonly property color accentColor: Kirigami.Theme.highlightColor
                 readonly property bool dndInteractive: !tile.isDnd
@@ -218,10 +241,17 @@ ColumnLayout {
                 readonly property bool inhibitInteractive: !tile.isInhibit
                     || !!(root.energyControl && root.energyControl.manualInhibitionAvailable === true
                         && root.energyControl.inhibitionPending !== true)
+                readonly property bool airplaneInteractive: !tile.isAirplane
+                    || !!(root.airplaneControl && root.airplaneControl.actionEnabled === true)
+                readonly property bool hotspotInteractive: !tile.isHotspot
+                    || !!(root.networkControl && root.networkControl.hotspotSupported === true
+                        && root.networkControl.hotspotBusy !== true)
                 readonly property int deviceCount: tile.isStorage ? root.storageDeviceCount : 0
                 readonly property bool hasDevices: tile.isStorage && tile.deviceCount > 0
                 readonly property bool tileActive: tile.dndActive
                     || tile.inhibitActive
+                    || tile.airplaneActive
+                    || tile.hotspotActive
                     || (tile.isDesktopPeek && !!root.desktopPeek?.showingDesktop)
                     || (tile.isStorage && root.storageDrawerOpen)
                 readonly property string label: tile.isApp
@@ -230,6 +260,8 @@ ColumnLayout {
                     : modelData === "display" ? qsTr("Display Configuration")
                     : modelData === "screenshot" ? qsTr("Screenshot")
                     : modelData === "record" ? qsTr("Record Screen")
+                    : tile.isAirplane ? qsTr("Airplane Mode")
+                    : tile.isHotspot ? qsTr("Wi-Fi Hotspot")
                     : tile.isDnd ? qsTr("Do Not Disturb")
                     : tile.isStorage ? qsTr("Storage")
                     : tile.isInhibit ? qsTr("Block sleep and screen locking")
@@ -237,19 +269,28 @@ ColumnLayout {
                     : entry ? entry.text : ""
                 readonly property string tooltipLabel: tile.isStorage && tile.deviceCount > 0
                     ? qsTr("Storage · %n device(s)", "", tile.deviceCount)
+                    : tile.isAirplane && root.airplaneControl
+                        ? root.airplaneControl.statusText
+                    : tile.isHotspot && root.networkControl
+                        ? (tile.hotspotActive
+                            ? qsTr("Wi-Fi Hotspot · %1").arg(root.networkControl.hotspotSsid)
+                            : root.networkControl.hotspotHasSavedConnection
+                                ? qsTr("Start Wi-Fi Hotspot · Right-click to configure")
+                                : qsTr("Configure Wi-Fi Hotspot"))
                     : tile.label
                 readonly property string glyph: tile.isApp
                     ? ((tile.appEntry && tile.appEntry.appIconName && tile.appEntry.appIconName.length > 0)
                         ? tile.appEntry.appIconName
                         : ((tile.appEntry && tile.appEntry.iconName && tile.appEntry.iconName.length > 0)
                             ? tile.appEntry.iconName : "application-x-executable"))
-                    : root.colorfulGlyph(modelData, dndActive, inhibitActive)
+                    : root.colorfulGlyph(modelData, dndActive, inhibitActive, airplaneActive)
 
                 objectName: "controlCenterTile-" + (tile.isApp ? "app-" + tile.desktopId : modelData)
                 PunchiPointerCursor {}
                 visible: position >= 0 && (pageIndex === root.currentPage || viewport.animatingPage)
                 activeFocusOnTab: activeFocus || (visible && pageIndex === root.currentPage)
                 enabled: (!entry || entry.enabled !== false) && tile.dndInteractive && tile.inhibitInteractive
+                    && tile.airplaneInteractive && tile.hotspotInteractive
                     && (!tile.isDesktopPeek || !root.desktopPeek?.pending)
                 x: pageIndex >= 0
                     ? columnIndex * (root.tileWidth + root.gap)
@@ -269,11 +310,16 @@ ColumnLayout {
                 hoverEnabled: true
                 Accessible.name: label
                 Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage || tile.isDesktopPeek
+                    || tile.isAirplane || tile.isHotspot
                 Accessible.checked: tile.tileActive
                 Accessible.description: tile.isApp
                     ? qsTr("Quick launch app · Right-click or press Menu to remove")
                     : tile.isDisplay
                         ? qsTr("Open display mode selector · Right-click for Display Configuration")
+                    : tile.isHotspot
+                        ? qsTr("Toggle Wi-Fi Hotspot · Right-click or press Menu to configure")
+                    : tile.isAirplane
+                        ? qsTr("Disable or restore Wi-Fi and Bluetooth radios")
                     : tile.isStorage
                     ? (deviceCount > 0 ? qsTr("Removable storage · %n device(s)", "", deviceCount)
                         : qsTr("Removable storage"))
@@ -288,11 +334,12 @@ ColumnLayout {
                     visible: tile.hovered && !tile.pressed && !viewport.animatingPage && tile.tooltipLabel.length > 0
                 }
                 TapHandler {
-                    enabled: tile.isDnd || tile.isDisplay || tile.isApp
+                    enabled: tile.isDnd || tile.isDisplay || tile.isApp || tile.isHotspot
                     acceptedButtons: Qt.RightButton
                     onTapped: {
                         if (tile.isDnd) root.entryRequested("dnd", tile)
                         else if (tile.isDisplay) root.displaySettingsRequested()
+                        else if (tile.isHotspot) root.hotspotConfigRequested()
                         else if (tile.isApp) root.quickAppRemoveRequested(tile.desktopId)
                     }
                 }
@@ -301,10 +348,12 @@ ColumnLayout {
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Home) event.accepted = root.focusTile(0, 1)
                     else if (event.key === Qt.Key_End) event.accepted = root.focusTile(root.visibleCount - 1, -1)
-                    else if ((tile.isDnd || tile.isDisplay || tile.isApp) && (event.key === Qt.Key_Menu
-                        || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
+                    else if ((tile.isDnd || tile.isDisplay || tile.isApp || tile.isHotspot)
+                        && (event.key === Qt.Key_Menu
+                            || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
                         if (tile.isDnd) root.entryRequested("dnd", tile)
                         else if (tile.isDisplay) root.displaySettingsRequested()
+                        else if (tile.isHotspot) root.hotspotConfigRequested()
                         else if (tile.isApp) root.quickAppRemoveRequested(tile.desktopId)
                         event.accepted = true
                     }
@@ -314,6 +363,19 @@ ColumnLayout {
                         root.quickAppLaunchRequested(tile.desktopId)
                     } else if (tile.isDisplay) {
                         root.displayOsdRequested()
+                    } else if (tile.isAirplane) {
+                        if (root.airplaneControl)
+                            root.airplaneControl.toggle()
+                    } else if (tile.isHotspot) {
+                        if (root.networkControl) {
+                            if (root.networkControl.hotspotActive)
+                                root.networkControl.stopHotspot()
+                            else if (root.networkControl.hotspotHasSavedConnection
+                                    && root.networkControl.hotspotActionEnabled)
+                                root.networkControl.toggleHotspot()
+                            else
+                                root.hotspotConfigRequested()
+                        }
                     } else if (capture) {
                         root.screenCaptureRequested(modelData === "record")
                     } else if (tile.isDnd) {
