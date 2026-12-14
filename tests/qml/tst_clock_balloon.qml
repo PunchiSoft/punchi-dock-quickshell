@@ -1458,4 +1458,52 @@ TestCase {
         wait(0)
         compare(watermark.opacity, 0)
     }
+
+    function test_desktopsStripPaginationDotsAndAutoScroll(): void {
+        const desktops = createTemporaryObject(desktopsComponent, test, {
+            desktops: [
+                { id: "d1", position: 0, name: "Main", current: true },
+                { id: "d2", position: 1, name: "Code", current: false },
+                { id: "d3", position: 2, name: "Web", current: false },
+                { id: "d4", position: 3, name: "Mail", current: false },
+            ]
+        })
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            desktops: desktops,
+            reducedMotion: true
+        })
+        verify(balloon !== null)
+        balloon.currentTab = 3
+        verify(waitForRendering(balloon))
+
+        const deskTab = findChild(balloon, "clockDesktopsTab")
+        const pagesRow = findChild(deskTab, "clockDesktopsPages")
+        verify(deskTab !== null && pagesRow !== null)
+        compare(deskTab.pageCount, 1)
+        compare(pagesRow.visible, false)
+
+        // Adding a 5th desktop activates pagination and advances to the new page.
+        mouseClick(findChild(deskTab, "clockDesktopsAddButton"))
+        verify(waitForRendering(deskTab))
+        compare(desktops.desktopCount, 5)
+        compare(deskTab.pageCount, 2)
+        compare(pagesRow.visible, true)
+        compare(deskTab.currentPage, 1)
+
+        const prevBtn = findChild(deskTab, "clockDesktopsPrevPage")
+        const nextBtn = findChild(deskTab, "clockDesktopsNextPage")
+        const dot0 = findChild(deskTab, "clockDesktopsPage-0")
+        const dot1 = findChild(deskTab, "clockDesktopsPage-1")
+        verify(prevBtn !== null && nextBtn !== null && dot0 !== null && dot1 !== null)
+        verify(prevBtn.enabled)
+        verify(!nextBtn.enabled)
+
+        mouseClick(prevBtn)
+        compare(deskTab.currentPage, 0)
+        verify(!prevBtn.enabled)
+        verify(nextBtn.enabled)
+
+        mouseClick(dot1)
+        compare(deskTab.currentPage, 1)
+    }
 }
