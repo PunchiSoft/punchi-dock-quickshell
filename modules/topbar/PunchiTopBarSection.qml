@@ -19,6 +19,7 @@ Rectangle {
     property bool primaryFocused: false
     property bool primaryPressed: false
     property bool pointerEmphasis: true
+    property Component backgroundOverlay: null
     signal detailsRequested()
     onPrimaryFocusedChanged: if (root.primaryFocused) root.pointerEmphasis = false
     implicitWidth: sectionColumn.implicitWidth + root.padding * 2
@@ -50,8 +51,16 @@ Rectangle {
         Accessible.ignored: true
         onClicked: root.detailsRequested()
     }
+    Loader {
+        anchors.fill: parent
+        anchors.margins: 1
+        active: root.backgroundOverlay !== null
+        sourceComponent: root.backgroundOverlay
+        z: 0
+    }
     ColumnLayout {
         id: sectionColumn
+        z: 1
         anchors.fill: parent
         anchors.margins: root.padding
         spacing: root.spacing

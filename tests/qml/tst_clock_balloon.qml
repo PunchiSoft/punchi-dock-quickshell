@@ -120,6 +120,7 @@ TestCase {
             property int highTemp: 0
             property int lowTemp: 0
             property string iconName: "weather-none-available"
+            property string conditionKey: "unknown"
             property string conditionLabel: ""
             property var dailyForecast: []
             property var searchCalls: []
@@ -1417,5 +1418,44 @@ TestCase {
         wait(0)
         compare(dash.threeColumnLayout, false)
         compare(dash.wideLayout, false)
+    }
+
+    function test_weatherCardAtmosphereBackdropAdaptsToConditionAndReducedMotion(): void {
+        const weather = createTemporaryObject(weatherComponent, test)
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            weather: weather,
+            reducedMotion: true
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const card = findChild(balloon, "clockDashboardWeatherCard")
+        const atmosphere = findChild(card, "clockDashboardWeatherAtmosphere")
+        const watermark = findChild(card, "clockDashboardWeatherWatermark")
+        verify(card !== null && atmosphere !== null && watermark !== null)
+
+        compare(card.atmosphereKind, "none")
+        compare(watermark.opacity, 0)
+
+        weather.configured = true
+        weather.hasForecast = true
+        weather.conditionKey = "clear"
+        weather.iconName = "weather-clear"
+        wait(0)
+        compare(card.atmosphereKind, "clear-day")
+        verify(watermark.opacity > 0.05)
+
+        weather.iconName = "weather-clear-night"
+        wait(0)
+        compare(card.atmosphereKind, "clear-night")
+
+        weather.conditionKey = "rain"
+        weather.iconName = "weather-showers"
+        wait(0)
+        compare(card.atmosphereKind, "rain")
+
+        card.pickerExpanded = true
+        wait(0)
+        compare(watermark.opacity, 0)
     }
 }

@@ -38,6 +38,114 @@ PunchiTopBarSection {
         && typeof root.weather.searchResults === "object"
         && typeof root.weather.searchResults.length === "number"
         ? root.weather.searchResults : []
+    readonly property string atmosphereKind: {
+        if (!root.configured || !root.hasForecast)
+            return "none"
+        const icon = root.weather && root.weather.iconName ? String(root.weather.iconName) : ""
+        const key = root.weather && root.weather.conditionKey ? String(root.weather.conditionKey) : ""
+        const night = icon.indexOf("-night") >= 0
+        if (key === "clear" || icon.indexOf("weather-clear") >= 0)
+            return night ? "clear-night" : "clear-day"
+        if (key === "partly-cloudy" || icon.indexOf("few-clouds") >= 0)
+            return night ? "clear-night" : "partly-cloudy-day"
+        if (key === "thunderstorm" || icon.indexOf("storm") >= 0)
+            return "storm"
+        if (key === "snow" || icon.indexOf("snow") >= 0)
+            return "snow"
+        if (key === "rain" || key === "drizzle" || icon.indexOf("rain") >= 0 || icon.indexOf("showers") >= 0)
+            return "rain"
+        if (key === "cloudy" || key === "fog" || icon.indexOf("clouds") >= 0
+                || icon.indexOf("overcast") >= 0 || icon.indexOf("fog") >= 0)
+            return "cloudy"
+        return "none"
+    }
+    readonly property bool darkThemeSurface: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+
+    function atmosphereTopColor(kind: string, isDark: bool): color {
+        switch (kind) {
+        case "clear-day": return Qt.alpha("#f59e0b", isDark ? 0.16 : 0.14)
+        case "clear-night": return Qt.alpha("#6366f1", isDark ? 0.22 : 0.14)
+        case "partly-cloudy-day": return Qt.alpha("#38bdf8", isDark ? 0.15 : 0.14)
+        case "cloudy": return Qt.alpha("#94a3b8", isDark ? 0.16 : 0.14)
+        case "rain": return Qt.alpha("#0ea5e9", isDark ? 0.18 : 0.15)
+        case "storm": return Qt.alpha("#8b5cf6", isDark ? 0.20 : 0.15)
+        case "snow": return Qt.alpha("#bae6fd", isDark ? 0.18 : 0.22)
+        default: return "transparent"
+        }
+    }
+
+    function atmosphereBottomColor(kind: string, isDark: bool): color {
+        switch (kind) {
+        case "clear-day": return Qt.alpha("#38bdf8", isDark ? 0.08 : 0.06)
+        case "clear-night": return Qt.alpha("#1e293b", isDark ? 0.24 : 0.08)
+        case "partly-cloudy-day": return Qt.alpha("#94a3b8", isDark ? 0.08 : 0.06)
+        case "cloudy": return Qt.alpha(Kirigami.Theme.alternateBackgroundColor, isDark ? 0.24 : 0.10)
+        case "rain": return Qt.alpha("#334155", isDark ? 0.22 : 0.10)
+        case "storm": return Qt.alpha("#1e1b4b", isDark ? 0.24 : 0.10)
+        case "snow": return Qt.alpha("#e0f2fe", isDark ? 0.08 : 0.14)
+        default: return "transparent"
+        }
+    }
+
+    backgroundOverlay: Component {
+        Rectangle {
+            objectName: "clockDashboardWeatherAtmosphere"
+            radius: Math.max(0, root.radius - 1)
+            clip: true
+            color: "transparent"
+            Accessible.ignored: true
+
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: root.atmosphereTopColor(root.atmosphereKind, root.darkThemeSurface)
+                    Behavior on color {
+                        enabled: !root.reducedMotion
+                        ColorAnimation {
+                            duration: root.reducedMotion ? 0 : Kirigami.Units.longDuration
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: PunchiMotion.ease
+                        }
+                    }
+                }
+                GradientStop {
+                    position: 1.0
+                    color: root.atmosphereBottomColor(root.atmosphereKind, root.darkThemeSurface)
+                    Behavior on color {
+                        enabled: !root.reducedMotion
+                        ColorAnimation {
+                            duration: root.reducedMotion ? 0 : Kirigami.Units.longDuration
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: PunchiMotion.ease
+                        }
+                    }
+                }
+            }
+
+            Kirigami.Icon {
+                objectName: "clockDashboardWeatherWatermark"
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.topMargin: Math.round(Kirigami.Units.smallSpacing * 0.5)
+                anchors.rightMargin: Kirigami.Units.smallSpacing
+                source: root.hasForecast && root.weather.iconName
+                    ? root.weather.iconName : "weather-none-available"
+                fallback: "weather-none-available"
+                implicitWidth: Math.round(Kirigami.Units.iconSizes.huge * 1.1)
+                implicitHeight: implicitWidth
+                opacity: root.atmosphereKind !== "none" && !root.pickerExpanded ? 0.12 : 0.0
+                Accessible.ignored: true
+                Behavior on opacity {
+                    enabled: !root.reducedMotion
+                    NumberAnimation {
+                        duration: root.reducedMotion ? 0 : Kirigami.Units.longDuration
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: PunchiMotion.ease
+                    }
+                }
+            }
+        }
+    }
 
     Timer {
         id: searchDebounce

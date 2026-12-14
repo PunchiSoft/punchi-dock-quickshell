@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a subtle condition-reactive sky gradient and watermark backdrop to the
+  Clock Balloon Dashboard **Weather** card (`PunchiTopBarWeatherCard`) using
+  existing forecast state with `reducedMotion` support and zero extra memory or
+  network cost.
+
 - Redesign the Clock Balloon **Desktops** tab as a horizontal workspace strip
   with window geometry previews, thumbnail-sized Plasma desktop wallpaper
   previews, open/minimized count chips, Plasma-style hover tooltips, an
