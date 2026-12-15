@@ -13,7 +13,9 @@ QtObject {
     property bool rememberedBluetooth: false
     property bool rememberedWwan: false
     property bool hasSnapshot: false
+    property bool activationInProgress: false
     property bool restoreRequested: false
+    property bool restoreRetryPending: false
     property var requestTarget: null
 
     readonly property bool wifiAvailable: !!(root.network && root.network.available)
@@ -37,13 +39,19 @@ QtObject {
         && (!root.rememberedBluetooth || root.bluetoothOn)
         && (!root.rememberedWwan || root.wwanOn)
 
-    onAirplaneConfirmedChanged: if (root.airplaneConfirmed && root.requestTarget === true)
-        root.requestTarget = null
+    onAirplaneConfirmedChanged: {
+        if (root.airplaneConfirmed) {
+            root.activationInProgress = false
+            if (root.requestTarget === true)
+                root.requestTarget = null
+        }
+    }
     onRestoreConfirmedChanged: root.finishRestore()
 
     function finishRestore(): void {
         if (!root.restoreRequested || !root.restoreConfirmed) return
         root.restoreRequested = false
+        root.restoreRetryPending = false
         root.hasSnapshot = false
         if (root.requestTarget === false) root.requestTarget = null
     }
@@ -53,7 +61,11 @@ QtObject {
     readonly property Timer confirmationTimer: Timer {
         interval: 5000
         running: root.requestTarget !== null
-        onTriggered: root.requestTarget = null
+        onTriggered: {
+            if (root.requestTarget === false && root.restoreRequested)
+                root.restoreRetryPending = true
+            root.requestTarget = null
+        }
     }
 
     readonly property bool actionEnabled: root.available && !root.pending
@@ -69,20 +81,23 @@ QtObject {
         if (!root.actionEnabled) return false
         if (enabled) {
             root.restoreRequested = false
+            root.restoreRetryPending = false
             if (root.airplaneConfirmed) return true
             return root.disableRadios()
         }
+        root.activationInProgress = false
         return root.restoreRadios()
     }
 
     function disableRadios(): bool {
-        const existingSnapshot = root.hasSnapshot
-        if (!existingSnapshot) {
+        const retryingActivation = root.activationInProgress && root.hasSnapshot
+        if (!retryingActivation) {
             root.rememberedWifi = root.wifiOn
             root.rememberedBluetooth = root.bluetoothOn
             root.rememberedWwan = root.wwanOn
             root.hasSnapshot = true
         }
+        root.activationInProgress = true
         const requests = []
         if (root.network && root.network.hotspotActive)
             requests.push(typeof root.network.stopHotspot === "function" && root.network.stopHotspot())
@@ -99,14 +114,20 @@ QtObject {
         }
 
         const accepted = requests.every(result => result)
-        if ((accepted && !root.airplaneConfirmed) || (wwanAccepted && root.wwanOn))
+        if (root.airplaneConfirmed) {
+            root.activationInProgress = false
+        } else if ((accepted && !root.airplaneConfirmed) || (wwanAccepted && root.wwanOn)) {
             root.requestTarget = true
-        if (!existingSnapshot && !requests.some(result => result))
+        }
+        if (!retryingActivation && !requests.some(result => result)) {
             root.hasSnapshot = false
+            root.activationInProgress = false
+        }
         return accepted
     }
 
     function restoreRadios(): bool {
+        const isExplicitRetry = root.restoreRetryPending
         if (!root.hasSnapshot) {
             root.rememberedWifi = root.wifiAvailable
             root.rememberedBluetooth = false
@@ -133,8 +154,22 @@ QtObject {
         }
 
         const accepted = requests.every(result => result)
-        if (root.restoreRequested && (accepted || (wwanAccepted && !root.wwanOn)))
+        if (root.restoreConfirmed) {
+            root.finishRestore()
+            return accepted
+        }
+        if (root.restoreRequested && (accepted || (wwanAccepted && !root.wwanOn))) {
             root.requestTarget = false
+        } else if (!accepted) {
+            if (isExplicitRetry) {
+                root.restoreRequested = false
+                root.restoreRetryPending = false
+                root.hasSnapshot = false
+                root.requestTarget = null
+            } else {
+                root.restoreRetryPending = true
+            }
+        }
         return accepted
     }
 

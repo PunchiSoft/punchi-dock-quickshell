@@ -36,7 +36,7 @@ Item {
         ? root.runtimeItem.desktopAllowed : true
     // Radio providers follow the panel. The restore intent survives its unload.
     PunchiAirplaneModeService {
-        id: airplaneMode
+        id: airplaneModeService
         network: root.runtimeItem?.ownedServices?.network ?? null
         bluetooth: root.runtimeItem?.ownedServices?.bluetooth ?? null
     }
@@ -89,7 +89,7 @@ Item {
                             runningApplications: root.runningApplications
                             updateNotice: root.updateNotice
                             sharedSessionActions: root.sharedSessionActions
-                            sharedAirplaneMode: airplaneMode
+                            sharedAirplaneMode: airplaneModeService
                         }
                     }
                 }

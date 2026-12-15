@@ -104,4 +104,103 @@ TestCase {
         verify(!radios.service.pending)
         verify(!radios.service.hasSnapshot)
     }
+
+    function test_manualRadioChangeStartsFreshCycleOnNextActivation(): void {
+        const radios = createTemporaryObject(fixture, test)
+        radios.network.enabled = false
+        radios.network.wwanEnabled = false
+        radios.bluetooth.powered = true
+
+        // Engage Airplane Mode (snapshots Bluetooth ON).
+        verify(radios.service.toggle())
+        verify(radios.service.active)
+        verify(radios.service.hasSnapshot)
+
+        // User turns Wi-Fi on externally: Airplane Mode is now off.
+        radios.network.enabled = true
+        verify(!radios.service.active)
+
+        // New cycle must snapshot current radios (Wi-Fi ON, Bluetooth OFF).
+        verify(radios.service.toggle())
+        verify(radios.service.active)
+        verify(!radios.network.enabled)
+
+        // Disabling Airplane Mode restores Wi-Fi alone, not obsolete Bluetooth.
+        verify(radios.service.toggle())
+        compare([radios.network.enabled, radios.bluetooth.powered, radios.network.wwanEnabled],
+            [true, false, false])
+        verify(!radios.service.hasSnapshot)
+    }
+
+    function test_persistentRestoreRejectionReleasesNextActivationCycle(): void {
+        const radios = createTemporaryObject(fixture, test)
+        radios.network.enabled = false
+        radios.bluetooth.powered = true
+        radios.network.wwanEnabled = true
+
+        verify(radios.service.toggle())
+        verify(radios.service.active)
+
+        radios.network.rejectWwan = true
+        // First restore attempt restores Bluetooth, WWAN fails -> 1 explicit retry kept.
+        verify(!radios.service.toggle())
+        verify(radios.bluetooth.powered)
+        verify(!radios.network.wwanEnabled)
+        verify(radios.service.hasSnapshot)
+
+        // Explicit retry fails again -> abandon stale restore so next click starts fresh.
+        verify(!radios.service.toggle())
+        verify(radios.bluetooth.powered)
+        verify(!radios.network.wwanEnabled)
+        verify(!radios.service.hasSnapshot)
+
+        // Next click initiates a fresh activation cycle from observed radios (Bluetooth ON).
+        verify(radios.service.toggle())
+        verify(radios.service.active)
+        verify(!radios.bluetooth.powered)
+        verify(radios.service.hasSnapshot)
+
+        // Disabling restores only Bluetooth without tripping on rejected WWAN.
+        verify(radios.service.toggle())
+        compare([radios.network.enabled, radios.bluetooth.powered, radios.network.wwanEnabled],
+            [false, true, false])
+        verify(!radios.service.hasSnapshot)
+    }
+
+    function test_confirmationTimeoutAndLateReadback(): void {
+        const radios = createTemporaryObject(fixture, test)
+        radios.service.confirmationTimer.interval = 40
+        radios.network.deferWwan = true
+
+        // Delayed WWAN activation times out without dropping snapshot; late readback settles.
+        verify(radios.service.toggle())
+        verify(radios.service.pending)
+        tryCompare(radios.service, "pending", false, 500)
+        verify(radios.service.hasSnapshot)
+        radios.network.wwanEnabled = false
+        verify(radios.service.active)
+
+        // Delayed WWAN restore times out without dropping snapshot; late readback finishes restore.
+        verify(radios.service.toggle())
+        verify(radios.service.pending)
+        tryCompare(radios.service, "pending", false, 500)
+        verify(radios.service.hasSnapshot)
+        radios.network.wwanEnabled = true
+        verify(!radios.service.hasSnapshot)
+        verify(!radios.service.restoreRequested)
+    }
+
+    function test_hardwareBlocksAreRespected(): void {
+        const radios = createTemporaryObject(fixture, test)
+        radios.network.enabled = true
+        radios.network.hardwareEnabled = false
+        radios.network.wwanEnabled = false
+        radios.bluetooth.powered = true
+        radios.bluetooth.blocked = true
+
+        verify(!radios.service.toggle())
+        verify(radios.network.enabled)
+        verify(radios.bluetooth.powered)
+        verify(!radios.service.hasSnapshot)
+    }
 }
