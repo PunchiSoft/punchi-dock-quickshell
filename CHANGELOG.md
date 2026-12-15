@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Unload top-panel windows and providers when the panel is turned off. Keep
+  the Punchi menu available and defer memory cleanup until its menu and all
+  top-panel popups have closed.
+- Restore previously enabled radios after turning the panel off and on during
+  Airplane Mode, and keep the previous radio state available for retry when a
+  restore request is rejected.
+
 - Add **Airplane Mode** (`PunchiAirplaneModeService`, `controlCenterTile-airplane`,
   coordinating Wi-Fi, Bluetooth, and NetworkManager `WwanEnabled` with prior radio
   snapshot restore and automatic hotspot teardown) and native **Wi-Fi Hotspot**

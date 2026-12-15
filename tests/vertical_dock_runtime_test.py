@@ -110,7 +110,7 @@ ShellRoot {
                 top:dock.panelAnchors.top, bottom:dock.panelAnchors.bottom, left:dock.panelAnchors.left, right:dock.panelAnchors.right,
                 width:dock.width, height:dock.height, screenWidth:dock.screen ? dock.screen.width : 0,
                 dockViewX:view ? view.x : 0, dockViewWidth:view ? view.width : 0,
-                zone:dock.exclusiveZone,
+                zone:dock.exclusiveZone, sessionProviderLoaded:dockServices.sessionProvider !== null,
                 configuring:dock.configuring, tile:tile ? {x:tile.x,y:tile.y,edge:tile.dockEdge}:null,
                 folder:folder ? {visible:folder.visible,active:folder.contents.active,loading:folder.contents.loading,
                     count:folder.contents.count,view:folder.contentItem ? folder.contentItem.viewMode : 'grid',edge:folder.dockEdge}:null,
@@ -145,7 +145,8 @@ ShellRoot {
                         if state and predicate(state): return state
                         time.sleep(0.03)
                     raise AssertionError(f'{log_path.read_text()}\nState timeout: {state}')
-                wait_state(lambda s:s['bottom'] and s['tile'] is not None)
+                initial = wait_state(lambda s:s['bottom'] and s['tile'] is not None)
+                assert initial['sessionProviderLoaded'] is False, initial
                 for edge in ('left','right','bottom'):
                     assert call('edge',edge) is True
                     state = wait_state(lambda s:s['edge'] == edge and s[edge] and s['tile']['edge'] == edge)

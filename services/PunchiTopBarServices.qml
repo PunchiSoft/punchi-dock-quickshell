@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
 import QtQml
 import Quickshell
 import "../config"
@@ -87,16 +88,19 @@ QtObject {
     // module a warning instead of a configuration failure: the panel loses its
     // session actions and the dock still starts. A Component declared inline
     // resolves the type eagerly and does not contain the import error.
-    // The menu consumes this service whether or not the top panel is enabled,
-    // so the loader stays active with the panel off.
-    readonly property var sessionProvider: sessionLoader.item
-    readonly property LazyLoader sessionLoader: LazyLoader {
-        active: true
+    // Reuse the shell-owned session actions when mounted in the full shell so
+    // disabling the top panel never unloads the application menu's session row.
+    property var sharedSessionActions: null
+    readonly property var sessionProvider: ownedSessionLoader.item
+    readonly property LazyLoader ownedSessionLoader: LazyLoader {
+        active: root.sharedSessionActions === null
         source: "../adapters/kde/PunchiSessionManagementAdapter.qml"
     }
-    readonly property PunchiSessionActionService sessionActions: PunchiSessionActionService {
+    readonly property PunchiSessionActionService ownedSessionActions: PunchiSessionActionService {
         provider: root.sessionProvider
     }
+    readonly property var sessionActions: root.sharedSessionActions !== null
+        ? root.sharedSessionActions : root.ownedSessionActions
     readonly property PunchiDoNotDisturbService dnd: PunchiDoNotDisturbService {
         provider: root.notificationProvider
     }
@@ -117,9 +121,13 @@ QtObject {
     readonly property PunchiBluetoothControlService bluetooth: PunchiBluetoothControlService {
         provider: root.bluetoothProvider
     }
-    readonly property PunchiAirplaneModeService airplaneMode: PunchiAirplaneModeService {
-        network: root.network
-        bluetooth: root.bluetooth
+    property var sharedAirplaneMode: null
+    readonly property var airplaneMode: root.sharedAirplaneMode ?? ownedAirplaneLoader.item
+    readonly property LazyLoader ownedAirplaneLoader: LazyLoader {
+        active: root.sharedAirplaneMode === null
+        component: Component {
+            PunchiAirplaneModeService { network: root.network; bluetooth: root.bluetooth }
+        }
     }
     readonly property PunchiEnergyService energy: PunchiEnergyService {
         provider: root.energyProvider

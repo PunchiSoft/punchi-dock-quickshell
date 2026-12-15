@@ -25,8 +25,12 @@ ShellRoot {
         id: shellSettings
         panelMode: Quickshell.env("PUNCHI_DOCK_MODE") || "overlay"
     }
-    // One catalog, window backend and update tracker serve every dock window.
-    PunchiDockServices { id: dockServices; settings: shellSettings }
+    PunchiDockServices {
+        id: dockServices
+        settings: shellSettings
+        sessionActionsRequested: shellSettings.topBarEnabled
+            || menuCoordinator.openScreenKey.length > 0 || menuCoordinator.mappedScreenKey.length > 0
+    }
     // One owner decides which screen holds the fullscreen menu, so the
     // dock item, the IPC commands and the surfaces never disagree.
     PunchiMenuController { id: menuCoordinator }
@@ -70,24 +74,20 @@ ShellRoot {
                     menuController: menuCoordinator
                     applications: dockServices.catalog
                     distribution: dockServices.distribution
-                    sessionActions: topBarServices.sessionActions
+                    sessionActions: dockServices.sessionActions
+                    memoryControl: dockServices.runtimeMemory
                 }
             }
         }
     }
-    // Mount one optional top panel per allowed screen.
-    PunchiTopBarServices {
-        id: topBarServices
-        settings: shellSettings; sharedDistribution: dockServices.distribution
-        sharedApplicationCatalog: dockServices.applicationCatalog
-        runningApplications: dockServices.runningApplications; updateNotice: dockServices.updateNotice
-    }
+    // Mount the optional top panel runtime only while topBarEnabled is active.
     PunchiTopBarHost {
         settings: shellSettings
-        services: topBarServices
-        // The dock instances reserve their edges; the top bar passes that
-        // usable rect to the control-centre popup. The bar's own reserve is its
-        // anchor and is not counted twice.
+        sharedDistribution: dockServices.distribution
+        sharedApplicationCatalog: dockServices.applicationCatalog
+        updateNotice: dockServices.updateNotice
+        sharedSessionActions: dockServices.sessionActions
+        memoryControl: dockServices.runtimeMemory
         dockWindows: dockInstances.instances
         menuController: menuCoordinator
         screens: Quickshell.screens

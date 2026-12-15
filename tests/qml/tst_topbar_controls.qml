@@ -155,10 +155,11 @@ TestCase {
         property int startSavedHotspotCalls: 0
         property int stopHotspotCalls: 0
         property int clearHotspotErrorCalls: 0
+        property bool wwanReturnValue: true
         signal connectRequestFailed(var network, string errorCode)
         function setWirelessEnabled(enabled) { lastRequest = enabled; return true }
         function setWwanEnabled(enabled) {
-            if (!wwanHardwareEnabled) return false
+            if (!wwanHardwareEnabled || !wwanReturnValue) return false
             wwanRequests.push(enabled)
             return true
         }
@@ -600,7 +601,12 @@ TestCase {
         networkProvider.startSavedHotspotCalls = 0
         networkProvider.stopHotspotCalls = 0
         networkProvider.clearHotspotErrorCalls = 0
+        networkProvider.wwanReturnValue = true
         fakeControls.airplaneMode.hasSnapshot = false
+        fakeControls.airplaneMode.activationInProgress = false
+        fakeControls.airplaneMode.requestTarget = null
+        fakeControls.airplaneMode.restoreRequested = false
+        fakeControls.airplaneMode.restoreRetryPending = false
         fakeControls.airplaneMode.rememberedWifi = true
         fakeControls.airplaneMode.rememberedBluetooth = false
         fakeControls.airplaneMode.rememberedWwan = false
@@ -3666,5 +3672,99 @@ TestCase {
         tryCompare(hotspotTile, "visible", true)
         mouseClick(hotspotTile)
         compare(networkProvider.startSavedHotspotCalls, 2)
+    }
+
+    function test_popupReleaseUnloadsLoaderAndRequestsMemoryTrim(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true
+        })
+        const trimSpy = createTemporaryObject(spyComponent, test)
+        trimSpy.target = view
+        trimSpy.signalName = "memoryReleaseRequested"
+
+        openControls(view)
+        verify(findItem(view, "topBarControlsCard") !== null)
+        compare(trimSpy.count, 0)
+
+        view.closePopups()
+        tryCompare(findItem(view, "topBarQuickControlsPopup"), "visible", false)
+        // controlsReleaseTimer unloads the card and requests a debounced trim after 1000 ms.
+        tryCompare(trimSpy, "count", 1, 2500)
+        compare(findItem(view, "topBarControlsCard"), null)
+    }
+
+    function test_airplaneTileRetriesMissingRadiosAndRecoversFromPersistentRejection(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = false
+        networkProvider.wwanHardwareEnabled = true
+        networkProvider.wwanEnabled = true
+        bluetoothProvider.powered = true
+
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            controlCenterShowAll: true
+        })
+        openControls(view)
+
+        const tile = findItem(view, "controlCenterTile-airplane")
+        verify(tile !== null && tile.visible)
+
+        // Activate Airplane Mode (disables Bluetooth and WWAN).
+        mouseClick(tile)
+        compare(bluetoothProvider.lastRequest, false)
+        compare(networkProvider.wwanRequests, [false])
+        bluetoothProvider.powered = false
+        networkProvider.wwanEnabled = false
+        fakeControls.bluetooth.finish(true, "")
+        tryCompare(fakeControls.airplaneMode, "active", true)
+        tryCompare(fakeControls.airplaneMode, "pending", false)
+
+        // First restore attempt: Bluetooth succeeds, WWAN rejects.
+        networkProvider.wwanRequests = []
+        networkProvider.wwanReturnValue = false
+        mouseClick(tile)
+        compare(bluetoothProvider.lastRequest, true)
+        compare(networkProvider.wwanRequests, [])
+        bluetoothProvider.powered = true
+        fakeControls.bluetooth.finish(true, "")
+        verify(fakeControls.airplaneMode.hasSnapshot)
+        verify(fakeControls.airplaneMode.restoreRetryPending)
+
+        // Successful first retry restores only the missing WWAN radio.
+        bluetoothProvider.lastRequest = false
+        networkProvider.wwanReturnValue = true
+        mouseClick(tile)
+        compare(bluetoothProvider.lastRequest, false)
+        compare(networkProvider.wwanRequests, [true])
+        networkProvider.wwanEnabled = true
+        tryCompare(fakeControls.airplaneMode, "hasSnapshot", false)
+        tryCompare(fakeControls.airplaneMode, "pending", false)
+
+        // Second cycle with persistent WWAN rejection: after 1 retry fails,
+        // the next tile click starts a fresh activation from observed radios.
+        networkProvider.wwanRequests = []
+        mouseClick(tile)
+        bluetoothProvider.powered = false
+        networkProvider.wwanEnabled = false
+        fakeControls.bluetooth.finish(true, "")
+        tryCompare(fakeControls.airplaneMode, "active", true)
+
+        networkProvider.wwanRequests = []
+        networkProvider.wwanReturnValue = false
+        mouseClick(tile)
+        bluetoothProvider.powered = true
+        fakeControls.bluetooth.finish(true, "")
+        verify(fakeControls.airplaneMode.restoreRetryPending)
+
+        // Persistent retry fails -> releases restore cycle.
+        mouseClick(tile)
+        compare(fakeControls.airplaneMode.restoreRequested, false)
+        compare(fakeControls.airplaneMode.hasSnapshot, false)
+
+        // Next click initiates fresh Airplane Mode activation on Bluetooth.
+        bluetoothProvider.lastRequest = true
+        mouseClick(tile)
+        compare(bluetoothProvider.lastRequest, false)
     }
 }

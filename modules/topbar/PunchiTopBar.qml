@@ -21,6 +21,7 @@ PanelWindow {
     required property var services
     property var menuController: null
     property var screenPolicy: null
+    property var memoryControl: null
     property bool primaryBar: true
     property bool configuring: false
     // Usable rect for popup geometry, supplied by the composition from the
@@ -67,6 +68,7 @@ PanelWindow {
     // Observable host state for the session probe and the shell composition.
     readonly property int reservedHeight: view.barHeight
     readonly property bool popupOpen: view.popupOpen
+    readonly property bool popupBusy: view.popupOpen || view.activePopup !== null
     visible: root.windowAllowed && !root.fullscreenCovered && !root.dodgeHidden
     anchors.top: root.windowAllowed
     anchors.left: root.windowAllowed
@@ -256,6 +258,7 @@ PanelWindow {
             return 0
         }
         onDockSettingsRequested: root.settingsRequested()
+        onMemoryReleaseRequested: if (root.memoryControl) root.memoryControl.scheduleTrim(2500)
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()
         onBluetoothPairingRequested: if (root.services) root.services.launchBluetoothWizard()

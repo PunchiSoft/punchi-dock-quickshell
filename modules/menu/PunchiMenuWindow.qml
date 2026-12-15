@@ -47,6 +47,7 @@ PanelWindow {
     // One shared session-intent service; the top panel and this menu read the same
     // capability state and never create a second KDE adapter.
     property var sessionActions: null
+    property var memoryControl: null
     // The Menu settings presentation. A profile without the field keeps the
     // reference header.
     readonly property bool compactPresentation: root.settings
@@ -87,8 +88,12 @@ PanelWindow {
 
     // The surface outlives `open` for the closing fade, and the dock has to stay
     // above it for that whole time.
-    onVisibleChanged: if (root.menuController)
-        root.menuController.setMapped(root.screenKey, root.visible)
+    onVisibleChanged: {
+        if (root.menuController)
+            root.menuController.setMapped(root.screenKey, root.visible)
+        if (!root.visible && root.memoryControl)
+            root.memoryControl.scheduleTrim(2500)
+    }
     Component.onDestruction: if (root.menuController)
         root.menuController.setMapped(root.screenKey, false)
 

@@ -14,6 +14,7 @@ import "../../services"
 Scope {
     id: root
     required property PunchiShellSettings settings
+    property bool sessionActionsRequested: false
 
     readonly property alias catalog: availableApps
     readonly property alias applicationCatalog: itemCatalog
@@ -25,6 +26,8 @@ Scope {
     readonly property alias minimizeEffects: minimizeEffects
     readonly property alias clipboard: clipboard
     readonly property alias distribution: distributionInfo
+    readonly property alias sessionActions: sessionActions
+    readonly property alias runtimeMemory: runtimeMemory
 
     PunchiApplicationCatalog { id: availableApps }
     Native.DockItemCatalog {
@@ -77,4 +80,16 @@ Scope {
     Native.KWinMinimizeEffectController { id: minimizeEffects }
     PunchiClipboardService { id: clipboard }
     PunchiDistributionInfo { id: distributionInfo }
+    // Load the KDE session adapter only for consumers that expose its actions.
+    readonly property var sessionProvider: sessionLoader.item
+    LazyLoader {
+        id: sessionLoader
+        active: root.sessionActionsRequested
+        source: "../../adapters/kde/PunchiSessionManagementAdapter.qml"
+    }
+    PunchiSessionActionService {
+        id: sessionActions
+        provider: root.sessionProvider
+    }
+    Native.RuntimeMemoryControl { id: runtimeMemory }
 }
