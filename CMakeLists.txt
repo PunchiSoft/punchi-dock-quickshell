@@ -86,6 +86,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/audiomixer.h adapters/kde/native/desktop/audiomixer.cpp
         adapters/kde/native/desktop/clipboardcontrol.h adapters/kde/native/desktop/clipboardcontrol.cpp
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
+        adapters/kde/native/desktop/runtimememorycontrol.h adapters/kde/native/desktop/runtimememorycontrol.cpp
         adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
         adapters/kde/native/desktop/wificonnector.h adapters/kde/native/desktop/wificonnector.cpp
         adapters/kde/native/desktop/networkradiocontrol.h adapters/kde/native/desktop/networkradiocontrol.cpp
@@ -387,6 +388,14 @@ if(BUILD_TESTING)
     add_test(NAME wifi_connector COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:wifi_connector_test>)
     set_tests_properties(wifi_connector PROPERTIES TIMEOUT 45)
+    add_executable(runtime_memory_control_test tests/runtime_memory_control_test.cpp
+        adapters/kde/native/desktop/runtimememorycontrol.cpp)
+    target_include_directories(runtime_memory_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(runtime_memory_control_test PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml)
+    add_test(NAME runtime_memory_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} -- $<TARGET_FILE:runtime_memory_control_test>)
+    set_tests_properties(runtime_memory_control PROPERTIES TIMEOUT 45)
     add_executable(spectrum_analyzer_test tests/spectrum_analyzer_test.cpp
         adapters/kde/native/media/spectrumanalyzer.cpp)
     target_include_directories(spectrum_analyzer_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -700,6 +709,7 @@ if(BUILD_TESTING)
         night_light_control
         kde_tool_launcher
         wifi_connector
+        runtime_memory_control
         dnd_state
         energy_state
         clipboard_runtime

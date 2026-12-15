@@ -7,9 +7,11 @@ transparent, input-masked screen allocation for the bar and its open popup.
 forwards; `PunchiTopBarPopup` is the shared popup policy; the calendar and the
 quick-controls card live in this module too.
 
-`shell.qml` composes one bar per screen in `PunchiScreenPolicy.activeScreens`
-while `topBarEnabled` is on. `services/PunchiTopBarServices.qml` owns the shared
-clock and the provider adapters, and `adapters/kde/` owns every desktop call.
+`PunchiTopBarHost` composes `PunchiTopBarServices`, placement policies, and one
+bar per screen in `PunchiPanelScreenPolicy.activeScreens` lazily inside a
+`LazyLoader` only while `topBarEnabled` is on, scheduling a coalesced
+`RuntimeMemoryControl` heap trim when popups unload or the panel is turned off.
+`adapters/kde/` owns every desktop call.
 The settings switch is `PunchiTopBarSettingsCard` in `modules/settings/`.
 
 Brightness, volume, media, removable storage, Do Not Disturb, Wi-Fi/Bluetooth

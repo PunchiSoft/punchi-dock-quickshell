@@ -25,6 +25,8 @@ Scope {
     readonly property alias minimizeEffects: minimizeEffects
     readonly property alias clipboard: clipboard
     readonly property alias distribution: distributionInfo
+    readonly property alias sessionActions: sessionActions
+    readonly property alias runtimeMemory: runtimeMemory
 
     PunchiApplicationCatalog { id: availableApps }
     Native.DockItemCatalog {
@@ -77,4 +79,17 @@ Scope {
     Native.KWinMinimizeEffectController { id: minimizeEffects }
     PunchiClipboardService { id: clipboard }
     PunchiDistributionInfo { id: distributionInfo }
+    // One shared session-intent service; the application menu and optional top
+    // panel share it so disabling the top panel never leaves Punchi Menu broken.
+    readonly property var sessionProvider: sessionLoader.item
+    LazyLoader {
+        id: sessionLoader
+        active: true
+        source: "../../adapters/kde/PunchiSessionManagementAdapter.qml"
+    }
+    PunchiSessionActionService {
+        id: sessionActions
+        provider: root.sessionProvider
+    }
+    Native.RuntimeMemoryControl { id: runtimeMemory }
 }

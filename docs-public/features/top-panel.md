@@ -41,8 +41,22 @@ for third-party desktop apps without replacing Plasma's tray.
   default in **Settings → Panel → Top panel**) smoothly docks the floating pill
   into a full-width edge ribbon without corner gaps whenever a window touches
   the bar's reserved edge.
-- Turning the switch off, removing a selected screen or stopping Punchi destroys
-  the corresponding window, its popups, subscriptions and reserved area.
+- When **Show top panel** (`topBarEnabled`) is off, `PunchiTopBarHost` keeps the
+  top-panel services (`PunchiTopBarServices`), placement policies, and panel
+  windows unloaded behind a root `LazyLoader` (sharing `sessionActions` and
+  `RuntimeMemoryControl` through `PunchiDockServices` so the Punchi application
+  menu continues to work). Turning the switch off, removing a selected screen,
+  unloading closed popups (`PunchiTopBarView` release timers /
+  `PunchiMenuWindow`), or stopping Punchi destroys the corresponding window,
+  popups, subscriptions, and reserved area, and triggers a coalesced
+  `RuntimeMemoryControl` cleanup (`collectGarbage()`, `trimComponentCache()`,
+  `QPixmapCache::clear()`, and `malloc_trim(0)` on Linux/glibc) to return freed
+  heap pages to the OS. In an isolated Fedora 45 Wayland measurement (`build-fedora`),
+  process RSS measured `334.68 MiB` dock-only at startup (`RssAnon: 123.89 MiB`),
+  `387.77 MiB` with the top panel enabled (`RssAnon: 163.54 MiB`), `428.69 MiB`
+  with Clock Balloon and Control Centre open (`RssAnon: 198.67 MiB`), `421.79 MiB`
+  after popup unload, and `385.13 MiB` (`RssAnon: 156.39 MiB`) after toggling the
+  top panel back off and trimming.
 - **Screens and desktops** in Settings → Panel can follow the dock's screen
   set (the default for new and old profiles), show on all screens, or use a
   panel-only selected list. Virtual desktops and KDE activities default to all;

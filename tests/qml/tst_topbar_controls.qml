@@ -3667,4 +3667,24 @@ TestCase {
         mouseClick(hotspotTile)
         compare(networkProvider.startSavedHotspotCalls, 2)
     }
+
+    function test_popupReleaseUnloadsLoaderAndRequestsMemoryTrim(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true
+        })
+        const trimSpy = createTemporaryObject(spyComponent, test)
+        trimSpy.target = view
+        trimSpy.signalName = "memoryReleaseRequested"
+
+        openControls(view)
+        verify(findItem(view, "topBarControlsCard") !== null)
+        compare(trimSpy.count, 0)
+
+        view.closePopups()
+        tryCompare(findItem(view, "topBarQuickControlsPopup"), "visible", false)
+        // controlsReleaseTimer unloads the card and requests a debounced trim after 1000 ms.
+        tryCompare(trimSpy, "count", 1, 2500)
+        compare(findItem(view, "topBarControlsCard"), null)
+    }
 }

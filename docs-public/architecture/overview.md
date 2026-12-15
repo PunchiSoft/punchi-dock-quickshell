@@ -73,8 +73,12 @@ screen, exclusive zone, input mask and popup placement) from the Qt Quick view.
 The top panel and dock share the reveal and hide timing in
 `PunchiPanelVisibilityController`. Each host owns its input region and slide
 geometry, and the native edge adapter provides the compositor trigger.
-`PunchiTopBarServices` creates one minute-precision `SystemClock` and the gated
-provider clients shared by every bar window; the view receives them and emits
+`PunchiTopBarHost` lazily instantiates `PunchiTopBarServices`, panel placement
+policies, and per-screen `PunchiTopBar` windows only while `topBarEnabled` is
+active (`PunchiDockServices` owns the shared `sessionActions` and native
+`RuntimeMemoryControl` so disabling the top panel leaves Punchi Menu functional
+and trims freed QML/glibc heap after popup or panel teardown). `PunchiTopBarServices`
+creates one minute-precision `SystemClock` and the gated provider clients shared by every bar window; the view receives them and emits
 intents. Desktop calls remain in `adapters/kde/`: Quickshell's public networking,
 Bluetooth and PipeWire providers, UDisks2 through the native `StorageControl`,
 gated native telemetry (`SystemTelemetryControl`), KWin virtual desktops

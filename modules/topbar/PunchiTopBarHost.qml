@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Punchi.Kde as Native
 import "../../config"
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../services"
@@ -11,7 +12,12 @@ import "../../services"
 Item {
     id: root
     required property PunchiShellSettings settings
-    required property var services
+    property var services: null
+    property var sharedDistribution: null
+    property var sharedApplicationCatalog: null
+    property var updateNotice: null
+    property var sharedSessionActions: null
+    property var memoryControl: null
     required property var menuController
     required property var screens
     required property var runningApplications
@@ -23,8 +29,11 @@ Item {
     property var dockWindows: []
     property bool configuring: false
     signal settingsRequested()
-    readonly property var instances: bars.instances
-    readonly property bool desktopAllowed: desktopPolicy.allowed
+    readonly property var runtimeItem: topBarRuntimeLoader.item
+    readonly property var instances: root.runtimeItem
+        ? root.runtimeItem.instances : []
+    readonly property bool desktopAllowed: root.runtimeItem
+        ? root.runtimeItem.desktopAllowed : true
     function workAreaFor(screen): var {
         if (!screen) return Qt.rect(0, 0, 0, 0)
         let left = 0, right = 0, bottom = 0
@@ -45,39 +54,72 @@ Item {
     visible: false
     width: 0
     height: 0
-    PunchiPanelScreenPolicy {
-        id: panelScreenPolicy
-        settings: root.settings
-        dockSettings: root.settings
-        connectedScreens: root.screens
-        primaryScreenName: root.primaryScreenName
-    }
-    PunchiPanelDesktopPolicy {
-        id: desktopPolicy
-        settings: root.settings
-        runningApplications: root.runningApplications
-    }
-    Variants {
-        id: bars
-        model: root.settings.topBarEnabled && desktopPolicy.allowed
-            ? panelScreenPolicy.activeScreens : []
-        delegate: PunchiTopBar {
-            property var modelData
-            screen: modelData
-            primaryBar: {
-                if (root.primaryScreenName.length > 0 && panelScreenPolicy.activeScreens.some(
-                        entry => entry && entry.name === root.primaryScreenName))
-                    return !!(modelData && modelData.name === root.primaryScreenName)
-                return panelScreenPolicy.activeScreens.length > 0
-                    && modelData === panelScreenPolicy.activeScreens[0]
+    Native.RuntimeMemoryControl { id: ownedMemoryControl }
+    readonly property var effectiveMemoryControl: root.memoryControl !== null
+        ? root.memoryControl : ownedMemoryControl
+    LazyLoader {
+        id: topBarRuntimeLoader
+        active: root.settings.topBarEnabled
+        onActiveChanged: {
+            if (active) root.effectiveMemoryControl.cancelTrim()
+            else root.effectiveMemoryControl.scheduleTrim(1500)
+        }
+        component: Component {
+            QtObject {
+                id: runtime
+                readonly property alias instances: bars.instances
+                readonly property bool desktopAllowed: desktopPolicy.allowed
+                readonly property var ownedServices: root.services === null ? ownedServicesLoader.item : null
+                readonly property LazyLoader ownedServicesLoader: LazyLoader {
+                    active: root.services === null
+                    component: Component {
+                        PunchiTopBarServices {
+                            settings: root.settings
+                            sharedDistribution: root.sharedDistribution
+                            sharedApplicationCatalog: root.sharedApplicationCatalog
+                            runningApplications: root.runningApplications
+                            updateNotice: root.updateNotice
+                            sharedSessionActions: root.sharedSessionActions
+                        }
+                    }
+                }
+                readonly property var activeServices: root.services !== null
+                    ? root.services : runtime.ownedServices
+                readonly property PunchiPanelScreenPolicy panelScreenPolicy: PunchiPanelScreenPolicy {
+                    settings: root.settings
+                    dockSettings: root.settings
+                    connectedScreens: root.screens
+                    primaryScreenName: root.primaryScreenName
+                }
+                readonly property PunchiPanelDesktopPolicy desktopPolicy: PunchiPanelDesktopPolicy {
+                    settings: root.settings
+                    runningApplications: root.runningApplications
+                }
+                readonly property Variants bars: Variants {
+                    id: bars
+                    model: runtime.activeServices && runtime.desktopAllowed
+                        ? runtime.panelScreenPolicy.activeScreens : []
+                    delegate: PunchiTopBar {
+                        property var modelData
+                        screen: modelData
+                        primaryBar: {
+                            if (root.primaryScreenName.length > 0 && runtime.panelScreenPolicy.activeScreens.some(
+                                    entry => entry && entry.name === root.primaryScreenName))
+                                return !!(modelData && modelData.name === root.primaryScreenName)
+                            return runtime.panelScreenPolicy.activeScreens.length > 0
+                                && modelData === runtime.panelScreenPolicy.activeScreens[0]
+                        }
+                        workArea: root.workAreaFor(modelData)
+                        settings: root.settings
+                        services: runtime.activeServices
+                        menuController: root.menuController
+                        screenPolicy: runtime.panelScreenPolicy
+                        memoryControl: root.effectiveMemoryControl
+                        configuring: root.configuring
+                        onSettingsRequested: root.settingsRequested()
+                    }
+                }
             }
-            workArea: root.workAreaFor(modelData)
-            settings: root.settings
-            services: root.services
-            menuController: root.menuController
-            screenPolicy: panelScreenPolicy
-            configuring: root.configuring
-            onSettingsRequested: root.settingsRequested()
         }
     }
 }

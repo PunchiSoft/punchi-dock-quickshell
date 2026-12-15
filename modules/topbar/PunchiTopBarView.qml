@@ -248,6 +248,7 @@ Item {
     signal weatherUnitRequested(string unit)
     signal recentFileRequested(string resource)
     signal sessionActionRequested(string action)
+    signal memoryReleaseRequested()
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     function cancelPendingTrayMenu(): void {
@@ -436,29 +437,37 @@ Item {
         id: menuReleaseTimer
         interval: 1000
         repeat: false
-        onTriggered: if (!menuPopup.visible && !menuPopup.openRequested)
+        onTriggered: if (!menuPopup.visible && !menuPopup.openRequested) {
             root.menuContentRequested = false
+            root.memoryReleaseRequested()
+        }
     }
     Timer {
         id: controlsReleaseTimer
         interval: 1000
         repeat: false
-        onTriggered: if (!quickControlsPopup.visible && !quickControlsPopup.openRequested)
+        onTriggered: if (!quickControlsPopup.visible && !quickControlsPopup.openRequested) {
             root.controlsCardRequested = false
+            root.memoryReleaseRequested()
+        }
     }
     Timer {
         id: clockReleaseTimer
         interval: 1000
         repeat: false
-        onTriggered: if (!calendarPopup.visible && !calendarPopup.openRequested)
+        onTriggered: if (!calendarPopup.visible && !calendarPopup.openRequested) {
             root.clockPopupRequested = false
+            root.memoryReleaseRequested()
+        }
     }
     Timer {
         id: trayReleaseTimer
         interval: 1000
         repeat: false
-        onTriggered: if (!trayMenuPopup.visible && !trayMenuPopup.openRequested)
+        onTriggered: if (!trayMenuPopup.visible && !trayMenuPopup.openRequested) {
             root.trayMenuRequested = false
+            root.memoryReleaseRequested()
+        }
     }
     function toggleMenu(): void {
         if (menuPopup.visible) menuPopup.close()
@@ -624,16 +633,17 @@ Item {
                         readonly property int panelIndex: root.panelEntries.panelEntries.findIndex(
                             item => item.id === indicator.modelData)
                         objectName: "panelIndicator-" + modelData
-                        visible: modelData === "energy" ? entry.available
-                            : panelIndex >= 0 && panelIndex < root.indicatorCapacity
-                        enabled: entry.enabled !== false
-                        iconName: entry.icon
+                        visible: modelData === "energy" ? !!(entry && entry.available)
+                            : !!entry && panelIndex >= 0 && panelIndex < root.indicatorCapacity
+                        enabled: !!entry && entry.enabled !== false
+                        iconName: entry ? entry.icon : ""
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
-                        accessibleName: entry.text
-                        text: entry.text
+                        accessibleName: entry ? entry.text : ""
+                        text: entry ? entry.text : ""
                         toolTipText: modelData === "energy" && root.powerControl
                             ? root.powerControl.trayTooltip
-                            : entry.status && entry.status.length > 0 ? entry.text + " — " + entry.status : entry.text
+                            : entry && entry.status && entry.status.length > 0
+                                ? entry.text + " — " + entry.status : (entry ? entry.text : "")
                         trailingPercent: modelData === "energy" && root.showBatteryPercentage
                             && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
                             ? root.powerControl.percent : -1
@@ -1019,7 +1029,10 @@ Item {
         onClosed: {
             const origin = root.entryFromCentreOrigin || entryPopup.anchorItem
             root.entryFromCentreOrigin = null
-            if (!root.entryFromCentre || entryPopup.suppressFocusRestore || !root.windowActive) return
+            if (!root.entryFromCentre || entryPopup.suppressFocusRestore || !root.windowActive) {
+                if (!root.activePopup) root.memoryReleaseRequested()
+                return
+            }
             root.entryFromCentre = false
             Qt.callLater(function() {
                 if (root.activePopup) return

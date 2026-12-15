@@ -70,21 +70,20 @@ ShellRoot {
                     menuController: menuCoordinator
                     applications: dockServices.catalog
                     distribution: dockServices.distribution
-                    sessionActions: topBarServices.sessionActions
+                    sessionActions: dockServices.sessionActions
+                    memoryControl: dockServices.runtimeMemory
                 }
             }
         }
     }
-    // Mount one optional top panel per allowed screen.
-    PunchiTopBarServices {
-        id: topBarServices
-        settings: shellSettings; sharedDistribution: dockServices.distribution
-        sharedApplicationCatalog: dockServices.applicationCatalog
-        runningApplications: dockServices.runningApplications; updateNotice: dockServices.updateNotice
-    }
+    // Mount the optional top panel runtime only while topBarEnabled is active.
     PunchiTopBarHost {
         settings: shellSettings
-        services: topBarServices
+        sharedDistribution: dockServices.distribution
+        sharedApplicationCatalog: dockServices.applicationCatalog
+        updateNotice: dockServices.updateNotice
+        sharedSessionActions: dockServices.sessionActions
+        memoryControl: dockServices.runtimeMemory
         // The dock instances reserve their edges; the top bar passes that
         // usable rect to the control-centre popup. The bar's own reserve is its
         // anchor and is not counted twice.
