@@ -4,8 +4,6 @@
 #include <QByteArray>
 #include <QFile>
 #include <QList>
-#include <QPixmapCache>
-#include <QQmlEngine>
 
 #ifdef Q_OS_LINUX
 #include <unistd.h>
@@ -28,36 +26,45 @@ RuntimeMemoryControl::RuntimeMemoryControl(QObject *parent)
 
 void RuntimeMemoryControl::scheduleTrim(int delayMs)
 {
-    const int boundedDelay = qBound(0, delayMs, kMaxTrimDelayMs);
-    const bool wasPending = m_timer.isActive();
-    m_timer.start(boundedDelay);
-    if (!wasPending && m_timer.isActive())
+    const bool wasPending = m_pending;
+    m_pending = true;
+    m_timer.setInterval(qBound(0, delayMs, kMaxTrimDelayMs));
+    if (!m_busy)
+        m_timer.start();
+    if (!wasPending)
         emit pendingChanged();
+}
+
+void RuntimeMemoryControl::setBusy(bool busy)
+{
+    if (m_busy == busy)
+        return;
+    m_busy = busy;
+    if (m_busy)
+        m_timer.stop();
+    else if (m_pending)
+        m_timer.start();
+    emit busyChanged();
 }
 
 void RuntimeMemoryControl::cancelTrim()
 {
-    if (!m_timer.isActive())
+    if (!m_pending)
         return;
     m_timer.stop();
+    m_pending = false;
     emit pendingChanged();
 }
 
 bool RuntimeMemoryControl::trimNow()
 {
-    if (m_timer.isActive()) {
-        m_timer.stop();
-        emit pendingChanged();
-    }
-
-    QPixmapCache::clear();
-
-    if (QQmlEngine *engine = qmlEngine(this)) {
-        engine->collectGarbage();
-        engine->trimComponentCache();
-    }
+    if (m_busy)
+        return false;
+    cancelTrim();
 
 #ifdef __GLIBC__
+    // Return allocator pages that are already free. The live QML engine and
+    // the process-wide pixmap cache keep managing their own objects.
     malloc_trim(0);
 #endif
 

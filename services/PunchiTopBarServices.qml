@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
 import QtQml
 import Quickshell
 import "../config"
@@ -120,9 +121,13 @@ QtObject {
     readonly property PunchiBluetoothControlService bluetooth: PunchiBluetoothControlService {
         provider: root.bluetoothProvider
     }
-    readonly property PunchiAirplaneModeService airplaneMode: PunchiAirplaneModeService {
-        network: root.network
-        bluetooth: root.bluetooth
+    property var sharedAirplaneMode: null
+    readonly property var airplaneMode: root.sharedAirplaneMode ?? ownedAirplaneLoader.item
+    readonly property LazyLoader ownedAirplaneLoader: LazyLoader {
+        active: root.sharedAirplaneMode === null
+        component: Component {
+            PunchiAirplaneModeService { network: root.network; bluetooth: root.bluetooth }
+        }
     }
     readonly property PunchiEnergyService energy: PunchiEnergyService {
         provider: root.energyProvider

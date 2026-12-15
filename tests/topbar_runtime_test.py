@@ -59,7 +59,8 @@ ShellRoot {
     }
 
     PunchiMenuController { id: menuController }
-    PunchiTopBarServices { id: topBarServices; settings: settings }
+    readonly property var topBarServices: topBarHost.runtimeItem?.ownedServices ?? null
+    property var originalAirplane: null
     QtObject {
         id: absentMediaProvider
         readonly property var players: []
@@ -92,6 +93,7 @@ ShellRoot {
     QtObject {
         id: desktopFixture
         property bool available: true
+        property bool desktopPreviewsRequested: false
         property string activeDesktop: "work"
         readonly property var virtualDesktops: [
             {id: "work", current: activeDesktop === "work"},
@@ -102,7 +104,6 @@ ShellRoot {
     PunchiTopBarHost {
         id: topBarHost
         settings: settings
-        services: topBarServices
         menuController: menuController
         screens: Quickshell.screens
         runningApplications: desktopFixture
@@ -128,6 +129,10 @@ ShellRoot {
         target: "topbar"
         function enable(): bool { settings.topBarEnabled = true; return true }
         function disable(): bool { settings.topBarEnabled = false; return true }
+        function rememberAirplane(): bool {
+            shell.originalAirplane = shell.topBarServices?.airplaneMode ?? null
+            return shell.originalAirplane !== null
+        }
         function mode(value: string): bool {
             settings.topBarVisibility = value
             return true
@@ -227,12 +232,14 @@ ShellRoot {
             return true
         }
         function setMediaFixture(mode: string): bool {
+            const services = shell.topBarServices
+            if (!services) return false
             if (mode === "absent")
-                topBarServices.media.provider = absentMediaProvider
+                services.media.provider = absentMediaProvider
             else if (mode === "playing")
-                topBarServices.media.provider = playingMediaProvider
+                services.media.provider = playingMediaProvider
             else
-                topBarServices.media.provider = Qt.binding(() => topBarServices.mediaProvider)
+                services.media.provider = Qt.binding(() => services?.mediaProvider ?? null)
             return true
         }
         function setClock(timeFormat: string, dateFormat: string): bool {
@@ -342,6 +349,11 @@ ShellRoot {
             }
             return JSON.stringify({enabled: settings.topBarEnabled,
                 screenCount: Quickshell.screens.length, count: result.length, bars: result,
+                memoryBusy: topBarHost.effectiveMemoryControl.busy,
+                servicesLoaded: shell.topBarServices !== null,
+                airplaneRetained: !!shell.originalAirplane && (shell.topBarServices !== null
+                    ? shell.topBarServices.airplaneMode === shell.originalAirplane
+                    : shell.originalAirplane.network === null && shell.originalAirplane.bluetooth === null),
                 publishedScreens: Object.keys(menuController.topBarStates)})
         }
     }
@@ -427,6 +439,9 @@ ShellRoot {
                                        + json.dumps(state))
 
                 mounted = state_when(lambda state: state['enabled'] and state['count'] >= 1)
+                assert mounted['servicesLoaded'], mounted
+                remembered = ipc(config, 'rememberAirplane')
+                assert remembered.returncode == 0 and remembered.stdout.strip() == 'true', remembered
                 assert mounted['screenCount'] >= 1, mounted
                 # One bar per allowed screen, anchored to the top edge.
                 assert mounted['count'] == mounted['screenCount'], mounted
@@ -485,9 +500,10 @@ ShellRoot {
                 # Feed a deterministic desktop change into the real host while
                 # preserving the user's active workspace on the compositor.
                 assert ipc(config, 'openCalendar').stdout.strip() == 'true'
-                state_when(lambda state: state['bars'][0]['popupOpen'])
+                state_when(lambda state: state['bars'][0]['popupOpen'] and state['memoryBusy'])
                 assert ipc(config, 'selectDesktop', 'other').returncode == 0
-                state_when(lambda state: state['count'] == 0 and not state['publishedScreens'])
+                state_when(lambda state: state['count'] == 0 and not state['publishedScreens']
+                           and state['servicesLoaded'] and not state['memoryBusy'])
                 assert ipc(config, 'selectDesktop', 'work').returncode == 0
                 state_when(lambda state: state['count'] == mounted['screenCount'] and all(
                     not bar['popupOpen'] and bar['topBarVisible'] and bar['exclusiveZone'] == bar['reserved']
@@ -670,13 +686,16 @@ ShellRoot {
 
                 # Disabling the switch releases the surface and its reservation.
                 assert ipc(config, 'disable').returncode == 0
-                released = state_when(lambda state: not state['enabled'] and state['count'] == 0)
+                released = state_when(lambda state: not state['enabled'] and state['count'] == 0
+                                      and not state['servicesLoaded'] and state['airplaneRetained']
+                                      and not state['memoryBusy'])
                 assert released['count'] == 0, released
                 assert process.poll() is None, log_path.read_text()
 
                 # Re-enabling mounts exactly one surface again.
                 assert ipc(config, 'enable').returncode == 0
-                remounted = state_when(lambda state: state['enabled'] and state['count'] >= 1)
+                remounted = state_when(lambda state: state['enabled'] and state['count'] >= 1
+                                       and state['servicesLoaded'] and state['airplaneRetained'])
                 assert remounted['count'] == remounted['screenCount'], remounted
                 print('Top panel mount, exclusive reservation and teardown on the real compositor: passed')
             finally:

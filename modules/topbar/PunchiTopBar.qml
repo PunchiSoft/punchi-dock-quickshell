@@ -68,6 +68,7 @@ PanelWindow {
     // Observable host state for the session probe and the shell composition.
     readonly property int reservedHeight: view.barHeight
     readonly property bool popupOpen: view.popupOpen
+    readonly property bool popupBusy: view.popupOpen || view.activePopup !== null
     visible: root.windowAllowed && !root.fullscreenCovered && !root.dodgeHidden
     anchors.top: root.windowAllowed
     anchors.left: root.windowAllowed
@@ -258,13 +259,6 @@ PanelWindow {
         }
         onDockSettingsRequested: root.settingsRequested()
         onMemoryReleaseRequested: if (root.memoryControl) root.memoryControl.scheduleTrim(2500)
-        Connections {
-            target: view
-            function onPopupOpenChanged() {
-                if (view.popupOpen && root.memoryControl)
-                    root.memoryControl.cancelTrim()
-            }
-        }
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()
         onBluetoothPairingRequested: if (root.services) root.services.launchBluetoothWizard()

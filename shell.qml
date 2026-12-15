@@ -25,8 +25,12 @@ ShellRoot {
         id: shellSettings
         panelMode: Quickshell.env("PUNCHI_DOCK_MODE") || "overlay"
     }
-    // One catalog, window backend and update tracker serve every dock window.
-    PunchiDockServices { id: dockServices; settings: shellSettings }
+    PunchiDockServices {
+        id: dockServices
+        settings: shellSettings
+        sessionActionsRequested: shellSettings.topBarEnabled
+            || menuCoordinator.openScreenKey.length > 0 || menuCoordinator.mappedScreenKey.length > 0
+    }
     // One owner decides which screen holds the fullscreen menu, so the
     // dock item, the IPC commands and the surfaces never disagree.
     PunchiMenuController { id: menuCoordinator }
@@ -84,9 +88,6 @@ ShellRoot {
         updateNotice: dockServices.updateNotice
         sharedSessionActions: dockServices.sessionActions
         memoryControl: dockServices.runtimeMemory
-        // The dock instances reserve their edges; the top bar passes that
-        // usable rect to the control-centre popup. The bar's own reserve is its
-        // anchor and is not counted twice.
         dockWindows: dockInstances.instances
         menuController: menuCoordinator
         screens: Quickshell.screens

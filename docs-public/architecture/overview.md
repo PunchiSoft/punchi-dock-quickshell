@@ -75,10 +75,14 @@ The top panel and dock share the reveal and hide timing in
 geometry, and the native edge adapter provides the compositor trigger.
 `PunchiTopBarHost` lazily instantiates `PunchiTopBarServices`, panel placement
 policies, and per-screen `PunchiTopBar` windows only while `topBarEnabled` is
-active (`PunchiDockServices` owns the shared `sessionActions` and native
-`RuntimeMemoryControl` so disabling the top panel leaves Punchi Menu functional
-and trims freed QML/glibc heap after popup or panel teardown). `PunchiTopBarServices`
-creates one minute-precision `SystemClock` and the gated provider clients shared by every bar window; the view receives them and emits
+active. The host keeps the Airplane Mode restore state in memory for the session
+and reconnects it to the panel's radio providers on each mount. `PunchiDockServices`
+owns the shared session actions and memory controller. It loads the session
+adapter while the panel is enabled or Punchi Menu is open. The memory controller
+defers allocator cleanup while Punchi Menu or any top-panel popup is open. Qt
+retains ownership of garbage collection and component and pixmap caches.
+`PunchiTopBarServices` creates one minute-precision `SystemClock` and the gated
+provider clients shared by every bar window. The view receives them and emits
 intents. Desktop calls remain in `adapters/kde/`: Quickshell's public networking,
 Bluetooth and PipeWire providers, UDisks2 through the native `StorageControl`,
 gated native telemetry (`SystemTelemetryControl`), KWin virtual desktops

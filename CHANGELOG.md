@@ -9,14 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Lazily isolate the top-panel runtime (`PunchiTopBarHost` wrapping
-  `PunchiTopBarServices`, placement policies, and per-screen `PunchiTopBar`
-  instances inside `LazyLoader { active: root.settings.topBarEnabled }`, with
-  shared `sessionActions` moved to `PunchiDockServices`) and add a coalesced
-  `RuntimeMemoryControl` cleanup (`QQmlEngine::collectGarbage()`,
-  `trimComponentCache()`, `QPixmapCache::clear()`, and `malloc_trim(0)` on glibc)
-  triggered after popup or top-panel teardown; also guard `entry` lookups in
-  `PunchiTopBarView`'s panel indicator delegate against undefined metadata.
+- Unload top-panel windows and providers when the panel is turned off. Keep
+  the Punchi menu available and defer memory cleanup until its menu and all
+  top-panel popups have closed.
+- Restore previously enabled radios after turning the panel off and on during
+  Airplane Mode, and keep the previous radio state available for retry when a
+  restore request is rejected.
 
 - Add **Airplane Mode** (`PunchiAirplaneModeService`, `controlCenterTile-airplane`,
   coordinating Wi-Fi, Bluetooth, and NetworkManager `WwanEnabled` with prior radio

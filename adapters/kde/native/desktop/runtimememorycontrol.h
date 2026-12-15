@@ -5,21 +5,22 @@
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
-// Bounded runtime memory cleanup boundary for unloaded LazyLoader/Loader
-// surfaces: coalesces JS/QML garbage collection, QPixmapCache clearing, and
-// glibc heap trimming without background polling.
+// Coalesces glibc heap trimming after surfaces unload and become idle.
 class RuntimeMemoryControl : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(bool pending READ pending NOTIFY pendingChanged)
+    Q_PROPERTY(bool busy READ busy WRITE setBusy NOTIFY busyChanged)
     Q_PROPERTY(int trimCount READ trimCount NOTIFY trimCountChanged)
     Q_PROPERTY(qint64 lastRssBytes READ lastRssBytes NOTIFY trimmed)
 
 public:
     explicit RuntimeMemoryControl(QObject *parent = nullptr);
 
-    bool pending() const { return m_timer.isActive(); }
+    bool pending() const { return m_pending; }
+    bool busy() const { return m_busy; }
+    void setBusy(bool busy);
     int trimCount() const { return m_trimCount; }
     qint64 lastRssBytes() const { return m_lastRssBytes; }
 
@@ -30,11 +31,14 @@ public:
 
 signals:
     void pendingChanged();
+    void busyChanged();
     void trimCountChanged();
     void trimmed();
 
 private:
     QTimer m_timer;
+    bool m_pending = false;
+    bool m_busy = false;
     int m_trimCount = 0;
     qint64 m_lastRssBytes = 0;
 };

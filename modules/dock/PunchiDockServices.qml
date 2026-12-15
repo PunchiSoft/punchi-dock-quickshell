@@ -14,6 +14,7 @@ import "../../services"
 Scope {
     id: root
     required property PunchiShellSettings settings
+    property bool sessionActionsRequested: false
 
     readonly property alias catalog: availableApps
     readonly property alias applicationCatalog: itemCatalog
@@ -79,12 +80,11 @@ Scope {
     Native.KWinMinimizeEffectController { id: minimizeEffects }
     PunchiClipboardService { id: clipboard }
     PunchiDistributionInfo { id: distributionInfo }
-    // One shared session-intent service; the application menu and optional top
-    // panel share it so disabling the top panel never leaves Punchi Menu broken.
+    // Load the KDE session adapter only for consumers that expose its actions.
     readonly property var sessionProvider: sessionLoader.item
     LazyLoader {
         id: sessionLoader
-        active: true
+        active: root.sessionActionsRequested
         source: "../../adapters/kde/PunchiSessionManagementAdapter.qml"
     }
     PunchiSessionActionService {

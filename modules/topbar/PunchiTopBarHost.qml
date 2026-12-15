@@ -34,6 +34,12 @@ Item {
         ? root.runtimeItem.instances : []
     readonly property bool desktopAllowed: root.runtimeItem
         ? root.runtimeItem.desktopAllowed : true
+    // Radio providers follow the panel. The restore intent survives its unload.
+    PunchiAirplaneModeService {
+        id: airplaneMode
+        network: root.runtimeItem?.ownedServices?.network ?? null
+        bluetooth: root.runtimeItem?.ownedServices?.bluetooth ?? null
+    }
     function workAreaFor(screen): var {
         if (!screen) return Qt.rect(0, 0, 0, 0)
         let left = 0, right = 0, bottom = 0
@@ -57,13 +63,16 @@ Item {
     Native.RuntimeMemoryControl { id: ownedMemoryControl }
     readonly property var effectiveMemoryControl: root.memoryControl !== null
         ? root.memoryControl : ownedMemoryControl
+    Binding {
+        target: root.effectiveMemoryControl
+        property: "busy"
+        value: !!(root.menuController && (root.menuController.openScreenKey || root.menuController.mappedScreenKey))
+            || root.instances.some(bar => bar && bar.popupBusy)
+    }
     LazyLoader {
         id: topBarRuntimeLoader
         active: root.settings.topBarEnabled
-        onActiveChanged: {
-            if (active) root.effectiveMemoryControl.cancelTrim()
-            else root.effectiveMemoryControl.scheduleTrim(1500)
-        }
+        onActiveChanged: if (!active) root.effectiveMemoryControl.scheduleTrim(1500)
         component: Component {
             QtObject {
                 id: runtime
@@ -80,6 +89,7 @@ Item {
                             runningApplications: root.runningApplications
                             updateNotice: root.updateNotice
                             sharedSessionActions: root.sharedSessionActions
+                            sharedAirplaneMode: airplaneMode
                         }
                     }
                 }

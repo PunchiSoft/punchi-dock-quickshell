@@ -9,8 +9,9 @@ quick-controls card live in this module too.
 
 `PunchiTopBarHost` composes `PunchiTopBarServices`, placement policies, and one
 bar per screen in `PunchiPanelScreenPolicy.activeScreens` lazily inside a
-`LazyLoader` only while `topBarEnabled` is on, scheduling a coalesced
-`RuntimeMemoryControl` heap trim when popups unload or the panel is turned off.
+`LazyLoader` only while `topBarEnabled` is on. The host retains Airplane Mode
+restore state between mounts and gates pending heap cleanup on all menu and
+top-panel popup surfaces being closed.
 `adapters/kde/` owns every desktop call.
 The settings switch is `PunchiTopBarSettingsCard` in `modules/settings/`.
 

@@ -13,6 +13,7 @@ class RuntimeMemoryControlTest : public QObject
 
 private slots:
     void coalescesScheduledTrimsAndSupportsCancel();
+    void defersAndCoalescesWhileBusy();
     void trimsInsideQmlEngineContext();
 };
 
@@ -30,6 +31,7 @@ void RuntimeMemoryControlTest::coalescesScheduledTrimsAndSupportsCancel()
     QCOMPARE(control.trimCount(), 0);
 
     QSignalSpy trimmedSpy(&control, &RuntimeMemoryControl::trimmed);
+    QSignalSpy pendingSpy(&control, &RuntimeMemoryControl::pendingChanged);
     control.scheduleTrim(30);
     control.scheduleTrim(45);
     QVERIFY(control.pending());
@@ -37,10 +39,34 @@ void RuntimeMemoryControlTest::coalescesScheduledTrimsAndSupportsCancel()
     QTRY_COMPARE(trimmedSpy.count(), 1);
     QCOMPARE(control.trimCount(), 1);
     QVERIFY(!control.pending());
+    QCOMPARE(pendingSpy.count(), 2);
 #ifdef Q_OS_LINUX
     QVERIFY(control.currentRssBytes() > 0);
     QVERIFY(control.lastRssBytes() > 0);
 #endif
+}
+
+void RuntimeMemoryControlTest::defersAndCoalescesWhileBusy()
+{
+    RuntimeMemoryControl control;
+    control.scheduleTrim(0);
+    control.setBusy(true);
+    control.scheduleTrim(0);
+    QVERIFY(control.pending());
+    QVERIFY(!control.trimNow());
+    QCoreApplication::processEvents();
+    QCOMPARE(control.trimCount(), 0);
+
+    control.setBusy(false);
+    QTRY_COMPARE(control.trimCount(), 1);
+    QVERIFY(!control.pending());
+
+    control.setBusy(true);
+    control.scheduleTrim(0);
+    control.cancelTrim();
+    control.setBusy(false);
+    QCoreApplication::processEvents();
+    QCOMPARE(control.trimCount(), 1);
 }
 
 void RuntimeMemoryControlTest::trimsInsideQmlEngineContext()
@@ -51,7 +77,7 @@ void RuntimeMemoryControlTest::trimsInsideQmlEngineContext()
     component.setData(
         "import QtQml\n"
         "import Punchi.Test 1.0\n"
-        "RuntimeMemoryControl {}\n",
+        "RuntimeMemoryControl { readonly property bool observedPending: pending }\n",
         QUrl());
     QTRY_COMPARE(component.status(), QQmlComponent::Ready);
 
@@ -59,8 +85,12 @@ void RuntimeMemoryControlTest::trimsInsideQmlEngineContext()
     auto *control = qobject_cast<RuntimeMemoryControl *>(instance.get());
     QVERIFY(control != nullptr);
     QCOMPARE(qmlEngine(control), &engine);
+    control->scheduleTrim(20);
+    QCOMPARE(instance->property("observedPending").toBool(), true);
+    QTRY_COMPARE(control->trimCount(), 1);
+    QCOMPARE(instance->property("observedPending").toBool(), false);
     QVERIFY(control->trimNow());
-    QCOMPARE(control->trimCount(), 1);
+    QCOMPARE(control->trimCount(), 2);
 }
 
 QTEST_MAIN(RuntimeMemoryControlTest)

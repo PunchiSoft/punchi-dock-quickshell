@@ -91,10 +91,8 @@ PanelWindow {
     onVisibleChanged: {
         if (root.menuController)
             root.menuController.setMapped(root.screenKey, root.visible)
-        if (root.memoryControl) {
-            if (root.visible) root.memoryControl.cancelTrim()
-            else root.memoryControl.scheduleTrim(2500)
-        }
+        if (!root.visible && root.memoryControl)
+            root.memoryControl.scheduleTrim(2500)
     }
     Component.onDestruction: if (root.menuController)
         root.menuController.setMapped(root.screenKey, false)

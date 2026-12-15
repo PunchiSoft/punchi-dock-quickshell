@@ -601,6 +601,8 @@ TestCase {
         networkProvider.stopHotspotCalls = 0
         networkProvider.clearHotspotErrorCalls = 0
         fakeControls.airplaneMode.hasSnapshot = false
+        fakeControls.airplaneMode.requestTarget = null
+        fakeControls.airplaneMode.restoreRequested = false
         fakeControls.airplaneMode.rememberedWifi = true
         fakeControls.airplaneMode.rememberedBluetooth = false
         fakeControls.airplaneMode.rememberedWwan = false
