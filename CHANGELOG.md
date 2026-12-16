@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Admit KDE's native Discover updates notifier (`org.kde.DiscoverNotifier` and
+  its localized-prefix form) into the top-panel tray strip while `Active` or
+  `NeedsAttention`, updating its icon and tooltip in place and removing it when
+  `Passive` or unregistered while keeping Plasma's watcher and other built-in
+  filters intact.
+
 - Unload top-panel windows and providers when the panel is turned off. Keep
   the Punchi menu available and defer memory cleanup until its menu and all
   top-panel popups have closed.
