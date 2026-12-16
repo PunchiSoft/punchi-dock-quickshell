@@ -216,6 +216,7 @@ public:
     QString iconName;
     QString attentionIconName;
     QString menuPath = QStringLiteral("/");
+    MockTooltip tooltip;
     QList<MockSniPixmap> pixmaps;
     int activateCount = 0;
     int secondaryCount = 0;
@@ -243,6 +244,8 @@ public slots:
         map.insert(QStringLiteral("IconName"), m_app->iconName);
         map.insert(QStringLiteral("AttentionIconName"), m_app->attentionIconName);
         map.insert(QStringLiteral("IconPixmap"), QVariant::fromValue(m_app->pixmaps));
+        if (!m_app->tooltip.title.isEmpty() || !m_app->tooltip.body.isEmpty())
+            map.insert(QStringLiteral("ToolTip"), QVariant::fromValue(m_app->tooltip));
         map.insert(QStringLiteral("Menu"), QVariant::fromValue(QDBusObjectPath(m_app->menuPath)));
         map.insert(QStringLiteral("ItemIsMenu"), false);
         return map;
@@ -368,9 +371,23 @@ class SystemTrayHostTest : public QObject
 private slots:
     void filtersBuiltinPlasmaAndParsesHelpers()
     {
+        QVERIFY(TrayParser::isDiscoverNotifierItem(QStringLiteral("org.kde.DiscoverNotifier")));
+        QVERIFY(TrayParser::isDiscoverNotifierItem(
+            QStringLiteral("Notificador de Discover_org.kde.DiscoverNotifier")));
+        QVERIFY(!TrayParser::isDiscoverNotifierItem(QStringLiteral("org.kde.DiscoverNotifier.spoof")));
+        QVERIFY(!TrayParser::isDiscoverNotifierItem(QString()));
+
+        QVERIFY(!TrayParser::isBuiltinPlasmaItem(
+            QStringLiteral("org.kde.DiscoverNotifier"), QStringLiteral("Updates"), QStringLiteral("org.kde.DiscoverNotifier")));
+        QVERIFY(!TrayParser::isBuiltinPlasmaItem(
+            QStringLiteral("Notificador de Discover_org.kde.DiscoverNotifier"),
+            QStringLiteral("Actualizaciones"), QStringLiteral(":1.293")));
         QVERIFY(TrayParser::isBuiltinPlasmaItem(
-            QStringLiteral("Notificador de Discover_org.kde.DiscoverNotifier"), QString(), QString()));
+            QStringLiteral("unrelated"), QStringLiteral("DiscoverNotifier"), QString()));
         QVERIFY(TrayParser::isBuiltinPlasmaItem(QStringLiteral("org.kde.klipper"), QString(), QString()));
+        QVERIFY(TrayParser::isBuiltinPlasmaItem(QStringLiteral("org.kde.plasma.networkmanagement"), QString(), QString()));
+        QVERIFY(TrayParser::isBuiltinPlasmaItem(QStringLiteral("org.kde.plasma.volume"), QString(), QString()));
+        QVERIFY(TrayParser::isBuiltinPlasmaItem(QStringLiteral("org.kde.plasma.battery"), QString(), QString()));
         QVERIFY(!TrayParser::isBuiltinPlasmaItem(QStringLiteral("steam"), QStringLiteral("Steam"), QString()));
         QVERIFY(!TrayParser::shouldDisplayStatus(QStringLiteral("Passive")));
         QVERIFY(TrayParser::shouldDisplayStatus(QStringLiteral("Active")));
@@ -622,17 +639,17 @@ private slots:
         new MockDBusMenuAdaptor(&chatMenu);
         QVERIFY(bus.registerObject(QStringLiteral("/ChatMenu"), &chatMenu));
 
-        MockTrayApp discoverApp;
-        discoverApp.itemId = QStringLiteral("org.kde.DiscoverNotifier");
-        discoverApp.title = QStringLiteral("Updates");
-        discoverApp.iconName = QStringLiteral("system-reboot-update");
-        new MockTrayAppProps(&discoverApp);
-        new MockTrayAppIface(&discoverApp);
-        QVERIFY(bus.registerObject(QStringLiteral("/DiscoverItem"), &discoverApp));
+        MockTrayApp klipperApp;
+        klipperApp.itemId = QStringLiteral("org.kde.klipper");
+        klipperApp.title = QStringLiteral("Clipboard");
+        klipperApp.iconName = QStringLiteral("klipper");
+        new MockTrayAppProps(&klipperApp);
+        new MockTrayAppIface(&klipperApp);
+        QVERIFY(bus.registerObject(QStringLiteral("/KlipperItem"), &klipperApp));
 
         watcher.registeredItems = {
             bus.baseService() + QStringLiteral("/ChatItem"),
-            bus.baseService() + QStringLiteral("/DiscoverItem"),
+            bus.baseService() + QStringLiteral("/KlipperItem"),
         };
 
         SystemTrayHostControl host(nullptr, bus);
@@ -730,6 +747,152 @@ private slots:
 
         host.setActive(false);
         QCOMPARE(host.items()->rowCount(), 0);
+        bus.unregisterObject(QStringLiteral("/KlipperItem"));
+        bus.unregisterObject(QStringLiteral("/ChatMenu"));
+        bus.unregisterObject(QStringLiteral("/ChatItem"));
+        bus.unregisterObject(QStringLiteral("/StatusNotifierWatcher"));
+        bus.unregisterService(QStringLiteral("org.kde.StatusNotifierWatcher"));
+    }
+
+    void admitsDiscoverNotifierLifecycleAcrossBothIdForms()
+    {
+        qDBusRegisterMetaType<MockSniPixmap>();
+        qDBusRegisterMetaType<QList<MockSniPixmap>>();
+        qDBusRegisterMetaType<MockMenuNode>();
+        qDBusRegisterMetaType<MockTooltip>();
+
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QVERIFY(bus.isConnected());
+
+        const QString watcherService = QStringLiteral("org.kde.StatusNotifierWatcher");
+        const QString watcherPath = QStringLiteral("/StatusNotifierWatcher");
+        const QString discoverPath = QStringLiteral("/DiscoverItem");
+        const QString discoverMenuPath = QStringLiteral("/DiscoverMenu");
+        const QString klipperPath = QStringLiteral("/KlipperFiltered");
+        const QString discoverKey = bus.baseService() + discoverPath;
+
+        MockWatcher watcher;
+        new MockWatcherIfaceAdaptor(&watcher);
+        new MockWatcherPropsAdaptor(&watcher);
+        QVERIFY(bus.registerService(watcherService));
+        auto cleanup = qScopeGuard([&] {
+            bus.unregisterObject(klipperPath);
+            bus.unregisterObject(discoverMenuPath);
+            bus.unregisterObject(discoverPath);
+            bus.unregisterObject(watcherPath);
+            bus.unregisterService(watcherService);
+        });
+        QVERIFY(bus.registerObject(watcherPath, &watcher));
+
+        MockTrayApp discoverApp;
+        discoverApp.itemId = QStringLiteral("org.kde.DiscoverNotifier");
+        discoverApp.title = QStringLiteral("Updates");
+        discoverApp.status = QStringLiteral("Active");
+        discoverApp.iconName = QStringLiteral("update-low");
+        discoverApp.tooltip = {QStringLiteral("Updates"), QStringLiteral("2 updates available")};
+        discoverApp.menuPath = discoverMenuPath;
+        new MockTrayAppProps(&discoverApp);
+        new MockTrayAppIface(&discoverApp);
+        QVERIFY(bus.registerObject(discoverPath, &discoverApp));
+
+        MockDBusMenu discoverMenu;
+        new MockDBusMenuAdaptor(&discoverMenu);
+        QVERIFY(bus.registerObject(discoverMenuPath, &discoverMenu));
+
+        MockTrayApp klipperApp;
+        klipperApp.itemId = QStringLiteral("org.kde.klipper");
+        klipperApp.title = QStringLiteral("Clipboard");
+        klipperApp.iconName = QStringLiteral("klipper");
+        new MockTrayAppProps(&klipperApp);
+        new MockTrayAppIface(&klipperApp);
+        QVERIFY(bus.registerObject(klipperPath, &klipperApp));
+
+        watcher.registeredItems = {discoverKey, bus.baseService() + klipperPath};
+
+        const auto sendItemSignal = [&](const QString &member) {
+            return bus.send(QDBusMessage::createSignal(
+                discoverPath, QStringLiteral("org.kde.StatusNotifierItem"), member));
+        };
+        const auto sendWatcherSignal = [&](const QString &member, const QString &key) {
+            auto sig = QDBusMessage::createSignal(watcherPath, watcherService, member);
+            sig << key;
+            return bus.send(sig);
+        };
+
+        SystemTrayHostControl host(nullptr, bus);
+        host.setActive(true);
+        auto *model = host.items();
+        const auto roles = model->roleNames();
+        const int itemIdRole = roles.key("itemId", -1);
+        const int iconRole = roles.key("iconSource", -1);
+        const int tooltipRole = roles.key("toolTipText", -1);
+        const int statusRole = roles.key("status", -1);
+        const int attentionRole = roles.key("needsAttention", -1);
+
+        // Canonical ID admitted while Active; Klipper stays filtered.
+        QTRY_COMPARE(model->rowCount(), 1);
+        QCOMPARE(model->index(0, 0).data(itemIdRole).toString(), QStringLiteral("org.kde.DiscoverNotifier"));
+        QCOMPARE(model->index(0, 0).data(iconRole).toString(), QStringLiteral("update-low"));
+        QCOMPARE(model->index(0, 0).data(tooltipRole).toString(), QStringLiteral("Updates\n2 updates available"));
+        QCOMPARE(model->index(0, 0).data(attentionRole).toBool(), false);
+
+        // Activation and DBusMenu requests route through the existing host.
+        QVERIFY(host.activate(discoverKey, 12, 24));
+        QTRY_COMPARE(discoverApp.activateCount, 1);
+        QSignalSpy menuSpy(&host, &SystemTrayHostControl::menuRequestFinished);
+        QVERIFY(host.requestMenu(discoverKey, 7));
+        QTRY_COMPARE(menuSpy.size(), 1);
+        QCOMPARE(menuSpy.takeFirst(), QVariantList({discoverKey, 7, true}));
+
+        // Active -> NeedsAttention updates in place without resetting the model.
+        QSignalSpy changes(model, &QAbstractItemModel::dataChanged);
+        QSignalSpy resets(model, &QAbstractItemModel::modelReset);
+        QSignalSpy inserted(model, &QAbstractItemModel::rowsInserted);
+        QSignalSpy removed(model, &QAbstractItemModel::rowsRemoved);
+        discoverApp.status = QStringLiteral("NeedsAttention");
+        discoverApp.iconName = QStringLiteral("update-high");
+        discoverApp.tooltip = {QStringLiteral("Updates"), QStringLiteral("Security updates available")};
+        QVERIFY(sendItemSignal(QStringLiteral("NewStatus")));
+        QTRY_COMPARE(model->index(0, 0).data(attentionRole).toBool(), true);
+        QCOMPARE(model->index(0, 0).data(iconRole).toString(), QStringLiteral("update-high"));
+        QCOMPARE(model->index(0, 0).data(tooltipRole).toString(), QStringLiteral("Updates\nSecurity updates available"));
+        QVERIFY(!changes.isEmpty());
+        QCOMPARE(resets.size(), 0);
+        QCOMPARE(inserted.size(), 0);
+        QCOMPARE(removed.size(), 0);
+
+        // Transition to Passive removes the button and closes any open menu.
+        discoverApp.status = QStringLiteral("Passive");
+        QVERIFY(sendItemSignal(QStringLiteral("NewStatus")));
+        QTRY_COMPARE(model->rowCount(), 0);
+        QCOMPARE(host.menuItems().size(), 0);
+
+        // Transition back to Active restores the button.
+        discoverApp.status = QStringLiteral("Active");
+        QVERIFY(sendItemSignal(QStringLiteral("NewStatus")));
+        QTRY_COMPARE(model->rowCount(), 1);
+        QCOMPARE(model->index(0, 0).data(statusRole).toString(), QStringLiteral("Active"));
+
+        // Unregister removes the button; re-register with localized-prefix ID re-admits it.
+        watcher.registeredItems.removeAll(discoverKey);
+        QVERIFY(sendWatcherSignal(QStringLiteral("StatusNotifierItemUnregistered"), discoverKey));
+        QTRY_COMPARE(model->rowCount(), 0);
+
+        discoverApp.itemId = QStringLiteral("Notificador de Discover_org.kde.DiscoverNotifier");
+        discoverApp.title = QStringLiteral("Actualizaciones");
+        discoverApp.status = QStringLiteral("Active");
+        discoverApp.iconName = QStringLiteral("update-high");
+        discoverApp.tooltip = {QStringLiteral("Actualizaciones"), QStringLiteral("Hay actualizaciones de seguridad disponibles")};
+        watcher.registeredItems.prepend(discoverKey);
+        QVERIFY(sendWatcherSignal(QStringLiteral("StatusNotifierItemRegistered"), discoverKey));
+        QTRY_COMPARE(model->rowCount(), 1);
+        QCOMPARE(model->index(0, 0).data(itemIdRole).toString(),
+                 QStringLiteral("Notificador de Discover_org.kde.DiscoverNotifier"));
+        QCOMPARE(model->index(0, 0).data(tooltipRole).toString(),
+                 QStringLiteral("Actualizaciones\nHay actualizaciones de seguridad disponibles"));
+
+        host.setActive(false);
+        QCOMPARE(model->rowCount(), 0);
     }
 };
 

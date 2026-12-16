@@ -1011,6 +1011,62 @@ TestCase {
         verify(tray.calls.indexOf("scroll:s3:120:false") >= 0)
     }
 
+    function test_discoverNotifierTrayButtonRespectsTraySwitchAndUpdatesInPlace(): void {
+        const tray = createTemporaryObject(trayMockComponent, test)
+        const controls = createTemporaryObject(trayControlsComponent, test, { tray: tray })
+        verify(tray !== null && controls !== null)
+        tray.items.clear()
+        tray.items.append({
+            itemKey: ":1.293/StatusNotifierItem",
+            itemId: "Notificador de Discover_org.kde.DiscoverNotifier",
+            title: "Actualizaciones",
+            toolTipTitle: "Actualizaciones",
+            toolTipText: "Actualizaciones\nHay actualizaciones de seguridad disponibles",
+            overlayIconSource: "",
+            iconSource: "update-low",
+            hasMenu: true,
+            itemIsMenu: false
+        })
+
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls, trayEnabled: false })
+        verify(view !== null)
+        verify(waitForRendering(view))
+        const strip = findChild(view, "topBarThirdPartyTrayStrip")
+        verify(strip !== null && !strip.visible)
+        compare(findChild(view, "topBarTrayItem-Notificador de Discover_org.kde.DiscoverNotifier"), null)
+
+        view.trayEnabled = true
+        verify(waitForRendering(view))
+        verify(strip.visible)
+        const discoverBtn = findChild(view, "topBarTrayItem-Notificador de Discover_org.kde.DiscoverNotifier")
+        verify(discoverBtn !== null && discoverBtn.visible)
+        const icon = findChild(discoverBtn, "topBarTrayThemeIcon")
+        verify(icon !== null && icon.visible)
+        compare(icon.source, "update-low")
+        compare(discoverBtn.tooltipLabel, "Actualizaciones\nHay actualizaciones de seguridad disponibles")
+
+        // Left-click routes Activate through the existing tray host.
+        mouseClick(discoverBtn)
+        compare(tray.calls, ["activate::1.293/StatusNotifierItem"])
+
+        // Icon and tooltip updates apply in place on the same button instance.
+        tray.items.setProperty(0, "iconSource", "update-high")
+        tray.items.setProperty(0, "toolTipText", "Actualizaciones\nActualización crítica")
+        compare(findChild(view, "topBarTrayItem-Notificador de Discover_org.kde.DiscoverNotifier"), discoverBtn)
+        compare(icon.source, "update-high")
+        compare(discoverBtn.tooltipLabel, "Actualizaciones\nActualización crítica")
+
+        // Right-click opens the DBusMenu balloon.
+        mouseClick(discoverBtn, discoverBtn.width / 2, discoverBtn.height / 2, Qt.RightButton)
+        const trayPopup = findChild(view, "topBarTrayMenuPopup")
+        tryCompare(trayPopup, "visible", true)
+
+        // Removing Discover (Passive / unregister) hides the strip cleanly.
+        tray.items.remove(0)
+        tryCompare(strip, "visible", false)
+        compare(findChild(view, "topBarTrayItem-Notificador de Discover_org.kde.DiscoverNotifier"), null)
+    }
+
     function test_topBarClockAlignmentAndPopupModes(): void {
         const view = createTemporaryObject(topBarComponent, test)
         verify(view !== null)

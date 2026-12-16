@@ -28,6 +28,7 @@ inline constexpr int maxPixmapEntries = 16;
 bool isValidPixmap(int width, int height, qsizetype byteCount);
 
 QPair<QString, QString> splitServiceAndPath(const QString &registration);
+bool isDiscoverNotifierItem(const QString &itemId);
 bool isBuiltinPlasmaItem(const QString &itemId, const QString &title, const QString &service);
 bool shouldDisplayStatus(const QString &status);
 QString encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize = 64, PixmapCache *cache = nullptr);

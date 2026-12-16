@@ -32,7 +32,7 @@ this page tracks scope and status, not behavior details.
 | 5f | Compact grouped control centre with contextual KDE settings, quick apps, Display Configuration OSD and tested conditional media/storage sections | Implemented; dark/high-DPI captures and component close/focus tests passed; real KWin input and physical USB removal remain pending |
 | 5g | Expanded Punchi menu: KDE access rows, Recent Items, System Monitor fallback and five SessionManagement actions | Local implementation validated by QML/component tests and the adapter contract; real destination/confirmation dialogs and Force Quit remain pending |
 | 5h | Clock Balloon (Dashboard 3-column layout, Weather atmosphere, Performance telemetry & power profiles, Media + PipeWire spectrum, horizontal Desktops strip + wallpaper previews + window activation), Power & Battery indicator, independent Notification history bell, Control Centre **Airplane Mode** + **Wi-Fi Hotspot**, and floating panel window-contact attach | Implemented; headless CTest (`unit`\|`qml`) and Fedora 45 Wayland live session inspection complete |
-| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Planned; Discover updates first, with the remaining tray gaps tracked separately |
+| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates implemented (live `Active` + DBusMenu verified on Fedora 45 Wayland; lifecycle tests in `system_tray_host` & QML); remaining tray gaps planned |
 
 Keep each stage independently useful and reversible. Shared settings, theme,
 services, and interaction primitives must be reused across modules.
@@ -53,37 +53,20 @@ when a real configurable option is added.
 
 ## Top-panel tray plan
 
-### Discover updates
+### Discover updates (Implemented)
 
-The [top-panel tray strip](features/top-panel.md#third-party-tray-strip) currently
-filters the native Discover notifier even when KDE reports it as active. Punchi
-already shows its own update badge on the pinned updater in the dock and in the
-Discover row of the top-panel menu.
-
-1. **Confirm the native item.** Check Discover's StatusNotifierItem ID,
-   registration, status, icon, tooltip, and available actions on Plasma Wayland.
-   Use the stable ID, including the observed localized-prefix form, to distinguish
-   Discover updates from unrelated tray apps.
-2. **Admit Discover to the existing tray model.** Add a narrow exception to the
-   native filter for the Discover notifier. The proposed default is to use the
-   existing tray switch and show one button per tray strip while Discover reports
-   `Active` or `NeedsAttention`. Remove it when Discover becomes `Passive` or
-   unregisters.
-3. **Reuse the tray button.** Render Discover's icon and tooltip, update them in
-   place on status and property changes, and route activation and menu requests
-   through the existing tray host. KDE remains the source of the notification
-   state and owns the watcher and notification server.
-4. **Cover the lifecycle in tests.** Extend `system_tray_host` to check both ID
-   forms, status changes, removal and re-registration, and the existing
-   filtering of other Plasma items. Check the top-panel button with the tray
-   enabled and disabled. Include the dock and menu update badges in the regression
-   checks.
-5. **Verify on Plasma Wayland and document the result.** Check that a live
-   Discover update appears once per strip and that activation reaches Discover
-   through its native action. Check that Plasma's own notifier keeps working,
-   and confirm that the Punchi icon disappears when the live item becomes
-   passive or unregisters. Record which states were verified on the desktop
-   and which were covered by tests, then update the feature reference.
+The [top-panel tray strip](features/top-panel.md#third-party-tray-strip) now
+admits KDE's native Discover updates notifier (`org.kde.DiscoverNotifier` and
+`<label>_org.kde.DiscoverNotifier`) through a narrow exception in `TrayParser`
+while it reports `Active` or `NeedsAttention`, removing it when `Passive` or
+unregistered while keeping Plasma's watcher and Punchi's dock/menu update
+badges intact. Live `Active` discovery, `update-high` icon, tooltip, and 5-row
+DBusMenu were verified passively on Fedora 45 Plasma Wayland; canonical and
+localized IDs, `Active`/`NeedsAttention`/`Passive` transitions, unregister and
+re-register, and the `topBarThirdPartyTrayEnabled` switch are covered by
+`system_tray_host` and `ClockBalloon` tests. Real-click Discover activation and
+live `Active → Passive` transition after applying updates remain manual desktop
+checks.
 
 ### Pending tray capabilities
 

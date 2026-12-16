@@ -50,8 +50,17 @@ QPair<QString, QString> TrayParser::splitServiceAndPath(const QString &registrat
     return {trimmed.left(slash), trimmed.mid(slash)};
 }
 
+bool TrayParser::isDiscoverNotifierItem(const QString &itemId)
+{
+    const QString lowerId = itemId.trimmed().toLower();
+    return lowerId == QLatin1String("org.kde.discovernotifier")
+        || lowerId.endsWith(QLatin1String("_org.kde.discovernotifier"));
+}
+
 bool TrayParser::isBuiltinPlasmaItem(const QString &itemId, const QString &title, const QString &service)
 {
+    if (isDiscoverNotifierItem(itemId))
+        return false;
     const QString lowerId = itemId.toLower();
     const QString lowerTitle = title.toLower();
     const QString lowerService = service.toLower();
