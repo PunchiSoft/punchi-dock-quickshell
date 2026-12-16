@@ -90,6 +90,8 @@ Item {
     readonly property color activePowerProfileColor: PowerProfileColors.resolveThemeColor(
         root.activePowerProfileColorId, Kirigami.Theme)
     property bool trayEnabled: false
+    property var trayItemModes: ({})
+    signal trayItemModeRequested(string appKey, string mode)
     property var hostInfo: null
     readonly property bool clockCentered: root.clockAlignment === "center"
     property rect workArea: Qt.rect(0, 0, root.width, root.height)
@@ -168,10 +170,12 @@ Item {
     readonly property string clockAccessibleName: root.now.toLocaleString(Qt.locale(),
         Locale.LongFormat)
     readonly property var visiblePopup: trayMenuPopup.visible ? trayMenuPopup
+        : trayOverflowPopup.visible ? trayOverflowPopup
         : entryPopup.visible ? entryPopup : quickControlsPopup.visible ? quickControlsPopup
         : calendarPopup.visible ? calendarPopup
         : menuPopup.visible ? menuPopup : null
     readonly property var activePopup: trayMenuPopup.openRequested ? trayMenuPopup
+        : trayOverflowPopup.openRequested ? trayOverflowPopup
         : entryPopup.openRequested ? entryPopup : quickControlsPopup.openRequested ? quickControlsPopup
         : calendarPopup.openRequested ? calendarPopup
         : menuPopup.openRequested ? menuPopup : null
@@ -186,9 +190,11 @@ Item {
     property bool menuContentRequested: false
     property bool controlsCardRequested: false
     property bool trayMenuRequested: false
+    property bool trayOverflowRequested: false
     readonly property var menuContent: menuContentLoader.item
     readonly property var controlsCard: controlsCardLoader.item
     readonly property var trayMenuContent: trayMenuContentLoader.item
+    readonly property var trayOverflowContent: trayOverflowContentLoader.item
     readonly property rect popupRegion: {
         const popup = root.activePopup
         if (!popup) return Qt.rect(0, 0, 0, 0)
@@ -280,6 +286,8 @@ Item {
         root.cancelPendingTrayMenu()
         trayMenuPopup.suppressFocusRestore = true
         trayMenuPopup.close()
+        trayOverflowPopup.suppressFocusRestore = true
+        trayOverflowPopup.close()
         entryPopup.suppressFocusRestore = true
         entryPopup.close()
         menuPopup.close()
@@ -289,11 +297,24 @@ Item {
     function preparePopupSwitch(next: var): void {
         if (next !== trayMenuPopup) root.cancelPendingTrayMenu()
         // A fading card stays mapped but must not take back the new card's focus.
-        for (const popup of [menuPopup, quickControlsPopup, calendarPopup, entryPopup, trayMenuPopup]) {
+        for (const popup of [menuPopup, quickControlsPopup, calendarPopup, entryPopup, trayMenuPopup, trayOverflowPopup]) {
             if (popup === next || !popup.visible) continue
             popup.suppressFocusRestore = true
             popup.close()
         }
+    }
+    function toggleTrayOverflow(): void {
+        if (trayOverflowPopup.openRequested) {
+            trayOverflowPopup.close()
+            return
+        }
+        if (trayStrip.hiddenCount <= 0 || !trayStrip.overflowButton.visible)
+            return
+        trayOverflowReleaseTimer.stop()
+        root.trayOverflowRequested = true
+        root.preparePopupSwitch(trayOverflowPopup)
+        trayOverflowPopup.anchorItem = trayStrip.overflowButton
+        trayOverflowPopup.open()
     }
     readonly property PunchiPanelEntries panelEntries: PunchiPanelEntries {
         controls: root.controls
@@ -469,6 +490,15 @@ Item {
             root.memoryReleaseRequested()
         }
     }
+    Timer {
+        id: trayOverflowReleaseTimer
+        interval: 1000
+        repeat: false
+        onTriggered: if (!trayOverflowPopup.visible && !trayOverflowPopup.openRequested) {
+            root.trayOverflowRequested = false
+            root.memoryReleaseRequested()
+        }
+    }
     function toggleMenu(): void {
         if (menuPopup.visible) menuPopup.close()
         else root.openMenu()
@@ -599,10 +629,12 @@ Item {
             PunchiTopBarTrayStrip {
                 id: trayStrip
                 tray: root.trayEnabled && root.controls && root.controls.tray ? root.controls.tray : null
+                trayItemModes: root.trayItemModes
                 iconSize: root.effectiveIconSize
                 motionEnabled: !root.reducedMotion
                 selectionActive: root.popupOpen
                 activeTrayKey: trayMenuPopup.openRequested && root.trayMenuContent ? root.trayMenuContent.targetItemId : ""
+                overflowOpen: trayOverflowPopup.openRequested
                 screenGeometry: root.screenGeometry
                 barCoordinateItem: root
                 pointerOverFn: function(button) { return root.pointerOver(button) }
@@ -611,6 +643,11 @@ Item {
                 onTrayItemRemoved: key => root.trayAnchorRemoved(key)
                 onCloseMenuRequested: trayMenuPopup.close()
                 onCloseOtherPopupsRequested: root.closePopups()
+                onOverflowToggled: root.toggleTrayOverflow()
+                onHiddenCountChanged: {
+                    if (hiddenCount === 0 && trayOverflowPopup.openRequested)
+                        trayOverflowPopup.close()
+                }
             }
             RowLayout {
                 id: indicatorStrip
@@ -1306,6 +1343,48 @@ Item {
                             tray.requestSubmenu(key, menuId)
                     }
                     onCloseRequested: trayMenuPopup.close()
+                }
+            }
+        }
+    }
+    PunchiTopBarPopup {
+        id: trayOverflowPopup
+        objectName: "topBarTrayOverflowPopup"
+        parent: root
+        minimumAnchorBottomY: root.popupAnchorFloorY
+        alignment: "center"
+        preferredWidth: Kirigami.Units.gridUnit * 17
+        revealOnOpen: true
+        reducedMotion: root.reducedMotion
+        onVisibleChanged: {
+            if (visible) trayOverflowReleaseTimer.stop()
+            else if (!openRequested && root.trayOverflowRequested) trayOverflowReleaseTimer.restart()
+        }
+        onClosed: {
+            if (!trayOverflowPopup.visible && !trayOverflowPopup.openRequested && root.trayOverflowRequested)
+                trayOverflowReleaseTimer.restart()
+        }
+        Loader {
+            id: trayOverflowContentLoader
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            active: root.trayOverflowRequested || trayOverflowPopup.visible || trayOverflowPopup.openRequested
+            function focusFirst(): void {
+                if (item && typeof item.focusFirst === "function") item.focusFirst()
+            }
+            sourceComponent: Component {
+                PunchiTopBarTrayOverflowContent {
+                    tray: trayStrip.tray
+                    trayItemModes: root.trayItemModes
+                    motionEnabled: !root.reducedMotion
+                    activeTrayKey: trayMenuPopup.openRequested && root.trayMenuContent
+                        ? root.trayMenuContent.targetItemId : ""
+                    screenGeometry: root.screenGeometry
+                    barCoordinateItem: root
+                    hiddenCount: trayStrip.hiddenCount
+                    onMenuRequested: key => root.requestTrayMenu(key)
+                    onItemModeRequested: (appKey, mode) => root.trayItemModeRequested(appKey, mode)
+                    onCloseRequested: trayOverflowPopup.close()
                 }
             }
         }

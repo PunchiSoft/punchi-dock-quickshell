@@ -3,6 +3,7 @@ import QtQml
 import "PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "PunchiControlCenterItems.js" as PunchiControlCenterItems
 import "PunchiPanelItems.js" as PunchiPanelItems
+import "PunchiTrayItems.js" as PunchiTrayItems
 import "PunchiClockPresets.js" as PunchiClockPresets
 import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -175,6 +176,29 @@ QtObject {
             topBarPerformanceColor = defaultProfile.topBarPerformanceColor
     }
     property bool topBarThirdPartyTrayEnabled: defaultProfile.topBarThirdPartyTrayEnabled
+    property var topBarTrayItemModes: ({})
+    onTopBarTrayItemModesChanged: {
+        if (!PunchiTrayItems.valid(topBarTrayItemModes))
+            topBarTrayItemModes = PunchiTrayItems.normalize(topBarTrayItemModes)
+    }
+    function setTopBarTrayItemMode(appKey: string, mode: string): bool {
+        const key = PunchiTrayItems.normalizeKey(appKey, "")
+        if (key.length === 0 || PunchiTrayItems.modes.indexOf(mode) < 0)
+            return false
+        const next = PunchiTrayItems.normalize(topBarTrayItemModes)
+        if (mode === "auto") {
+            delete next[key]
+        } else {
+            if (!Object.prototype.hasOwnProperty.call(next, key)
+                    && Object.keys(next).length >= PunchiTrayItems.maximumEntries)
+                return false
+            next[key] = mode
+        }
+        if (JSON.stringify(next) === JSON.stringify(topBarTrayItemModes))
+            return false
+        topBarTrayItemModes = next
+        return true
+    }
     // The menu trigger's preference is kept even when the active theme cannot
     // resolve it; the view and preview fall back to start-here-kde.
     property string topBarMenuButtonIcon: defaultProfile.topBarMenuButtonIcon
@@ -551,7 +575,7 @@ QtObject {
             topBarClockMediaArtworkStyle,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
-            topBarThirdPartyTrayEnabled, topBarShowBatteryPercentage,
+            topBarThirdPartyTrayEnabled, topBarTrayItemModes, topBarShowBatteryPercentage,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, controlCenterPinnedApps, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry,
@@ -675,6 +699,8 @@ QtObject {
                 ? data.topBarPerformanceColor : defaultProfile.topBarPerformanceColor
             topBarThirdPartyTrayEnabled = typeof data.topBarThirdPartyTrayEnabled === "boolean"
                 ? data.topBarThirdPartyTrayEnabled : defaultProfile.topBarThirdPartyTrayEnabled
+            topBarTrayItemModes = PunchiTrayItems.valid(data.topBarTrayItemModes)
+                ? PunchiTrayItems.normalize(data.topBarTrayItemModes) : ({})
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
             const menuButtonTextMaximum = PunchiDefaultProfile.limits.menuButtonText.maximum
             topBarMenuButtonIcon = typeof data.topBarMenuButtonIcon === "string"

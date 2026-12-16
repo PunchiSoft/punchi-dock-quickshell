@@ -32,7 +32,7 @@ this page tracks scope and status, not behavior details.
 | 5f | Compact grouped control centre with contextual KDE settings, quick apps, Display Configuration OSD and tested conditional media/storage sections | Implemented; dark/high-DPI captures and component close/focus tests passed; real KWin input and physical USB removal remain pending |
 | 5g | Expanded Punchi menu: KDE access rows, Recent Items, System Monitor fallback and five SessionManagement actions | Local implementation validated by QML/component tests and the adapter contract; real destination/confirmation dialogs and Force Quit remain pending |
 | 5h | Clock Balloon (Dashboard 3-column layout, Weather atmosphere, Performance telemetry & power profiles, Media + PipeWire spectrum, horizontal Desktops strip + wallpaper previews + window activation), Power & Battery indicator, independent Notification history bell, Control Centre **Airplane Mode** + **Wi-Fi Hotspot**, and floating panel window-contact attach | Implemented; headless CTest (`unit`\|`qml`) and Fedora 45 Wayland live session inspection complete |
-| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates implemented (live `Active` + DBusMenu verified on Fedora 45 Wayland; lifecycle tests in `system_tray_host` & QML); remaining tray gaps planned |
+| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates and hidden tray icons / per-application visibility implemented (`system_tray_host`, `ClockBalloon`, `PunchiProfileDocument` & `DockSettings` tests); keyboard/input and devices/services entries planned |
 
 Keep each stage independently useful and reversible. Shared settings, theme,
 services, and interaction primitives must be reused across modules.
@@ -68,10 +68,24 @@ re-register, and the `topBarThirdPartyTrayEnabled` switch are covered by
 live `Active → Passive` transition after applying updates remain manual desktop
 checks.
 
+### Hidden icons and per-application visibility (Implemented)
+
+The [top-panel tray strip](features/top-panel.md#third-party-tray-strip) now
+exposes `Passive` admitted SNI apps alongside `Active` and `NeedsAttention` apps
+via `SystemTrayHostControl.allItems`, partitions items according to saved
+per-application visibility rules (`topBarTrayItemModes`: **Automatic**, **Always
+show**, or **Always hidden**), surfaces hidden/passive apps through a trailing
+overflow chevron (`topBarTrayOverflowButton`) and lazy popup with full
+activation, DBusMenu, scroll, and one-click pin controls, and provides a
+**System tray applications** card in **Settings → Panel → Top panel**. Native
+passive model exposure, hidden overflow partitioning, attention indicators,
+profile validation, and Settings UI persistence are covered by
+`system_tray_host`, `ClockBalloon`, `PunchiProfileDocument`, and `Settings`
+tests.
+
 ### Pending tray capabilities
 
 | Area | Pending work |
 |---|---|
 | Devices and services | Dedicated entries for KDE Connect, printers and print jobs, Plasma Vault, and the camera-in-use indicator. |
 | Keyboard and input | Current keyboard layout and layout switching, keyboard lock indicators, input-method switching, and access to dwell clicking. |
-| Hidden icons and per-application visibility | A tray popup for hidden items and a saved visibility policy per application. Define and verify how automatic, always-visible, and hidden choices interact with the app's reported status. |

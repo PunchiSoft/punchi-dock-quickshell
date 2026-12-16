@@ -34,6 +34,8 @@ Item {
         ? root.runtimeItem.instances : []
     readonly property bool desktopAllowed: root.runtimeItem
         ? root.runtimeItem.desktopAllowed : true
+    readonly property var trayService: root.runtimeItem && root.runtimeItem.activeServices
+        ? root.runtimeItem.activeServices.tray : null
     // Radio providers follow the panel. The restore intent survives its unload.
     PunchiAirplaneModeService {
         id: airplaneModeService

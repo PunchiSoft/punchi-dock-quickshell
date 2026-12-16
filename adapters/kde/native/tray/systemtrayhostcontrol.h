@@ -22,6 +22,7 @@ class SystemTrayHostControl : public QObject
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
     Q_PROPERTY(QAbstractItemModel* items READ items CONSTANT)
+    Q_PROPERTY(QAbstractItemModel* allItems READ allItems CONSTANT)
     Q_PROPERTY(QVariantList menuItems READ menuItems NOTIFY menuItemsChanged)
     Q_PROPERTY(QString menuItemId READ menuItemId NOTIFY menuItemsChanged)
     Q_PROPERTY(int menuSerial READ menuSerial NOTIFY menuItemsChanged)
@@ -34,6 +35,7 @@ public:
     void setActive(bool active);
     bool available() const { return m_available; }
     QAbstractItemModel *items() { return &m_items; }
+    QAbstractItemModel *allItems() { return &m_allItems; }
     QVariantList menuItems() const { return m_menuItems; }
     QString menuItemId() const { return m_menuItemId; }
     int menuSerial() const { return m_menuSerial; }
@@ -83,6 +85,7 @@ private:
         QString overlayIconDataUri;
         QString menuPath;
         bool itemIsMenu = false;
+        bool admitted = false;
         bool visible = false;
         quint64 generation = 0;
         QObject *relay = nullptr;
@@ -121,6 +124,7 @@ private:
     QHash<QString, TrayRecord> m_records;
     QStringList m_order;
     SystemTrayItemModel m_items;
+    SystemTrayItemModel m_allItems;
     quint64 m_nextItemGeneration = 0;
     quint64 m_discoveryGeneration = 0;
     quint64 m_membershipRevision = 0;

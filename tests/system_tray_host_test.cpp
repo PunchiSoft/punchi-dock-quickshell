@@ -894,6 +894,130 @@ private slots:
         host.setActive(false);
         QCOMPARE(model->rowCount(), 0);
     }
+
+    void exposesPassiveItemsInAllItemsAndSupportsPassiveMenus()
+    {
+        qDBusRegisterMetaType<MockSniPixmap>();
+        qDBusRegisterMetaType<QList<MockSniPixmap>>();
+        qDBusRegisterMetaType<MockMenuNode>();
+        qDBusRegisterMetaType<MockTooltip>();
+
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QVERIFY(bus.isConnected());
+
+        const QString watcherService = QStringLiteral("org.kde.StatusNotifierWatcher");
+        const QString watcherPath = QStringLiteral("/StatusNotifierWatcher");
+        const QString activePath = QStringLiteral("/ActiveAppItem");
+        const QString passivePath = QStringLiteral("/PassiveAppItem");
+        const QString passiveMenuPath = QStringLiteral("/PassiveAppMenu");
+        const QString klipperPath = QStringLiteral("/BuiltinKlipperItem");
+        const QString activeKey = bus.baseService() + activePath;
+        const QString passiveKey = bus.baseService() + passivePath;
+
+        MockWatcher watcher;
+        new MockWatcherIfaceAdaptor(&watcher);
+        new MockWatcherPropsAdaptor(&watcher);
+        QVERIFY(bus.registerService(watcherService));
+        auto cleanup = qScopeGuard([&] {
+            bus.unregisterObject(klipperPath);
+            bus.unregisterObject(passiveMenuPath);
+            bus.unregisterObject(passivePath);
+            bus.unregisterObject(activePath);
+            bus.unregisterObject(watcherPath);
+            bus.unregisterService(watcherService);
+        });
+        QVERIFY(bus.registerObject(watcherPath, &watcher));
+
+        MockTrayApp activeApp;
+        activeApp.itemId = QStringLiteral("steam");
+        activeApp.title = QStringLiteral("Steam");
+        activeApp.status = QStringLiteral("Active");
+        activeApp.iconName = QStringLiteral("steam");
+        new MockTrayAppProps(&activeApp);
+        new MockTrayAppIface(&activeApp);
+        QVERIFY(bus.registerObject(activePath, &activeApp));
+
+        MockTrayApp passiveApp;
+        passiveApp.itemId = QStringLiteral("telegram");
+        passiveApp.title = QStringLiteral("Telegram");
+        passiveApp.status = QStringLiteral("Passive");
+        passiveApp.iconName = QStringLiteral("telegram");
+        passiveApp.tooltip = {QStringLiteral("Telegram"), QStringLiteral("Running in background")};
+        passiveApp.menuPath = passiveMenuPath;
+        new MockTrayAppProps(&passiveApp);
+        new MockTrayAppIface(&passiveApp);
+        QVERIFY(bus.registerObject(passivePath, &passiveApp));
+
+        MockDBusMenu passiveMenu;
+        new MockDBusMenuAdaptor(&passiveMenu);
+        QVERIFY(bus.registerObject(passiveMenuPath, &passiveMenu));
+
+        MockTrayApp klipperApp;
+        klipperApp.itemId = QStringLiteral("org.kde.klipper");
+        klipperApp.title = QStringLiteral("Clipboard");
+        klipperApp.status = QStringLiteral("Passive");
+        klipperApp.iconName = QStringLiteral("klipper");
+        new MockTrayAppProps(&klipperApp);
+        new MockTrayAppIface(&klipperApp);
+        QVERIFY(bus.registerObject(klipperPath, &klipperApp));
+
+        watcher.registeredItems = {activeKey, passiveKey, bus.baseService() + klipperPath};
+
+        const auto sendPassiveSignal = [&](const QString &member) {
+            return bus.send(QDBusMessage::createSignal(
+                passivePath, QStringLiteral("org.kde.StatusNotifierItem"), member));
+        };
+
+        SystemTrayHostControl host(nullptr, bus);
+        host.setActive(true);
+        auto *activeModel = host.items();
+        auto *allModel = host.allItems();
+        const auto roles = allModel->roleNames();
+        const int itemIdRole = roles.key("itemId", -1);
+        const int statusRole = roles.key("status", -1);
+        const int passiveRole = roles.key("passive", -1);
+
+        // Built-in Plasma items stay filtered out of both models; Passive third-party apps stay in allItems.
+        QTRY_COMPARE(allModel->rowCount(), 2);
+        QTRY_COMPARE(activeModel->rowCount(), 1);
+        QCOMPARE(activeModel->index(0, 0).data(itemIdRole).toString(), QStringLiteral("steam"));
+        QCOMPARE(allModel->index(0, 0).data(itemIdRole).toString(), QStringLiteral("steam"));
+        QCOMPARE(allModel->index(0, 0).data(passiveRole).toBool(), false);
+        QCOMPARE(allModel->index(1, 0).data(itemIdRole).toString(), QStringLiteral("telegram"));
+        QCOMPARE(allModel->index(1, 0).data(statusRole).toString(), QStringLiteral("Passive"));
+        QCOMPARE(allModel->index(1, 0).data(passiveRole).toBool(), true);
+
+        // Passive items still support activation and DBusMenu requests.
+        QVERIFY(host.activate(passiveKey, 10, 20));
+        QTRY_COMPARE(passiveApp.activateCount, 1);
+
+        QSignalSpy menuSpy(&host, &SystemTrayHostControl::menuRequestFinished);
+        QVERIFY(host.requestMenu(passiveKey, 11));
+        QTRY_COMPARE(menuSpy.size(), 1);
+        QCOMPARE(menuSpy.takeFirst(), QVariantList({passiveKey, 11, true}));
+        QCOMPARE(host.menuItemId(), passiveKey);
+        QVERIFY(!host.menuItems().isEmpty());
+
+        // Tooltip refresh while Passive does not dismiss its open menu.
+        passiveApp.tooltip = {QStringLiteral("Telegram"), QStringLiteral("Connected")};
+        QVERIFY(sendPassiveSignal(QStringLiteral("NewToolTip")));
+        QTRY_COMPARE(allModel->index(1, 0).data(roles.key("toolTipText", -1)).toString(),
+                     QStringLiteral("Telegram\nConnected"));
+        QCOMPARE(host.menuItemId(), passiveKey);
+
+        // Promoting Passive -> Active updates allItems in place and adds to activeModel.
+        QSignalSpy allResets(allModel, &QAbstractItemModel::modelReset);
+        passiveApp.status = QStringLiteral("Active");
+        QVERIFY(sendPassiveSignal(QStringLiteral("NewStatus")));
+        QTRY_COMPARE(activeModel->rowCount(), 2);
+        QCOMPARE(allModel->rowCount(), 2);
+        QCOMPARE(allModel->index(1, 0).data(passiveRole).toBool(), false);
+        QCOMPARE(allResets.size(), 0);
+
+        host.setActive(false);
+        QCOMPARE(activeModel->rowCount(), 0);
+        QCOMPARE(allModel->rowCount(), 0);
+    }
 };
 
 QTEST_MAIN(SystemTrayHostTest)

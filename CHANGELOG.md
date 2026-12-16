@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a top-panel hidden tray icons overflow chevron and lazy popup
+  (`PunchiTopBarTrayOverflowContent`, `topBarTrayOverflowButton`) backed by
+  `SystemTrayHostControl.allItems` for `Passive` and user-hidden SNI apps, with
+  saved per-application visibility (`topBarTrayItemModes`: Automatic, Always
+  show, Always hidden), chevron attention indicator, one-click pin action, and a
+  **System tray applications** card (`PunchiTopBarTraySettingsCard`) in
+  **Settings → Panel → Top panel**.
+
 - Admit KDE's native Discover updates notifier (`org.kde.DiscoverNotifier` and
   its localized-prefix form) into the top-panel tray strip while `Active` or
   `NeedsAttention`, updating its icon and tooltip in place and removing it when

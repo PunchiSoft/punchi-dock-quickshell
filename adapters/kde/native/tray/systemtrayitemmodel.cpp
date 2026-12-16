@@ -9,6 +9,7 @@ const QStringList roles{
     QStringLiteral("toolTipTitle"),
     QStringLiteral("toolTipText"),
     QStringLiteral("status"),
+    QStringLiteral("passive"),
     QStringLiteral("needsAttention"),
     QStringLiteral("iconName"),
     QStringLiteral("iconSource"),

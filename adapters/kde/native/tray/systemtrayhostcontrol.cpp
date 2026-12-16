@@ -342,6 +342,7 @@ void SystemTrayHostControl::removeItem(const QString &key)
     m_records.erase(entry);
     m_order.removeAll(key);
     m_items.remove(key);
+    m_allItems.remove(key);
 }
 
 void SystemTrayHostControl::scheduleItemRefresh(TrayRecord &record)
@@ -417,9 +418,10 @@ void SystemTrayHostControl::updateItem(const QString &key, TrayRecord &record, c
     if (menuPath.isEmpty())
         menuPath = rawMenu.toString();
     const bool menuChanged = record.menuPath != menuPath;
-    const bool visible = TrayParser::shouldDisplayStatus(record.status)
-        && !TrayParser::isBuiltinPlasmaItem(record.itemId, record.title, record.service);
-    if (menuChanged || !visible) {
+    const bool admitted = !TrayParser::isBuiltinPlasmaItem(record.itemId, record.title, record.service);
+    const bool visible = admitted && TrayParser::shouldDisplayStatus(record.status);
+    const bool wasVisible = record.visible;
+    if (menuChanged || !admitted || (wasVisible && !visible)) {
         if (m_menuItemId == key)
             closeMenu(key);
         if (m_pendingMenuKey == key)
@@ -427,25 +429,29 @@ void SystemTrayHostControl::updateItem(const QString &key, TrayRecord &record, c
     }
     record.menuPath = std::move(menuPath);
     record.itemIsMenu = props.value(QStringLiteral("ItemIsMenu"), false).toBool();
+    record.admitted = admitted;
     record.visible = visible;
     publishItem(key, record);
 }
 
 void SystemTrayHostControl::publishItem(const QString &key, const TrayRecord &record)
 {
-    if (!record.visible) {
+    if (!record.admitted) {
         m_items.remove(key);
+        m_allItems.remove(key);
         return;
     }
     const bool attention = record.status.compare(QLatin1String("NeedsAttention"), Qt::CaseInsensitive) == 0;
+    const bool passive = !TrayParser::shouldDisplayStatus(record.status);
     const QString title = record.title.isEmpty() ? record.service : record.title;
-    m_items.upsert(key, {
+    const QVariantMap row{
         {QStringLiteral("itemKey"), key},
         {QStringLiteral("itemId"), record.itemId},
         {QStringLiteral("title"), title},
         {QStringLiteral("toolTipTitle"), record.tooltipTitle},
         {QStringLiteral("toolTipText"), record.tooltipText.isEmpty() ? title : record.tooltipText},
         {QStringLiteral("status"), record.status},
+        {QStringLiteral("passive"), passive},
         {QStringLiteral("needsAttention"), attention},
         {QStringLiteral("iconName"), record.iconName},
         {QStringLiteral("iconSource"), attention && !record.attentionIconDataUri.isEmpty()
@@ -453,7 +459,12 @@ void SystemTrayHostControl::publishItem(const QString &key, const TrayRecord &re
         {QStringLiteral("overlayIconSource"), record.overlayIconDataUri},
         {QStringLiteral("hasMenu"), !record.menuPath.isEmpty() && record.menuPath != QLatin1String("/")},
         {QStringLiteral("itemIsMenu"), record.itemIsMenu},
-    }, m_order);
+    };
+    m_allItems.upsert(key, row, m_order);
+    if (record.visible)
+        m_items.upsert(key, row, m_order);
+    else
+        m_items.remove(key);
 }
 
 bool SystemTrayHostControl::activate(const QString &key, int x, int y)

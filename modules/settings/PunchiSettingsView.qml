@@ -20,6 +20,7 @@ Pane {
     property var screens: []
     property string primaryScreenName: ""
     property var runningApplications: null
+    property var systemTray: null
     // Injected native KWin action owner for the Windows category. The view stays
     // import-clean so Qt Quick Test can pass a double or leave it null.
     property var tilingEditor: null
@@ -435,6 +436,7 @@ Pane {
                             screens: root.screens
                             primaryScreenName: root.primaryScreenName
                             runningApplications: root.runningApplications
+                            systemTray: root.systemTray
                             applicationCatalog: root.applicationCatalog
                             width: panelViewport.width
                         }

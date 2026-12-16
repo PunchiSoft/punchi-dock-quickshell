@@ -14,6 +14,7 @@ ColumnLayout {
     property var screens: []
     property string primaryScreenName: ""
     property var runningApplications: null
+    property var systemTray: null
     property var applicationCatalog: null
     spacing: Kirigami.Units.largeSpacing
 
@@ -76,6 +77,11 @@ ColumnLayout {
             PunchiTopBarSettingsCard {
                 id: topBarCard
                 settings: root.settings
+            }
+            PunchiTopBarTraySettingsCard {
+                id: topBarTrayCard
+                settings: root.settings
+                systemTray: root.systemTray
             }
             PunchiTopBarPlacementSettings {
                 settings: root.settings
