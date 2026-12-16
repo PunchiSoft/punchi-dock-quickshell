@@ -28,11 +28,12 @@
 > [Entornos validados](docs-public/getting-started/compatibility.md) ·
 > [Limitaciones conocidas](docs-public/troubleshooting.md#known-limitations)
 
-<p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="El dock de Punchi Dock Quickshell ampliando los iconos alrededor del puntero al moverse por la barra"></p>
+<p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="El dock de Punchi Dock Quickshell ampliando los iconos alrededor del puntero y mostrando vistas previas de ventana en vivo dentro del dock con botón de cierre"></p>
 
-<p align="center"><em>El dock ampliando los iconos alrededor del puntero en KDE
-Plasma 6.8.2 con KWin 6.8.2 en Wayland. El conjunto de lanzadores es el del
-mantenedor, no el predeterminado del primer arranque.</em></p>
+<p align="center"><em>El dock ampliando los iconos alrededor del puntero y desplegando
+vistas previas en vivo dentro del dock para lanzadores de una sola ventana en Fedora 45
+con KDE Plasma 6.8.4, KWin 6.8.4 y Quickshell 0.2.1 en Wayland. El conjunto de
+lanzadores es el del mantenedor, no el predeterminado del primer arranque.</em></p>
 
 Punchi Dock Quickshell combina ampliación animada, lanzadores de aplicaciones
 configurables, un menú de aplicaciones a pantalla completa, acciones de contexto
@@ -98,10 +99,14 @@ mantiene el trabajo nuevo pendiente bajo `Unreleased`.
   actualizaciones de PackageKit, fwupd y Flatpak.
   [Leer más](docs-public/features/media-and-updates.md)
 - **Panel superior:** una barra opcional en el borde superior con menú Punchi,
-  KRunner, controles rápidos del sistema y un reloj con calendario mensual.
-  Puede reservar espacio u ocultarse automáticamente. Su posición sobre
-  PunchiMenu se configura por separado del dock. Plasma conserva sus paneles,
-  su bandeja y sus servicios de sesión.
+  KRunner, una franja pasiva de bandeja StatusNotifier (apps de terceros más el
+  notificador de actualizaciones de Discover), un Control Centre (Wi-Fi, Hotspot,
+  Modo avión, Bluetooth, accesos rápidos, modo oscuro, brillo, volumen y MPRIS) y
+  un Clock Balloon (Dashboard con clima y calendario mensual, medidores de
+  Performance, Media con espectro de audio PipeWire en vivo y escritorios
+  virtuales horizontales). Puede reservar espacio, ocultarse automáticamente o
+  descargarse por completo al desactivarse, mientras Plasma conserva sus paneles,
+  su watcher y sus servicios de sesión.
   [Leer más](docs-public/features/top-panel.md)
 - **Apariencia y movimiento:** ampliación continua, tooltips con el tema,
   respuesta de dos saltos al lanzar, colocación abajo/izquierda/derecha, un dock
@@ -114,24 +119,48 @@ mantiene el trabajo nuevo pendiente bajo `Unreleased`.
 
 ## Capturas
 
-<p align="center"><img src="assets/demo/menu-overview.webp" width="880" alt="El menú de aplicaciones a pantalla completa abriéndose sobre el escritorio y desplazándose por filas de iconos"></p>
+<p align="center"><img src="assets/demo/top-panel-media.webp" width="820" alt="La píldora central del panel superior y la pestaña Media del Clock Balloon mostrando barras de espectro PipeWire en vivo, progreso ondulado y controles de reproducción"></p>
 
-<p align="center"><em>El menú a pantalla completa corregido abriéndose desde el dock y
-desplazándose por las aplicaciones instaladas. Casi ocho segundos de la grabación del
-13/11/2026; el conjunto de aplicaciones es del mantenedor.</em></p>
+<p align="center"><em>El panel superior opcional y la pestaña <strong>Media</strong> del
+Clock Balloon con espectro de audio PipeWire en vivo y barra de progreso ondulada
+(grabación del 15/12/2026 en Fedora 45, KDE Plasma 6.8.4, KWin 6.8.4 y Quickshell 0.2.1
+en Wayland).</em></p>
+
+<p align="center">
+  <img src="assets/screenshots/top-panel-dashboard.png" width="430" alt="Pestaña Dashboard del Clock Balloon con información de Fedora 45, clima, calendario mensual, System Status y perfil de energía">
+  <img src="assets/screenshots/top-panel-control-centre.png" width="280" alt="Control Centre del panel superior con Wi-Fi, Bluetooth, acciones rápidas, modo oscuro, brillo, volumen y tarjeta multimedia MPRIS">
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/top-panel-performance.png" width="430" alt="Pestaña Performance del Clock Balloon con medidores de CPU, RAM, GPU NVIDIA y disco junto al selector de perfil de energía">
+  <img src="assets/screenshots/top-panel-desktops.png" width="430" alt="Pestaña Desktops del Clock Balloon mostrando cuatro escritorios virtuales horizontales con vistas previas del fondo y lista de ventanas">
+</p>
+
+<p align="center"><em>Popups del panel superior capturados el 15/12/2026 (Fedora 45,
+Plasma 6.8.4 Wayland): Dashboard (nombre de equipo y ciudad difuminados), Control Centre
+(SSID Wi-Fi difuminado), Performance y Desktops.</em></p>
+
+<p align="center"><img src="assets/demo/menu-overview.webp" width="880" alt="La cuadrícula de aplicaciones a pantalla completa de PunchiMenu abriéndose sobre el escritorio, desplazándose por filas y filtrando con búsqueda en vivo"></p>
+
+<p align="center"><em>PunchiMenu a pantalla completa abriéndose, desplazándose por las
+aplicaciones instaladas y filtrando con búsqueda en vivo (grabación del 15/12/2026 en
+Fedora 45; el conjunto de aplicaciones es del mantenedor).</em></p>
 
 <p align="center"><img src="assets/demo/punchimenu-context.webp" width="640" alt="El balloon del icono PunchiMenu del dock con las aplicaciones instaladas, Remove from Dock, Show PunchiMenu y Configure PunchiDock"></p>
 
 <p align="center"><em>El clic derecho sobre el icono Menu abre un balloon con las
-aplicaciones instaladas y las acciones del dock. Casi ocho segundos de la misma
-grabación; el conjunto de aplicaciones es del mantenedor.</em></p>
+aplicaciones instaladas y las acciones del dock (grabación del 13/11/2026 en Fedora 44;
+el conjunto de aplicaciones es del mantenedor).</em></p>
+
+<p align="center"><img src="assets/screenshots/dock-window-preview.png" width="760" alt="Dock mostrando una miniatura en vivo de ventana dentro del dock con su botón de cierre"></p>
 
 <p align="center"><img src="assets/screenshots/settings-general.png" width="240" alt="Ajustes generales con tamaño, ampliación, posición y aplicaciones recientes"> <img src="assets/screenshots/recent-applications-grid.png" width="260" alt="Contenedor de aplicaciones recientes mostrado como una cuadrícula de iconos"> <img src="assets/screenshots/fan-view.png" width="110" alt="Contenedor Home en el modo extra Fan"> <img src="assets/screenshots/context-system-settings.png" width="180" alt="Menú nativo de KDE en el elemento System Settings, como el menú de clic derecho de Dolphin"></p>
 
-<p align="center"><em>Las capturas muestran el dock, sus ajustes y sus popups en
-Fedora 44 con Plasma 6.8.2, KWin 6.8.2 y Quickshell 0.2.1 en Wayland. El fondo de
-pantalla, el cursor y el tema de escritorio son del mantenedor; el dock sigue el
-tema activo de Plasma.</em></p>
+<p align="center"><em>Vista previa de ventana en vivo dentro del dock (15/12/2026,
+Fedora 45 / Plasma 6.8.4) y capturas de ajustes, contenedores y menú contextual nativo
+de KDE (11/11/2026, Fedora 44 / Plasma 6.8.2). El fondo de pantalla, el cursor y el tema
+de escritorio son del mantenedor; el dock y el panel superior siguen el tema activo de
+Plasma.</em></p>
 
 [Más capturas y notas](assets/screenshots/README.md) · [Grabaciones de demostración](assets/demo/README.md).
 
@@ -178,7 +207,7 @@ completas, incluida la instalación con CMake y la desinstalación, están en
 ## Requisitos, RAM y GPU
 
 - **Requisitos de memoria:** **4 GiB mínimo** (acorde al límite de compilación de 1 trabajo por debajo de `4,6 GiB` en `scripts-user/lib/setup-resources.sh` y un pico de hasta `~400–450 MiB` PSS con popups abiertos junto a Plasma Wayland); **8 GiB+ recomendado** para múltiples monitores, vistas previas de ventanas, espectro PipeWire y compilaciones nativas paralelas.
-- **Consumo observado en ejecución** (medido con `/proc/<pid>/smaps_rollup` entre `qs`, `punchi-window-state` y el bloqueo en Fedora Wayland): `~232 MiB` PSS totales en arranque en frío y `~282–296 MiB` (`0,29 GiB`) PSS totales tras ~11 horas de uso continuo. Los popups del panel superior se cargan bajo demanda, se liberan al cerrarse y restringen las suscripciones de vista previa y fondo de **Desktops** a cuando esa pestaña está abierta.
+- **Consumo observado en ejecución** (medido con `/proc/<pid>/smaps_rollup` entre `qs`, `punchi-window-state` y el bloqueo en Fedora Wayland): `~232 MiB` PSS totales en arranque en frío y `~282–296 MiB` (`0,29 GiB`) PSS totales tras ~11 horas de uso continuo. Las ventanas, políticas y proveedores del panel superior permanecen descargados cuando **Show top panel** (`topBarEnabled`) está desactivado, el adaptador de sesión KDE se carga bajo demanda solo mientras el panel superior está activo o PunchiMenu está abierto, los popups se cargan bajo demanda y se liberan al cerrarse, las suscripciones de vista previa y fondo de **Desktops** solo se activan con esa pestaña abierta, y `RuntimeMemoryControl` difiere un pase de `malloc_trim(0)` de glibc cuando PunchiMenu y todos los popups del panel superior se cierran o el panel se desactiva.
 - **Reparto GPU vs CPU:** Qt Quick renderiza mediante RHI (`OpenGL`/`Vulkan` sobre Wayland EGL, sin respaldo por software), usando transformaciones por hardware (`Scale`/`Translate`/`opacity`) y shaders analíticos de una pasada (`Kirigami.ShadowedRectangle` / `ShadowedTexture`); el cálculo de onda en QML y los proveedores KDE/Wayland (`D-Bus`, `KService`, `PipeWire`, `sysfs`, `punchi-window-state`) corren en CPU. La telemetría NVIDIA (`libnvidia-ml.so.1`) omite GPUs dedicadas suspendidas en `D3cold` sin despertarlas.
 
 ## Compatibilidad
@@ -233,8 +262,12 @@ publicado.
 
 La base de este proyecto es [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
 el applet de Plasma cuyo dock, modelo de elementos, movimiento e interacción
-reconstruye este port con integración de escritorio para KDE/KWin. Consulta
-[NOTICE.md](NOTICE.md) para el código, los recursos y la atribución reutilizados.
+reconstruye este port con integración de escritorio para KDE/KWin. Por separado,
+el repositorio nativo [`plasma-workspace`](https://invent.kde.org/plasma/plasma-workspace)
+de KDE se utilizó como referencia de diseño y capacidades específicamente para el
+módulo de bandeja y controles rápidos del panel superior (y solo para ese módulo).
+Consulta [NOTICE.md](NOTICE.md) para el código, los recursos y la atribución
+reutilizados.
 
 ## Licencia
 

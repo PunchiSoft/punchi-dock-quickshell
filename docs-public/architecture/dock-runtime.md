@@ -243,14 +243,20 @@ with an offscreen window independently of KWin.
   `KService` / `PipeWire` / `sysfs` adapters, and `punchi-window-state` run on
   the CPU. NVIDIA GPU telemetry (`libnvidia-ml.so.1`) avoids waking suspended
   `D3cold` dGPUs.
-- **Bounded runtime overhead:** Top-panel popups are lazily loaded and released
-  after closing, `PunchiVirtualDesktopAdapter` and `desktopWallpaperUrl`
-  (`sourceSize: 240×135`) activate only while the **Desktops** tab is open,
-  non-magnifying icons bound their decode size, and `PunchiDistributionInfo`
-  shares one probe instance. Measured Fedora Wayland PSS (`smaps_rollup` across
-  `qs`, `punchi-window-state`, and lock helper) was `~232 MiB` on cold start and
-  `~282–296 MiB` after ~11 hours of use (`4 GiB` minimum system RAM, `8 GiB+`
-  recommended).
+- **Bounded runtime overhead:** While **Show top panel** (`topBarEnabled`) is
+  off, `PunchiTopBarHost` keeps top-panel windows, policies, and providers
+  unloaded, and `PunchiDockServices` loads the KDE session adapter lazily only
+  while the top panel is active or PunchiMenu is open. Top-panel popups load on
+  demand and release after closing, `PunchiVirtualDesktopAdapter` and
+  `desktopWallpaperUrl` (`sourceSize: 240×135`) activate only while the
+  **Desktops** tab is open, non-magnifying icons bound their decode size, and
+  `PunchiDistributionInfo` shares one probe instance. When PunchiMenu and all
+  top-panel popups close (or the top panel turns off), `RuntimeMemoryControl`
+  runs a deferred glibc `malloc_trim(0)` pass while Qt retains ownership of
+  garbage collection and image caches. Measured Fedora Wayland PSS
+  (`smaps_rollup` across `qs`, `punchi-window-state`, and lock helper) was
+  `~232 MiB` on cold start and `~282–296 MiB` after ~11 hours of use (`4 GiB`
+  minimum system RAM, `8 GiB+` recommended).
 
 ## References
 
