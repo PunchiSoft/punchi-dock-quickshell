@@ -27,11 +27,12 @@
 > [Validated environments](docs-public/getting-started/compatibility.md) ·
 > [Known limitations](docs-public/troubleshooting.md#known-limitations)
 
-<p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="The Punchi Dock Quickshell dock enlarging the icons around the pointer as it moves along the bar"></p>
+<p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="The Punchi Dock Quickshell dock magnifying icons around the pointer and showing live in-dock window previews with a close button"></p>
 
-<p align="center"><em>The dock magnifying the icons around the pointer on KDE Plasma
-6.8.2 with KWin 6.8.2 on Wayland. The launcher set is the maintainer's, not the
-first-run default.</em></p>
+<p align="center"><em>The dock magnifying icons around the pointer and expanding
+single-window launchers into live in-dock previews on Fedora 45 with KDE Plasma
+6.8.4, KWin 6.8.4 and Quickshell 0.2.1 on Wayland. The launcher set is the
+maintainer's, not the first-run default.</em></p>
 
 Punchi Dock Quickshell combines animated magnification, configurable application
 launchers, a fullscreen application menu, KDE context actions and media
@@ -93,10 +94,13 @@ pending work under `Unreleased`.
   item, and a Discover badge counting PackageKit, fwupd and Flatpak updates.
   [Read more](docs-public/features/media-and-updates.md)
 - **Top panel:** an optional bar at the top edge with a Punchi menu, KRunner,
-  system quick controls and a clock with a monthly calendar. It can reserve
-  space or hide automatically. Whether it appears over PunchiMenu is a separate
-  preference from the dock's. Plasma continues to own its panels, tray and
-  session services.
+  a passive StatusNotifier tray strip (third-party apps plus KDE's Discover
+  updates notifier), a Control Centre (Wi-Fi, Hotspot, Airplane Mode, Bluetooth,
+  quick apps, dark mode, brightness, volume and MPRIS), and a Clock Balloon
+  (Dashboard with weather and monthly calendar, Performance gauges, Media with a
+  live PipeWire audio spectrum, and horizontal Virtual Desktops). It can reserve
+  space, hide automatically, or unload completely when turned off, while Plasma
+  continues to own its panels, watcher and session services.
   [Read more](docs-public/features/top-panel.md)
 - **Appearance and motion:** continuous magnification, themed tooltips,
   two-hop launch feedback, bottom/left/right placement, per-screen docks and
@@ -109,24 +113,47 @@ pending work under `Unreleased`.
 
 ## Screenshots
 
-<p align="center"><img src="assets/demo/menu-overview.webp" width="880" alt="The fullscreen application menu opening over the desktop and scrolling through rows of application icons"></p>
+<p align="center"><img src="assets/demo/top-panel-media.webp" width="820" alt="The top panel center pill and Clock Balloon Media tab showing live PipeWire audio spectrum bars, wavy playback progress and transport controls"></p>
 
-<p align="center"><em>The corrected fullscreen menu opening from the dock and scrolling
-through the installed applications. Nearly eight seconds from the 2026-11-13 recording;
-the application set is the maintainer's.</em></p>
+<p align="center"><em>The optional top panel and Clock Balloon <strong>Media</strong>
+tab with its live PipeWire audio spectrum and wavy progress bar (2026-12-15
+recording on Fedora 45, KDE Plasma 6.8.4, KWin 6.8.4 and Quickshell 0.2.1 on
+Wayland).</em></p>
+
+<p align="center">
+  <img src="assets/screenshots/top-panel-dashboard.png" width="430" alt="Clock Balloon Dashboard tab with Fedora 45 system info, weather forecast, monthly calendar, System Status and power profile">
+  <img src="assets/screenshots/top-panel-control-centre.png" width="280" alt="Top panel Control Centre with Wi-Fi, Bluetooth, quick actions, Dark mode, Brightness, Volume and MPRIS media card">
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/top-panel-performance.png" width="430" alt="Clock Balloon Performance tab with CPU, RAM, NVIDIA GPU and Disk gauges plus power profile controls">
+  <img src="assets/screenshots/top-panel-desktops.png" width="430" alt="Clock Balloon Desktops tab showing four horizontal virtual desktops with wallpaper previews and window list">
+</p>
+
+<p align="center"><em>Top-panel popups captured on 2026-12-15 (Fedora 45, Plasma 6.8.4
+Wayland): Dashboard (hostname and city blurred), Control Centre (Wi-Fi SSID
+blurred), Performance and Desktops.</em></p>
+
+<p align="center"><img src="assets/demo/menu-overview.webp" width="880" alt="The fullscreen PunchiMenu application grid opening over the desktop, scrolling through rows and filtering applications with live search"></p>
+
+<p align="center"><em>The fullscreen PunchiMenu opening, scrolling through installed
+applications and filtering with live search (2026-12-15 Fedora 45 recording; the
+application set is the maintainer's).</em></p>
 
 <p align="center"><img src="assets/demo/punchimenu-context.webp" width="640" alt="The PunchiMenu dock icon balloon listing installed applications with Remove from Dock, Show PunchiMenu and Configure PunchiDock"></p>
 
 <p align="center"><em>Right-clicking the leading Menu icon opens a balloon with the
-installed applications and the dock actions. Nearly eight seconds from the same
-recording; the application set is the maintainer's.</em></p>
+installed applications and the dock actions (2026-11-13 Fedora 44 recording; the
+application set is the maintainer's).</em></p>
+
+<p align="center"><img src="assets/screenshots/dock-window-preview.png" width="760" alt="Dock showing a live in-dock window thumbnail preview with its close button"></p>
 
 <p align="center"><img src="assets/screenshots/settings-general.png" width="240" alt="General settings with size, magnification, position and recent applications"> <img src="assets/screenshots/recent-applications-grid.png" width="260" alt="Recent applications container shown as a grid of application icons"> <img src="assets/screenshots/fan-view.png" width="110" alt="Home container in the extra Fan popup mode"> <img src="assets/screenshots/context-system-settings.png" width="180" alt="Integrated native KDE menu on the System Settings dock item, like Dolphin's right-click menu"></p>
 
-<p align="center"><em>The captures show the dock, its settings and its popups on
-Fedora 44 with Plasma 6.8.2, KWin 6.8.2 and Quickshell 0.2.1 on Wayland. The
-wallpaper, cursor and desktop theme are the maintainer's; the dock follows the
-active Plasma theme.</em></p>
+<p align="center"><em>In-dock live window preview (2026-12-15, Fedora 45 / Plasma 6.8.4)
+and dock settings, containers and native KDE context menu captures (2026-11-11,
+Fedora 44 / Plasma 6.8.2). The wallpaper, cursor and desktop theme are the
+maintainer's; the dock and top panel follow the active Plasma theme.</em></p>
 
 [More captures and capture notes](assets/screenshots/README.md) · [Demo recordings](assets/demo/README.md).
 
@@ -172,7 +199,7 @@ including CMake installation and uninstall, are in
 ## Requirements, RAM and GPU
 
 - **Memory requirements:** **4 GiB minimum** (matching the 1-job build cap below `4.6 GiB` in `scripts-user/lib/setup-resources.sh` and budgeting up to `~400–450 MiB` peak PSS with popups open alongside Plasma Wayland); **8 GiB+ recommended** for multi-monitor setups, window previews, PipeWire spectrum and parallel native builds.
-- **Observed runtime footprint** (measured via `/proc/<pid>/smaps_rollup` across `qs`, `punchi-window-state` and lock helper on Fedora Wayland): `~232 MiB` total PSS on cold start and `~282–296 MiB` (`0.29 GiB`) total PSS after ~11 hours of desktop use. Top-panel popups load on demand, release after closing, and gate the Desktops preview/wallpaper subscriptions to when the **Desktops** tab is open.
+- **Observed runtime footprint** (measured via `/proc/<pid>/smaps_rollup` across `qs`, `punchi-window-state` and lock helper on Fedora Wayland): `~232 MiB` total PSS on cold start and `~282–296 MiB` (`0.29 GiB`) total PSS after ~11 hours of desktop use. Top-panel windows, policies and providers stay unloaded while **Show top panel** (`topBarEnabled`) is off, the KDE session adapter loads on demand only while the top panel is active or PunchiMenu is open, popups load on demand and release after closing, Desktops preview/wallpaper subscriptions activate only while the **Desktops** tab is open, and `RuntimeMemoryControl` defers a glibc `malloc_trim(0)` pass once PunchiMenu and all top-panel popups have closed or the top panel is disabled.
 - **GPU vs CPU split:** Qt Quick renders via RHI (`OpenGL`/`Vulkan` over Wayland EGL, never software fallback), using hardware transforms (`Scale`/`Translate`/`opacity`) and single-pass `Kirigami.ShadowedRectangle` / `ShadowedTexture` shaders; QML wave math and KDE/Wayland providers (`D-Bus`, `KService`, `PipeWire`, `sysfs`, `punchi-window-state`) run on the CPU. NVIDIA GPU telemetry (`libnvidia-ml.so.1`) skips suspended `D3cold` discrete GPUs without waking them.
 
 ## Compatibility

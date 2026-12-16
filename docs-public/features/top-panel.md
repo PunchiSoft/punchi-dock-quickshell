@@ -5,6 +5,13 @@ is enabled with **Settings → Panel → Show top panel**. Enabling, disabling,
 saving and discarding follow the same draft, Apply, Accept and Close rules as the
 rest of the settings window, without restarting Punchi.
 
+<p align="center"><img src="../../assets/demo/top-panel-media.webp" width="760" alt="The top panel center pill and Clock Balloon Media tab showing live PipeWire audio spectrum bars, wavy playback progress and transport controls"></p>
+
+<p align="center"><em>Top-panel center pill and Clock Balloon <strong>Media</strong>
+tab with live PipeWire audio spectrum bars (2026-12-15 Fedora 45 / KDE Plasma 6.8.4
+Wayland recording). See <a href="../../assets/screenshots/README.md">Screenshots</a>
+for Dashboard, Performance, Desktops and Control Centre captures.</em></p>
+
 ```text
 [Punchi]            [ 21:46 | Sat 5 Dec · CPU · EQ ]       [Search] [Quick controls]
     └─ About, System Settings, Discover,   │                    └─ Wi-Fi, Bluetooth, DND

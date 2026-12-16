@@ -4,12 +4,27 @@ Reference captures of Punchi Dock Quickshell running on the development machine.
 They document the current interface, not a default theme or a compatibility claim
 for another desktop.
 
-Recorded on 2026-11-11 on Fedora 44 with `plasmashell 6.8.2`, `kwin 6.8.2`,
+The top-panel and live dock preview captures were extracted on **2026-12-15** on
+Fedora 45 with `plasmashell 6.8.4`, `kwin 6.8.4`, Qt 6.11.2 and Quickshell 0.2.1
+on Wayland. The settings, container and native context-menu captures were
+recorded on **2026-11-11** on Fedora 44 with `plasmashell 6.8.2`, `kwin 6.8.2`,
 Qt 6.11.2, KDE Frameworks 6.31.0 and Quickshell 0.2.1 on Wayland. The wallpaper,
-cursor and desktop theme are the maintainer's; the dock and its windows follow
-the active Plasma theme through the configured palette.
+cursor and desktop theme are the maintainer's; the dock and top panel follow the
+active Plasma theme through the configured palette.
 
 ## Published captures
+
+### Top panel and live dock preview (2026-12-15, Fedora 45 / Plasma 6.8.4)
+
+| File | Shows |
+| --- | --- |
+| `top-panel-dashboard.png` | Clock Balloon **Dashboard** tab: OS info card, weather atmosphere and forecast, monthly calendar, System Status and power profile. Hostname and weather city are blurred. |
+| `top-panel-performance.png` | Clock Balloon **Performance** tab: CPU, RAM, NVIDIA GPU and Disk gauges, load average and power profile selector. |
+| `top-panel-desktops.png` | Clock Balloon **Desktops** tab: four horizontal virtual desktops with wallpaper thumbnails, open/minimized counts and window list. |
+| `top-panel-control-centre.png` | Top-panel **Control Centre**: Wi-Fi and Bluetooth toggles, quick-action grid, Dark mode switch, Brightness and Volume sliders, and MPRIS media card. The Wi-Fi SSID is blurred. |
+| `dock-window-preview.png` | Bottom dock showing a live in-dock window thumbnail preview with its close button. |
+
+### Dock settings, containers and KDE context menus (2026-11-11, Fedora 44 / Plasma 6.8.2)
 
 | File | Shows |
 | --- | --- |
@@ -24,20 +39,25 @@ the active Plasma theme through the configured palette.
 | `context-system-settings.png` | Integrated native KDE menu example: the dock menu for System Settings, with its KDE actions. |
 | `context-terminal.png` | Integrated native KDE menu example: the dock menu for Terminal, with new window and new tab actions. |
 
-The opaque popups are cropped to their own contour with a transparent background,
-so the desktop does not show through the menu edges. The fan view is translucent
-by design and keeps the desktop it sits on. The System Settings and Terminal
-captures only represent the integrated native KDE menu, like the menu Dolphin
-opens on right-click; they are not separate dock features. Containers use Grid,
-List and Detail normally; Fan is an extra mode available when the popup edge can
-host the arc, and a side dock presents a stored fan as Grid.
+The opaque 2026-11-11 popups are cropped to their own contour with a transparent
+background, so the desktop does not show through the menu edges. The fan view
+and the 2026-12-15 top-panel and live preview captures keep a clean wallpaper
+margin around their translucent surfaces and shadows. The System Settings and
+Terminal captures only represent the integrated native KDE menu, like the menu
+Dolphin opens on right-click; they are not separate dock features. Containers
+use Grid, List and Detail normally; Fan is an extra mode available when the
+popup edge can host the arc, and a side dock presents a stored fan as Grid.
 
 ## Privacy and capture notes
 
-The settings captures blur the profile header before publication. A Downloads
-container capture from the same session is not published because its labels show
-personal file names; the grid presentation is represented by
-`recent-applications-grid.png` instead.
+- `settings-*.png` blur the profile header before publication.
+- `top-panel-dashboard.png` blurs the hostname and weather city before
+  publication.
+- `top-panel-control-centre.png` blurs the connected Wi-Fi SSID and crops
+  outside the screen-recorder tray indicator.
+- Downloads container captures from both sessions are not published because
+  their labels show local file names; the grid presentation is represented by
+  `recent-applications-grid.png` instead.
 
 Keep published captures under 10 MB. Scale them in the README with the `width`
 attribute instead of rewriting the file, and avoid cropping the window so
