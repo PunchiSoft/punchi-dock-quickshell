@@ -965,8 +965,9 @@ TestCase {
         id: traySettingsMockFixture
         QtObject {
             property ListModel allItems: ListModel {
-                ListElement { itemId: "steam"; title: "Steam"; status: "Active" }
-                ListElement { itemId: "telegram"; title: "Telegram"; status: "Passive" }
+                ListElement { itemId: "steam"; title: "Steam"; toolTipTitle: "Steam"; iconSource: "steam"; status: "Active" }
+                ListElement { itemId: "telegram"; title: "Telegram"; toolTipTitle: "Telegram"; iconSource: "telegram"; status: "Passive" }
+                ListElement { itemId: "chrome_status_icon_1"; title: "ChatGPT"; toolTipTitle: "ChatGPT"; iconSource: "applications-internet"; status: "Active" }
             }
             property var items: allItems
         }
@@ -985,11 +986,18 @@ TestCase {
             { settings: settings, systemTray: mockTray })
         verify(waitForRendering(card))
 
+        const masterToggle = findChild(card, "topBarThirdPartyTrayEnabled")
         const steamSelector = findChild(card, "topBarTrayMode-steam")
         const telegramSelector = findChild(card, "topBarTrayMode-telegram")
+        const chatgptSelector = findChild(card, "topBarTrayMode-chatgpt")
+        const chatgptIcon = findChild(card, "topBarTrayMode-chatgpt-icon")
         const discordSelector = findChild(card, "topBarTrayMode-discord")
         const resetButton = findChild(card, "topBarTrayModesReset")
-        verify(steamSelector !== null && telegramSelector !== null && discordSelector !== null)
+        verify(masterToggle !== null && masterToggle.checked)
+        verify(steamSelector !== null && telegramSelector !== null
+            && chatgptSelector !== null && discordSelector !== null)
+        verify(findChild(card, "topBarTrayMode-chrome_status_icon_1") === null)
+        verify(chatgptIcon !== null && chatgptIcon.visible)
         verify(resetButton !== null && resetButton.visible)
 
         // Switching Telegram to "Always show" saves the override; Reset clears all overrides.
@@ -998,8 +1006,19 @@ TestCase {
         mouseClick(alwaysShowBtn)
         compare(settings.topBarTrayItemModes["telegram"], "shown")
 
+        // Hiding a Chromium/Electron tray app stores the stable title key.
+        const hideChatgptBtn = findChild(card, "topBarTrayMode-chatgpt-option-2")
+        verify(hideChatgptBtn !== null)
+        mouseClick(hideChatgptBtn)
+        compare(settings.topBarTrayItemModes["chatgpt"], "hidden")
+
         mouseClick(resetButton)
         compare(Object.keys(settings.topBarTrayItemModes).length, 0)
         verify(!resetButton.visible)
+
+        // Disabling the master toggle hides the rows and reveals the disabled notice.
+        masterToggle.toggle()
+        compare(settings.topBarThirdPartyTrayEnabled, false)
+        verify(findChild(card, "topBarTrayAppsDisabledNotice").visible)
     }
 }

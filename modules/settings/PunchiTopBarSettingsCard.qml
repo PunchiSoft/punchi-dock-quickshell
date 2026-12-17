@@ -7,8 +7,9 @@ import org.kde.kirigami as Kirigami
 import "../../config"
 import "../../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 
-// Optional top panel switch. The card edits the settings draft, so Apply,
-// Accept, Close and Escape keep the behaviour of every other General row.
+// Optional top panel chrome and menu button settings in Settings -> Panel -> Top panel.
+// The card edits the settings draft, so Apply, Accept, Close and Escape keep
+// the behaviour of every other settings row.
 PunchiSettingsCard {
     id: root
     required property PunchiShellSettings settings
@@ -31,42 +32,17 @@ PunchiSettingsCard {
         {value: "applets", text: qsTr("Applets only")},
         {value: "panel", text: qsTr("Panel and applets")}
     ]
-    readonly property PunchiClockFormat clockFormat: PunchiClockFormat {}
-    readonly property var clockTimeOptions: [
-        {value: "system", text: qsTr("System format")},
-        {value: "24h", text: qsTr("24-hour")},
-        {value: "24h-seconds", text: qsTr("24-hour with seconds")}
-    ]
-    readonly property var clockDateOptions: [
-        {value: "system", text: qsTr("System short format")},
-        {value: "numeric-short", text: qsTr("Numeric, two-digit year")},
-        {value: "numeric-long", text: qsTr("Numeric, four-digit year")},
-        {value: "named-abbreviated", text: qsTr("Abbreviated day and month")},
-        {value: "named-short", text: qsTr("Day and month names, two-digit year")},
-        {value: "named-long", text: qsTr("Day and month names, four-digit year")},
-        {value: "hidden", text: qsTr("Hidden")}
-    ]
-    readonly property var clockAlignmentOptions: [
-        {value: "center", text: qsTr("Centered")},
-        {value: "right", text: qsTr("Right edge")}
-    ]
-    readonly property var clockPopupModeOptions: [
-        {value: "balloon", text: qsTr("Dashboard balloon")},
-        {value: "calendar", text: qsTr("Compact calendar")}
-    ]
-    // A fixed sample makes the preview independent from the wall clock; the
-    // settings page can be opened at any time.
-    readonly property date clockPreviewDate: new Date(2026, 11, 3, 9, 8, 7)
-    readonly property string clockPreviewText: root.clockFormat.clockText(root.clockPreviewDate,
-        Qt.locale(), root.settings.topBarClockTimeFormat, root.settings.topBarClockDateFormat)
+
     function optionIndex(options, value): int {
         for (let index = 0; index < options.length; ++index)
             if (options[index].value === value) return index
         return 0
     }
+
     function focusFirst(): void {
         toggle.forceActiveFocus(Qt.TabFocusReason)
     }
+
     PunchiSettingsRow {
         Layout.fillWidth: true
         text: qsTr("Show top panel")
@@ -179,144 +155,6 @@ PunchiSettingsCard {
             Accessible.name: qsTr("Attach top bar to screen edge when a window touches it")
             checked: root.settings.topBarFloatingAttachOnContact
             onToggled: root.settings.topBarFloatingAttachOnContact = checked
-        }
-    }
-    Label {
-        text: qsTr("Clock")
-        font.weight: Font.DemiBold
-        color: Kirigami.Theme.textColor
-        Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.largeSpacing
-        Layout.topMargin: Kirigami.Units.smallSpacing
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Time")
-        ComboBox {
-            objectName: "topBarClockTimeFormat"
-            Accessible.name: qsTr("Clock time format")
-            model: root.clockTimeOptions.map(option => option.text)
-            currentIndex: root.optionIndex(root.clockTimeOptions,
-                root.settings.topBarClockTimeFormat)
-            onActivated: function(index) {
-                root.settings.topBarClockTimeFormat = root.clockTimeOptions[index].value
-            }
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Date")
-        ComboBox {
-            objectName: "topBarClockDateFormat"
-            Accessible.name: qsTr("Clock date format")
-            model: root.clockDateOptions.map(option => option.text)
-            currentIndex: root.optionIndex(root.clockDateOptions,
-                root.settings.topBarClockDateFormat)
-            onActivated: function(index) {
-                root.settings.topBarClockDateFormat = root.clockDateOptions[index].value
-            }
-        }
-    }
-    Label {
-        objectName: "topBarClockPreview"
-        Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.largeSpacing
-        Layout.rightMargin: Kirigami.Units.largeSpacing
-        Layout.topMargin: Kirigami.Units.smallSpacing
-        Layout.bottomMargin: Kirigami.Units.smallSpacing
-        text: qsTr("Preview: %1").arg(root.clockPreviewText)
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        color: Kirigami.Theme.disabledTextColor
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Clock position")
-        ComboBox {
-            objectName: "topBarClockAlignment"
-            Accessible.name: qsTr("Clock position")
-            model: root.clockAlignmentOptions.map(option => option.text)
-            currentIndex: root.optionIndex(root.clockAlignmentOptions,
-                root.settings.topBarClockAlignment)
-            onActivated: function(index) {
-                root.settings.topBarClockAlignment = root.clockAlignmentOptions[index].value
-            }
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Clock popup")
-        ComboBox {
-            objectName: "topBarClockPopupMode"
-            Accessible.name: qsTr("Clock popup style")
-            model: root.clockPopupModeOptions.map(option => option.text)
-            currentIndex: root.optionIndex(root.clockPopupModeOptions,
-                root.settings.topBarClockPopupMode)
-            onActivated: function(index) {
-                root.settings.topBarClockPopupMode = root.clockPopupModeOptions[index].value
-            }
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Show CPU pill in clock")
-        Switch {
-            objectName: "topBarClockShowCpuPill"
-            Accessible.name: qsTr("Show CPU pill in clock")
-            checked: root.settings.topBarClockShowCpuPill
-            onCheckedChanged: root.settings.topBarClockShowCpuPill = checked
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Show media equalizer in clock")
-        Switch {
-            objectName: "topBarClockShowMediaPill"
-            Accessible.name: qsTr("Show media equalizer in clock")
-            checked: root.settings.topBarClockShowMediaPill
-            onCheckedChanged: root.settings.topBarClockShowMediaPill = checked
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Show audio spectrum in Media tab")
-        Switch {
-            objectName: "topBarClockMediaSpectrumEnabled"
-            Accessible.name: qsTr("Show audio spectrum in Media tab")
-            checked: root.settings.topBarClockMediaSpectrumEnabled
-            onCheckedChanged: root.settings.topBarClockMediaSpectrumEnabled = checked
-        }
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Multicolor audio spectrum")
-        Switch {
-            objectName: "topBarClockMediaSpectrumMulticolor"
-            Accessible.name: qsTr("Multicolor audio spectrum")
-            enabled: root.settings.topBarClockMediaSpectrumEnabled
-            checked: root.settings.topBarClockMediaSpectrumMulticolor
-            onCheckedChanged: root.settings.topBarClockMediaSpectrumMulticolor = checked
-        }
-    }
-    Label {
-        objectName: "topBarClockMediaSpectrumNotice"
-        Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.largeSpacing
-        Layout.rightMargin: Kirigami.Units.largeSpacing
-        text: qsTr("The Media spectrum monitors system playback output only while the Media tab is open and playing; it never activates or records your microphone, though Plasma's tray indicator may label the process as using audio input.")
-        font: Kirigami.Theme.smallFont
-        color: Kirigami.Theme.disabledTextColor
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
-    }
-    PunchiSettingsRow {
-        Layout.fillWidth: true
-        text: qsTr("Show third-party system tray apps")
-        Switch {
-            objectName: "topBarThirdPartyTrayEnabled"
-            Accessible.name: qsTr("Show third-party system tray apps")
-            checked: root.settings.topBarThirdPartyTrayEnabled
-            onCheckedChanged: root.settings.topBarThirdPartyTrayEnabled = checked
         }
     }
     Label {

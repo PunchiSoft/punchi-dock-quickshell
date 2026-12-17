@@ -77,7 +77,7 @@ per-application visibility rules (`topBarTrayItemModes`: **Automatic**, **Always
 show**, or **Always hidden**), surfaces hidden/passive apps through a trailing
 overflow chevron (`topBarTrayOverflowButton`) and lazy popup with full
 activation, DBusMenu, scroll, and one-click pin controls, and provides a
-**System tray applications** card in **Settings → Panel → Top panel**. Native
+**Third-party applications** card in **Settings → Panel → System tray**. Native
 passive model exposure, hidden overflow partitioning, attention indicators,
 profile validation, and Settings UI persistence are covered by
 `system_tray_host`, `ClockBalloon`, `PunchiProfileDocument`, and `Settings`

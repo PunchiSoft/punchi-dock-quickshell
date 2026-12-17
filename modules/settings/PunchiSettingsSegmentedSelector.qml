@@ -12,12 +12,18 @@ ItemDelegate {
     property var options: []
     property int currentIndex: 0
     property string controlObjectName: ""
+    property string iconSource: ""
+    property string iconFallback: "application-x-executable"
     property bool mutedOverride: false
     property bool showSeparator: true
     signal activated(int index)
 
+    readonly property bool hasIcon: root.iconSource.length > 0
+    readonly property bool isBitmapIcon: root.iconSource.startsWith("data:")
+        || root.iconSource.startsWith("file:")
+        || root.iconSource.startsWith("/")
     readonly property bool stacked: root.availableWidth > 0
-        && root.availableWidth < (labelItem.implicitWidth + groupBox.implicitWidth + Kirigami.Units.largeSpacing)
+        && root.availableWidth < (labelRow.implicitWidth + groupBox.implicitWidth + Kirigami.Units.largeSpacing)
     readonly property color hairlineColor: Qt.rgba(Kirigami.Theme.textColor.r,
         Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16)
 
@@ -40,16 +46,57 @@ ItemDelegate {
         columnSpacing: Kirigami.Units.largeSpacing
         rowSpacing: Kirigami.Units.smallSpacing
 
-        Label {
-            id: labelItem
-            objectName: "settingsRowLabel"
+        RowLayout {
+            id: labelRow
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            text: root.text
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            font: root.font
-            color: root.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            spacing: Kirigami.Units.smallSpacing
+
+            Item {
+                objectName: root.controlObjectName ? root.controlObjectName + "-icon" : ""
+                visible: root.hasIcon
+                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                Layout.alignment: Qt.AlignVCenter
+                Accessible.ignored: true
+
+                Image {
+                    id: bitmapIcon
+                    anchors.fill: parent
+                    visible: root.hasIcon && root.isBitmapIcon
+                        && (status === Image.Ready || status === Image.Loading)
+                    source: root.hasIcon && root.isBitmapIcon ? root.iconSource : ""
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+                    cache: !root.iconSource.startsWith("data:")
+                    sourceSize: root.iconSource.startsWith("data:")
+                        ? Qt.size(-1, -1)
+                        : Qt.size(Kirigami.Units.iconSizes.smallMedium * 2,
+                            Kirigami.Units.iconSizes.smallMedium * 2)
+                    asynchronous: true
+                }
+
+                Kirigami.Icon {
+                    anchors.fill: parent
+                    visible: root.hasIcon && !bitmapIcon.visible
+                    source: root.hasIcon && !root.isBitmapIcon ? root.iconSource : root.iconFallback
+                    fallback: root.iconFallback
+                    isMask: false
+                }
+            }
+
+            Label {
+                id: labelItem
+                objectName: "settingsRowLabel"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: root.text
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                font: root.font
+                color: root.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            }
         }
 
         Rectangle {

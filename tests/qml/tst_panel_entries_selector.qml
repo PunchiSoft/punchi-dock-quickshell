@@ -18,7 +18,12 @@ TestCase {
     }
 
     Component {
-        id: cardComponent
+        id: trayCardComponent
+        PunchiSystemTraySettingsCard {}
+    }
+
+    Component {
+        id: controlCenterCardComponent
         PunchiControlCenterSettingsCard {}
     }
 
@@ -35,10 +40,11 @@ TestCase {
 
     function test_segmentedRowsKeyboardAndShowAllNotice(): void {
         const settings = createTemporaryObject(settingsComponent, test)
-        const card = createTemporaryObject(cardComponent, test, { settings: settings, width: 760 })
+        const card = createTemporaryObject(trayCardComponent, test, { settings: settings, width: 760 })
         verify(waitForRendering(card))
 
-        const ids = ["wifi", "bluetooth", "brightness", "volume", "media", "storage", "clipboard", "notifications", "desktopPeek"]
+        const ids = ["wifi", "bluetooth", "brightness", "volume", "media", "storage",
+            "clipboard", "keyboard", "kdeconnect", "notifications", "desktopPeek"]
         for (const id of ids) {
             const group = findByObjectName(card, "controlCenterMode-" + id)
             verify(group !== null)
@@ -94,13 +100,13 @@ TestCase {
 
     function test_narrowWidthStacksSegmentedRowAndDesignPreviewSwitches(): void {
         const settings = createTemporaryObject(settingsComponent, test)
-        const card = createTemporaryObject(cardComponent, test, { settings: settings, width: 760 })
-        verify(waitForRendering(card))
+        const ccCard = createTemporaryObject(controlCenterCardComponent, test, { settings: settings, width: 760 })
+        verify(waitForRendering(ccCard))
 
-        const controlsPane = findByObjectName(card, "designPreviewControlsPane")
-        const mediaPane = findByObjectName(card, "designPreviewMediaPane")
-        const preview = findByObjectName(card, "controlCenterLayoutPreview")
-        const surface = findByObjectName(card, "controlCenterPreviewSurface")
+        const controlsPane = findByObjectName(ccCard, "designPreviewControlsPane")
+        const mediaPane = findByObjectName(ccCard, "designPreviewMediaPane")
+        const preview = findByObjectName(ccCard, "controlCenterLayoutPreview")
+        const surface = findByObjectName(ccCard, "controlCenterPreviewSurface")
         verify(controlsPane !== null && mediaPane !== null && preview !== null && surface !== null)
         compare(preview.Accessible.name, "Compact design preview")
         verify(mediaPane.y >= controlsPane.y + controlsPane.height)
@@ -109,23 +115,28 @@ TestCase {
         const compactSurfaceWidth = surface.width
 
         settings.controlCenterLayout = "split"
-        verify(waitForRendering(card))
+        verify(waitForRendering(ccCard))
         compare(preview.Accessible.name, "Split design preview")
         verify(mediaPane.x >= controlsPane.x + controlsPane.width)
         verify(surface.width > compactSurfaceWidth)
         verify(surface.width <= preview.width)
 
-        const storageGroup = findByObjectName(card, "controlCenterMode-storage")
-        const row = storageGroup.parent.parent
-        verify(!row.stacked)
-
-        card.width = 340
-        verify(waitForRendering(card))
-        verify(row.stacked)
-        verify(storageGroup.width <= card.width)
+        ccCard.width = 340
+        verify(waitForRendering(ccCard))
         verify(!preview.effectiveSplit)
         compare(preview.Accessible.name, "Split design preview (stacked in narrow space)")
         verify(mediaPane.y >= controlsPane.y + controlsPane.height)
         verify(surface.width <= preview.width)
+
+        const trayCard = createTemporaryObject(trayCardComponent, test, { settings: settings, width: 760 })
+        verify(waitForRendering(trayCard))
+        const storageGroup = findByObjectName(trayCard, "controlCenterMode-storage")
+        const row = storageGroup.parent.parent
+        verify(!row.stacked)
+
+        trayCard.width = 340
+        verify(waitForRendering(trayCard))
+        verify(row.stacked)
+        verify(storageGroup.width <= trayCard.width)
     }
 }

@@ -555,7 +555,7 @@ TestCase {
         opacity.activated(0)
         floating.activated(0)
         mouseClick(control(window, "panelControlCenterTab"))
-        compare(control(window, "panelSettingsTabs").currentIndex, 1)
+        compare(control(window, "panelSettingsTabs").currentIndex, 2)
         centerMode.activated(3)
         compare(view.settings.controlCenterMode, "large")
         compare(centerMode.enabled, true)
@@ -672,7 +672,7 @@ TestCase {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
         mouseClick(control(window, "panelSettingsPage"))
-        mouseClick(control(window, "panelControlCenterTab"))
+        mouseClick(control(window, "panelSystemTrayTab"))
         const wifi = control(window, "controlCenterMode-wifi")
         const wifiHidden = control(window, "controlCenterMode-wifi-option-2")
         const wifiShown = control(window, "controlCenterMode-wifi-option-1")
@@ -700,6 +700,7 @@ TestCase {
         const view = control(window, "dockSettingsView")
         mouseClick(control(window, "panelSettingsPage"))
         compare(view.currentPage, 6)
+        mouseClick(control(window, "panelDashboardTab"))
         const time = control(window, "topBarClockTimeFormat")
         const date = control(window, "topBarClockDateFormat")
         const preview = control(window, "topBarClockPreview")
@@ -728,6 +729,7 @@ TestCase {
         verify(waitForRendering(window.contentItem))
         const reopened = control(window, "dockSettingsView")
         mouseClick(control(window, "panelSettingsPage"))
+        mouseClick(control(window, "panelDashboardTab"))
         const time2 = control(window, "topBarClockTimeFormat")
         const date2 = control(window, "topBarClockDateFormat")
         const preview2 = control(window, "topBarClockPreview")
@@ -751,6 +753,7 @@ TestCase {
         const view = control(window, "dockSettingsView")
         mouseClick(control(window, "panelSettingsPage"))
         compare(view.currentPage, 6)
+        mouseClick(control(window, "panelDashboardTab"))
 
         const align = control(window, "topBarClockAlignment")
         const mode = control(window, "topBarClockPopupMode")
@@ -759,10 +762,9 @@ TestCase {
         const spectrumEnabled = control(window, "topBarClockMediaSpectrumEnabled")
         const spectrumMulticolor = control(window, "topBarClockMediaSpectrumMulticolor")
         const spectrumNotice = control(window, "topBarClockMediaSpectrumNotice")
-        const trayEnabled = control(window, "topBarThirdPartyTrayEnabled")
         verify(align !== null && mode !== null && cpuPill !== null && mediaPill !== null
             && spectrumEnabled !== null && spectrumMulticolor !== null
-            && spectrumNotice !== null && trayEnabled !== null)
+            && spectrumNotice !== null)
         compare(spectrumNotice.text,
             "The Media spectrum monitors system playback output only while the Media tab is open and playing; it never activates or records your microphone, though Plasma's tray indicator may label the process as using audio input.")
 
@@ -774,6 +776,10 @@ TestCase {
         mediaPill.toggle()
         spectrumMulticolor.toggle()
         spectrumEnabled.toggle()
+
+        mouseClick(control(window, "panelSystemTrayTab"))
+        const trayEnabled = control(window, "topBarThirdPartyTrayEnabled")
+        verify(trayEnabled !== null)
         trayEnabled.toggle()
         compare(view.settings.topBarClockAlignment, "right")
         compare(view.settings.topBarClockPopupMode, "calendar")
@@ -1041,40 +1047,59 @@ TestCase {
         compare(view.currentPage, 6)
         const tabs = control(window, "panelSettingsTabs")
         const topTab = control(window, "panelTopBarTab")
+        const trayTab = control(window, "panelSystemTrayTab")
         const controlTab = control(window, "panelControlCenterTab")
         const dashboardTab = control(window, "panelDashboardTab")
         const topPage = control(window, "panelTopBarTabPage")
+        const trayPage = control(window, "panelSystemTrayTabPage")
         const controlPage = control(window, "panelControlCenterTabPage")
         const dashboardPage = control(window, "panelDashboardTabPage")
-        verify(tabs !== null && topTab !== null && controlTab !== null && dashboardTab !== null
-            && topPage !== null && controlPage !== null && dashboardPage !== null)
+        verify(tabs !== null && topTab !== null && trayTab !== null && controlTab !== null
+            && dashboardTab !== null && topPage !== null && trayPage !== null
+            && controlPage !== null && dashboardPage !== null)
         compare(tabs.currentIndex, 0)
-        verify(topPage.visible && !controlPage.visible && !dashboardPage.visible)
+        verify(topPage.visible && !trayPage.visible && !controlPage.visible && !dashboardPage.visible)
         verify(control(window, "topBarCard").visible)
         verify(control(window, "topBarFloating").visible)
 
-        // Switching to Control centre shows the Control centre card without mixing Top panel controls.
-        mouseClick(controlTab)
+        // Switching to System tray shows built-in indicators and third-party tray controls together.
+        mouseClick(trayTab)
         compare(tabs.currentIndex, 1)
-        verify(!topPage.visible && controlPage.visible && !dashboardPage.visible)
+        verify(!topPage.visible && trayPage.visible && !controlPage.visible && !dashboardPage.visible)
+        verify(control(window, "systemTraySettingsCard").visible)
+        verify(control(window, "controlCenterShowAll").visible)
+        verify(control(window, "topBarTrayAppsCard").visible)
+        verify(control(window, "topBarThirdPartyTrayEnabled").visible)
+        view.focusFirst()
+        tryCompare(control(window, "controlCenterShowAll"), "activeFocus", true)
+
+        // Switching to Control centre shows the Control centre card without mixing Top panel or tray controls.
+        mouseClick(controlTab)
+        compare(tabs.currentIndex, 2)
+        verify(!topPage.visible && !trayPage.visible && controlPage.visible && !dashboardPage.visible)
         verify(control(window, "controlCenterCard").visible)
         verify(control(window, "controlCenterLayout").visible)
-        verify(control(window, "controlCenterShowAll").visible)
         view.focusFirst()
         tryCompare(control(window, "controlCenterLayout"), "activeFocus", true)
 
-        // Switching to Dashboard tab shows Dashboard weather and power-profile color controls.
+        // Switching to Clock & Dashboard tab shows clock, standby pills, weather, power-profile and media controls.
         mouseClick(dashboardTab)
-        compare(tabs.currentIndex, 2)
-        verify(!topPage.visible && !controlPage.visible && dashboardPage.visible)
+        compare(tabs.currentIndex, 3)
+        verify(!topPage.visible && !trayPage.visible && !controlPage.visible && dashboardPage.visible)
+        verify(control(window, "clockSettingsCard").visible)
         verify(control(window, "dashboardSettingsCard").visible)
+        view.focusFirst()
+        tryCompare(control(window, "topBarClockTimeFormat"), "activeFocus", true)
         const weatherPill = control(window, "topBarClockShowWeatherPill")
+        const cpuPill = control(window, "topBarClockShowCpuPill")
+        const mediaPill = control(window, "topBarClockShowMediaPill")
         const weatherUnit = control(window, "topBarWeatherUnit")
         const colorEnabled = control(window, "dashboardPowerProfileColorEnabled")
         const saverColor = control(window, "dashboardPowerSaverColor")
         const perfColor = control(window, "dashboardPerformanceColor")
         const mediaArtworkStyle = control(window, "dashboardMediaArtworkStyle")
-        verify(weatherPill !== null && weatherUnit !== null && colorEnabled !== null
+        verify(weatherPill !== null && cpuPill !== null && mediaPill !== null
+            && weatherUnit !== null && colorEnabled !== null
             && saverColor !== null && perfColor !== null && mediaArtworkStyle !== null)
         weatherPill.toggle()
         weatherUnit.activated(1)
@@ -1085,16 +1110,20 @@ TestCase {
         compare(view.settings.topBarPowerSaverColor, "green")
         compare(view.settings.topBarClockMediaArtworkStyle, "cassette")
 
-        // Keyboard Left arrow twice on the tab bar returns through Control centre to Top panel.
+        // Keyboard Left arrow steps back through Control centre and System tray to Top panel.
         dashboardTab.forceActiveFocus(Qt.TabFocusReason)
         verify(dashboardTab.activeFocus)
         keyClick(Qt.Key_Left)
-        compare(tabs.currentIndex, 1)
+        compare(tabs.currentIndex, 2)
         controlTab.forceActiveFocus(Qt.TabFocusReason)
         verify(controlTab.activeFocus)
         keyClick(Qt.Key_Left)
+        compare(tabs.currentIndex, 1)
+        trayTab.forceActiveFocus(Qt.TabFocusReason)
+        verify(trayTab.activeFocus)
+        keyClick(Qt.Key_Left)
         compare(tabs.currentIndex, 0)
-        verify(topPage.visible && !controlPage.visible && !dashboardPage.visible)
+        verify(topPage.visible && !trayPage.visible && !controlPage.visible && !dashboardPage.visible)
         window.close()
     }
     function test_resetPendingAndReopen(): void {

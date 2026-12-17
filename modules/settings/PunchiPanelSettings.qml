@@ -6,8 +6,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../config"
 
-// Panel settings category separating top-panel configuration from
-// control-centre layout and entry preferences into dedicated tabs.
+// Panel settings category organizing top-panel chrome, system tray indicators
+// and apps, control-centre layout, and clock/dashboard preferences into four tabs.
 ColumnLayout {
     id: root
     required property PunchiShellSettings settings
@@ -19,8 +19,9 @@ ColumnLayout {
     spacing: Kirigami.Units.largeSpacing
 
     function focusFirst(): void {
-        if (panelTabs.currentIndex === 1) controlCenterCard.focusFirst()
-        else if (panelTabs.currentIndex === 2) dashboardCard.focusFirst()
+        if (panelTabs.currentIndex === 1) systemTrayCard.focusFirst()
+        else if (panelTabs.currentIndex === 2) controlCenterCard.focusFirst()
+        else if (panelTabs.currentIndex === 3) clockCard.focusFirst()
         else topBarCard.focusFirst()
     }
 
@@ -33,8 +34,15 @@ ColumnLayout {
         TabButton {
             id: topBarTab
             objectName: "panelTopBarTab"
-            width: panelTabs.availableWidth / 3
             text: qsTr("Top panel")
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+        }
+        TabButton {
+            id: systemTrayTab
+            objectName: "panelSystemTrayTab"
+            text: qsTr("System tray")
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
             }
@@ -42,7 +50,6 @@ ColumnLayout {
         TabButton {
             id: controlCenterTab
             objectName: "panelControlCenterTab"
-            width: panelTabs.availableWidth / 3
             text: qsTr("Control centre")
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
@@ -51,8 +58,7 @@ ColumnLayout {
         TabButton {
             id: dashboardTab
             objectName: "panelDashboardTab"
-            width: panelTabs.availableWidth / 3
-            text: qsTr("Dashboard")
+            text: qsTr("Clock & Dashboard")
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
             }
@@ -65,8 +71,12 @@ ColumnLayout {
         Layout.fillWidth: true
         currentIndex: panelTabs.currentIndex
         implicitHeight: currentIndex === 1
-            ? controlCenterTabPage.implicitHeight
-            : (currentIndex === 2 ? dashboardTabPage.implicitHeight : topBarTabPage.implicitHeight)
+            ? systemTrayTabPage.implicitHeight
+            : (currentIndex === 2
+                ? controlCenterTabPage.implicitHeight
+                : (currentIndex === 3
+                    ? dashboardTabPage.implicitHeight
+                    : topBarTabPage.implicitHeight))
 
         ColumnLayout {
             id: topBarTabPage
@@ -78,16 +88,29 @@ ColumnLayout {
                 id: topBarCard
                 settings: root.settings
             }
-            PunchiTopBarTraySettingsCard {
-                id: topBarTrayCard
-                settings: root.settings
-                systemTray: root.systemTray
-            }
             PunchiTopBarPlacementSettings {
                 settings: root.settings
                 screens: root.screens
                 primaryScreenName: root.primaryScreenName
                 runningApplications: root.runningApplications
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        ColumnLayout {
+            id: systemTrayTabPage
+            objectName: "panelSystemTrayTabPage"
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            PunchiSystemTraySettingsCard {
+                id: systemTrayCard
+                settings: root.settings
+            }
+            PunchiTopBarTraySettingsCard {
+                id: topBarTrayCard
+                settings: root.settings
+                systemTray: root.systemTray
             }
             Item { Layout.fillHeight: true }
         }
@@ -112,6 +135,10 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
+            PunchiClockSettingsCard {
+                id: clockCard
+                settings: root.settings
+            }
             PunchiDashboardSettingsCard {
                 id: dashboardCard
                 settings: root.settings

@@ -4,15 +4,33 @@
 const modes = ["auto", "shown", "hidden"]
 const maximumEntries = 128
 const maximumKeyLength = 128
+const genericItemIdPattern = /^(?:chrome_status_icon_\d+|appindicator\d*)$/i
+const ephemeralBusNamePattern = /^:\d+\.\d+$/
 
 function unsafeKey(key) {
     return key === "__proto__" || key === "constructor" || key === "prototype"
 }
 
-function normalizeKey(itemId, title) {
-    const rawId = typeof itemId === "string" ? itemId.trim() : ""
+function isGenericItemId(value) {
+    return genericItemIdPattern.test(value)
+}
+
+function stableTitleLabel(title, toolTipTitle) {
     const rawTitle = typeof title === "string" ? title.trim() : ""
-    let key = (rawId.length > 0 ? rawId : rawTitle)
+    if (rawTitle.length > 0 && !ephemeralBusNamePattern.test(rawTitle))
+        return rawTitle
+    const rawToolTip = typeof toolTipTitle === "string" ? toolTipTitle.trim() : ""
+    if (rawToolTip.length > 0 && !ephemeralBusNamePattern.test(rawToolTip))
+        return rawToolTip
+    return ""
+}
+
+function normalizeKey(itemId, title, toolTipTitle) {
+    const rawId = typeof itemId === "string" ? itemId.trim() : ""
+    const fallbackTitle = stableTitleLabel(title, toolTipTitle)
+    const preferred = rawId.length > 0 && (!isGenericItemId(rawId) || fallbackTitle.length === 0)
+        ? rawId : fallbackTitle
+    let key = preferred
         .replace(/[\u0000-\u001f\u007f]/g, "")
         .trim()
         .toLowerCase()
