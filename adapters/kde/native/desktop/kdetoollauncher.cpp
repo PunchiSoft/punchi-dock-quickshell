@@ -32,6 +32,7 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_lookandfeel"),
     QStringLiteral("kcm_about-distro"),
     QStringLiteral("kcm_kwin_virtualdesktops"),
+    QStringLiteral("kcm_keyboard"),
 };
 }
 

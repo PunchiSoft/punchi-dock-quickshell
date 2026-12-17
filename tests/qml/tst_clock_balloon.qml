@@ -1679,4 +1679,114 @@ TestCase {
         verify(!overflowBtn.visible)
         verify(!overflowPopup.openRequested)
     }
+
+    Component {
+        id: keyboardLayoutMockComponent
+        QtObject {
+            property bool available: true
+            property var layouts: [
+                { index: 0, shortName: "latam", displayName: "", longName: "Español (latinoamericano)", badge: "LATAM", current: true },
+                { index: 1, shortName: "us", displayName: "US", longName: "English (US)", badge: "US", current: false }
+            ]
+            property int layoutCount: layouts.length
+            property int currentIndex: 0
+            property string currentShortName: layouts[currentIndex] ? layouts[currentIndex].shortName : ""
+            property string currentDisplayName: layouts[currentIndex] ? layouts[currentIndex].badge : ""
+            property string currentLongName: layouts[currentIndex] ? layouts[currentIndex].longName : ""
+            property var calls: []
+            function setLayout(idx: int): bool {
+                calls.push("set:" + idx)
+                if (idx < 0 || idx >= layouts.length) return false
+                currentIndex = idx
+                layouts = layouts.map((entry, i) => Object.assign({}, entry, { current: i === idx }))
+                return true
+            }
+            function switchToNextLayout(): bool {
+                calls.push("next")
+                return setLayout((currentIndex + 1) % layouts.length)
+            }
+            function switchToPreviousLayout(): bool {
+                calls.push("prev")
+                return setLayout((currentIndex + layouts.length - 1) % layouts.length)
+            }
+        }
+    }
+
+    Component {
+        id: keyboardControlsComponent
+        QtObject {
+            property var keyboardLayout: null
+            property var tray: null
+            property var network: null
+            property var bluetooth: null
+            property var audio: null
+            property var brightness: null
+            property var media: null
+            property var storage: null
+            property var dnd: null
+            property var clipboard: null
+            property var energy: null
+            property var clock: null
+            property var telemetry: null
+            property var desktops: null
+            property var spectrum: null
+            property var weather: null
+        }
+    }
+
+    function test_keyboardLayoutIndicatorAndSwitcherBalloon(): void {
+        const kb = createTemporaryObject(keyboardLayoutMockComponent, test)
+        const controls = createTemporaryObject(keyboardControlsComponent, test, { keyboardLayout: kb })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls })
+        verify(waitForRendering(view))
+
+        const indicator = findChild(view, "panelIndicator-keyboard")
+        verify(indicator !== null && indicator.visible)
+        compare(indicator.text, "LATAM")
+
+        // Left-clicking opens the layout selector balloon and lets the user pick English (US).
+        mouseClick(indicator)
+        const entryPopup = findChild(view, "topBarEntryPopup")
+        verify(entryPopup !== null)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        const row1 = findChild(entryPopup.contentItem, "topBarKeyboardLayoutRow-1")
+        verify(row1 !== null && row1.visible)
+        mouseClick(row1)
+        compare(kb.calls, ["set:1"])
+        compare(indicator.text, "US")
+
+        // Middle-click and scroll wheel switch directly without reopening the popup.
+        mouseClick(indicator, indicator.width / 2, indicator.height / 2, Qt.MiddleButton)
+        compare(kb.calls, ["set:1", "next", "set:0"])
+        compare(indicator.text, "LATAM")
+
+        mouseWheel(indicator, indicator.width / 2, indicator.height / 2, 0, -120)
+        compare(kb.calls, ["set:1", "next", "set:0", "next", "set:1"])
+        compare(indicator.text, "US")
+
+        // Settings gear emits settingsModuleRequested("keyboard").
+        let requestedModules = []
+        view.settingsModuleRequested.connect(module => requestedModules.push(module))
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        const settingsBtn = findChild(entryPopup.contentItem, "topBarKeyboardSettings")
+        verify(settingsBtn !== null)
+        mouseClick(settingsBtn)
+        compare(requestedModules, ["keyboard"])
+
+        // Automatic hides a single-layout host; Always show forces it visible; Hidden hides it.
+        kb.layouts = [
+            { index: 0, shortName: "latam", displayName: "", longName: "Español (latinoamericano)", badge: "LATAM", current: true }
+        ]
+        kb.layoutCount = 1
+        kb.currentIndex = 0
+        tryVerify(() => !indicator.visible)
+
+        view.panelItemModes = ({ keyboard: "shown" })
+        tryVerify(() => indicator.visible)
+
+        view.panelItemModes = ({ keyboard: "hidden" })
+        tryVerify(() => !indicator.visible)
+    }
 }

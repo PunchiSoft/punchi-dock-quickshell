@@ -17,6 +17,7 @@ QtObject {
     readonly property var media: controls ? controls.media : null
     readonly property var storage: controls ? controls.storage : null
     readonly property var clipboard: controls && controls.clipboard ? controls.clipboard : null
+    readonly property var keyboardLayout: controls && controls.keyboardLayout ? controls.keyboardLayout : null
     readonly property var energy: controls && controls.energy ? controls.energy : null
     readonly property var desktopPeek: controls && controls.desktopPeek ? controls.desktopPeek : null
     readonly property var entries: [
@@ -45,6 +46,11 @@ QtObject {
             status: energy ? energy.statusText : ""},
         {id: "clipboard", text: qsTr("Clipboard"), icon: "klipper-symbolic",
             relevant: !!(clipboard && clipboard.available), enabled: !!(clipboard && clipboard.available), status: ""},
+        {id: "keyboard", text: qsTr("Keyboard layout"), icon: "input-keyboard",
+            relevant: !!(keyboardLayout && keyboardLayout.available && keyboardLayout.layoutCount > 1),
+            enabled: !!(keyboardLayout && keyboardLayout.available),
+            status: keyboardLayout ? keyboardLayout.currentLongName : "",
+            badge: keyboardLayout ? keyboardLayout.currentDisplayName : ""},
         {id: "desktopPeek", text: qsTr("Peek at Desktop"), icon: "user-desktop",
             relevant: false, enabled: !!(desktopPeek && desktopPeek.available), status: ""}
     ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))

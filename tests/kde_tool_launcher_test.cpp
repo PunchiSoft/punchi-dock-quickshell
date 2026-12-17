@@ -189,6 +189,7 @@ void KdeToolLauncherTest::readsKwinEffectEnabledAndRejectsUnknownShortcuts()
 {
     KdeToolLauncher launcher;
     QVERIFY(launcher.settingsModuleSupported(QStringLiteral("kcm_kwin_virtualdesktops")));
+    QVERIFY(launcher.settingsModuleSupported(QStringLiteral("kcm_keyboard")));
     QCOMPARE(launcher.invokeKwinShortcut(QStringLiteral("UnknownAction")), false);
 
     const QByteArray oldConfigHome = qgetenv("XDG_CONFIG_HOME");

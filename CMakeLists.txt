@@ -86,6 +86,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/audiomixer.h adapters/kde/native/desktop/audiomixer.cpp
         adapters/kde/native/desktop/clipboardcontrol.h adapters/kde/native/desktop/clipboardcontrol.cpp
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
+        adapters/kde/native/desktop/keyboardlayoutcontrol.h adapters/kde/native/desktop/keyboardlayoutcontrol.cpp
         adapters/kde/native/desktop/runtimememorycontrol.h adapters/kde/native/desktop/runtimememorycontrol.cpp
         adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
         adapters/kde/native/desktop/wificonnector.h adapters/kde/native/desktop/wificonnector.cpp
@@ -248,6 +249,11 @@ if(BUILD_TESTING)
     target_include_directories(virtual_desktop_control_test PRIVATE ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(virtual_desktop_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
+    add_executable(keyboard_layout_control_test tests/keyboard_layout_control_test.cpp
+        adapters/kde/native/desktop/keyboardlayoutcontrol.cpp)
+    target_include_directories(keyboard_layout_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(keyboard_layout_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
     add_executable(menu_shortcut_controller_test tests/menu_shortcut_controller_test.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.cpp)
     target_include_directories(menu_shortcut_controller_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -540,6 +546,10 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:virtual_desktop_control_test>)
     set_tests_properties(virtual_desktop_control PROPERTIES TIMEOUT 45)
+    add_test(NAME keyboard_layout_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:keyboard_layout_control_test>)
+    set_tests_properties(keyboard_layout_control PROPERTIES TIMEOUT 45)
     add_test(NAME window_activation_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -722,6 +732,7 @@ if(BUILD_TESTING)
         kwin_minimize_effect
         kwin_tiling_editor
         virtual_desktop_control
+        keyboard_layout_control
         menu_shortcut_controller
         global_shortcut_hints
         window_models

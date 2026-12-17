@@ -32,7 +32,7 @@ this page tracks scope and status, not behavior details.
 | 5f | Compact grouped control centre with contextual KDE settings, quick apps, Display Configuration OSD and tested conditional media/storage sections | Implemented; dark/high-DPI captures and component close/focus tests passed; real KWin input and physical USB removal remain pending |
 | 5g | Expanded Punchi menu: KDE access rows, Recent Items, System Monitor fallback and five SessionManagement actions | Local implementation validated by QML/component tests and the adapter contract; real destination/confirmation dialogs and Force Quit remain pending |
 | 5h | Clock Balloon (Dashboard 3-column layout, Weather atmosphere, Performance telemetry & power profiles, Media + PipeWire spectrum, horizontal Desktops strip + wallpaper previews + window activation), Power & Battery indicator, independent Notification history bell, Control Centre **Airplane Mode** + **Wi-Fi Hotspot**, and floating panel window-contact attach | Implemented; headless CTest (`unit`\|`qml`) and Fedora 45 Wayland live session inspection complete |
-| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates and hidden tray icons / per-application visibility implemented (`system_tray_host`, `ClockBalloon`, `PunchiProfileDocument` & `DockSettings` tests); keyboard/input and devices/services entries planned |
+| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates, hidden tray icons / per-app visibility, and keyboard layout switcher implemented; remaining keyboard/input and devices/services entries planned |
 
 Keep each stage independently useful and reversible. Shared settings, theme,
 services, and interaction primitives must be reused across modules.
@@ -83,9 +83,24 @@ profile validation, and Settings UI persistence are covered by
 `system_tray_host`, `ClockBalloon`, `PunchiProfileDocument`, and `Settings`
 tests.
 
+### Keyboard layout indicator and switcher (Implemented)
+
+The [top panel](features/top-panel.md#third-party-tray-strip) now exposes a
+native **Keyboard layout** entry (`panelIndicator-keyboard`) over KWin's
+`org.kde.keyboard` (`/Layouts`, `org.kde.KeyboardLayouts`) D-Bus interface
+(`KeyboardLayoutControl`, `PunchiKeyboardLayoutAdapter`,
+`PunchiKeyboardLayoutService`, `PunchiTopBarKeyboardControl`). **Automatic**
+displays the short-code badge (`LATAM`, `US`, etc.) when more than one layout is
+configured, **Always show** pins it even for a single layout, and **Hidden**
+removes it. Left-clicking opens the layout-selection balloon with `kcm_keyboard`
+access; middle-click and wheel scroll cycle layouts directly. Covered by
+`keyboard_layout_control` (private D-Bus mock), `kde_tool_launcher`,
+`adapter_contract`, `PanelItems`, and `ClockBalloon` tests; keyboard lock
+indicators, input-method switching, and dwell clicking remain planned.
+
 ### Pending tray capabilities
 
 | Area | Pending work |
 |---|---|
 | Devices and services | Dedicated entries for KDE Connect, printers and print jobs, Plasma Vault, and the camera-in-use indicator. |
-| Keyboard and input | Current keyboard layout and layout switching, keyboard lock indicators, input-method switching, and access to dwell clicking. |
+| Keyboard and input | Keyboard lock indicators (Caps/Num Lock), input-method switching, and access to dwell clicking. |

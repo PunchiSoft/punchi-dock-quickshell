@@ -46,6 +46,7 @@ QtObject {
         case "theme": return "kcm_lookandfeel"
         case "about": return "kcm_about-distro"
         case "desktops": return "kcm_kwin_virtualdesktops"
+        case "keyboard": return "kcm_keyboard"
         }
         return ""
     }

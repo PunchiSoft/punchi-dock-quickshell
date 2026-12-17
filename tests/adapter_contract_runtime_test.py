@@ -83,6 +83,8 @@ ShellRoot {
     PunchiAudioSpectrumService { id: audioSpectrumService; provider: audioSpectrum }
     PunchiSystemTrayAdapter { id: systemTray }
     PunchiSystemTrayService { id: systemTrayService; provider: systemTray }
+    PunchiKeyboardLayoutAdapter { id: keyboardLayout }
+    PunchiKeyboardLayoutService { id: keyboardLayoutService; provider: keyboardLayout }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -342,10 +344,24 @@ ShellRoot {
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(about) is not the About KCM")
         if (!tools.launcher.settingsModuleSupported("kcm_about-distro"))
             probe.fail("KdeToolLauncher does not allow kcm_about-distro")
+        probe.checkMethods(keyboardLayout, "PunchiKeyboardLayoutAdapter",
+            ["refresh", "setLayout", "switchToNextLayout", "switchToPreviousLayout"])
+        probe.checkProperties(keyboardLayout, "PunchiKeyboardLayoutAdapter",
+            ["active", "available", "layouts", "layoutCount", "currentIndex",
+             "currentShortName", "currentDisplayName", "currentLongName"])
+        probe.checkMethods(keyboardLayoutService, "PunchiKeyboardLayoutService",
+            ["refresh", "setLayout", "switchToNextLayout", "switchToPreviousLayout"])
+        probe.checkProperties(keyboardLayoutService, "PunchiKeyboardLayoutService",
+            ["available", "layouts", "layoutCount", "hasMultipleLayouts", "currentIndex",
+             "currentShortName", "currentDisplayName", "currentLongName"])
         if (tools.settingsModuleId("desktops") !== "kcm_kwin_virtualdesktops")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(desktops) is not kcm_kwin_virtualdesktops")
         if (!tools.launcher.settingsModuleSupported("kcm_kwin_virtualdesktops"))
             probe.fail("KdeToolLauncher does not allow kcm_kwin_virtualdesktops")
+        if (tools.settingsModuleId("keyboard") !== "kcm_keyboard")
+            probe.fail("PunchiKdeToolAdapter.settingsModuleId(keyboard) is not kcm_keyboard")
+        if (!tools.launcher.settingsModuleSupported("kcm_keyboard"))
+            probe.fail("KdeToolLauncher does not allow kcm_keyboard")
         if (tools.launcher.settingsModuleSupported("not-a-real-module"))
             probe.fail("KdeToolLauncher accepted an unknown module")
         probe.checkMethods(sessionAdapter, "PunchiSessionManagementAdapter",

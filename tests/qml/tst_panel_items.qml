@@ -15,6 +15,9 @@ TestCase {
         verify(Items.inPanel({wifi: "hidden"}, true, "wifi", false))
         verify(!Items.valid({wifi: "disabled"}))
         verify(Items.valid({notifications: "shown"}))
+        verify(Items.valid({keyboard: "shown"}))
+        verify(Items.inPanel({keyboard: "shown"}, false, "keyboard", false))
+        verify(!Items.inPanel({keyboard: "hidden"}, false, "keyboard", true))
         verify(Items.valid({dnd: "shown", wifi: "hidden"}))
         verify(!Items.inPanel({dnd: "shown"}, true, "dnd", true))
     }

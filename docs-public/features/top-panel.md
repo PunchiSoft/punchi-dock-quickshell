@@ -615,6 +615,17 @@ previews, search and actions. KDE controls this popup's position and dismissal;
 it is not embedded in a Punchi balloon. Automatic shows the indicator while
 Klipper is available. Choose **Hidden** to hide the indicator.
 
+**Keyboard layout** has a configurable panel indicator (`panelIndicator-keyboard`)
+backed natively by KWin's `org.kde.keyboard` (`/Layouts`,
+`org.kde.KeyboardLayouts`) D-Bus service through `KeyboardLayoutControl`,
+`PunchiKeyboardLayoutAdapter`, and `PunchiKeyboardLayoutService` (no shell
+calls). **Automatic** shows the short-code badge (such as `LATAM` or `US`) while
+two or more layouts are configured and hides it for a single-layout session;
+**Always show** keeps the badge visible even with one layout; **Hidden** removes
+it from the bar. Left-clicking opens a balloon listing all configured layouts
+plus **Configure Keyboard…** (`kcm_keyboard`); middle-clicking or scrolling the
+wheel over the badge cycles to the next or previous layout directly.
+
 **Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
 through the local D-Bus session. Klipper retains ownership of clipboard access,
 history and settings. Punchi's Klipper integration does not read, copy, store or

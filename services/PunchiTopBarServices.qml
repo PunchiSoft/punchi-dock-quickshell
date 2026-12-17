@@ -159,6 +159,10 @@ QtObject {
     readonly property PunchiSystemTrayService tray: PunchiSystemTrayService {
         provider: root.trayProvider
     }
+    readonly property var keyboardLayoutProvider: keyboardLayoutLoader.item
+    readonly property PunchiKeyboardLayoutService keyboardLayout: PunchiKeyboardLayoutService {
+        provider: root.keyboardLayoutProvider
+    }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
     }
@@ -295,6 +299,12 @@ QtObject {
         active: root.systemTrayNeeded
         component: Component {
             PunchiSystemTrayAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader keyboardLayoutLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiKeyboardLayoutAdapter { active: true }
         }
     }
 }

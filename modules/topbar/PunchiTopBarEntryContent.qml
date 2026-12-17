@@ -51,6 +51,7 @@ Flickable {
             case "dnd": return dnd
             case "energy": return energy
             case "energyMenu": return energyMenu
+            case "keyboard": return keyboard
             default: return null
             }
         }
@@ -151,6 +152,15 @@ Flickable {
             control: root.controls ? root.controls.energy : null
             onBackRequested: root.backRequested()
             onSettingsRequested: root.settingsRequested("energy")
+        }
+    }
+    Component {
+        id: keyboard
+        PunchiTopBarKeyboardControl {
+            control: root.controls ? root.controls.keyboardLayout : null
+            reducedMotion: root.reducedMotion
+            onSettingsRequested: root.settingsRequested("keyboard")
+            onLayoutSelected: root.backRequested()
         }
     }
 }

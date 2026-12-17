@@ -34,6 +34,7 @@ PunchiSettingsCard {
         {id: "media", text: qsTr("Media")},
         {id: "storage", text: qsTr("Removable storage")},
         {id: "clipboard", text: qsTr("Clipboard")},
+        {id: "keyboard", text: qsTr("Keyboard layout")},
         {id: "notifications", text: qsTr("Notifications")},
         {id: "desktopPeek", text: qsTr("Peek at Desktop")}
     ]
@@ -184,6 +185,7 @@ PunchiSettingsCard {
             text: row.modelData.text
             controlObjectName: "controlCenterMode-" + row.modelData.id
             options: row.modelData.id === "clipboard" || row.modelData.id === "notifications"
+                || row.modelData.id === "keyboard"
                 ? [root.modeLabels[0], root.modeLabels[1], qsTr("Hidden")] : root.modeLabels
             mutedOverride: !!(root.settings && root.settings.panelShowAll)
             showSeparator: row.index + 1 < root.entries.length
