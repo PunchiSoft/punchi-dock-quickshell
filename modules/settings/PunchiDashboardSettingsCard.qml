@@ -7,14 +7,14 @@ import org.kde.kirigami as Kirigami
 import "../../config"
 import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
-// Dashboard preferences inside Settings -> Panel -> Dashboard: weather clock
-// pill, temperature unit, and active power-profile tile/badge color rules.
+// Dashboard and Media tab preferences inside Settings -> Panel -> Clock & Dashboard:
+// temperature unit, active power-profile colors, artwork style, and audio spectrum.
 PunchiSettingsCard {
     id: root
     required property PunchiShellSettings settings
     objectName: "dashboardSettingsCard"
     Layout.fillWidth: true
-    title: qsTr("Dashboard")
+    title: qsTr("Dashboard & Media")
 
     readonly property var weatherUnitOptions: [
         {value: "system", text: qsTr("System locale")},
@@ -43,7 +43,7 @@ PunchiSettingsCard {
     }
 
     function focusFirst(): void {
-        weatherPillSwitch.forceActiveFocus(Qt.TabFocusReason)
+        weatherUnitCombo.forceActiveFocus(Qt.TabFocusReason)
     }
 
     Label {
@@ -56,21 +56,10 @@ PunchiSettingsCard {
 
     PunchiSettingsRow {
         Layout.fillWidth: true
-        text: qsTr("Show weather pill in clock")
-        Switch {
-            id: weatherPillSwitch
-            objectName: "topBarClockShowWeatherPill"
-            Accessible.name: qsTr("Show weather pill in clock")
-            checked: root.settings.topBarClockShowWeatherPill
-            onCheckedChanged: root.settings.topBarClockShowWeatherPill = checked
-        }
-    }
-
-    PunchiSettingsRow {
-        Layout.fillWidth: true
         text: qsTr("Weather temperature unit")
         showSeparator: true
         ComboBox {
+            id: weatherUnitCombo
             objectName: "topBarWeatherUnit"
             Accessible.name: qsTr("Weather temperature unit")
             model: root.weatherUnitOptions.map(option => option.text)
@@ -175,5 +164,42 @@ PunchiSettingsCard {
                 root.settings.topBarClockMediaArtworkStyle = root.mediaArtworkOptions[index].value
             }
         }
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Show audio spectrum in Media tab")
+        Switch {
+            objectName: "topBarClockMediaSpectrumEnabled"
+            Accessible.name: qsTr("Show audio spectrum in Media tab")
+            checked: root.settings.topBarClockMediaSpectrumEnabled
+            onCheckedChanged: root.settings.topBarClockMediaSpectrumEnabled = checked
+        }
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Multicolor audio spectrum")
+        showSeparator: false
+        Switch {
+            objectName: "topBarClockMediaSpectrumMulticolor"
+            Accessible.name: qsTr("Multicolor audio spectrum")
+            enabled: root.settings.topBarClockMediaSpectrumEnabled
+            checked: root.settings.topBarClockMediaSpectrumMulticolor
+            onCheckedChanged: root.settings.topBarClockMediaSpectrumMulticolor = checked
+        }
+    }
+
+    Label {
+        objectName: "topBarClockMediaSpectrumNotice"
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        text: qsTr("The Media spectrum monitors system playback output only while the Media tab is open and playing; it never activates or records your microphone, though Plasma's tray indicator may label the process as using audio input.")
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
     }
 }

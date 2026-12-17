@@ -16,7 +16,7 @@ hover the dock to check the pending zoom. The preview is not saved:
 | **Windows** | The button that opens KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations |
 | **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
-| **Panel** | The optional top-panel switch, visibility, height, icon size, clock formats, opacity, floating, screen/desktop placement, the control-centre size modes and the Punchi menu button icon/text |
+| **Panel** | Four tabs organizing top-panel chrome and placement (**Top panel**), built-in indicators and third-party tray apps (**System tray**), control-centre layout/size and quick launch apps (**Control centre**), and clock formats, standby pills, weather, power-profile colors, and media spectrum (**Clock & Dashboard**) |
 | **Profile** | Portable profile export and import with preview |
 | **About** | Application version, website and issue links, license, authors and the **Made with love** dedication |
 
@@ -45,28 +45,36 @@ the list/detail rows and the fan keep independent glyph sizes.
 **Menu** changes apply to the open fullscreen menu without a restart. See
 [PunchiMenu](../features/punchimenu.md#settings).
 
-**Panel** edits the top panel and its Quick controls card. The **Clock** section
-chooses the time and date formats independently and previews the combination
-with a fixed sample date; see [Clock formats](../features/top-panel.md#clock-formats).
-It also configures the centered **Clock Well** vs right alignment, the
-4-tab **Balloon** vs standalone **Calendar** popup, the CPU `%` and MPRIS
-equalizer standby pills, the **Audio spectrum in Media tab** and **Multicolor
-audio spectrum** switches (with an explanatory note that the PipeWire audio
-monitor is capture-only and does not turn on any microphone), the **Show
-third-party system tray apps** strip, and the **System tray applications** card
-for per-application visibility (`Automatic`, `Always show`, or `Always hidden`,
-persisted in `topBarTrayItemModes` with a **Reset all to automatic** action).
-The control centre
-offers Auto, Small, Medium, Large and Full height, plus a Custom switch and a
-75–150 % width slider. The selected profile and the Custom percentage apply live
-and are saved with the profile; an older profile that stored only the numeric
-percentage opens as Custom with that value. See
-[Top panel](../features/top-panel.md#control-centre-size). The **Menu button**
-section previews and chooses a theme icon through the shared icon picker, restores
-the default, toggles the label and edits a one-line custom text; the field is
-hidden while Show text is off and its value is retained. The icon, switch and text
-apply live and are saved/exported with the profile. See
-[Menu button](../features/top-panel.md#menu-button).
+**Panel** is organized into four tabs:
+
+- **Top panel**: enables the optional top bar and configures height, icon size,
+  visibility, staying over Punchi Menu, opacity, floating mode, **Attach on
+  window contact**, the **Menu button** (theme icon picker, default restore,
+  label toggle, and one-line custom text whose value is retained when hidden;
+  see [Menu button](../features/top-panel.md#menu-button)), and **Screens and
+  desktops** placement.
+- **System tray**: groups built-in **System indicators** (**Show all** and
+  per-entry placement selectors for Wi-Fi, Bluetooth, Brightness, Volume, Media,
+  Removable storage, Clipboard, Keyboard layout, KDE Connect, Notifications, and
+  Peek at Desktop) alongside **Third-party applications** (**Show third-party
+  system tray apps**, the live dynamic list of registered SNI apps with their
+  icons and `Automatic` / `Always show` / `Always hidden` selectors persisted in
+  `topBarTrayItemModes`, and **Reset all to automatic**).
+- **Control centre**: chooses Compact or Split design (with a live schematic
+  preview), size profiles (`Auto`, `Small`, `Medium`, `Large`, `Full height`)
+  plus a **Custom** switch and `75–150 %` width slider (older profiles storing
+  only the numeric percentage open as Custom with that value; see
+  [Top panel](../features/top-panel.md#control-centre-size)), and pinned **Quick
+  launch apps**.
+- **Clock & Dashboard**: **Clock** configures independent time and date formats
+  with a fixed-sample preview (see [Clock formats](../features/top-panel.md#clock-formats)),
+  centered **Clock Well** vs right alignment, 4-tab **Dashboard balloon** vs
+  **Compact calendar**, and all three standby clock pills (**Weather**, **CPU**,
+  and **Media equalizer**). **Dashboard & Media** configures the weather
+  temperature unit, active **Power profile** tint colors, **Media artwork
+  style**, and the **Audio spectrum in Media tab** and **Multicolor audio
+  spectrum** switches (with the explanatory note that the PipeWire audio monitor
+  is capture-only and does not activate any microphone).
 
 **Profile** exports the pending values and previews an import before it replaces
 the draft. See [Profiles](profiles.md).
@@ -136,7 +144,7 @@ both files exist, the new filename takes precedence and neither is overwritten.
 
 ## Panel entry placement
 
-Settings → Panel → Panel entries offers Automatic, Always show and Only in control
+Settings → Panel → System tray → System indicators offers Automatic, Always show and Only in control
 centre. These choices do not disable devices. Automatic temporarily avoids
 centre duplication for media, Do Not Disturb, storage and Clipboard while the
 corresponding indicator actually fits in the panel; overflow restores access.
@@ -157,7 +165,7 @@ The independent controlCenterLayout preset selects compact (default) or split,
 with a live schematic preview using the active Kirigami palette. Size and custom
 scale remain separate; narrow Split stacks content inline.
 
-In **Panel entries**, each entry exposes a responsive segmented selector
+In **System indicators**, each entry exposes a responsive segmented selector
 (**Automatic**, **Always show**, **Only in control centre**) that stacks below its
 label in narrow windows. Enabling **Show all** displays an inline notice and
 temporarily overrides panel placement while keeping individual selections editable.

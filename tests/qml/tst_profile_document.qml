@@ -3,6 +3,7 @@ import QtQuick
 import QtTest
 import "../../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "../../config/PunchiProfileDocument.js" as PunchiProfileDocument
+import "../../config/PunchiTrayItems.js" as PunchiTrayItems
 
 TestCase {
     name: "PunchiProfileDocument"
@@ -48,6 +49,16 @@ TestCase {
         compare(PunchiProfileDocument.parse(JSON.stringify({
             version: 24, topBarTrayItemModes: oversized
         })).reason, "invalid-field")
+
+        // Generic Chromium/Electron and AppIndicator SNI IDs derive a stable key
+        // from the application title instead of a launch-order numeric suffix.
+        compare(PunchiTrayItems.normalizeKey("chrome_status_icon_1", "ChatGPT"), "chatgpt")
+        compare(PunchiTrayItems.normalizeKey("chrome_status_icon_2", ":1.142", "Discord"), "discord")
+        compare(PunchiTrayItems.normalizeKey("appindicator1", "Slack"), "slack")
+        compare(PunchiTrayItems.normalizeKey("chrome_status_icon_1", ""), "chrome_status_icon_1")
+        compare(PunchiTrayItems.normalizeKey("Notificador de Discover_org.kde.DiscoverNotifier", "Actualizaciones"),
+            "org.kde.discovernotifier")
+        compare(PunchiTrayItems.normalizeKey("Steam", "Steam"), "steam")
     }
 
     function test_first_run_profile_is_a_valid_document() {

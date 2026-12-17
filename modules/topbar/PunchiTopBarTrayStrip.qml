@@ -190,7 +190,7 @@ RowLayout {
         readonly property string itemStatus: model && model.status !== undefined
             ? String(model.status) : "Active"
         readonly property bool itemNeedsAttention: !!(model && model.needsAttention === true)
-        readonly property string appKey: PunchiTrayItems.normalizeKey(itemId, title)
+        readonly property string appKey: PunchiTrayItems.normalizeKey(itemId, title, toolTipTitle)
         readonly property bool visibleInBar: PunchiTrayItems.isVisibleInBar(
             root.trayItemModes, appKey, itemStatus)
         visible: visibleInBar

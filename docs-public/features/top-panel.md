@@ -160,7 +160,7 @@ external inhibitions, and a link to **Power Management** (`kcm_powerdevilprofile
 
 ### Clock formats
 
-**Settings → Panel → Clock** chooses the time and date independently. The system
+**Settings → Panel → Clock & Dashboard** chooses the time and date independently. The system
 format is the default, so a profile that predates these selectors keeps the
 regional formats it used before. The preview uses 3 December 2026 at 09:08:07 in
 the current desktop locale.
@@ -201,12 +201,12 @@ alignment) opening the segmented **Clock Balloon** (`balloon` popup mode).
 Its padding and pill heights adapt to the bar's interactive interior height so
 top and bottom clearance stay proportional across manual bar sizes.
 Users who prefer the classic layout can switch **Clock position** to **Right**
-or **Clock popup** to **Calendar** in **Settings → Panel → Clock**; saved
+or **Clock popup** to **Calendar** in **Settings → Panel → Clock & Dashboard**; saved
 profiles that explicitly configured an older layout keep their choice and
 changes apply live without a restart.
 
 In recessed mode, lightweight standby indicators sit alongside the time
-when enabled in **Settings → Panel → Clock**:
+when enabled in **Settings → Panel → Clock & Dashboard**:
 
 - **CPU pill**: displays the live CPU percentage sampled only while the bar is
   mapped and the pill is enabled.
@@ -230,7 +230,7 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    configurable active mode tinting across the full Dashboard card and its
    selected segment, with custom colors also used by the panel indicator
    (`red` Performance, `normal` Balanced, `blue` Power Save by default in
-   **Settings → Panel → Dashboard**), and KDE Power
+   **Settings → Panel → Clock & Dashboard**), and KDE Power
    Management link (`kcm_powerdevilprofilesconfig`), plus the **Weather** card
    (`PunchiTopBarWeatherCard`) with a subtle condition-aware sky backdrop and
    watermark, an explicit unconfigured prompt, inline city/commune search,
@@ -251,7 +251,7 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    capability-gated **Focus** button (`canRaise` with desktop-entry Wayland
    activation fallback to bring the playing application's window to the front,
    tooltip `Bring <player> to front`), selectable artwork frame in **Settings → Panel →
-   Dashboard** (**Default (rounded)**, **90s Cassette** with tape reels, or
+   Clock & Dashboard** (**Default (rounded)**, **90s Cassette** with tape reels, or
    **2000s CD** spinning inside an un-rotated circular rim when playing, all
    clipped in a single analytic SDF pass via `Kirigami.ShadowedTexture` and
    `Kirigami.ShadowedRectangle` and paused when hidden, paused, or under
@@ -263,8 +263,8 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    attaches passively to the default output monitor and runs **only** while the
    **Media** tab is open, playing, and **Audio spectrum in Media tab** is
    enabled, using a multicolor Plasma-theme frequency gradient by default (or
-   monochrome accent in **Settings → Panel → Clock**). **Settings → Panel →
-   Clock** notes alongside the spectrum toggles that the PipeWire monitor is
+   monochrome accent in **Settings → Panel → Clock & Dashboard**). **Settings → Panel →
+   Clock & Dashboard** notes alongside the spectrum toggles that the PipeWire monitor is
    read-only and does not activate any physical microphone.
 4. **Desktops**: interactive horizontal workspace strip backed by KWin's
    `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)
@@ -534,7 +534,7 @@ notifications and polkit untouched.
 
 ### Third-party tray strip
 
-**Settings → Panel** includes a **Show third-party system tray apps** switch
+**Settings → Panel → System tray** includes a **Show third-party system tray apps** switch
 (`topBarThirdPartyTrayEnabled`, **on by default**). When enabled:
 
 - `SystemTrayHostControl` connects strictly as a passive SNI host
@@ -552,7 +552,7 @@ notifications and polkit untouched.
 - **Hidden tray icons popup and per-application visibility:** `PunchiTopBarTrayStrip`
   partitions admitted apps using saved per-application policies
   (`topBarTrayItemModes` in `PunchiShellSettings`, configured under
-  **Settings → Panel → Top panel → System tray applications**):
+  **Settings → Panel → System tray → Third-party applications**):
   - **Automatic** (default): shown in the top bar while `Active` or
     `NeedsAttention`, and tucked into the hidden-icons overflow popup while
     `Passive`.
@@ -587,7 +587,7 @@ notifications and polkit untouched.
   check/radio states and nested submenus. A layout with no enabled actions or
   submenus is skipped. Items without an exported menu receive `ContextMenu`.
 
-Settings → Panel → Panel entries selects where each supported entry appears.
+Settings → Panel → System tray → System indicators selects where each supported entry appears.
 **Automatic** shows a panel indicator when its native provider reports relevance.
 **Always show** keeps its indicator in the panel. **Only in control centre**
 removes the panel indicator while keeping the function accessible in the centre.

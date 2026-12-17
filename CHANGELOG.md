@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Reorganize **Settings → Panel** (`PunchiPanelSettings`) into four focused
+  tabs — **Top panel**, **System tray** (`PunchiSystemTraySettingsCard` +
+  `PunchiTopBarTraySettingsCard`), **Control centre**, and **Clock &
+  Dashboard** (`PunchiClockSettingsCard` + `PunchiDashboardSettingsCard`) —
+  showing live tray application icons alongside each entry and deriving stable
+  visibility keys from application titles when Chromium/Electron or AppIndicator
+  clients register generic numeric SNI IDs (`chrome_status_icon_*`,
+  `appindicator*`).
+
 - Add a native top-panel **KDE Connect** indicator and device balloon
   (`KdeConnectControl`, `PunchiKdeConnectAdapter`, `PunchiKdeConnectService`,
   `PunchiTopBarKdeConnectControl`) over `org.kde.kdeconnect` with paired device

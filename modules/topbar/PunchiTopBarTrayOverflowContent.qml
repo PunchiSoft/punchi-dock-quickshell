@@ -107,7 +107,7 @@ ColumnLayout {
         readonly property string itemStatus: model && model.status !== undefined
             ? String(model.status) : "Active"
         readonly property bool itemNeedsAttention: !!(model && model.needsAttention === true)
-        readonly property string appKey: PunchiTrayItems.normalizeKey(itemId, title)
+        readonly property string appKey: PunchiTrayItems.normalizeKey(itemId, title, toolTipTitle)
         readonly property bool isHiddenItem: !PunchiTrayItems.isVisibleInBar(
             root.trayItemModes, appKey, itemStatus)
         readonly property bool isBitmapSource: iconSource.startsWith("data:")
