@@ -31,6 +31,8 @@ public:
     Q_INVOKABLE bool launchKWeather();
     Q_INVOKABLE bool displayOsdAvailable() const;
     Q_INVOKABLE bool launchDisplayOsd();
+    Q_INVOKABLE bool kdeConnectAvailable() const;
+    Q_INVOKABLE bool launchKdeConnect();
     Q_INVOKABLE bool kwinEffectEnabled(const QString &pluginKey) const;
     Q_INVOKABLE bool invokeKwinShortcut(const QString &shortcutName) const;
     Q_INVOKABLE QString desktopWallpaperUrl(int screenIndex, bool preferDark) const;

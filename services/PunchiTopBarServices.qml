@@ -163,6 +163,10 @@ QtObject {
     readonly property PunchiKeyboardLayoutService keyboardLayout: PunchiKeyboardLayoutService {
         provider: root.keyboardLayoutProvider
     }
+    readonly property var kdeConnectProvider: kdeConnectLoader.item
+    readonly property PunchiKdeConnectService kdeConnect: PunchiKdeConnectService {
+        provider: root.kdeConnectProvider
+    }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
     }
@@ -177,6 +181,8 @@ QtObject {
     function launchKWeather(): bool { return root.tools.launchKWeather() }
     readonly property bool displayOsdAvailable: root.tools.displayOsdAvailable
     function launchDisplayOsd(): bool { return root.tools.launchDisplayOsd() }
+    readonly property bool kdeConnectAppAvailable: root.tools.kdeConnectAvailable
+    function launchKdeConnect(): bool { return root.tools.launchKdeConnect() }
     readonly property bool desktopCubeAvailable: root.tools.desktopCubeAvailable
     function launchDesktopOverview(): bool { return root.tools.launchDesktopOverview() }
     function launchDesktopCube(): bool { return root.tools.launchDesktopCube() }
@@ -305,6 +311,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiKeyboardLayoutAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader kdeConnectLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiKdeConnectAdapter { active: true }
         }
     }
 }

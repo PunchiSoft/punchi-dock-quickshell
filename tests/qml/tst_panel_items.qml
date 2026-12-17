@@ -18,6 +18,9 @@ TestCase {
         verify(Items.valid({keyboard: "shown"}))
         verify(Items.inPanel({keyboard: "shown"}, false, "keyboard", false))
         verify(!Items.inPanel({keyboard: "hidden"}, false, "keyboard", true))
+        verify(Items.valid({kdeconnect: "shown"}))
+        verify(Items.inPanel({kdeconnect: "shown"}, false, "kdeconnect", false))
+        verify(!Items.inPanel({kdeconnect: "hidden"}, false, "kdeconnect", true))
         verify(Items.valid({dnd: "shown", wifi: "hidden"}))
         verify(!Items.inPanel({dnd: "shown"}, true, "dnd", true))
     }

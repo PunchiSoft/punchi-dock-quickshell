@@ -266,6 +266,7 @@ PanelWindow {
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()
         onBluetoothPairingRequested: if (root.services) root.services.launchBluetoothWizard()
+        onKdeConnectRequested: if (root.services) root.services.launchKdeConnect()
         screenCaptureAvailable: !!(root.services && root.services.screenCaptureAvailable)
         onScreenCaptureRequested: recording => {
             if (root.services && !root.services.launchScreenCapture(recording)) {

@@ -1789,4 +1789,114 @@ TestCase {
         view.panelItemModes = ({ keyboard: "hidden" })
         tryVerify(() => !indicator.visible)
     }
+
+    Component {
+        id: kdeConnectMockComponent
+        QtObject {
+            property bool available: true
+            property var devices: [
+                {
+                    id: "pixel8", name: "Pixel 8", type: "smartphone", iconName: "smartphone",
+                    paired: true, reachable: true, batteryCharge: 84, batteryCharging: false,
+                    canPing: true, canRing: true, canBrowse: true
+                },
+                {
+                    id: "tabs9", name: "Galaxy Tab", type: "tablet", iconName: "tablet",
+                    paired: true, reachable: false, batteryCharge: -1, batteryCharging: false,
+                    canPing: false, canRing: false, canBrowse: false
+                }
+            ]
+            property int deviceCount: devices.length
+            property int reachableCount: 1
+            property string statusText: "Pixel 8 · 84%"
+            property var calls: []
+            function pingDevice(id: string): bool { calls.push("ping:" + id); return true }
+            function ringDevice(id: string): bool { calls.push("ring:" + id); return true }
+            function browseDevice(id: string): bool { calls.push("browse:" + id); return true }
+        }
+    }
+
+    Component {
+        id: kdeConnectControlsComponent
+        QtObject {
+            property var kdeConnect: null
+            property bool kdeConnectAppAvailable: true
+            property var keyboardLayout: null
+            property var tray: null
+            property var network: null
+            property var bluetooth: null
+            property var audio: null
+            property var brightness: null
+            property var media: null
+            property var storage: null
+            property var dnd: null
+            property var clipboard: null
+            property var energy: null
+            property var clock: null
+            property var telemetry: null
+            property var desktops: null
+            property var spectrum: null
+            property var weather: null
+        }
+    }
+
+    function test_kdeConnectIndicatorAndDeviceBalloon(): void {
+        const kc = createTemporaryObject(kdeConnectMockComponent, test)
+        const controls = createTemporaryObject(kdeConnectControlsComponent, test, { kdeConnect: kc })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls })
+        verify(waitForRendering(view))
+
+        const indicator = findChild(view, "panelIndicator-kdeconnect")
+        verify(indicator !== null && indicator.visible)
+
+        // Left-clicking opens the KDE Connect balloon with connected device actions.
+        mouseClick(indicator)
+        const entryPopup = findChild(view, "topBarEntryPopup")
+        verify(entryPopup !== null)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+
+        const pingBtn = findChild(entryPopup.contentItem, "topBarKdeConnectPing-pixel8")
+        const ringBtn = findChild(entryPopup.contentItem, "topBarKdeConnectRing-pixel8")
+        const browseBtn = findChild(entryPopup.contentItem, "topBarKdeConnectBrowse-pixel8")
+        const offlinePing = findChild(entryPopup.contentItem, "topBarKdeConnectPing-tabs9")
+        verify(pingBtn !== null && pingBtn.visible)
+        verify(ringBtn !== null && ringBtn.visible)
+        verify(browseBtn !== null && browseBtn.visible)
+        verify(offlinePing !== null && !offlinePing.visible)
+
+        mouseClick(pingBtn)
+        compare(kc.calls, ["ping:pixel8"])
+
+        // Re-open and test Ring, Browse, and Open KDE Connect app signal.
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarKdeConnectRing-pixel8"))
+        compare(kc.calls, ["ping:pixel8", "ring:pixel8"])
+
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarKdeConnectBrowse-pixel8"))
+        compare(kc.calls, ["ping:pixel8", "ring:pixel8", "browse:pixel8"])
+
+        let openAppCount = 0
+        view.kdeConnectRequested.connect(() => { openAppCount++ })
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarKdeConnectOpenApp"))
+        compare(openAppCount, 1)
+
+        // Automatic hides when reachableCount drops to 0; Always show pins it; Hidden hides it.
+        kc.reachableCount = 0
+        tryVerify(() => !indicator.visible)
+
+        view.panelItemModes = ({ kdeconnect: "shown" })
+        tryVerify(() => indicator.visible)
+
+        view.panelItemModes = ({ kdeconnect: "hidden" })
+        tryVerify(() => !indicator.visible)
+    }
 }
