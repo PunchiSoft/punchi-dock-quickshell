@@ -85,6 +85,7 @@ QtObject {
         function onReducedMotionChanged() { root.synchronize() }
         function onBounceEnabledChanged() { root.synchronize() }
         function onTopBarEnabledChanged() { root.synchronize() }
+        function onTopBarTrayItemModesChanged() { root.synchronize() }
         function onTopBarMenuButtonIconChanged() { root.synchronize() }
         function onTopBarMenuButtonShowTextChanged() { root.synchronize() }
         function onTopBarMenuButtonTextChanged() { root.synchronize() }

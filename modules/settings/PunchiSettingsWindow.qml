@@ -16,6 +16,7 @@ Window {
     property var screens: []
     property string primaryScreenName: ""
     property var runningApplications: null
+    property var systemTray: null
     // Native KWin action owner injected by the shell; null keeps the Windows
     // editor button disabled in tests that do not provide one.
     property var tilingEditor: null
@@ -125,6 +126,7 @@ Window {
                 screens: root.screens
                 primaryScreenName: root.primaryScreenName
                 runningApplications: root.runningApplications
+                systemTray: root.systemTray
                 tilingEditor: root.tilingEditor
                 hasPendingChanges: root.hasPendingChanges
                 applicationCatalog: root.applicationCatalog

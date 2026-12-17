@@ -26,6 +26,30 @@ TestCase {
             controlCenterKeepOpen: true})).ok)
     }
 
+    function test_trayItemModesValidation() {
+        verify(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarTrayItemModes: { "steam": "hidden", "org.kde.discovernotifier": "shown", "telegram": "auto" }
+        })).ok)
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24, topBarTrayItemModes: "hidden"
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24, topBarTrayItemModes: { "steam": "disabled" }
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24, topBarTrayItemModes: { "Steam": "hidden" }
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24, topBarTrayItemModes: { "bad\nkey": "hidden" }
+        })).reason, "invalid-field")
+        const oversized = {}
+        for (let i = 0; i < 129; ++i) oversized["app" + i] = "hidden"
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24, topBarTrayItemModes: oversized
+        })).reason, "invalid-field")
+    }
+
     function test_first_run_profile_is_a_valid_document() {
         const defaults = PunchiDefaultProfile.fresh()
         compare(defaults.version, 24)

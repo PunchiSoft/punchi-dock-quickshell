@@ -227,6 +227,10 @@ PanelWindow {
         balancedColor: root.settings ? root.settings.topBarBalancedColor : "normal"
         performanceColor: root.settings ? root.settings.topBarPerformanceColor : "red"
         trayEnabled: root.settings ? root.settings.topBarThirdPartyTrayEnabled : true
+        trayItemModes: root.settings ? root.settings.topBarTrayItemModes : ({})
+        onTrayItemModeRequested: function(appKey, mode) {
+            if (root.settings) root.settings.setTopBarTrayItemMode(appKey, mode)
+        }
         hostInfo: root.services ? root.services.distributionInfo : null
         menuButtonIcon: root.settings ? root.settings.topBarMenuButtonIcon : "start-here-kde"
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true

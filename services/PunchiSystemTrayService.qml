@@ -10,6 +10,8 @@ QtObject {
     readonly property bool available: !!(root.provider && root.provider.available)
     readonly property var items: root.provider && root.provider.items
         ? root.provider.items : null
+    readonly property var allItems: root.provider && root.provider.allItems
+        ? root.provider.allItems : root.items
     readonly property var menuItems: root.provider && root.provider.menuItems
         ? root.provider.menuItems : []
     readonly property string menuItemId: root.provider && root.provider.menuItemId

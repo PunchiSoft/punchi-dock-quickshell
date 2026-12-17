@@ -202,7 +202,7 @@ bool SystemTrayHostControl::menuTargetMatches(const QString &key, const QString 
                                              quint64 generation) const
 {
     const auto record = m_records.constFind(key);
-    return m_active && record != m_records.cend() && record->visible
+    return m_active && record != m_records.cend() && record->admitted
         && record->generation == generation && record->menuPath == menuPath;
 }
 
@@ -284,7 +284,7 @@ void SystemTrayHostControl::fetchMenuLayout(const QString &key, const QString &s
 bool SystemTrayHostControl::requestMenu(const QString &key, int requestId)
 {
     const auto record = m_records.constFind(key);
-    if (!m_active || record == m_records.cend() || !record->visible
+    if (!m_active || record == m_records.cend() || !record->admitted
         || record->menuPath.isEmpty() || record->menuPath == QLatin1String("/"))
         return false;
 

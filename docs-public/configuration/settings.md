@@ -52,8 +52,10 @@ It also configures the centered **Clock Well** vs right alignment, the
 4-tab **Balloon** vs standalone **Calendar** popup, the CPU `%` and MPRIS
 equalizer standby pills, the **Audio spectrum in Media tab** and **Multicolor
 audio spectrum** switches (with an explanatory note that the PipeWire audio
-monitor is capture-only and does not turn on any microphone), and the **Show
-third-party system tray apps** strip.
+monitor is capture-only and does not turn on any microphone), the **Show
+third-party system tray apps** strip, and the **System tray applications** card
+for per-application visibility (`Automatic`, `Always show`, or `Always hidden`,
+persisted in `topBarTrayItemModes` with a **Reset all to automatic** action).
 The control centre
 offers Auto, Small, Medium, Large and Full height, plus a Custom switch and a
 75–150 % width slider. The selected profile and the Custom percentage apply live

@@ -7,6 +7,7 @@ Item {
     property bool active: false
     readonly property bool available: control.available
     readonly property var items: control.items
+    readonly property var allItems: control.allItems
     readonly property var menuItems: control.menuItems
     readonly property string menuItemId: control.menuItemId
     readonly property int menuSerial: control.menuSerial

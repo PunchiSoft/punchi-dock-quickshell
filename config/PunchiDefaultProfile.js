@@ -124,6 +124,7 @@ const profile = {
     // Steam, Discord, or ChatGPT). Enabled by default while Plasma keeps
     // ownership of org.kde.StatusNotifierWatcher and its own tray.
     topBarThirdPartyTrayEnabled: true,
+    topBarTrayItemModes: {},
     // The Punchi menu trigger keeps its own icon and label. An empty text falls
     // back to Punchi; an unavailable icon preference falls back to the theme's
     // start-here-kde without rewriting the stored name.

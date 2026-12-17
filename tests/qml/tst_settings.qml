@@ -358,6 +358,18 @@ TestCase {
         compare(restored.topBarClockAlignment, "center")
         compare(restored.topBarClockPopupMode, "balloon")
         compare(restored.topBarClockMediaArtworkStyle, "rounded")
+
+        // Per-application tray visibility modes normalize, persist, and reset cleanly.
+        verify(settings.setTopBarTrayItemMode("Steam", "hidden"))
+        verify(settings.setTopBarTrayItemMode("Notificador de Discover_org.kde.DiscoverNotifier", "shown"))
+        compare(settings.topBarTrayItemModes["steam"], "hidden")
+        compare(settings.topBarTrayItemModes["org.kde.discovernotifier"], "shown")
+        const traySnap = JSON.parse(JSON.stringify(settings.snapshot()))
+        verify(restored.restore(traySnap))
+        compare(restored.topBarTrayItemModes["steam"], "hidden")
+        compare(restored.topBarTrayItemModes["org.kde.discovernotifier"], "shown")
+        verify(restored.setTopBarTrayItemMode("steam", "auto"))
+        verify(restored.topBarTrayItemModes["steam"] === undefined)
     }
 
     function test_menuPresentationSetting() {
@@ -947,5 +959,47 @@ TestCase {
             verify(settings.addPinnedId("desktop:app" + index))
         verify(!settings.addPinnedId("desktop:extra"))
         compare(settings.pinnedIds.length, 32)
+    }
+
+    Component {
+        id: traySettingsMockFixture
+        QtObject {
+            property ListModel allItems: ListModel {
+                ListElement { itemId: "steam"; title: "Steam"; status: "Active" }
+                ListElement { itemId: "telegram"; title: "Telegram"; status: "Passive" }
+            }
+            property var items: allItems
+        }
+    }
+
+    Component {
+        id: traySettingsCardFixture
+        PunchiTopBarTraySettingsCard { width: 520 }
+    }
+
+    function test_topBarTraySettingsCardListsLiveAndSavedApps() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.setTopBarTrayItemMode("discord", "hidden")
+        const mockTray = createTemporaryObject(traySettingsMockFixture, test)
+        const card = createTemporaryObject(traySettingsCardFixture, test.parent,
+            { settings: settings, systemTray: mockTray })
+        verify(waitForRendering(card))
+
+        const steamSelector = findChild(card, "topBarTrayMode-steam")
+        const telegramSelector = findChild(card, "topBarTrayMode-telegram")
+        const discordSelector = findChild(card, "topBarTrayMode-discord")
+        const resetButton = findChild(card, "topBarTrayModesReset")
+        verify(steamSelector !== null && telegramSelector !== null && discordSelector !== null)
+        verify(resetButton !== null && resetButton.visible)
+
+        // Switching Telegram to "Always show" saves the override; Reset clears all overrides.
+        const alwaysShowBtn = findChild(card, "topBarTrayMode-telegram-option-1")
+        verify(alwaysShowBtn !== null)
+        mouseClick(alwaysShowBtn)
+        compare(settings.topBarTrayItemModes["telegram"], "shown")
+
+        mouseClick(resetButton)
+        compare(Object.keys(settings.topBarTrayItemModes).length, 0)
+        verify(!resetButton.visible)
     }
 }

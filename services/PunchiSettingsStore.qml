@@ -99,6 +99,7 @@ Scope {
         function onControlCenterKeepOpenChanged() { root.save() }
         function onControlCenterLayoutChanged() { root.save() }
         function onPanelItemModesChanged() { root.save() }
+        function onTopBarTrayItemModesChanged() { root.save() }
         function onPanelShowAllChanged() { root.save() }
         function onControlCenterItemModesChanged() { root.save() }
         function onControlCenterShowAllChanged() { root.save() }

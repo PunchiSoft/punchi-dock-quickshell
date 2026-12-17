@@ -5,37 +5,71 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../config/PunchiTrayItems.js" as PunchiTrayItems
 
 // Compact passive strip displaying opt-in third-party SNI tray applications
 // on the top bar without replacing KDE Plasma's native tray or notifications.
 RowLayout {
     id: root
     property var tray: null
+    property var trayItemModes: ({})
     property int iconSize: Kirigami.Units.iconSizes.smallMedium
     property bool motionEnabled: true
     property bool selectionActive: false
     property string activeTrayKey: ""
+    property bool overflowOpen: false
     property rect screenGeometry: Qt.rect(0, 0, 0, 0)
     property Item barCoordinateItem: null
     property var pointerOverFn: null
     property real tooltipAnchorFloorY: 0
+    property int visibleCount: 0
+    property int hiddenCount: 0
+    property bool hiddenNeedsAttention: false
+    readonly property Item overflowButton: trayOverflowButton
 
     signal menuRequested(string key)
     signal trayItemRemoved(string key)
     signal closeMenuRequested()
     signal closeOtherPopupsRequested()
+    signal overflowToggled()
 
     objectName: "topBarThirdPartyTrayStrip"
     spacing: Kirigami.Units.smallSpacing
-    visible: itemRepeater.count > 0
+    visible: root.visibleCount > 0 || root.hiddenCount > 0
 
-    function buttonForKey(key: string): Item {
+    onTrayItemModesChanged: root.refreshCounts()
+    onTrayChanged: Qt.callLater(root.refreshCounts)
+
+    function refreshCounts(): void {
+        let shown = 0
+        let hidden = 0
+        let attention = false
         for (let i = 0; i < itemRepeater.count; ++i) {
             const button = itemRepeater.itemAt(i) as PunchiTrayButton
-            if (button && button.itemKey === key)
-                return button
+            if (!button) continue
+            if (button.visibleInBar) {
+                ++shown
+            } else {
+                ++hidden
+                if (button.itemNeedsAttention)
+                    attention = true
+            }
         }
-        return null
+        root.visibleCount = shown
+        root.hiddenCount = hidden
+        root.hiddenNeedsAttention = attention
+    }
+
+    function buttonForKey(key: string): Item {
+        let matchedHidden = false
+        for (let i = 0; i < itemRepeater.count; ++i) {
+            const button = itemRepeater.itemAt(i) as PunchiTrayButton
+            if (!button || button.itemKey !== key) continue
+            if (button.visibleInBar && button.visible)
+                return button
+            matchedHidden = true
+        }
+        return matchedHidden && trayOverflowButton.visible ? trayOverflowButton : null
     }
 
     function globalPoint(item: Item, localX: real, localY: real): point {
@@ -50,17 +84,100 @@ RowLayout {
 
     Repeater {
         id: itemRepeater
-        model: root.tray ? root.tray.items : null
+        model: root.tray ? (root.tray.allItems || root.tray.items) : null
+        onItemAdded: root.refreshCounts()
         onItemRemoved: (index, item) => {
             const button = item as PunchiTrayButton
             if (button)
                 root.trayItemRemoved(button.itemKey)
+            root.refreshCounts()
         }
         delegate: PunchiTrayButton {}
     }
 
+    AbstractButton {
+        id: trayOverflowButton
+        objectName: "topBarTrayOverflowButton"
+        visible: root.hiddenCount > 0
+        focusPolicy: Qt.StrongFocus
+        hoverEnabled: true
+        padding: Kirigami.Units.smallSpacing
+        leftPadding: Kirigami.Units.smallSpacing
+        rightPadding: Kirigami.Units.smallSpacing
+        topPadding: Kirigami.Units.smallSpacing
+        bottomPadding: Kirigami.Units.smallSpacing
+        implicitWidth: Math.max(Math.round(root.iconSize * 0.85) + leftPadding + rightPadding,
+            Kirigami.Units.gridUnit * 1.35)
+        implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.75,
+            root.iconSize + topPadding + bottomPadding)
+        Layout.alignment: Qt.AlignVCenter
+        readonly property bool pointerHovered: root.pointerOverFn
+            ? root.pointerOverFn(trayOverflowButton) : trayOverflowButton.hovered
+        readonly property bool hoverEmphasis: trayOverflowButton.pointerHovered && !root.selectionActive
+        readonly property bool focusVisible: trayOverflowButton.activeFocus && trayOverflowButton.Window.active
+        Accessible.name: qsTr("Hidden tray icons")
+        Accessible.role: Accessible.Button
+        Accessible.onPressAction: trayOverflowButton.clicked()
+
+        PunchiBalloonTooltip {
+            objectName: "topBarTrayOverflowTooltip"
+            targetItem: trayOverflowButton
+            preferredEdge: "bottom"
+            anchorBottomFloorY: root.tooltipAnchorFloorY
+            text: qsTr("Hidden tray icons (%1)").arg(root.hiddenCount)
+            visible: trayOverflowButton.hoverEmphasis && root.hiddenCount > 0
+        }
+
+        PunchiPointerCursor {}
+
+        contentItem: Item {
+            implicitWidth: Math.max(12, Math.round(root.iconSize * 0.72))
+            implicitHeight: root.iconSize
+
+            Kirigami.Icon {
+                anchors.centerIn: parent
+                width: Math.max(12, Math.round(root.iconSize * 0.72))
+                height: width
+                source: root.overflowOpen ? "arrow-up-symbolic" : "arrow-down-symbolic"
+                isMask: true
+                color: Kirigami.Theme.textColor
+                Accessible.ignored: true
+            }
+
+            Rectangle {
+                objectName: "topBarTrayOverflowAttentionDot"
+                visible: root.hiddenNeedsAttention
+                anchors.right: parent.right
+                anchors.top: parent.top
+                width: 6
+                height: 6
+                radius: width / 2
+                color: Kirigami.Theme.highlightColor
+            }
+        }
+
+        background: Rectangle {
+            radius: Kirigami.Units.cornerRadius * 2
+            color: trayOverflowButton.pressed ? Qt.alpha(Kirigami.Theme.highlightColor, 0.30)
+                : root.overflowOpen ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+                : trayOverflowButton.hoverEmphasis ? Qt.alpha(Kirigami.Theme.highlightColor, 0.14)
+                : "transparent"
+            border.width: trayOverflowButton.focusVisible
+                ? Math.max(1, Kirigami.Units.smallSpacing / 4) : 0
+            border.color: Kirigami.Theme.highlightColor
+
+            Behavior on color {
+                enabled: root.motionEnabled && Kirigami.Units.longDuration > 0
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
+        }
+
+        onClicked: root.overflowToggled()
+    }
+
     component PunchiTrayButton: AbstractButton {
         id: trayButton
+        required property var model
         required property string itemKey
         required property string itemId
         required property string title
@@ -70,6 +187,15 @@ RowLayout {
         required property string overlayIconSource
         required property bool hasMenu
         required property bool itemIsMenu
+        readonly property string itemStatus: model && model.status !== undefined
+            ? String(model.status) : "Active"
+        readonly property bool itemNeedsAttention: !!(model && model.needsAttention === true)
+        readonly property string appKey: PunchiTrayItems.normalizeKey(itemId, title)
+        readonly property bool visibleInBar: PunchiTrayItems.isVisibleInBar(
+            root.trayItemModes, appKey, itemStatus)
+        visible: visibleInBar
+        onVisibleInBarChanged: root.refreshCounts()
+        onItemNeedsAttentionChanged: root.refreshCounts()
         readonly property bool isBitmapSource: iconSource.startsWith("data:")
             || iconSource.startsWith("file:")
             || iconSource.startsWith("/")

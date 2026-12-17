@@ -1562,4 +1562,121 @@ TestCase {
         mouseClick(dot1)
         compare(deskTab.currentPage, 1)
     }
+
+    Component {
+        id: trayOverflowMockComponent
+        QtObject {
+            property bool available: true
+            property ListModel allItems: ListModel {
+                ListElement {
+                    itemKey: "k1"; itemId: "steam"; title: "Steam"
+                    toolTipText: "Steam"; toolTipTitle: "Steam"; overlayIconSource: ""
+                    status: "Active"; needsAttention: false
+                    iconSource: "steam"; hasMenu: true; itemIsMenu: false
+                }
+                ListElement {
+                    itemKey: "k2"; itemId: "telegram"; title: "Telegram"
+                    toolTipText: "Telegram"; toolTipTitle: "Telegram"; overlayIconSource: ""
+                    status: "Passive"; needsAttention: false
+                    iconSource: "telegram"; hasMenu: true; itemIsMenu: false
+                }
+                ListElement {
+                    itemKey: "k3"; itemId: "discord"; title: "Discord"
+                    toolTipText: "Discord — 1 mention"; toolTipTitle: "Discord"; overlayIconSource: ""
+                    status: "NeedsAttention"; needsAttention: true
+                    iconSource: "discord"; hasMenu: true; itemIsMenu: false
+                }
+            }
+            property var items: allItems
+            signal menuRequestFinished(string key, int requestId, bool opened)
+            property int menuRequestCounter: 0
+            property var menuItems: []
+            property string menuItemId: ""
+            property int menuSerial: 0
+            property var calls: []
+            function nextMenuRequestId(): int { return ++menuRequestCounter }
+            function activate(id: string, x: real, y: real): bool { calls.push("activate:" + id); return true }
+            function secondaryActivate(id: string, x: real, y: real): bool { calls.push("secondary:" + id); return true }
+            function contextMenu(id: string, x: real, y: real): bool { calls.push("contextMenu:" + id); return true }
+            function scroll(id: string, delta: int, horizontal: bool): bool { calls.push("scroll:" + id); return true }
+            function requestMenu(id: string, requestId: int): bool {
+                calls.push("menu:" + id)
+                menuItemId = id
+                menuItems = [{ id: 1, separator: false, label: "Show", enabled: true, hasSubmenu: false, children: [] }]
+                menuSerial += 1
+                menuRequestFinished(id, requestId, true)
+                return true
+            }
+            function triggerMenuItem(id: string, commandId: int): bool { calls.push("trigger:" + id + ":" + commandId); return true }
+            function closeMenu(id: string, requestId: int): void { menuItemId = ""; menuItems = [] }
+            function cancelPendingMenu(requestId: int): void {}
+        }
+    }
+
+    function test_trayHiddenOverflowAndPerAppVisibility(): void {
+        const tray = createTemporaryObject(trayOverflowMockComponent, test)
+        const controls = createTemporaryObject(trayControlsComponent, test, { tray: tray })
+        const view = createTemporaryObject(topBarComponent, test, {
+            controls: controls,
+            trayEnabled: true,
+            trayItemModes: ({ discord: "hidden" })
+        })
+        verify(waitForRendering(view))
+
+        const steamBtn = findChild(view, "topBarTrayItem-steam")
+        const telegramBtn = findChild(view, "topBarTrayItem-telegram")
+        const discordBtn = findChild(view, "topBarTrayItem-discord")
+        const overflowBtn = findChild(view, "topBarTrayOverflowButton")
+        const attentionDot = findChild(view, "topBarTrayOverflowAttentionDot")
+        verify(steamBtn !== null && steamBtn.visible)
+        verify(telegramBtn !== null && !telegramBtn.visible)
+        verify(discordBtn !== null && !discordBtn.visible)
+        verify(overflowBtn !== null && overflowBtn.visible)
+        verify(attentionDot !== null && attentionDot.visible)
+
+        // Clicking chevron opens the hidden-icons popup listing Passive + Hidden apps.
+        const overflowPopup = findChild(view, "topBarTrayOverflowPopup")
+        verify(overflowPopup !== null && !overflowPopup.visible)
+        mouseClick(overflowBtn)
+        tryVerify(() => overflowPopup.visible && view.trayOverflowContent !== null)
+
+        const hiddenTelegram = findChild(view.trayOverflowContent, "topBarTrayHiddenItem-telegram")
+        const hiddenDiscord = findChild(view.trayOverflowContent, "topBarTrayHiddenItem-discord")
+        const hiddenSteam = findChild(view.trayOverflowContent, "topBarTrayHiddenItem-steam")
+        verify(hiddenTelegram !== null && hiddenTelegram.visible)
+        verify(hiddenDiscord !== null && hiddenDiscord.visible)
+        verify(hiddenSteam !== null && !hiddenSteam.visible)
+
+        // Left-clicking a hidden app activates it and closes the overflow popup.
+        mouseClick(hiddenTelegram)
+        compare(tray.calls, ["activate:k2"])
+        tryVerify(() => !overflowPopup.openRequested)
+
+        // Re-open overflow and right-click Discord to open its DBusMenu anchored to the chevron.
+        mouseClick(overflowBtn)
+        tryVerify(() => overflowPopup.visible && view.trayOverflowContent !== null)
+        const hiddenDiscord2 = findChild(view.trayOverflowContent, "topBarTrayHiddenItem-discord")
+        verify(hiddenDiscord2 !== null && hiddenDiscord2.visible)
+        const menuPopup = findChild(view, "topBarTrayMenuPopup")
+        mouseClick(hiddenDiscord2, hiddenDiscord2.width / 2, hiddenDiscord2.height / 2, Qt.RightButton)
+        tryVerify(() => menuPopup.visible)
+        compare(menuPopup.anchorItem, overflowBtn)
+        verify(!overflowPopup.openRequested)
+
+        // Quick-pinning from the overflow popup requests "shown" mode for that app.
+        let requestedModes = []
+        view.trayItemModeRequested.connect((appKey, mode) => requestedModes.push(appKey + "=" + mode))
+        mouseClick(overflowBtn)
+        tryVerify(() => overflowPopup.visible && view.trayOverflowContent !== null)
+        const pinTelegram = findChild(view.trayOverflowContent, "topBarTrayHiddenPin-telegram")
+        verify(pinTelegram !== null && pinTelegram.visible)
+        mouseClick(pinTelegram)
+        compare(requestedModes, ["telegram=shown"])
+
+        // Pinning both hidden apps promotes them to the bar, hides the chevron and closes overflow.
+        view.trayItemModes = ({ telegram: "shown", discord: "shown" })
+        tryVerify(() => telegramBtn.visible && discordBtn.visible)
+        verify(!overflowBtn.visible)
+        verify(!overflowPopup.openRequested)
+    }
 }

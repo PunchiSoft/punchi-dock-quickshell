@@ -13,10 +13,8 @@ import "modules/topbar"
 import "services"
 
 ShellRoot {
-    // Quickshell's reload popup loads its own wrapper components, which log
-    // Qt property-cache warnings on this Qt version. Reload outcomes are
-    // recorded in the log; only a successful reload suppresses the popup, so a
-    // failed reload still shows its error.
+    // Suppress Quickshell's reload popup only after a successful reload; failed
+    // reloads still show their error.
     Connections {
         target: Quickshell
         function onReloadCompleted() { Quickshell.inhibitReloadPopup() }
@@ -82,6 +80,7 @@ ShellRoot {
     }
     // Mount the optional top panel runtime only while topBarEnabled is active.
     PunchiTopBarHost {
+        id: topBarHost
         settings: shellSettings
         sharedDistribution: dockServices.distribution
         sharedApplicationCatalog: dockServices.applicationCatalog
@@ -135,6 +134,7 @@ ShellRoot {
         screens: Quickshell.screens
         primaryScreenName: nativeScreens.primaryName
         runningApplications: dockServices.runningApplications
+        systemTray: topBarHost.trayService
         tilingEditor: nativeTilingEditor
     }
 }

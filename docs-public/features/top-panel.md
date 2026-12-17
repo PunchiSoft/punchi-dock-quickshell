@@ -542,21 +542,39 @@ notifications and polkit untouched.
   `org.kde.StatusNotifierWatcher`. It never claims `StatusNotifierWatcher`
   ownership and never starts or replaces Plasma's tray.
 - Built-in KDE/Plasma status items (such as Klipper, Network, Bluetooth, Audio,
-  Battery, Keyboard/Input, or Print Manager) and `Passive` items are filtered
-  out so duplicate system indicators do not compete with Quick controls. A
-  narrow ID exception (`org.kde.DiscoverNotifier` and its localized-prefix form
+  Battery, Keyboard/Input, or Print Manager) stay filtered out so duplicate
+  system indicators do not compete with Quick controls. A narrow ID exception
+  (`org.kde.DiscoverNotifier` and its localized-prefix form
   `<label>_org.kde.DiscoverNotifier`) admits KDE's native Discover updates
-  notifier while it reports `Active` or `NeedsAttention`, showing one button
-  per tray strip with its native icon, tooltip, left-click activation, and
-  DBusMenu, and removing it when it becomes `Passive` or unregisters. Remaining
-  third-party desktop apps (for example Steam, Discord, ChatGPT or Electron
-  apps) appear alongside it next to the right-side triggers. On Fedora 45
-  Plasma Wayland, live registration of `Notificador de Discover_org.kde.DiscoverNotifier`
-  (`Active`, `update-high` icon, tooltip, and 5-row DBusMenu) was verified
-  passively through `SystemTrayHostControl` without claiming watcher ownership;
-  `Active`/`NeedsAttention`/`Passive` transitions, unregister/re-register, and
-  the `topBarThirdPartyTrayEnabled` switch are covered by `system_tray_host`
-  and QML tests.
+  notifier. `SystemTrayHostControl` keeps `Active`/`NeedsAttention` items in
+  `items` and exposes all admitted items (including `Passive` background apps)
+  through `allItems` so they remain reachable without cluttering the bar.
+- **Hidden tray icons popup and per-application visibility:** `PunchiTopBarTrayStrip`
+  partitions admitted apps using saved per-application policies
+  (`topBarTrayItemModes` in `PunchiShellSettings`, configured under
+  **Settings → Panel → Top panel → System tray applications**):
+  - **Automatic** (default): shown in the top bar while `Active` or
+    `NeedsAttention`, and tucked into the hidden-icons overflow popup while
+    `Passive`.
+  - **Always show**: pinned to the top bar even while `Passive`.
+  - **Always hidden**: kept inside the hidden-icons overflow popup; if a hidden
+    item enters `NeedsAttention`, the chevron displays an accent indicator dot.
+- When one or more tray items are hidden or `Passive`, an overflow chevron
+  button (`topBarTrayOverflowButton`) appears beside the tray strip. Clicking it
+  opens a lazy-loaded `PunchiTopBarPopup` (`topBarTrayOverflowPopup`) listing
+  those apps with full left-click activation, middle-click `SecondaryActivate`,
+  wheel `Scroll`, right-click `com.canonical.dbusmenu` (anchored cleanly to the
+  chevron), and a one-click pin button to promote an app to **Always show**.
+- Remaining third-party desktop apps (for example Steam, Discord, ChatGPT or
+  Electron apps) appear alongside Discover next to the right-side triggers. On
+  Fedora 45 Plasma Wayland, live registration of
+  `Notificador de Discover_org.kde.DiscoverNotifier` (`Active`, `update-high`
+  icon, tooltip, and 5-row DBusMenu) was verified passively through
+  `SystemTrayHostControl` without claiming watcher ownership;
+  `Active`/`NeedsAttention`/`Passive` transitions, `allItems` passive-menu
+  support, hidden overflow partitioning, per-app visibility persistence, and the
+  `topBarThirdPartyTrayEnabled` switch are covered by `system_tray_host`,
+  `ClockBalloon`, `PunchiProfileDocument`, and `Settings` tests.
 - Theme icons, attention icons, overlays and `IconPixmap` bitmaps are
   supported. Animated icons update their existing button. The tooltip follows
   the app's title and text, including elapsed time when supplied.

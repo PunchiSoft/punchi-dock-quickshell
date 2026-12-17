@@ -304,12 +304,13 @@ ShellRoot {
         probe.checkMethods(systemTray, "PunchiSystemTrayAdapter",
             ["refresh", "activate", "secondaryActivate", "requestMenu", "triggerMenuItem"])
         probe.checkProperties(systemTray, "PunchiSystemTrayAdapter",
-            ["active", "available", "items", "menuItems", "menuItemId"])
+            ["active", "available", "items", "allItems", "menuItems", "menuItemId"])
         probe.checkMethods(systemTrayService, "PunchiSystemTrayService",
             ["refresh", "activate", "secondaryActivate", "requestMenu", "triggerMenuItem"])
         probe.checkProperties(systemTrayService, "PunchiSystemTrayService",
-            ["available", "items", "menuItems", "menuItemId"])
+            ["available", "items", "allItems", "menuItems", "menuItemId"])
         if (!systemTray.items || systemTrayService.items !== systemTray.items
+                || !systemTray.allItems || systemTrayService.allItems !== systemTray.allItems
                 || typeof systemTray.items.dataChanged !== "function"
                 || typeof systemTrayService.menuRequestFinished !== "function")
             probe.fail("Third-party tray must forward the native model and menu completion")
