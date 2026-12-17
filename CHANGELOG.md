@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a native top-panel **Keyboard layout** indicator and switcher
+  (`KeyboardLayoutControl`, `PunchiKeyboardLayoutAdapter`,
+  `PunchiKeyboardLayoutService`, `PunchiTopBarKeyboardControl`) over KWin's
+  `org.kde.keyboard` (`/Layouts`, `org.kde.KeyboardLayouts`) D-Bus service,
+  showing a short-code badge (`Automatic` for 2+ layouts, `Always show`, or
+  `Hidden` in Settings), layout-picker balloon with `kcm_keyboard` access, and
+  middle-click/wheel layout cycling.
+
 - Add a top-panel hidden tray icons overflow chevron and lazy popup
   (`PunchiTopBarTrayOverflowContent`, `topBarTrayOverflowButton`) backed by
   `SystemTrayHostControl.allItems` for `Passive` and user-hidden SNI apps, with

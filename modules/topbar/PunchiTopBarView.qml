@@ -673,10 +673,12 @@ Item {
                         visible: modelData === "energy" ? !!(entry && entry.available)
                             : !!entry && panelIndex >= 0 && panelIndex < root.indicatorCapacity
                         enabled: !!entry && entry.enabled !== false
-                        iconName: entry ? entry.icon : ""
+                        readonly property bool keyboardBadge: modelData === "keyboard"
+                            && !!(entry && entry.badge && entry.badge.length > 0)
+                        iconName: keyboardBadge ? "" : (entry ? entry.icon : "")
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
                         accessibleName: entry ? entry.text : ""
-                        text: entry ? entry.text : ""
+                        text: keyboardBadge ? entry.badge : (entry ? entry.text : "")
                         toolTipText: modelData === "energy" && root.powerControl
                             ? root.powerControl.trayTooltip
                             : entry && entry.status && entry.status.length > 0
@@ -684,17 +686,31 @@ Item {
                         trailingPercent: modelData === "energy" && root.showBatteryPercentage
                             && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
                             ? root.powerControl.percent : -1
-                        showLabel: false
+                        showLabel: keyboardBadge
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
                         hasAccentColor: modelData === "energy" && root.activePowerProfileTinted
                         accentColor: root.activePowerProfileColor
                         selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
-                        Accessible.description: modelData === "energy" ? indicator.toolTipText : ""
+                        Accessible.description: modelData === "energy" || modelData === "keyboard"
+                            ? indicator.toolTipText : ""
                         onClicked: root.openEntry(modelData, indicator)
                         onMiddleClicked: {
                             if (modelData === "energy" && root.powerControl)
                                 root.powerControl.toggleManualInhibition()
+                            else if (modelData === "keyboard" && root.controls && root.controls.keyboardLayout)
+                                root.controls.keyboardLayout.switchToNextLayout()
+                        }
+                        WheelHandler {
+                            enabled: indicator.modelData === "keyboard"
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: function(event) {
+                                const kb = root.controls && root.controls.keyboardLayout
+                                    ? root.controls.keyboardLayout : null
+                                if (!kb) return
+                                if (event.angleDelta.y > 0) kb.switchToPreviousLayout()
+                                else if (event.angleDelta.y < 0) kb.switchToNextLayout()
+                            }
                         }
                         TapHandler {
                             enabled: indicator.modelData === "energy"
