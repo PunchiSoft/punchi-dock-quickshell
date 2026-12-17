@@ -19,6 +19,7 @@ Flickable {
     signal showBatteryPercentageRequested(bool value)
     signal settingsRequested(string module)
     signal bluetoothPairingRequested()
+    signal kdeConnectRequested()
     objectName: "topBarEntryContent"
     implicitHeight: root.entryId === "storage"
         ? Math.min(root.maximumHeight, Kirigami.Units.gridUnit * 20, content.implicitHeight)
@@ -52,6 +53,7 @@ Flickable {
             case "energy": return energy
             case "energyMenu": return energyMenu
             case "keyboard": return keyboard
+            case "kdeconnect": return kdeconnect
             default: return null
             }
         }
@@ -161,6 +163,16 @@ Flickable {
             reducedMotion: root.reducedMotion
             onSettingsRequested: root.settingsRequested("keyboard")
             onLayoutSelected: root.backRequested()
+        }
+    }
+    Component {
+        id: kdeconnect
+        PunchiTopBarKdeConnectControl {
+            control: root.controls ? root.controls.kdeConnect : null
+            appAvailable: !!(root.controls && root.controls.kdeConnectAppAvailable !== false)
+            reducedMotion: root.reducedMotion
+            onOpenAppRequested: root.kdeConnectRequested()
+            onActionDispatched: root.backRequested()
         }
     }
 }

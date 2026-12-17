@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a native top-panel **KDE Connect** indicator and device balloon
+  (`KdeConnectControl`, `PunchiKdeConnectAdapter`, `PunchiKdeConnectService`,
+  `PunchiTopBarKdeConnectControl`) over `org.kde.kdeconnect` with paired device
+  discovery, live battery updates, Ping, Find My Phone (ring), SFTP browsing,
+  and `kdeconnect-app` launch (`Automatic` for reachable paired devices, `Always
+  show`, or `Hidden`).
+
 - Add a native top-panel **Keyboard layout** indicator and switcher
   (`KeyboardLayoutControl`, `PunchiKeyboardLayoutAdapter`,
   `PunchiKeyboardLayoutService`, `PunchiTopBarKeyboardControl`) over KWin's

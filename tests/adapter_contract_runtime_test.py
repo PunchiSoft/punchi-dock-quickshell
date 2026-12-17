@@ -85,6 +85,8 @@ ShellRoot {
     PunchiSystemTrayService { id: systemTrayService; provider: systemTray }
     PunchiKeyboardLayoutAdapter { id: keyboardLayout }
     PunchiKeyboardLayoutService { id: keyboardLayoutService; provider: keyboardLayout }
+    PunchiKdeConnectAdapter { id: kdeConnect }
+    PunchiKdeConnectService { id: kdeConnectService; provider: kdeConnect }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -358,6 +360,16 @@ ShellRoot {
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(desktops) is not kcm_kwin_virtualdesktops")
         if (!tools.launcher.settingsModuleSupported("kcm_kwin_virtualdesktops"))
             probe.fail("KdeToolLauncher does not allow kcm_kwin_virtualdesktops")
+        probe.checkMethods(kdeConnect, "PunchiKdeConnectAdapter",
+            ["refresh", "pingDevice", "ringDevice", "browseDevice"])
+        probe.checkProperties(kdeConnect, "PunchiKdeConnectAdapter",
+            ["active", "available", "devices", "deviceCount", "reachableCount", "statusText"])
+        probe.checkMethods(kdeConnectService, "PunchiKdeConnectService",
+            ["refresh", "pingDevice", "ringDevice", "browseDevice"])
+        probe.checkProperties(kdeConnectService, "PunchiKdeConnectService",
+            ["available", "devices", "deviceCount", "reachableCount", "statusText"])
+        if (typeof tools.launchKdeConnect !== "function")
+            probe.fail("PunchiKdeToolAdapter does not expose launchKdeConnect")
         if (tools.settingsModuleId("keyboard") !== "kcm_keyboard")
             probe.fail("PunchiKdeToolAdapter.settingsModuleId(keyboard) is not kcm_keyboard")
         if (!tools.launcher.settingsModuleSupported("kcm_keyboard"))

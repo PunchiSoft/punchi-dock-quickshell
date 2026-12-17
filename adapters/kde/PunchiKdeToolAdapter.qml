@@ -20,8 +20,10 @@ QtObject {
     readonly property bool kweatherAvailable: root.active && root.launcher.kweatherAvailable()
     function launchKWeather(): bool { return root.launcher.launchKWeather() }
     readonly property bool displayOsdAvailable: root.active && root.launcher.displayOsdAvailable()
+    readonly property bool kdeConnectAvailable: root.active && root.launcher.kdeConnectAvailable()
     readonly property bool desktopCubeAvailable: root.active && root.launcher.kwinEffectEnabled("cube")
     function launchDisplayOsd(): bool { return root.launcher.launchDisplayOsd() }
+    function launchKdeConnect(): bool { return root.launcher.launchKdeConnect() }
     function launchDesktopOverview(): bool { return root.launcher.invokeKwinShortcut("Overview") }
     function launchDesktopCube(): bool { return root.launcher.invokeKwinShortcut("Cube") }
     function desktopWallpaperUrl(screenIndex: int, preferDark: bool): string {

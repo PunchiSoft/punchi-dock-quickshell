@@ -626,6 +626,17 @@ it from the bar. Left-clicking opens a balloon listing all configured layouts
 plus **Configure Keyboard…** (`kcm_keyboard`); middle-clicking or scrolling the
 wheel over the badge cycles to the next or previous layout directly.
 
+**KDE Connect** has a configurable panel indicator (`panelIndicator-kdeconnect`)
+backed natively by `org.kde.kdeconnect` (`/modules/kdeconnect`) through
+`KdeConnectControl`, `PunchiKdeConnectAdapter`, and `PunchiKdeConnectService`
+(no shell calls). **Automatic** shows the indicator while at least one paired
+device is reachable and stays hidden when no device is connected or `kdeconnectd`
+is absent; **Always show** keeps it visible whenever the daemon is running;
+**Hidden** removes it from the bar. Left-clicking opens a balloon listing paired
+devices with reachability, live battery charge/charging status, **Browse files**
+(SFTP via `startBrowsing`), **Send ping**, **Find device (ring)**, and direct
+launch of `kdeconnect-app`.
+
 **Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
 through the local D-Bus session. Klipper retains ownership of clipboard access,
 history and settings. Punchi's Klipper integration does not read, copy, store or

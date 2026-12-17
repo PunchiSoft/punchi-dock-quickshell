@@ -232,6 +232,7 @@ Item {
     signal settingsModuleRequested(string module)
     signal clipboardRequested()
     signal bluetoothPairingRequested()
+    signal kdeConnectRequested()
     signal screenCaptureRequested(bool recording)
     property bool screenCaptureAvailable: false
     signal displayOsdRequested()
@@ -1120,6 +1121,10 @@ Item {
             onBluetoothPairingRequested: {
                 root.closePopups()
                 root.bluetoothPairingRequested()
+            }
+            onKdeConnectRequested: {
+                root.closePopups()
+                root.kdeConnectRequested()
             }
             onSettingsRequested: function(module) {
                 root.closePopups()

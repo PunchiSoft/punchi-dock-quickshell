@@ -83,6 +83,19 @@ bool KdeToolLauncher::launchBluetoothWizard()
     return startDetachedExecutable(QStringLiteral("bluedevil-wizard"), {});
 }
 
+bool KdeToolLauncher::kdeConnectAvailable() const
+{
+    return !QStandardPaths::findExecutable(QStringLiteral("kdeconnect-app")).isEmpty()
+        || !QStandardPaths::findExecutable(QStringLiteral("kdeconnect-settings")).isEmpty();
+}
+
+bool KdeToolLauncher::launchKdeConnect()
+{
+    if (startDetachedExecutable(QStringLiteral("kdeconnect-app"), {}))
+        return true;
+    return startDetachedExecutable(QStringLiteral("kdeconnect-settings"), {});
+}
+
 bool KdeToolLauncher::screenCaptureAvailable() const
 {
     return !QStandardPaths::findExecutable(QStringLiteral("spectacle")).isEmpty();

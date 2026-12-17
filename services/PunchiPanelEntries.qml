@@ -18,6 +18,7 @@ QtObject {
     readonly property var storage: controls ? controls.storage : null
     readonly property var clipboard: controls && controls.clipboard ? controls.clipboard : null
     readonly property var keyboardLayout: controls && controls.keyboardLayout ? controls.keyboardLayout : null
+    readonly property var kdeConnect: controls && controls.kdeConnect ? controls.kdeConnect : null
     readonly property var energy: controls && controls.energy ? controls.energy : null
     readonly property var desktopPeek: controls && controls.desktopPeek ? controls.desktopPeek : null
     readonly property var entries: [
@@ -51,6 +52,10 @@ QtObject {
             enabled: !!(keyboardLayout && keyboardLayout.available),
             status: keyboardLayout ? keyboardLayout.currentLongName : "",
             badge: keyboardLayout ? keyboardLayout.currentDisplayName : ""},
+        {id: "kdeconnect", text: qsTr("KDE Connect"), icon: "kdeconnect",
+            relevant: !!(kdeConnect && kdeConnect.available && kdeConnect.reachableCount > 0),
+            enabled: !!(kdeConnect && kdeConnect.available),
+            status: kdeConnect ? kdeConnect.statusText : ""},
         {id: "desktopPeek", text: qsTr("Peek at Desktop"), icon: "user-desktop",
             relevant: false, enabled: !!(desktopPeek && desktopPeek.available), status: ""}
     ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))
