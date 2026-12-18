@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls as Controls
 import QtTest
 import "../../modules/menu"
 
@@ -123,6 +124,8 @@ TestCase {
         verify(button !== null)
         compare(button.role, "close")
         compare(button.fallbackIconName, "window-close")
+        compare(button.text, "")
+        compare(button.display, Controls.AbstractButton.IconOnly)
         // A decoration path either resolves to the user's theme or stays empty and
         // the fallback icon paints; both keep the control visible.
         if (button.decorationImagePath.length > 0) {

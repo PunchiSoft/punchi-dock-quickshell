@@ -487,6 +487,7 @@ TestCase {
         verify(closeBtn !== null)
         compare(closeBtn.role, "close")
         compare(closeBtn.fallbackIconName, "window-close")
+        compare(closeBtn.text, "")
         verify(!closeBtn.visible)
 
         mouseMove(test, 890, 480)
