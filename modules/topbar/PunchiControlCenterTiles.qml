@@ -225,7 +225,11 @@ ColumnLayout {
                 readonly property var appEntry: {
                     if (!tile.isApp || !root.applicationCatalog) return null
                     const revision = root.applicationCatalog.revision
-                    return root.applicationCatalog.application(tile.desktopId)
+                    void(revision)
+                    if (typeof root.applicationCatalog.applicationByDesktopId !== "function")
+                        return null
+                    const entry = root.applicationCatalog.applicationByDesktopId(tile.desktopId)
+                    return entry && Object.keys(entry).length > 0 ? entry : null
                 }
                 readonly property bool dndActive: tile.isDnd && root.dndControl?.active === true
                 readonly property bool inhibitActive: tile.isInhibit

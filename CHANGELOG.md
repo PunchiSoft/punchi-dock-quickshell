@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix Control Centre pinned quick-launch app tiles and **Settings → Panel →
+  Control centre** chips resolving icons and display names by exact `desktopId`
+  (`DockItemCatalog::applicationByDesktopId`) instead of dock-item `appId`,
+  preserving full-color icons, labels, and tooltips for both discovered and
+  preset desktop entries.
+
 - Add a passive top-panel **Camera** privacy indicator and status balloon
   (`CameraMonitorControl`, `PunchiCameraMonitorAdapter`,
   `PunchiCameraMonitorService`, `PunchiTopBarCameraControl`) observing PipeWire

@@ -103,6 +103,84 @@ private slots:
         QTRY_COMPARE(dock.get(0).value("appId").toString(),"item:trash"); // Explicitly moved before Files.
         QCOMPARE(dock.rowCount(),2);
     }
+    void applicationByDesktopIdResolvesInstalledAppRowsOnly() {
+        QStandardItemModel apps;
+        apps.setItemRoleNames({
+            {ApplicationCatalog::AppId, "appId"},
+            {ApplicationCatalog::DesktopId, "desktopId"},
+            {ApplicationCatalog::Title, "title"},
+            {ApplicationCatalog::Name, "name"},
+            {ApplicationCatalog::Icon, "iconName"},
+            {ApplicationCatalog::ApplicationIcon, "appIconName"},
+            {ApplicationCatalog::Installed, "installed"}
+        });
+        const auto addRow = [&apps](const QString &appId, const QString &desktopId,
+                const QString &name, const QString &icon, const QString &appIcon, bool installed) {
+            auto *row = new QStandardItem;
+            row->setData(appId, ApplicationCatalog::AppId);
+            row->setData(desktopId, ApplicationCatalog::DesktopId);
+            row->setData(name, ApplicationCatalog::Title);
+            row->setData(name, ApplicationCatalog::Name);
+            row->setData(icon, ApplicationCatalog::Icon);
+            row->setData(appIcon, ApplicationCatalog::ApplicationIcon);
+            row->setData(installed, ApplicationCatalog::Installed);
+            apps.appendRow(row);
+            return row;
+        };
+        // Preset with distinct internal appId and desktopId, plus distinct iconName vs appIconName.
+        addRow("files", "org.kde.dolphin.desktop", "Dolphin", "system-file-manager", "org.kde.dolphin", true);
+        // Discovered entry with desktop: prefix.
+        auto *kcalc = addRow("desktop:org.kde.kcalc.desktop", "org.kde.kcalc.desktop",
+            "KCalc", "calc-fallback", "accessories-calculator", true);
+        // Duplicate desktopId later in catalog: first installed match must win.
+        addRow("desktop:duplicate-kcalc", "org.kde.kcalc.desktop",
+            "Duplicate KCalc", "other", "other", true);
+        // Uninstalled entry must be ignored.
+        addRow("desktop:org.example.removed.desktop", "org.example.removed.desktop",
+            "Removed App", "removed", "removed", false);
+        // Special item-prefixed row must be ignored even if desktopId is populated.
+        addRow("item:synthetic", "org.example.special.desktop", "Special", "folder", "folder", true);
+
+        DockItemCatalog catalog;
+        catalog.setApplications(&apps);
+        catalog.setContainers({QVariantMap{{QStringLiteral("id"), QStringLiteral("docs")},
+            {QStringLiteral("title"), QStringLiteral("Docs")},
+            {QStringLiteral("icon"), QStringLiteral("folder-documents")}}});
+
+        // Existing application(appId) contract remains intact.
+        QCOMPARE(catalog.application("files").value("name").toString(), "Dolphin");
+        QVERIFY(catalog.application("org.kde.dolphin.desktop").isEmpty());
+        QVERIFY(catalog.application("org.kde.kcalc.desktop").isEmpty());
+
+        // Exact desktopId lookup resolves both preset and discovered installed apps.
+        const auto dolphin = catalog.applicationByDesktopId("org.kde.dolphin.desktop");
+        QCOMPARE(dolphin.value("appId").toString(), "files");
+        QCOMPARE(dolphin.value("name").toString(), "Dolphin");
+        QCOMPARE(dolphin.value("iconName").toString(), "system-file-manager");
+        QCOMPARE(dolphin.value("appIconName").toString(), "org.kde.dolphin");
+
+        const auto calc = catalog.applicationByDesktopId("org.kde.kcalc.desktop");
+        QCOMPARE(calc.value("appId").toString(), "desktop:org.kde.kcalc.desktop");
+        QCOMPARE(calc.value("name").toString(), "KCalc");
+        QCOMPARE(calc.value("appIconName").toString(), "accessories-calculator");
+
+        // Uninstalled, special, empty, and malformed IDs return empty maps.
+        QVERIFY(catalog.applicationByDesktopId("org.example.removed.desktop").isEmpty());
+        QVERIFY(catalog.applicationByDesktopId("org.example.special.desktop").isEmpty());
+        QVERIFY(catalog.applicationByDesktopId("").isEmpty());
+        QVERIFY(catalog.applicationByDesktopId("bad\nid").isEmpty());
+        QVERIFY(catalog.applicationByDesktopId("item:trash").isEmpty());
+
+        // Uninstall updates revision and falls back to empty; reinstall restores metadata.
+        const int revBefore = catalog.revision();
+        kcalc->setData(false, ApplicationCatalog::Installed);
+        QVERIFY(catalog.revision() > revBefore);
+        // Now the second installed row with the same desktopId is returned; mark it uninstalled too.
+        apps.item(2)->setData(false, ApplicationCatalog::Installed);
+        QVERIFY(catalog.applicationByDesktopId("org.kde.kcalc.desktop").isEmpty());
+        kcalc->setData(true, ApplicationCatalog::Installed);
+        QCOMPARE(catalog.applicationByDesktopId("org.kde.kcalc.desktop").value("name").toString(), "KCalc");
+    }
 };
 QTEST_GUILESS_MAIN(TrashStateTest)
 #include "trash_state_test.moc"

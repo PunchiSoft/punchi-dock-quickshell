@@ -90,7 +90,9 @@ the available width or the number of visible shortcuts requires them, and
 remaining unoccupied slots on the last page display centered **+** placeholder
 tiles (`Add` tooltip/accessible name) while fewer than 10 quick apps are pinned.
 Clicking **+** opens an inline searchable application picker to pin installed
-applications into Control Centre; left-clicking a pinned app launches it, and
+applications into Control Centre (resolving each pinned desktop entry's full-color
+icon and display name by exact `desktopId` via `DockItemCatalog::applicationByDesktopId`);
+left-clicking a pinned app launches it, and
 right-clicking (or pressing Menu / Shift+F10) removes it (also manageable from
 **Settings → Panel → Control centre**). Users can switch pages with mouse-wheel
 or touchpad scrolling using the shared elastic transition (reduced motion settles

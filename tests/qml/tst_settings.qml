@@ -1021,4 +1021,90 @@ TestCase {
         compare(settings.topBarThirdPartyTrayEnabled, false)
         verify(findChild(card, "topBarTrayAppsDisabledNotice").visible)
     }
+
+    Component {
+        id: ccSettingsCatalogFixture
+        QtObject {
+            property int revision: 0
+            property var rows: [
+                {
+                    appId: "files",
+                    desktopId: "org.kde.dolphin.desktop",
+                    name: "Dolphin",
+                    iconName: "system-file-manager",
+                    appIconName: "org.kde.dolphin",
+                    installed: true
+                },
+                {
+                    appId: "desktop:org.kde.kcalc.desktop",
+                    desktopId: "org.kde.kcalc.desktop",
+                    name: "KCalc",
+                    iconName: "calc-generic",
+                    appIconName: "accessories-calculator",
+                    installed: true
+                },
+                {
+                    appId: "desktop:org.example.removed.desktop",
+                    desktopId: "org.example.removed.desktop",
+                    name: "Removed",
+                    iconName: "removed",
+                    appIconName: "removed",
+                    installed: false
+                }
+            ]
+            function application(appId) {
+                for (let i = 0; i < rows.length; ++i)
+                    if (rows[i].appId === appId) return rows[i]
+                return ({})
+            }
+            function applicationByDesktopId(desktopId) {
+                for (let i = 0; i < rows.length; ++i)
+                    if (rows[i].desktopId === desktopId && rows[i].installed) return rows[i]
+                return ({})
+            }
+        }
+    }
+
+    Component {
+        id: ccSettingsCardFixture
+        PunchiControlCenterSettingsCard { width: 520 }
+    }
+
+    function test_controlCenterSettingsQuickAppsResolveByDesktopIdAndRestore() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.controlCenterPinnedApps = [
+            "org.kde.kcalc.desktop",
+            "org.kde.dolphin.desktop",
+            "org.example.removed.desktop"
+        ]
+        // Round-trip through profile snapshot & restore without re-pinning.
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(JSON.parse(JSON.stringify(settings.snapshot()))))
+
+        const catalog = createTemporaryObject(ccSettingsCatalogFixture, test)
+        const card = createTemporaryObject(ccSettingsCardFixture, test.parent,
+            { settings: restored, applicationCatalog: catalog })
+        verify(waitForRendering(card))
+
+        const kcalcRow = findChild(card, "controlCenterQuickAppRow-org.kde.kcalc.desktop")
+        const dolphinRow = findChild(card, "controlCenterQuickAppRow-org.kde.dolphin.desktop")
+        const removedRow = findChild(card, "controlCenterQuickAppRow-org.example.removed.desktop")
+        verify(kcalcRow !== null && dolphinRow !== null && removedRow !== null)
+
+        compare(kcalcRow.appTitle, "KCalc")
+        compare(kcalcRow.appIcon, "accessories-calculator")
+        compare(findChild(card, "controlCenterQuickAppRemove-org.kde.kcalc.desktop").Accessible.name,
+            "Remove KCalc")
+
+        compare(dolphinRow.appTitle, "Dolphin")
+        compare(dolphinRow.appIcon, "org.kde.dolphin")
+
+        // Unavailable apps keep raw ID + fallback icon and remain removable.
+        compare(removedRow.appTitle, "org.example.removed.desktop")
+        compare(removedRow.appIcon, "application-x-executable")
+        const removeUnavailable = findChild(card, "controlCenterQuickAppRemove-org.example.removed.desktop")
+        verify(removeUnavailable !== null)
+        mouseClick(removeUnavailable)
+        compare(restored.controlCenterPinnedApps, ["org.kde.kcalc.desktop", "org.kde.dolphin.desktop"])
+    }
 }
