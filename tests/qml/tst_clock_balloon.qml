@@ -2444,12 +2444,21 @@ TestCase {
             wait(0)
 
             const drawer = findChild(overlay, "clockDashboardWeatherDrawer")
-            verify(drawer !== null)
-            // Drop-down stays strictly within overlay bounds.
+            const scrim = findChild(overlay, "clockDashboardWeatherPickerScrim")
+            const closeBtn = findChild(drawer, "clockDashboardWeatherPickerClose")
+            verify(drawer !== null && scrim !== null && closeBtn !== null && closeBtn.visible)
+            // Theme-aware flat translucent scrim (no offscreen blur).
+            compare(scrim.visible, true)
+            verify(scrim.color.a > 0.2 && scrim.color.a < 0.7)
+            // Centered within overlay bounds (clamped safely on narrow widths).
             verify(drawer.x >= 0)
             verify(drawer.y >= 0)
             verify(drawer.x + drawer.width <= overlay.width + 1)
             verify(drawer.y + drawer.height <= overlay.height + 1)
+            const expectedX = Math.max(drawer.edgeMargin, (overlay.width - drawer.width) / 2)
+            const expectedY = Math.max(drawer.edgeMargin, (overlay.height - drawer.height) / 2)
+            verify(Math.abs(drawer.x - expectedX) <= 2)
+            verify(Math.abs(drawer.y - expectedY) <= 2)
             if (widths[i] === 42)
                 verify(drawer.width > weatherCard.width)
 
@@ -2489,8 +2498,11 @@ TestCase {
             verify(drawer.y + drawer.height <= overlay.height + 1)
 
             // Verify structured 2-line rendering, duplicate disambiguation, missing region,
-            // current full location readout, and stale resultsQuery rejection on 42gu pass.
+            // current full location readout, single scrollbar, and stale resultsQuery rejection on 42gu pass.
             if (widths[i] === 42) {
+                const outerScroll = findChild(drawer, "clockDashboardWeatherPickerScroll")
+                verify(outerScroll !== null)
+                compare(outerScroll.interactive, false)
                 const currentLoc = findChild(drawer, "clockDashboardWeatherCurrentLocation")
                 verify(currentLoc !== null && currentLoc.visible)
                 compare(currentLoc.text, "San Pedro de la Paz · Biobío · Chile")
@@ -2628,6 +2640,17 @@ TestCase {
         compare(dashboard2.visible, true)
         compare(targetTab.checked, false)
         compare(popup.opened, true)
+
+        // Clicking explicit Close (x) button dismisses picker and restores focus to trigger.
+        mouseClick(editBtn2)
+        tryCompare(loader2, "active", true)
+        const closeBtn2 = findChild(popup.contentItem, "clockDashboardWeatherPickerClose")
+        verify(closeBtn2 !== null && closeBtn2.visible)
+        mouseClick(closeBtn2)
+        tryCompare(loader2, "active", false)
+        compare(loader2.item, null)
+        compare(popup.opened, true)
+        tryCompare(editBtn2, "activeFocus", true)
         popup.close()
         viewWeather.destroy()
     }

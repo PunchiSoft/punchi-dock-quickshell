@@ -101,11 +101,6 @@ ColumnLayout {
         if (!root.weatherPickerOpen)
             return
         root.overlayLayoutRevision += 1
-        if (root.weatherPickerAnchor && weatherPickerOverlay.height > 0) {
-            const pt = root.weatherPickerAnchor.mapToItem(weatherPickerOverlay, 0, 0)
-            if (pt.y + root.weatherPickerAnchor.height < 0 || pt.y > weatherPickerOverlay.height)
-                root.closeWeatherPicker(false)
-        }
     }
 
     Rectangle {
@@ -295,6 +290,18 @@ ColumnLayout {
             anchors.fill: parent
             z: 50
             visible: weatherPickerLoader.active
+            readonly property bool isDarkTheme: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+
+            // Theme-aware translucent scrim (flat color, zero offscreen blur overhead).
+            Rectangle {
+                id: weatherPickerScrim
+                objectName: "clockDashboardWeatherPickerScrim"
+                anchors.fill: parent
+                radius: Kirigami.Units.cornerRadius * 1.5
+                color: weatherPickerOverlay.isDarkTheme
+                    ? Qt.rgba(0, 0, 0, 0.56)
+                    : Qt.rgba(0, 0, 0, 0.28)
+            }
 
             MouseArea {
                 objectName: "clockDashboardWeatherPickerBackdrop"

@@ -6,9 +6,9 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
 
-// On-demand anchored city search drop-down for the Dashboard weather card.
+// On-demand centered city search dialog overlay for the Dashboard weather card.
 // Created by a Loader only while open and unloaded immediately on dismissal.
-Rectangle {
+Kirigami.ShadowedRectangle {
     id: root
     property var weather: null
     property Item anchorItem: null
@@ -28,21 +28,11 @@ Rectangle {
     signal unitPreferenceChanged(string unit)
 
     objectName: "clockDashboardWeatherDrawer"
-    readonly property real edgeMargin: Kirigami.Units.smallSpacing
-    readonly property real triggerGap: Kirigami.Units.smallSpacing
+    readonly property bool isDarkTheme: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+    readonly property real edgeMargin: Kirigami.Units.largeSpacing
     readonly property real overlayWidth: root.overlayBounds ? root.overlayBounds.width : 0
     readonly property real overlayHeight: root.overlayBounds ? root.overlayBounds.height : 0
-    readonly property rect anchorRect: {
-        void(root.layoutRevision)
-        if (!root.anchorItem || !root.overlayBounds)
-            return Qt.rect(root.edgeMargin, root.edgeMargin, 0, 0)
-        // Touch reactive geometry so bounds update on resize/scroll.
-        const track = root.anchorItem.x * 0 + root.anchorItem.y * 0
-            + root.anchorItem.width * 0 + root.anchorItem.height * 0
-            + root.overlayWidth * 0 + root.overlayHeight * 0
-        const pt = root.anchorItem.mapToItem(root.overlayBounds, 0, 0)
-        return Qt.rect(pt.x + track, pt.y, root.anchorItem.width, root.anchorItem.height)
-    }
+    readonly property real padding: Kirigami.Units.largeSpacing
 
     readonly property bool searching: !!(root.weather && root.weather.searching === true)
     readonly property string searchError: root.weather && root.weather.searchError
@@ -111,38 +101,40 @@ Rectangle {
         return sub.length > 0 ? name + ", " + sub : name
     }
 
-    // Drop-down sizing: may extend wider than the narrow weather column while
-    // clamping both axes strictly within the visible balloon overlay bounds.
+    // Centered adaptive sizing within the Dashboard overlay bounds.
+    // Header, search bar, and footer stay pinned while only the results list scrolls.
     readonly property real desiredWidth: Math.max(Kirigami.Units.gridUnit * 17,
-        Math.min(Kirigami.Units.gridUnit * 22, root.overlayWidth - root.edgeMargin * 2))
+        Math.min(Kirigami.Units.gridUnit * 25, Math.round(root.overlayWidth * 0.72)))
     width: Math.max(0, Math.min(root.desiredWidth, root.overlayWidth - root.edgeMargin * 2))
 
-    readonly property real spaceBelow: Math.max(0,
-        root.overlayHeight - (root.anchorRect.y + root.anchorRect.height + root.triggerGap) - root.edgeMargin)
-    readonly property real spaceAbove: Math.max(0,
-        root.anchorRect.y - root.triggerGap - root.edgeMargin)
-    readonly property real naturalHeight: pickerColumn.implicitHeight + root.padding * 2
-    readonly property bool openAbove: root.spaceBelow < root.naturalHeight && root.spaceAbove > root.spaceBelow
-    readonly property real availableVerticalSpace: Math.max(Kirigami.Units.gridUnit * 6,
-        Math.min(root.overlayHeight - root.edgeMargin * 2,
-            root.openAbove ? root.spaceAbove : root.spaceBelow))
-    readonly property real padding: Kirigami.Units.mediumSpacing
+    readonly property real maxCardHeight: Math.max(Kirigami.Units.gridUnit * 6,
+        root.overlayHeight - root.edgeMargin * 2)
+    readonly property real pinnedChromeHeight: headerRow.implicitHeight
+        + searchRow.implicitHeight
+        + unitsFlow.implicitHeight
+        + noteLabel.implicitHeight
+        + (actionsFlow.visible ? actionsFlow.implicitHeight : 0)
+        + pickerColumn.spacing * (actionsFlow.visible ? 4 : 3)
+        + (resultsRegion.visible ? pickerColumn.spacing : 0)
+    readonly property real availableVerticalSpace: Math.max(Kirigami.Units.gridUnit * 4,
+        root.maxCardHeight - root.padding * 2 - root.pinnedChromeHeight)
+    readonly property real naturalHeight: root.pinnedChromeHeight
+        + (resultsRegion.visible ? resultsRegion.implicitHeight : 0)
+        + root.padding * 2
 
-    height: Math.max(0, Math.min(root.naturalHeight, root.availableVerticalSpace))
-    x: Math.round(Math.max(root.edgeMargin,
-        Math.min(root.overlayWidth - root.width - root.edgeMargin, root.anchorRect.x)))
-    y: Math.round(root.openAbove
-        ? Math.max(root.edgeMargin, root.anchorRect.y - root.triggerGap - root.height)
-        : Math.max(root.edgeMargin,
-            Math.min(root.overlayHeight - root.height - root.edgeMargin,
-                root.anchorRect.y + root.anchorRect.height + root.triggerGap)))
+    height: Math.max(0, Math.min(root.naturalHeight, root.maxCardHeight))
+    x: Math.round(Math.max(root.edgeMargin, (root.overlayWidth - root.width) / 2))
+    y: Math.round(Math.max(root.edgeMargin, (root.overlayHeight - root.height) / 2))
 
-    radius: Kirigami.Units.cornerRadius * 1.5
+    radius: Kirigami.Units.cornerRadius * 2
     color: Kirigami.Theme.backgroundColor
     border.width: 1
-    border.color: Qt.alpha(Kirigami.Theme.textColor, 0.22)
+    border.color: Qt.alpha(Kirigami.Theme.textColor, 0.28)
+    shadow.size: Kirigami.Units.largeSpacing * 2
+    shadow.yOffset: Kirigami.Units.smallSpacing / 2
+    shadow.color: Qt.rgba(0, 0, 0, root.isDarkTheme ? 0.55 : 0.28)
     opacity: 1.0
-    clip: true
+    clip: false
 
     // Prevent clicks on the drop-down surface itself from reaching the backdrop.
     MouseArea {
@@ -236,6 +228,7 @@ Rectangle {
 
     Flickable {
         id: pickerScroll
+        objectName: "clockDashboardWeatherPickerScroll"
         anchors.fill: parent
         anchors.margins: root.padding
         contentWidth: width
@@ -252,19 +245,20 @@ Rectangle {
             width: Math.max(0, pickerScroll.width - pickerScrollBar.clearance)
             spacing: Kirigami.Units.smallSpacing
 
-            // Full current location readout when editing (readable without hover).
+            // Header row: full current location (or title when unconfigured) + explicit Close button.
             RowLayout {
-                visible: root.configured && root.currentFullLocation.length > 0
+                id: headerRow
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
                 Kirigami.Icon {
+                    visible: root.configured && root.currentFullLocation.length > 0
                     source: "mark-location-symbolic"
                     fallback: "mark-location"
                     implicitWidth: Kirigami.Units.iconSizes.small
                     implicitHeight: implicitWidth
                     color: Kirigami.Theme.highlightColor
-                    Layout.alignment: Qt.AlignTop
+                    Layout.alignment: Qt.AlignVCenter
                     Accessible.ignored: true
                 }
 
@@ -272,7 +266,9 @@ Rectangle {
                     objectName: "clockDashboardWeatherCurrentLocation"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    text: root.currentFullLocation
+                    text: (root.configured && root.currentFullLocation.length > 0)
+                        ? root.currentFullLocation
+                        : qsTr("Weather location")
                     font.family: Kirigami.Theme.smallFont.family
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
                     font.weight: Font.DemiBold
@@ -280,9 +276,26 @@ Rectangle {
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                 }
+
+                ToolButton {
+                    id: closeButton
+                    objectName: "clockDashboardWeatherPickerClose"
+                    PunchiPointerCursor {}
+                    Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                    display: AbstractButton.IconOnly
+                    icon.name: "window-close-symbolic"
+                    icon.width: Kirigami.Units.iconSizes.small
+                    icon.height: Kirigami.Units.iconSizes.small
+                    text: qsTr("Close")
+                    ToolTip.visible: hovered
+                    ToolTip.text: text
+                    Accessible.name: text
+                    onClicked: root.dismiss(true)
+                }
             }
 
             RowLayout {
+                id: searchRow
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
@@ -353,8 +366,8 @@ Rectangle {
                     && (root.searchError !== ""
                         || (root.searchSubmitted && root.searchResults.length === 0))
                 readonly property real maxResultsHeight: Math.max(
-                    Kirigami.Units.gridUnit * 4,
-                    Math.min(Kirigami.Units.gridUnit * 8.5, root.availableVerticalSpace * 0.45))
+                    Kirigami.Units.gridUnit * 3.5,
+                    root.availableVerticalSpace)
                 readonly property real busySlotHeight: Kirigami.Units.iconSizes.medium + Kirigami.Units.largeSpacing
                 visible: root.searching || root.searchResults.length > 0 || hasStatusMessage
                 implicitHeight: root.searching
@@ -483,6 +496,7 @@ Rectangle {
             }
 
             Flow {
+                id: unitsFlow
                 Layout.fillWidth: true
                 spacing: 4
 
@@ -550,6 +564,7 @@ Rectangle {
             }
 
             Label {
+                id: noteLabel
                 objectName: "clockDashboardWeatherDrawerNote"
                 text: qsTr("KDE's Weather widget manages its own panel stations via Plasma services, while cities chosen here use Open-Meteo and follow KDE regional units.")
                 font: Kirigami.Theme.smallFont
@@ -560,6 +575,7 @@ Rectangle {
             }
 
             Flow {
+                id: actionsFlow
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
                 visible: root.configured

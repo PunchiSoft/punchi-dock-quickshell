@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Center `PunchiTopBarWeatherPicker` adaptively over the Clock Balloon
+  Dashboard above a theme-aware flat translucent scrim (no offscreen blur),
+  switch its surface to a single-pass `Kirigami.ShadowedRectangle`, add an
+  explicit header close button, and keep header/search/footer pinned so only
+  the results list scrolls.
+
 - Extract the Clock Balloon Dashboard weather location search into an on-demand
   anchored drop-down (`PunchiTopBarWeatherPicker`) hosted in a non-sizing
   balloon overlay (`PunchiTopBarClockBalloon`, `PunchiTopBarView`,

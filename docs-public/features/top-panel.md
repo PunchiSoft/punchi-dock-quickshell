@@ -237,11 +237,13 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    (`PunchiTopBarWeatherCard`) with a subtle condition-aware sky backdrop and
    watermark, an explicit unconfigured prompt, a centered shared busy indicator
    (`PunchiBusyIndicator`) during initial forecast loads and city/unit changes
-   (pausing when hidden or under reduced motion), an on-demand anchored
-   city/commune search drop-down (`PunchiTopBarWeatherPicker`) hosted in a
-   non-sizing balloon overlay (showing wrapped city names with distinct
-   `admin1 · country` context, keeping Dashboard geometry stable, supporting
-   two-step Escape dismissal, and unloading when closed), 3-day forecast, and
+   (pausing when hidden or under reduced motion), an on-demand centered
+   city/commune search dialog (`PunchiTopBarWeatherPicker`) hosted over a
+   theme-aware flat translucent scrim inside the non-sizing balloon overlay
+   (showing wrapped city names with distinct `admin1 · country` context, an
+   explicit close button, pinned header/search/footer with results-only
+   scrolling, stable Dashboard geometry, two-step Escape dismissal, and
+   unloading when closed), 3-day forecast, and
    direct buttons for KDE's native Weather widget
    (`plasmawindowed org.kde.plasma.weather`) and Regional Settings
    (`kcm_regionandlang`).
