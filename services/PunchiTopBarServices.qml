@@ -171,6 +171,10 @@ QtObject {
     readonly property PunchiPlasmaVaultService plasmaVault: PunchiPlasmaVaultService {
         provider: root.plasmaVaultProvider
     }
+    readonly property var cameraProvider: cameraLoader.item
+    readonly property PunchiCameraMonitorService camera: PunchiCameraMonitorService {
+        provider: root.cameraProvider
+    }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
     }
@@ -327,6 +331,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiPlasmaVaultAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader cameraLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiCameraMonitorAdapter { active: true }
         }
     }
 }

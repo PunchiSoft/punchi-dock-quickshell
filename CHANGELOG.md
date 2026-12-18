@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a passive top-panel **Camera** privacy indicator and status balloon
+  (`CameraMonitorControl`, `PunchiCameraMonitorAdapter`,
+  `PunchiCameraMonitorService`, `PunchiTopBarCameraControl`) observing PipeWire
+  `Video/Source` and `Stream/Input/Video` node metadata (excluding
+  `media.role=Screen` screencasts and never opening camera hardware), lighting
+  up in `Automatic` mode only while a camera is actively streaming.
+
 - Add a native top-panel **Plasma Vault** indicator and vault balloon
   (`PlasmaVaultControl`, `PunchiPlasmaVaultAdapter`, `PunchiPlasmaVaultService`,
   `PunchiTopBarVaultControl`) over `org.kde.kded6` (`/modules/plasmavault`,

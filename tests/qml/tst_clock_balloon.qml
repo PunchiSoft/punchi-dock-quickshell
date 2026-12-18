@@ -2041,4 +2041,94 @@ TestCase {
         view.panelItemModes = ({ vault: "hidden" })
         tryVerify(() => !indicator.visible)
     }
+
+    Component {
+        id: cameraMockComponent
+        QtObject {
+            property bool available: true
+            property bool hasCameras: true
+            property bool inUse: false
+            property int cameraCount: cameras.length
+            property int activeCameraCount: inUse ? 1 : 0
+            property var cameras: [
+                {
+                    id: 64, name: "Integrated Camera",
+                    stateKey: inUse ? "running" : "suspended",
+                    stateText: inUse ? "In use" : "Standby",
+                    inUse: inUse
+                }
+            ]
+            property var activeApps: inUse ? [{ id: 101, name: "Firefox" }] : []
+            property string statusText: inUse ? "Integrated Camera in use" : "Integrated Camera · Idle"
+        }
+    }
+
+    Component {
+        id: cameraControlsComponent
+        QtObject {
+            property var camera: null
+            property var plasmaVault: null
+            property var kdeConnect: null
+            property var keyboardLayout: null
+            property var tray: null
+            property var network: null
+            property var bluetooth: null
+            property var audio: null
+            property var brightness: null
+            property var media: null
+            property var storage: null
+            property var dnd: null
+            property var clipboard: null
+            property var energy: null
+            property var clock: null
+            property var telemetry: null
+            property var desktops: null
+            property var spectrum: null
+            property var weather: null
+        }
+    }
+
+    function test_cameraPrivacyIndicatorAndBalloon(): void {
+        const cam = createTemporaryObject(cameraMockComponent, test)
+        const controls = createTemporaryObject(cameraControlsComponent, test, { camera: cam })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls })
+        verify(waitForRendering(view))
+
+        const indicator = findChild(view, "panelIndicator-camera")
+        verify(indicator !== null)
+        // Automatic stays hidden while no camera is active.
+        verify(!indicator.visible)
+
+        // When a camera activates, the indicator appears with its alert accent color.
+        cam.inUse = true
+        tryVerify(() => indicator.visible)
+        compare(indicator.hasAccentColor, true)
+        compare(indicator.iconName, "camera-on-symbolic")
+
+        mouseClick(indicator)
+        const entryPopup = findChild(view, "topBarEntryPopup")
+        verify(entryPopup !== null)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+
+        const row0 = findChild(entryPopup.contentItem, "topBarCameraRow-0")
+        const appsSection = findChild(entryPopup.contentItem, "topBarCameraAppsSection")
+        const app0 = findChild(entryPopup.contentItem, "topBarCameraApp-0")
+        verify(row0 !== null && row0.visible)
+        verify(appsSection !== null && appsSection.visible)
+        verify(app0 !== null && app0.visible)
+
+        // Turning camera off hides it in Automatic, pins it idle in Always show, hides in Hidden.
+        entryPopup.close()
+        cam.inUse = false
+        tryVerify(() => !indicator.visible)
+
+        view.panelItemModes = ({ camera: "shown" })
+        tryVerify(() => indicator.visible)
+        compare(indicator.hasAccentColor, false)
+        compare(indicator.iconName, "camera-off-symbolic")
+
+        view.panelItemModes = ({ camera: "hidden" })
+        tryVerify(() => !indicator.visible)
+    }
 }

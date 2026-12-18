@@ -2,7 +2,7 @@
 .pragma library
 .import "PunchiControlCenterItems.js" as LegacyItems
 
-const ids = [...LegacyItems.ids.filter(id => id !== "dnd" && id !== "airplane" && id !== "hotspot"), "keyboard", "kdeconnect", "vault"]
+const ids = [...LegacyItems.ids.filter(id => id !== "dnd" && id !== "airplane" && id !== "hotspot"), "keyboard", "kdeconnect", "vault", "camera"]
 const settingsIds = [...ids, "dnd", "notifications"]
 const modes = ["auto", "shown", "hidden"]
 

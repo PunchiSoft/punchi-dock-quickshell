@@ -44,7 +44,7 @@ TestCase {
         verify(waitForRendering(card))
 
         const ids = ["wifi", "bluetooth", "brightness", "volume", "media", "storage",
-            "clipboard", "keyboard", "kdeconnect", "vault", "notifications", "desktopPeek"]
+            "clipboard", "keyboard", "kdeconnect", "vault", "camera", "notifications", "desktopPeek"]
         for (const id of ids) {
             const group = findByObjectName(card, "controlCenterMode-" + id)
             verify(group !== null)

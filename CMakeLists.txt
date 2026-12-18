@@ -89,6 +89,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/keyboardlayoutcontrol.h adapters/kde/native/desktop/keyboardlayoutcontrol.cpp
         adapters/kde/native/desktop/kdeconnectcontrol.h adapters/kde/native/desktop/kdeconnectcontrol.cpp
         adapters/kde/native/desktop/plasmavaultcontrol.h adapters/kde/native/desktop/plasmavaultcontrol.cpp
+        adapters/kde/native/desktop/cameramonitorcontrol.h adapters/kde/native/desktop/cameramonitorcontrol.cpp
         adapters/kde/native/desktop/runtimememorycontrol.h adapters/kde/native/desktop/runtimememorycontrol.cpp
         adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
         adapters/kde/native/desktop/wificonnector.h adapters/kde/native/desktop/wificonnector.cpp
@@ -266,6 +267,15 @@ if(BUILD_TESTING)
     target_include_directories(plasma_vault_control_test PRIVATE ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(plasma_vault_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
+    add_executable(camera_monitor_control_test tests/camera_monitor_control_test.cpp
+        adapters/kde/native/desktop/cameramonitorcontrol.cpp)
+    target_include_directories(camera_monitor_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(camera_monitor_control_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml)
+    if(PipeWire_FOUND)
+        target_compile_definitions(camera_monitor_control_test PRIVATE PUNCHI_HAS_PIPEWIRE)
+        target_link_libraries(camera_monitor_control_test PRIVATE PkgConfig::PipeWire)
+    endif()
     add_executable(menu_shortcut_controller_test tests/menu_shortcut_controller_test.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.cpp)
     target_include_directories(menu_shortcut_controller_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -570,6 +580,10 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:plasma_vault_control_test>)
     set_tests_properties(plasma_vault_control PROPERTIES TIMEOUT 45)
+    add_test(NAME camera_monitor_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:camera_monitor_control_test>)
+    set_tests_properties(camera_monitor_control PROPERTIES TIMEOUT 45)
     add_test(NAME window_activation_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -755,6 +769,7 @@ if(BUILD_TESTING)
         keyboard_layout_control
         kde_connect_control
         plasma_vault_control
+        camera_monitor_control
         menu_shortcut_controller
         global_shortcut_hints
         window_models

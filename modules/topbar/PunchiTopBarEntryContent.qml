@@ -55,6 +55,7 @@ Flickable {
             case "keyboard": return keyboard
             case "kdeconnect": return kdeconnect
             case "vault": return vault
+            case "camera": return camera
             default: return null
             }
         }
@@ -182,6 +183,13 @@ Flickable {
             control: root.controls ? root.controls.plasmaVault : null
             reducedMotion: root.reducedMotion
             onActionDispatched: root.backRequested()
+        }
+    }
+    Component {
+        id: camera
+        PunchiTopBarCameraControl {
+            control: root.controls ? root.controls.camera : null
+            reducedMotion: root.reducedMotion
         }
     }
 }

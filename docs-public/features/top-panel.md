@@ -651,6 +651,18 @@ removes it. Left-clicking opens a balloon listing each vault with lock status,
 **Import existing vault**, and **Create new vault**, delegating every prompt
 and encryption backend (`cryfs`/`gocryptfs`) to KDE's `kded6` daemon.
 
+**Camera** has a configurable privacy indicator (`panelIndicator-camera`)
+backed passively by PipeWire's `pw_registry` metadata (`Video/Source` hardware
+nodes and `Stream/Input/Video` client nodes, excluding screen captures with
+`media.role=Screen`) through `CameraMonitorControl`,
+`PunchiCameraMonitorAdapter`, and `PunchiCameraMonitorService`. It never opens
+camera hardware or captures video frames. **Automatic** stays hidden while all
+cameras are idle/suspended and lights up (`camera-on-symbolic` in the theme's
+alert color) the moment any camera enters `RUNNING`; **Always show** keeps an
+idle `camera-off-symbolic` indicator visible while PipeWire is available;
+**Hidden** removes it. Left-clicking opens a balloon listing detected cameras,
+live in-use/standby status, and active applications using video capture.
+
 **Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
 through the local D-Bus session. Klipper retains ownership of clipboard access,
 history and settings. Punchi's Klipper integration does not read, copy, store or
