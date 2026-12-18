@@ -87,6 +87,8 @@ ShellRoot {
     PunchiKeyboardLayoutService { id: keyboardLayoutService; provider: keyboardLayout }
     PunchiKdeConnectAdapter { id: kdeConnect }
     PunchiKdeConnectService { id: kdeConnectService; provider: kdeConnect }
+    PunchiPlasmaVaultAdapter { id: plasmaVault }
+    PunchiPlasmaVaultService { id: plasmaVaultService; provider: plasmaVault }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -368,6 +370,20 @@ ShellRoot {
             ["refresh", "pingDevice", "ringDevice", "browseDevice"])
         probe.checkProperties(kdeConnectService, "PunchiKdeConnectService",
             ["available", "devices", "deviceCount", "reachableCount", "statusText"])
+        probe.checkMethods(plasmaVault, "PunchiPlasmaVaultAdapter",
+            ["refresh", "openVault", "closeVault", "forceCloseVault",
+             "openVaultInFileManager", "configureVault", "requestNewVault",
+             "requestImportVault", "closeAllVaults"])
+        probe.checkProperties(plasmaVault, "PunchiPlasmaVaultAdapter",
+            ["active", "available", "vaults", "vaultCount", "openCount",
+             "hasOpenVaults", "statusText"])
+        probe.checkMethods(plasmaVaultService, "PunchiPlasmaVaultService",
+            ["refresh", "openVault", "closeVault", "forceCloseVault",
+             "openVaultInFileManager", "configureVault", "requestNewVault",
+             "requestImportVault", "closeAllVaults"])
+        probe.checkProperties(plasmaVaultService, "PunchiPlasmaVaultService",
+            ["available", "vaults", "vaultCount", "openCount",
+             "hasOpenVaults", "statusText"])
         if (typeof tools.launchKdeConnect !== "function")
             probe.fail("PunchiKdeToolAdapter does not expose launchKdeConnect")
         if (tools.settingsModuleId("keyboard") !== "kcm_keyboard")

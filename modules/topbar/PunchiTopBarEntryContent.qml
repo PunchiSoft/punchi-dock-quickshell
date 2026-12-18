@@ -54,6 +54,7 @@ Flickable {
             case "energyMenu": return energyMenu
             case "keyboard": return keyboard
             case "kdeconnect": return kdeconnect
+            case "vault": return vault
             default: return null
             }
         }
@@ -172,6 +173,14 @@ Flickable {
             appAvailable: !!(root.controls && root.controls.kdeConnectAppAvailable !== false)
             reducedMotion: root.reducedMotion
             onOpenAppRequested: root.kdeConnectRequested()
+            onActionDispatched: root.backRequested()
+        }
+    }
+    Component {
+        id: vault
+        PunchiTopBarVaultControl {
+            control: root.controls ? root.controls.plasmaVault : null
+            reducedMotion: root.reducedMotion
             onActionDispatched: root.backRequested()
         }
     }

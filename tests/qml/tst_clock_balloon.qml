@@ -1899,4 +1899,146 @@ TestCase {
         view.panelItemModes = ({ kdeconnect: "hidden" })
         tryVerify(() => !indicator.visible)
     }
+
+    Component {
+        id: plasmaVaultMockComponent
+        QtObject {
+            property bool available: true
+            property var vaults: [
+                {
+                    device: "/vault/work.enc", name: "Work", mountPoint: "/home/user/Vaults/Work",
+                    status: 1, statusKey: "opened", statusText: "Unlocked", message: "",
+                    isOpened: true, isClosed: false, isBusy: false, isDeviceMissing: false,
+                    isError: false, isOfflineOnly: false
+                },
+                {
+                    device: "/vault/taxes.enc", name: "Taxes", mountPoint: "/home/user/Vaults/Taxes",
+                    status: 2, statusKey: "closed", statusText: "Locked", message: "",
+                    isOpened: false, isClosed: true, isBusy: false, isDeviceMissing: false,
+                    isError: false, isOfflineOnly: true
+                }
+            ]
+            property int vaultCount: vaults.length
+            property int openCount: 1
+            property bool hasOpenVaults: openCount > 0
+            property string statusText: "1 vault unlocked"
+            property var calls: []
+            function openVault(device: string): bool { calls.push("open:" + device); return true }
+            function closeVault(device: string): bool { calls.push("close:" + device); return true }
+            function forceCloseVault(device: string): bool { calls.push("forceClose:" + device); return true }
+            function openVaultInFileManager(device: string): bool { calls.push("browse:" + device); return true }
+            function configureVault(device: string): bool { calls.push("configure:" + device); return true }
+            function requestNewVault(): bool { calls.push("new"); return true }
+            function requestImportVault(): bool { calls.push("import"); return true }
+            function closeAllVaults(): bool { calls.push("closeAll"); return true }
+        }
+    }
+
+    Component {
+        id: plasmaVaultControlsComponent
+        QtObject {
+            property var plasmaVault: null
+            property var kdeConnect: null
+            property var keyboardLayout: null
+            property var tray: null
+            property var network: null
+            property var bluetooth: null
+            property var audio: null
+            property var brightness: null
+            property var media: null
+            property var storage: null
+            property var dnd: null
+            property var clipboard: null
+            property var energy: null
+            property var clock: null
+            property var telemetry: null
+            property var desktops: null
+            property var spectrum: null
+            property var weather: null
+        }
+    }
+
+    function test_plasmaVaultIndicatorAndBalloon(): void {
+        const pv = createTemporaryObject(plasmaVaultMockComponent, test)
+        const controls = createTemporaryObject(plasmaVaultControlsComponent, test, { plasmaVault: pv })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls })
+        verify(waitForRendering(view))
+
+        const indicator = findChild(view, "panelIndicator-vault")
+        verify(indicator !== null && indicator.visible)
+
+        mouseClick(indicator)
+        const entryPopup = findChild(view, "topBarEntryPopup")
+        verify(entryPopup !== null)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+
+        const browse0 = findChild(entryPopup.contentItem, "topBarVaultBrowse-0")
+        const browse1 = findChild(entryPopup.contentItem, "topBarVaultBrowse-1")
+        const toggle0 = findChild(entryPopup.contentItem, "topBarVaultToggle-0")
+        const toggle1 = findChild(entryPopup.contentItem, "topBarVaultToggle-1")
+        const config0 = findChild(entryPopup.contentItem, "topBarVaultConfigure-0")
+        const lockAll = findChild(entryPopup.contentItem, "topBarVaultLockAll")
+        const createBtn = findChild(entryPopup.contentItem, "topBarVaultCreate")
+        const importBtn = findChild(entryPopup.contentItem, "topBarVaultImport")
+        verify(browse0 !== null && browse0.visible)
+        verify(browse1 !== null && !browse1.visible)
+        verify(toggle0 !== null && toggle1 !== null && config0 !== null)
+        verify(lockAll !== null && lockAll.visible)
+        verify(createBtn !== null && importBtn !== null)
+
+        mouseClick(browse0)
+        compare(pv.calls, ["browse:/vault/work.enc"])
+
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarVaultToggle-0"))
+        compare(pv.calls, ["browse:/vault/work.enc", "close:/vault/work.enc"])
+
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarVaultToggle-1"))
+        compare(pv.calls, ["browse:/vault/work.enc", "close:/vault/work.enc", "open:/vault/taxes.enc"])
+
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarVaultConfigure-0"))
+        compare(pv.calls, ["browse:/vault/work.enc", "close:/vault/work.enc",
+            "open:/vault/taxes.enc", "configure:/vault/work.enc"])
+
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarVaultLockAll"))
+        compare(pv.calls, ["browse:/vault/work.enc", "close:/vault/work.enc",
+            "open:/vault/taxes.enc", "configure:/vault/work.enc", "closeAll"])
+
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarVaultCreate"))
+        compare(pv.calls, ["browse:/vault/work.enc", "close:/vault/work.enc",
+            "open:/vault/taxes.enc", "configure:/vault/work.enc", "closeAll", "new"])
+
+        mouseClick(indicator)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+        mouseClick(findChild(entryPopup.contentItem, "topBarVaultImport"))
+        compare(pv.calls, ["browse:/vault/work.enc", "close:/vault/work.enc",
+            "open:/vault/taxes.enc", "configure:/vault/work.enc", "closeAll", "new", "import"])
+
+        // Automatic hides when no vaults exist; Always show pins it; Hidden hides it.
+        pv.vaults = []
+        pv.openCount = 0
+        tryVerify(() => !indicator.visible)
+
+        view.panelItemModes = ({ vault: "shown" })
+        tryVerify(() => indicator.visible)
+
+        view.panelItemModes = ({ vault: "hidden" })
+        tryVerify(() => !indicator.visible)
+    }
 }

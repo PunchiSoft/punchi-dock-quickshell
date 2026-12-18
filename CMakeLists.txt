@@ -88,6 +88,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/desktop/kdetoollauncher.h adapters/kde/native/desktop/kdetoollauncher.cpp
         adapters/kde/native/desktop/keyboardlayoutcontrol.h adapters/kde/native/desktop/keyboardlayoutcontrol.cpp
         adapters/kde/native/desktop/kdeconnectcontrol.h adapters/kde/native/desktop/kdeconnectcontrol.cpp
+        adapters/kde/native/desktop/plasmavaultcontrol.h adapters/kde/native/desktop/plasmavaultcontrol.cpp
         adapters/kde/native/desktop/runtimememorycontrol.h adapters/kde/native/desktop/runtimememorycontrol.cpp
         adapters/kde/native/desktop/thememodecontrol.h adapters/kde/native/desktop/thememodecontrol.cpp
         adapters/kde/native/desktop/wificonnector.h adapters/kde/native/desktop/wificonnector.cpp
@@ -260,6 +261,11 @@ if(BUILD_TESTING)
     target_include_directories(kde_connect_control_test PRIVATE ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(kde_connect_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
+    add_executable(plasma_vault_control_test tests/plasma_vault_control_test.cpp
+        adapters/kde/native/desktop/plasmavaultcontrol.cpp)
+    target_include_directories(plasma_vault_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(plasma_vault_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
     add_executable(menu_shortcut_controller_test tests/menu_shortcut_controller_test.cpp
         adapters/kde/native/shortcuts/menushortcutcontroller.cpp)
     target_include_directories(menu_shortcut_controller_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -560,6 +566,10 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kde_connect_control_test>)
     set_tests_properties(kde_connect_control PROPERTIES TIMEOUT 45)
+    add_test(NAME plasma_vault_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:plasma_vault_control_test>)
+    set_tests_properties(plasma_vault_control PROPERTIES TIMEOUT 45)
     add_test(NAME window_activation_runtime COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -744,6 +754,7 @@ if(BUILD_TESTING)
         virtual_desktop_control
         keyboard_layout_control
         kde_connect_control
+        plasma_vault_control
         menu_shortcut_controller
         global_shortcut_hints
         window_models

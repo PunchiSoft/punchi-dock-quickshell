@@ -637,6 +637,20 @@ devices with reachability, live battery charge/charging status, **Browse files**
 (SFTP via `startBrowsing`), **Send ping**, **Find device (ring)**, and direct
 launch of `kdeconnect-app`.
 
+**Plasma Vault** has a configurable panel indicator (`panelIndicator-vault`)
+backed natively by `kded6`'s `org.kde.plasmavault` (`/modules/plasmavault`)
+D-Bus service through `PlasmaVaultControl`, `PunchiPlasmaVaultAdapter`, and
+`PunchiPlasmaVaultService` (no shell calls, no password handling in Punchi).
+**Automatic** shows the indicator while at least one encrypted vault is
+configured (switching from `plasmavault-symbolic` to `folder-unlocked-symbolic`
+while any vault is unlocked) and stays hidden when no vaults exist or the
+service is absent; **Always show** keeps it visible while `org.kde.plasmavault`
+is running so new vaults can be created directly from the bar; **Hidden**
+removes it. Left-clicking opens a balloon listing each vault with lock status,
+**Unlock / Lock**, **Open in file manager**, **Configure**, **Lock all**,
+**Import existing vault**, and **Create new vault**, delegating every prompt
+and encryption backend (`cryfs`/`gocryptfs`) to KDE's `kded6` daemon.
+
 **Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
 through the local D-Bus session. Klipper retains ownership of clipboard access,
 history and settings. Punchi's Klipper integration does not read, copy, store or

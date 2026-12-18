@@ -167,6 +167,10 @@ QtObject {
     readonly property PunchiKdeConnectService kdeConnect: PunchiKdeConnectService {
         provider: root.kdeConnectProvider
     }
+    readonly property var plasmaVaultProvider: plasmaVaultLoader.item
+    readonly property PunchiPlasmaVaultService plasmaVault: PunchiPlasmaVaultService {
+        provider: root.plasmaVaultProvider
+    }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
     }
@@ -317,6 +321,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiKdeConnectAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader plasmaVaultLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiPlasmaVaultAdapter { active: true }
         }
     }
 }

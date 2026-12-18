@@ -55,7 +55,7 @@ the list/detail rows and the fan keep independent glyph sizes.
   desktops** placement.
 - **System tray**: groups built-in **System indicators** (**Show all** and
   per-entry placement selectors for Wi-Fi, Bluetooth, Brightness, Volume, Media,
-  Removable storage, Clipboard, Keyboard layout, KDE Connect, Notifications, and
+  Removable storage, Clipboard, Keyboard layout, KDE Connect, Plasma Vault, Notifications, and
   Peek at Desktop) alongside **Third-party applications** (**Show third-party
   system tray apps**, the live dynamic list of registered SNI apps with their
   icons and `Automatic` / `Always show` / `Always hidden` selectors persisted in

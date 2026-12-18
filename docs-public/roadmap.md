@@ -32,7 +32,7 @@ this page tracks scope and status, not behavior details.
 | 5f | Compact grouped control centre with contextual KDE settings, quick apps, Display Configuration OSD and tested conditional media/storage sections | Implemented; dark/high-DPI captures and component close/focus tests passed; real KWin input and physical USB removal remain pending |
 | 5g | Expanded Punchi menu: KDE access rows, Recent Items, System Monitor fallback and five SessionManagement actions | Local implementation validated by QML/component tests and the adapter contract; real destination/confirmation dialogs and Force Quit remain pending |
 | 5h | Clock Balloon (Dashboard 3-column layout, Weather atmosphere, Performance telemetry & power profiles, Media + PipeWire spectrum, horizontal Desktops strip + wallpaper previews + window activation), Power & Battery indicator, independent Notification history bell, Control Centre **Airplane Mode** + **Wi-Fi Hotspot**, and floating panel window-contact attach | Implemented; headless CTest (`unit`\|`qml`) and Fedora 45 Wayland live session inspection complete |
-| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates, hidden tray icons / per-app visibility, keyboard layout switcher, and KDE Connect implemented; remaining keyboard/input and devices/services entries planned |
+| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates, hidden tray icons / per-app visibility, keyboard layout switcher, KDE Connect, and Plasma Vault implemented; remaining keyboard/input and devices/services entries planned |
 
 Keep each stage independently useful and reversible. Shared settings, theme,
 services, and interaction primitives must be reused across modules.
@@ -114,9 +114,26 @@ Covered by `kde_connect_control` (private D-Bus mock), `adapter_contract`,
 `PanelItems`, and `ClockBalloon` tests; live paired-device testing remains a
 physical-device check.
 
+### Plasma Vault (Implemented)
+
+The [top panel](features/top-panel.md#third-party-tray-strip) now exposes a
+native **Plasma Vault** entry (`panelIndicator-vault`) over `kded6`'s
+`org.kde.plasmavault` (`/modules/plasmavault`, `PlasmaVaultControl`,
+`PunchiPlasmaVaultAdapter`, `PunchiPlasmaVaultService`,
+`PunchiTopBarVaultControl`). **Automatic** displays the indicator while at
+least one encrypted vault is configured (switching to an unlocked icon when any
+vault is open and staying hidden with zero errors when none are configured),
+**Always show** pins it while the daemon runs, and **Hidden** removes it.
+Left-clicking opens a balloon with live vault status, **Unlock / Lock**,
+**Open in file manager**, **Configure**, **Lock all**, **Import**, and **Create
+new vault**, delegating all dialogs and encryption backends to KDE's `kded6`
+service. Covered by `plasma_vault_control` (private D-Bus mock),
+`adapter_contract`, `PanelItems`, `PanelEntriesSelector`, and `ClockBalloon`
+tests.
+
 ### Pending tray capabilities
 
 | Area | Pending work |
 |---|---|
-| Devices and services | Dedicated entries for printers and print jobs, Plasma Vault, and the camera-in-use indicator. |
+| Devices and services | Dedicated entries for printers and print jobs, and the camera-in-use indicator. |
 | Keyboard and input | Keyboard lock indicators (Caps/Num Lock), input-method switching, and access to dwell clicking. |
