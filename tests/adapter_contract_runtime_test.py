@@ -89,6 +89,8 @@ ShellRoot {
     PunchiKdeConnectService { id: kdeConnectService; provider: kdeConnect }
     PunchiPlasmaVaultAdapter { id: plasmaVault }
     PunchiPlasmaVaultService { id: plasmaVaultService; provider: plasmaVault }
+    PunchiCameraMonitorAdapter { id: cameraMonitor }
+    PunchiCameraMonitorService { id: cameraMonitorService; provider: cameraMonitor }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -384,6 +386,12 @@ ShellRoot {
         probe.checkProperties(plasmaVaultService, "PunchiPlasmaVaultService",
             ["available", "vaults", "vaultCount", "openCount",
              "hasOpenVaults", "statusText"])
+        probe.checkProperties(cameraMonitor, "PunchiCameraMonitorAdapter",
+            ["active", "available", "hasCameras", "inUse", "cameraCount",
+             "activeCameraCount", "cameras", "activeApps", "statusText"])
+        probe.checkProperties(cameraMonitorService, "PunchiCameraMonitorService",
+            ["available", "hasCameras", "inUse", "cameraCount",
+             "activeCameraCount", "cameras", "activeApps", "statusText"])
         if (typeof tools.launchKdeConnect !== "function")
             probe.fail("PunchiKdeToolAdapter does not expose launchKdeConnect")
         if (tools.settingsModuleId("keyboard") !== "kcm_keyboard")

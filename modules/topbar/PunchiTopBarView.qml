@@ -690,8 +690,12 @@ Item {
                         showLabel: keyboardBadge
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
-                        hasAccentColor: modelData === "energy" && root.activePowerProfileTinted
-                        accentColor: root.activePowerProfileColor
+                        hasAccentColor: (modelData === "energy" && root.activePowerProfileTinted)
+                            || (modelData === "camera" && !!(root.controls && root.controls.camera
+                                && root.controls.camera.inUse))
+                        accentColor: modelData === "camera"
+                            ? Kirigami.Theme.negativeTextColor
+                            : root.activePowerProfileColor
                         selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
                         Accessible.description: modelData === "energy" || modelData === "keyboard"
                             ? indicator.toolTipText : ""
