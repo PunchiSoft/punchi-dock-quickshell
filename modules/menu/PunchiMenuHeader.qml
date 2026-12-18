@@ -170,7 +170,6 @@ Item {
         decorationButtonSize: decorationButtons.buttonSize
         fallbackIconName: "window-close"
         activePointerStates: true
-        text: qsTr("Close menu")
         Accessible.name: qsTr("Close menu")
         onClicked: root.closeRequested()
     }
@@ -434,7 +433,7 @@ Item {
                         height: width
                         // A mouse click must not leave a keyboard focus ring.
                         focusPolicy: Qt.TabFocus
-                        text: qsTr("Close search")
+                        display: Controls.AbstractButton.IconOnly
                         Accessible.name: qsTr("Close search")
                         // Reference control: a circular close affordance inside
                         // the merged pill, with the icon only.

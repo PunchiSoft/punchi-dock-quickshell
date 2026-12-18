@@ -187,7 +187,6 @@ Item {
         decorationActive: root.decorationActive
         activePointerStates: true
         fallbackIconName: "window-close"
-        text: qsTr("Close window")
         Accessible.name: qsTr("Close window")
         onClicked: root.closeWindowRequested()
     }

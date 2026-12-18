@@ -33,6 +33,7 @@ ToolButton {
     implicitHeight: Math.max(root.fallbackIconSize + Kirigami.Units.smallSpacing * 2,
         root.decorationButtonSize.height + Kirigami.Units.smallSpacing * 2)
     padding: 0
+    display: AbstractButton.IconOnly
     hoverEnabled: true
     activeFocusOnTab: true
     focusPolicy: Qt.StrongFocus
@@ -87,6 +88,7 @@ ToolButton {
             width: root.fallbackIconSize
             height: root.fallbackIconSize
             source: root.fallbackIconName
+            fallback: root.fallbackIconName === "window-close" ? "window-close-symbolic" : ""
             color: Kirigami.Theme.textColor
             visible: !root.usingDecoration
             Accessible.ignored: true

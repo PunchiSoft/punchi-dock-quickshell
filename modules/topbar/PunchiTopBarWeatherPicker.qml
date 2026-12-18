@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../adapters/kde"
 
 // On-demand centered city search dialog overlay for the Dashboard weather card.
 // Created by a Loader only while open and unloaded immediately on dismissal.
@@ -155,6 +156,10 @@ Kirigami.ShadowedRectangle {
         onTriggered: root.submitSearch(false)
     }
 
+    PunchiDecorationButtonProvider {
+        id: decorationButtons
+    }
+
     Component.onCompleted: {
         Qt.callLater(function() {
             if (searchInput)
@@ -277,19 +282,28 @@ Kirigami.ShadowedRectangle {
                     textFormat: Text.PlainText
                 }
 
-                ToolButton {
+                PunchiDecorationButton {
                     id: closeButton
                     objectName: "clockDashboardWeatherPickerClose"
-                    PunchiPointerCursor {}
                     Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                    display: AbstractButton.IconOnly
-                    icon.name: "window-close-symbolic"
-                    icon.width: Kirigami.Units.iconSizes.small
-                    icon.height: Kirigami.Units.iconSizes.small
-                    text: qsTr("Close")
+                    role: "close"
+                    readonly property real maxCloseDimension: Math.max(
+                        Kirigami.Units.iconSizes.small,
+                        Math.round(Kirigami.Units.gridUnit * 1.35))
+                    readonly property real rawCloseScale: Math.max(
+                        decorationButtons.buttonSize.width,
+                        decorationButtons.buttonSize.height, 1)
+                    readonly property real closeScale: Math.min(1, maxCloseDimension / rawCloseScale)
+                    decorationImagePath: decorationButtons.pathFor("close")
+                    decorationButtonSize: Qt.size(
+                        Math.round(decorationButtons.buttonSize.width * closeScale),
+                        Math.round(decorationButtons.buttonSize.height * closeScale))
+                    fallbackIconName: "window-close"
+                    activePointerStates: true
+                    Accessible.name: qsTr("Close")
                     ToolTip.visible: hovered
-                    ToolTip.text: text
-                    Accessible.name: text
+                    ToolTip.text: qsTr("Close")
+                    ToolTip.delay: Kirigami.Units.toolTipDelay
                     onClicked: root.dismiss(true)
                 }
             }
