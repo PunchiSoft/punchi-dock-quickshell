@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a native top-panel **Plasma Vault** indicator and vault balloon
+  (`PlasmaVaultControl`, `PunchiPlasmaVaultAdapter`, `PunchiPlasmaVaultService`,
+  `PunchiTopBarVaultControl`) over `org.kde.kded6` (`/modules/plasmavault`,
+  `org.kde.plasmavault`) with live vault status tracking, **Unlock / Lock**,
+  **Open in file manager**, **Configure**, **Lock all**, **Import**, and
+  **Create new vault** actions (`Automatic` when vaults exist, `Always show`,
+  or `Hidden`).
+
 - Reorganize **Settings → Panel** (`PunchiPanelSettings`) into four focused
   tabs — **Top panel**, **System tray** (`PunchiSystemTraySettingsCard` +
   `PunchiTopBarTraySettingsCard`), **Control centre**, and **Clock &

@@ -21,6 +21,9 @@ TestCase {
         verify(Items.valid({kdeconnect: "shown"}))
         verify(Items.inPanel({kdeconnect: "shown"}, false, "kdeconnect", false))
         verify(!Items.inPanel({kdeconnect: "hidden"}, false, "kdeconnect", true))
+        verify(Items.valid({vault: "shown"}))
+        verify(Items.inPanel({vault: "shown"}, false, "vault", false))
+        verify(!Items.inPanel({vault: "hidden"}, false, "vault", true))
         verify(Items.valid({dnd: "shown", wifi: "hidden"}))
         verify(!Items.inPanel({dnd: "shown"}, true, "dnd", true))
     }
