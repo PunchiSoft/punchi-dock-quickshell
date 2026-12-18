@@ -235,8 +235,14 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    **Settings → Panel → Clock & Dashboard**), and KDE Power
    Management link (`kcm_powerdevilprofilesconfig`), plus the **Weather** card
    (`PunchiTopBarWeatherCard`) with a subtle condition-aware sky backdrop and
-   watermark, an explicit unconfigured prompt, inline city/commune search,
-   3-day forecast, and direct buttons for KDE's native Weather widget
+   watermark, an explicit unconfigured prompt, a centered shared busy indicator
+   (`PunchiBusyIndicator`) during initial forecast loads and city/unit changes
+   (pausing when hidden or under reduced motion), an on-demand anchored
+   city/commune search drop-down (`PunchiTopBarWeatherPicker`) hosted in a
+   non-sizing balloon overlay (showing wrapped city names with distinct
+   `admin1 · country` context, keeping Dashboard geometry stable, supporting
+   two-step Escape dismissal, and unloading when closed), 3-day forecast, and
+   direct buttons for KDE's native Weather widget
    (`plasmawindowed org.kde.plasma.weather`) and Regional Settings
    (`kcm_regionandlang`).
 2. **Performance**: native CPU, Memory, optional vendor-colored GPU (AMD red,

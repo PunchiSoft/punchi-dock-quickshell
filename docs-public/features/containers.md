@@ -31,6 +31,12 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
   the entries do not fit, with a slim indicator that fades while the listing rests.
 - A listing publishes at most 5,000 entries; a larger folder or an accidental
   mount point is truncated instead of filling the popup and its icon requests.
+- Initial folder listing and subfolder navigation display the shared centered
+  `PunchiBusyIndicator` until `FolderContents::ready` completes (with a
+  contrast backplate in Fan mode, static fallback under reduced motion, and
+  stale-entry activation blocked while navigating), while live incremental
+  directory updates keep existing entries visible without flashing the busy
+  indicator.
 - Opening inside the balloon uses native KDE file opening and the preferred MIME
   application for the selected entry.
 

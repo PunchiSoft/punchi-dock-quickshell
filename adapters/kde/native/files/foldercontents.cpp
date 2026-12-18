@@ -112,11 +112,26 @@ FolderContents::FolderContents(QObject *parent) : QIdentityProxyModel(parent)
     lister->setAutoErrorHandlingEnabled(false);
     lister->setShowHiddenFiles(false);
     lister->setAutoUpdate(false);
-    connect(lister, &KCoreDirLister::started, this, [this] { m_loading = true; m_error.clear(); emit stateChanged(); });
-    connect(lister, qOverload<>(&KCoreDirLister::completed), this, [this] { m_loading = false; emit stateChanged(); });
-    connect(lister, qOverload<>(&KCoreDirLister::canceled), this, [this] { m_loading = false; emit stateChanged(); });
+    connect(lister, &KCoreDirLister::started, this, [this] {
+        m_loading = true;
+        m_error.clear();
+        emit stateChanged();
+    });
+    connect(lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
+        m_loading = false;
+        if (m_active && m_error.isEmpty())
+            m_ready = true;
+        emit stateChanged();
+    });
+    connect(lister, qOverload<>(&KCoreDirLister::canceled), this, [this] {
+        m_loading = false;
+        emit stateChanged();
+    });
     connect(lister, &KCoreDirLister::jobError, this, [this](KIO::Job *job) {
-        m_error = job->errorString(); m_loading = false; emit stateChanged();
+        m_error = job->errorString();
+        m_loading = false;
+        m_ready = false;
+        emit stateChanged();
     });
     // Stop the source once it has produced one row past the ceiling. A huge
     // directory or an accidental mount point must not keep every item and its
@@ -126,6 +141,8 @@ FolderContents::FolderContents(QObject *parent) : QIdentityProxyModel(parent)
         if (auto *source = m_directory.dirLister()) {
             source->stop();
             m_loading = false;
+            if (m_active && m_error.isEmpty())
+                m_ready = true;
             emit stateChanged();
         }
     });
@@ -212,7 +229,7 @@ void FolderContents::setActive(bool value)
     m_active = value;
     m_directory.dirLister()->setAutoUpdate(value);
     if (value) refresh();
-    else { m_directory.dirLister()->stop(); m_loading = false; emit stateChanged(); }
+    else { m_directory.dirLister()->stop(); m_loading = false; m_ready = false; emit stateChanged(); }
     emit activeChanged();
 }
 void FolderContents::refresh()
@@ -220,6 +237,7 @@ void FolderContents::refresh()
     m_directory.dirLister()->stop();
     m_error.clear();
     m_loading = true;
+    m_ready = false;
     emit stateChanged();
     m_directory.openUrl(m_location, KDirModel::Reload);
 }

@@ -11,6 +11,8 @@ QtObject {
     readonly property real cacheTtlMs: 20 * 60 * 1000
 
     property string _lastFetchKey: ""
+    property string _pendingFetchKey: ""
+    property string _resolvedFetchKey: ""
     property real _lastFetchAtMs: 0
     property bool _refreshQueued: false
 
@@ -72,7 +74,19 @@ QtObject {
         && root.provider.forecast.valid === true
         ? root.provider.forecast : null
 
-    readonly property bool hasForecast: root.rawForecast !== null
+    readonly property string forecastKey: root.rawForecast && root.rawForecast.fetchKey
+        ? String(root.rawForecast.fetchKey) : ""
+    readonly property bool _forecastMatchesCurrentKey: {
+        if (root.rawForecast === null || root._currentFetchKey.length === 0)
+            return false
+        if (root.forecastKey.length > 0)
+            return root.forecastKey === root._currentFetchKey
+        if (root._resolvedFetchKey.length > 0)
+            return root._resolvedFetchKey === root._currentFetchKey
+        return true
+    }
+
+    readonly property bool hasForecast: root.rawForecast !== null && root._forecastMatchesCurrentKey
     readonly property int temperature: root.hasForecast ? Number(root.rawForecast.temperature) : 0
     readonly property int highTemp: root.hasForecast ? Number(root.rawForecast.highTemp) : 0
     readonly property int lowTemp: root.hasForecast ? Number(root.rawForecast.lowTemp) : 0
@@ -101,9 +115,29 @@ QtObject {
         return out
     }
 
+    Component.onCompleted: {
+        if (root.rawForecast !== null && root.forecastKey.length === 0 && root._currentFetchKey.length > 0)
+            root._resolvedFetchKey = root._currentFetchKey
+    }
+
+    onRawForecastChanged: {
+        if (root.rawForecast === null) {
+            root._resolvedFetchKey = ""
+            return
+        }
+        if (root.forecastKey.length > 0) {
+            root._resolvedFetchKey = root.forecastKey
+        } else {
+            root._resolvedFetchKey = root._pendingFetchKey.length > 0
+                ? root._pendingFetchKey : root._currentFetchKey
+        }
+    }
+
     on_CurrentFetchKeyChanged: {
         if (!root.configured) {
             root._lastFetchKey = ""
+            root._pendingFetchKey = ""
+            root._resolvedFetchKey = ""
             root._lastFetchAtMs = 0
             if (root.provider && typeof root.provider.clearForecast === "function")
                 root.provider.clearForecast()
@@ -151,6 +185,7 @@ QtObject {
             return
         }
         root._lastFetchKey = root._currentFetchKey
+        root._pendingFetchKey = root._currentFetchKey
         root._lastFetchAtMs = nowMs
         root.provider.fetchForecast(root.location.latitude, root.location.longitude, root.useCelsius)
     }
@@ -207,6 +242,8 @@ QtObject {
             }
         }
         root._lastFetchKey = ""
+        root._pendingFetchKey = ""
+        root._resolvedFetchKey = ""
         root._lastFetchAtMs = 0
         root.clearSearch()
         if (root.provider && typeof root.provider.clearForecast === "function")

@@ -83,6 +83,12 @@ Item {
     // The popup never imports Quickshell itself: the dock injects the clipboard
     // service, and an absent one leaves Copy Path disabled.
     readonly property bool copyAvailable: root.clipboardService !== null
+    readonly property bool contentsReady: root.controller.contents.ready !== undefined
+        ? root.controller.contents.ready === true : !root.controller.contents.loading
+    readonly property bool waitingForListing: root.controller.contents.loading && !root.contentsReady
+    readonly property bool listingBlocked: root.waitingForListing || root.controller.contents.error.length > 0
+    property bool wasWaitingForListing: false
+    Component.onCompleted: root.wasWaitingForListing = root.waitingForListing
     readonly property real inset: Kirigami.Units.largeSpacing * 2
     readonly property int entryCount: root.controller.contents.count
     readonly property real gridIconSize: root.metrics.gridIconSize
@@ -137,10 +143,12 @@ Item {
     // Centre of the glyph on the row that faces the panel, in this item's
     // coordinates.
     readonly property real fanOriginIconCenterX: fan.baseIconX + fan.iconSize / 2
-    readonly property real fanContentHeight: Math.max(0,
+    readonly property real fanBusyFloor: Kirigami.Units.iconSizes.large + Kirigami.Units.largeSpacing * 2
+    readonly property real fanContentHeight: Math.max(
+        root.waitingForListing ? root.fanBusyFloor : 0,
         Math.min(root.fanMaximumContentHeight, fan.implicitHeight))
     implicitWidth: root.fanMode
-        ? Math.min(root.maximumWidth, fan.implicitWidth)
+        ? Math.min(root.maximumWidth, Math.max(root.waitingForListing ? root.fanBusyFloor : 0, fan.implicitWidth))
         : Math.min(root.maximumWidth, Math.max(Kirigami.Units.gridUnit * 16,
             root.viewMode === "grid"
                 ? root.columns * root.cellWidth + root.inset * 2 + root.scrollGutter
@@ -163,7 +171,7 @@ Item {
         else header.focusFirst()
     }
     function restoreView(focusReason: int): void {
-        if (!controller || !controller.contents || controller.contents.loading) return
+        if (!controller || !controller.contents || root.waitingForListing) return
         if (root.fanMode) {
             navigationFocusPending = false
             fan.requestInitialFocus(focusReason)
@@ -206,22 +214,22 @@ Item {
     }
     function selectGrid(index: int): void {
         root.pointerEmphasis = false
-        // A listing that is still loading has no action row yet, so it cannot
-        // take the selection.
-        gridActionSelected = !root.controller.contents.loading && index === root.entryCount
+        // A listing that is still waiting for its initial content has no action
+        // row yet, so it cannot take the selection.
+        gridActionSelected = !root.waitingForListing && index === root.entryCount
         if (!gridActionSelected) controller.select(index)
         root.requestCurrentIndexSync()
         Qt.callLater(function() { root.focusFirst(Qt.TabFocusReason) })
     }
     function selectRow(index: int): void {
         root.pointerEmphasis = false
-        listActionSelected = !root.controller.contents.loading && index === root.entryCount
+        listActionSelected = !root.waitingForListing && index === root.entryCount
         if (!listActionSelected) controller.select(index)
         root.requestCurrentIndexSync()
         Qt.callLater(function() { root.focusFirst(Qt.TabFocusReason) })
     }
     function openEntryMenu(anchor: Item, entry: var): bool {
-        if (!anchor || !entry || root.fanMode) return false
+        if (!anchor || !entry || root.fanMode || root.listingBlocked) return false
         entryMenu.entryName = String(entry.entryName || "")
         entryMenu.entryUrl = entry.entryUrl
         entryMenu.entryPath = root.controller.localPath(entry.entryUrl)
@@ -248,8 +256,10 @@ Item {
     Connections {
         target: root.controller.contents
         function onStateChanged() {
-            if (!root.controller.contents.loading)
+            const nowWaiting = root.waitingForListing
+            if (root.wasWaitingForListing && !nowWaiting && root.controller.contents.error.length === 0)
                 Qt.callLater(function() { root.restoreView(Qt.MouseFocusReason) })
+            root.wasWaitingForListing = nowWaiting
         }
         function onCountChanged() { root.requestCurrentIndexSync() }
     }
@@ -327,21 +337,32 @@ Item {
             }
 
             Label {
+                objectName: "folderEntriesMessage"
                 anchors.centerIn: parent
-                visible: root.controller.contents.loading || root.controller.contents.error.length > 0
+                visible: !root.waitingForListing && (root.controller.contents.error.length > 0
                     || (root.controller.contents.count === 0 && root.viewMode !== "grid"
-                        && !root.fanMode)
-                text: root.controller.contents.error || (root.controller.contents.loading ? qsTr("Loading") : qsTr("Empty"))
+                        && !root.fanMode))
+                text: root.controller.contents.error || qsTr("Empty")
                 textFormat: Text.PlainText
                 width: parent.width
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
             }
+            PunchiBusyIndicator {
+                id: folderBusy
+                objectName: "folderEntriesBusy"
+                anchors.fill: parent
+                waiting: root.waitingForListing
+                hostActive: root.surfaceVisible
+                reducedMotion: root.reducedMotion
+                highContrastBackplate: root.fanMode
+                statusText: qsTr("Loading folder contents")
+            }
             GridView {
                 id: gridView
                 objectName: "folderGrid"
                 anchors.fill: parent
-                visible: root.viewMode === "grid" && !root.controller.contents.loading && root.controller.contents.error.length === 0
+                visible: root.viewMode === "grid" && !root.listingBlocked
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 cellWidth: (width - root.scrollGutter) / root.columns
                 cellHeight: root.cellHeight
@@ -372,6 +393,7 @@ Item {
                     browsable: gridEntry.directory && root.browseSubfolders
                     onHoveredChanged: if (gridEntry.hovered) root.pointerEmphasis = true
                     onClicked: {
+                        if (root.listingBlocked) return
                         if (gridEntry.locationAction) root.controller.openLocation()
                         else { root.controller.select(gridEntry.index); root.controller.activate(gridEntry.index) }
                     }
@@ -395,8 +417,7 @@ Item {
                 objectName: "folderList"
                 anchors.fill: parent
                 visible: (root.viewMode === "list" || root.viewMode === "detail")
-                    && !root.controller.contents.loading
-                    && root.controller.contents.error.length === 0
+                    && !root.listingBlocked
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 model: entries
 
@@ -427,6 +448,7 @@ Item {
                     browsable: listEntry.directory && root.browseSubfolders
                     onHoveredChanged: if (listEntry.hovered) root.pointerEmphasis = true
                     onClicked: {
+                        if (root.listingBlocked) return
                         if (listEntry.locationAction) { root.controller.openLocation(); return }
                         root.listActionSelected = false
                         root.controller.select(listEntry.index)
@@ -449,8 +471,7 @@ Item {
                 id: fan
                 objectName: "folderFanView"
                 anchors.fill: parent
-                visible: root.fanMode && !root.controller.contents.loading
-                    && root.controller.contents.error.length === 0
+                visible: root.fanMode && !root.listingBlocked
                 contents: root.controller.contents
                 dockEdge: root.dockEdge
                 iconSize: Math.round(root.metrics.fanIconSize)
@@ -462,6 +483,7 @@ Item {
                 motionEnabled: root.motionEnabled
                 opened: root.surfaceVisible
                 onActivateRequested: function(index) {
+                    if (root.listingBlocked) return
                     root.controller.select(index)
                     root.controller.openEntry(index)
                 }
