@@ -9,6 +9,29 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Extract the Clock Balloon Dashboard weather location search into an on-demand
+  anchored drop-down (`PunchiTopBarWeatherPicker`) hosted in a non-sizing
+  balloon overlay (`PunchiTopBarClockBalloon`, `PunchiTopBarView`,
+  `PunchiTopBarPopup`): keeps Dashboard and popup geometry stable across narrow
+  and wide layouts, wraps full city names with distinct `admin1 · country`
+  subtitles, reuses `PunchiBusyIndicator` during geocoding searches, supports
+  two-step Escape dismissal and backdrop no-click-through, and unloads all form
+  delegates and timers when dismissed.
+
+- Add a shared passive centered `PunchiBusyIndicator` component (pausing when
+  hidden or inactive and switching to a static themed indicator under reduced
+  motion) and integrate it into Dashboard weather initial/city-switch/unit-switch
+  forecast loading (with forecast fetch-key identity in `WeatherClient` and
+  `PunchiWeatherService`) and shared dock folder containers (distinguishing
+  initial load and navigation from incremental live updates via
+  `FolderContents::ready`).
+
+- Fix Control Centre pinned quick-launch app tiles and **Settings → Panel →
+  Control centre** chips resolving icons and display names by exact `desktopId`
+  (`DockItemCatalog::applicationByDesktopId`) instead of dock-item `appId`,
+  preserving full-color icons, labels, and tooltips for both discovered and
+  preset desktop entries.
+
 - Add a passive top-panel **Camera** privacy indicator and status balloon
   (`CameraMonitorControl`, `PunchiCameraMonitorAdapter`,
   `PunchiCameraMonitorService`, `PunchiTopBarCameraControl`) observing PipeWire

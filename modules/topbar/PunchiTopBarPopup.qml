@@ -44,6 +44,7 @@ Popup {
     // centred/clamped placement.
     property bool keepBelowAnchor: false
     property bool keepOpen: false
+    property bool escapeOwnedByChild: false
     onKeepOpenChanged: {
         if (!root.keepOpen && root.visible && root.parent && !root.parent.Window.active) {
             root.suppressFocusRestore = true
@@ -116,7 +117,8 @@ Popup {
     padding: 0
     // The style background is a rectangle and would cover the shared balloon.
     background: null
-    closePolicy: Popup.CloseOnEscape | (root.keepOpen ? 0 : Popup.CloseOnPressOutside)
+    closePolicy: (root.escapeOwnedByChild ? 0 : Popup.CloseOnEscape)
+        | (root.keepOpen ? 0 : Popup.CloseOnPressOutside)
     parent: null
     width: root.primaryWidth + root.sideExtension
     height: Math.round(Math.min(contentItem.implicitHeight,

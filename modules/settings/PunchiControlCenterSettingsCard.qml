@@ -161,7 +161,11 @@ PunchiSettingsCard {
             readonly property var appEntry: {
                 if (!root.applicationCatalog) return null
                 const revision = root.applicationCatalog.revision
-                return root.applicationCatalog.application(quickAppRow.modelData)
+                void(revision)
+                if (typeof root.applicationCatalog.applicationByDesktopId !== "function")
+                    return null
+                const entry = root.applicationCatalog.applicationByDesktopId(quickAppRow.modelData)
+                return entry && Object.keys(entry).length > 0 ? entry : null
             }
             readonly property string appTitle: quickAppRow.appEntry
                 && quickAppRow.appEntry.name && quickAppRow.appEntry.name.length > 0

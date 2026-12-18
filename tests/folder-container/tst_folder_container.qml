@@ -1274,4 +1274,77 @@ TestCase {
         verify(targetBand.color.a < 0.01)
         window.close()
     }
+
+    function test_folderContentShowsCenteredBusyIndicatorAndPreservesLiveUpdates(): void {
+        const window = openWindow("bottom")
+        const popup = window.popup
+        const content = popup.contentItem
+        const viewport = findChild(content, "folderEntriesViewport")
+        const busy = findChild(content, "folderEntriesBusy")
+        const message = findChild(content, "folderEntriesMessage")
+        const grid = findChild(content, "folderGrid")
+        const list = findChild(content, "folderList")
+        const fan = findChild(content, "folderFanView")
+        verify(viewport !== null && busy !== null && message !== null
+            && grid !== null && list !== null && fan !== null)
+
+        // Settled initial load: ready=true, busy hidden, Grid visible.
+        tryVerify(() => !popup.contents.loading && popup.contents.ready)
+        compare(busy.visible, false)
+        compare(grid.visible, true)
+
+        // Trigger a fresh load by toggling active off -> on; FolderContents synchronously
+        // enters loading=true, ready=false before KDirModel's async job settles.
+        popup.contents.active = false
+        compare(popup.contents.ready, false)
+        popup.contents.active = true
+        compare(popup.contents.loading, true)
+        compare(popup.contents.ready, false)
+
+        // Centered busy indicator shown in Grid; list/grid/message hidden.
+        compare(busy.visible, true)
+        compare(message.visible, false)
+        compare(grid.visible, false)
+        const busyCenter = busy.mapToItem(viewport, busy.width / 2, busy.height / 2)
+        verify(Math.abs(busyCenter.x - viewport.width / 2) <= 1.0)
+        verify(Math.abs(busyCenter.y - viewport.height / 2) <= 1.0)
+
+        // Reduced motion switches immediately to static fallback with spinner stopped.
+        window.settings.reducedMotion = true
+        compare(busy.spinning, false)
+        compare(busy.staticFallbackVisible, true)
+        window.settings.reducedMotion = false
+
+        // Hiding host surface stops busy indicator immediately.
+        content.surfaceVisible = false
+        compare(busy.visible, false)
+        compare(busy.spinning, false)
+        content.surfaceVisible = true
+        compare(busy.visible, true)
+
+        // Fan mode while waiting provides bounded room and high-contrast backplate.
+        verify(window.settings.setContainerLayout("item:downloads", "fan"))
+        tryCompare(content, "viewMode", "fan")
+        if (content.waitingForListing) {
+            compare(busy.visible, true)
+            compare(busy.highContrastBackplate, true)
+            verify(content.implicitHeight >= content.fanBusyFloor)
+            verify(content.implicitWidth >= content.fanBusyFloor)
+        }
+
+        // Wait for listing to settle; busy stops and Fan becomes visible.
+        tryVerify(() => !popup.contents.loading && popup.contents.ready)
+        compare(busy.visible, false)
+        compare(fan.visible, true)
+
+        // Switch back to list, trigger missing-path error: busy stops and error label shows.
+        verify(window.settings.setContainerLayout("item:downloads", "list"))
+        tryCompare(content, "viewMode", "list")
+        popup.contents.location = popup.contents.urlForPath("/tmp/punchi-nonexistent-busy-check-dir")
+        tryVerify(() => !popup.contents.loading && popup.contents.error.length > 0)
+        compare(busy.visible, false)
+        compare(list.visible, false)
+        compare(message.visible, true)
+        window.close()
+    }
 }

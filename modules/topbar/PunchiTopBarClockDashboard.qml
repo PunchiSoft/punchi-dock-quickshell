@@ -25,8 +25,11 @@ ColumnLayout {
     property var weather: null
     property bool plasmaWeatherAvailable: false
     property bool kweatherAvailable: false
+    property bool hostActive: true
     property bool reducedMotion: false
+    property bool weatherPickerOpen: false
 
+    signal weatherPickerToggleRequested(Item anchor)
     signal tabRequested(int index)
     signal systemMonitorRequested()
     signal powerSettingsRequested()
@@ -45,6 +48,9 @@ ColumnLayout {
     }
     function focusFirst(): void {
         calendar.focusFirst()
+    }
+    function focusWeatherTrigger(preferredAnchor: Item): void {
+        weatherCard.focusTrigger(preferredAnchor)
     }
 
     PunchiTopBarSection {
@@ -574,6 +580,7 @@ ColumnLayout {
         }
 
         PunchiTopBarWeatherCard {
+            id: weatherCard
             Layout.column: root.threeColumnLayout ? 0 : (root.wideLayout ? 1 : 0)
             Layout.row: root.threeColumnLayout ? 0 : (root.wideLayout ? 1 : 2)
             Layout.fillWidth: true
@@ -587,7 +594,10 @@ ColumnLayout {
             weather: root.weather
             plasmaWeatherAvailable: root.plasmaWeatherAvailable
             kweatherAvailable: root.kweatherAvailable
+            hostActive: root.hostActive
             reducedMotion: root.reducedMotion
+            pickerOpen: root.weatherPickerOpen
+            onPickerToggleRequested: anchor => root.weatherPickerToggleRequested(anchor)
             onPlasmaWeatherRequested: root.plasmaWeatherRequested()
             onRegionalSettingsRequested: root.regionalSettingsRequested()
             onKweatherRequested: root.kweatherRequested()

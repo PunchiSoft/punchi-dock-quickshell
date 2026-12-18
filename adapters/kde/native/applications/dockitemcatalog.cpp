@@ -120,3 +120,19 @@ QVariantMap DockItemCatalog::application(const QString &appId) const {
     }
     return {};
 }
+QVariantMap DockItemCatalog::applicationByDesktopId(const QString &desktopId) const {
+    if (desktopId.isEmpty()) return {};
+    for (const QChar ch : desktopId) {
+        if (ch.unicode() < 0x20 || ch.unicode() == 0x7f) return {};
+    }
+    const int rows = rowCount();
+    for (int row = 0; row < rows; ++row) {
+        const QModelIndex idx = index(row, 0);
+        if (idx.data(ApplicationCatalog::DesktopId).toString() != desktopId) continue;
+        if (!idx.data(ApplicationCatalog::Installed).toBool()) continue;
+        const QString appId = idx.data(ApplicationCatalog::AppId).toString();
+        if (appId.startsWith(QLatin1String("item:"))) continue;
+        return get(row);
+    }
+    return {};
+}

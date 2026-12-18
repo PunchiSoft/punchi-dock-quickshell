@@ -1510,7 +1510,7 @@ TestCase {
         wait(0)
         compare(card.atmosphereKind, "rain")
 
-        card.pickerExpanded = true
+        card.pickerOpen = true
         wait(0)
         compare(watermark.opacity, 0)
     }
@@ -2130,5 +2130,602 @@ TestCase {
 
         view.panelItemModes = ({ camera: "hidden" })
         tryVerify(() => !indicator.visible)
+    }
+
+    Component {
+        id: delayedWeatherProviderComponent
+        QtObject {
+            property bool defaultCelsius: true
+            property bool searching: false
+            property var searchResults: []
+            property string searchError: ""
+            property bool loadingForecast: false
+            property string forecastError: ""
+            property var forecast: ({ valid: false })
+            property int fetchCalls: 0
+            property string lastRequestedKey: ""
+            function searchLocations(query) {
+                searching = true
+            }
+            function clearSearch() {
+                searching = false
+                searchResults = []
+                searchError = ""
+            }
+            function clearForecast() {
+                loadingForecast = false
+                forecast = ({ valid: false })
+                forecastError = ""
+            }
+            function fetchForecast(lat, lon, celsius) {
+                fetchCalls += 1
+                lastRequestedKey = Number(lat).toFixed(4) + "," + Number(lon).toFixed(4) + ":" + (celsius ? "c" : "f")
+                loadingForecast = true
+                forecastError = ""
+            }
+            function resolveForecast(temp, keyOverride) {
+                loadingForecast = false
+                forecastError = ""
+                forecast = {
+                    valid: true,
+                    fetchKey: keyOverride !== undefined ? keyOverride : lastRequestedKey,
+                    temperature: temp,
+                    highTemp: temp + 4,
+                    lowTemp: temp - 3,
+                    iconName: "weather-clear",
+                    conditionKey: "clear",
+                    daily: [
+                        { dayOfWeek: 1, iconName: "weather-clear", conditionKey: "clear", highTemp: temp + 4, lowTemp: temp - 3 },
+                        { dayOfWeek: 2, iconName: "weather-clouds", conditionKey: "cloudy", highTemp: temp + 2, lowTemp: temp - 2 },
+                        { dayOfWeek: 3, iconName: "weather-showers", conditionKey: "rain", highTemp: temp, lowTemp: temp - 4 }
+                    ]
+                }
+            }
+            function failForecast() {
+                loadingForecast = false
+                forecastError = "network-error"
+            }
+        }
+    }
+
+    Component {
+        id: weatherServiceFixtureComponent
+        PunchiWeatherService {}
+    }
+
+    Component {
+        id: weatherSettingsFixtureComponent
+        QtObject {
+            property var topBarWeatherLocation: ({ configured: false })
+            property string topBarWeatherUnit: "celsius"
+        }
+    }
+
+    function test_weatherCenteredBusyIndicatorAndForecastIdentity(): void {
+        const provider = createTemporaryObject(delayedWeatherProviderComponent, test)
+        const settings = createTemporaryObject(weatherSettingsFixtureComponent, test)
+        settings.topBarWeatherUnit = "celsius"
+        settings.topBarWeatherLocation = {
+            configured: true,
+            name: "Santiago",
+            admin1: "Región Metropolitana",
+            country: "Chile",
+            displayName: "Santiago, Chile",
+            latitude: -33.4489,
+            longitude: -70.6693
+        }
+        const service = createTemporaryObject(weatherServiceFixtureComponent, test, {
+            provider: provider,
+            settings: settings
+        })
+        const controls = createTemporaryObject(cameraControlsComponent, test, { weather: service })
+        const view = createTemporaryObject(topBarComponent, test, {
+            controls: controls,
+            reducedMotion: false
+        })
+        verify(waitForRendering(view))
+
+        // Open the Clock Balloon on Dashboard tab while forecast is still pending.
+        const clockBtn = findChild(view, "topBarClock")
+        verify(clockBtn !== null)
+        mouseClick(clockBtn)
+        const popup = findChild(view, "topBarCalendarPopup")
+        verify(popup !== null)
+        tryCompare(popup, "opened", true)
+        verify(waitForRendering(popup.contentItem))
+
+        // Trigger initial forecast load cleanly and inspect busy indicator.
+        service.refresh(true)
+        compare(service.loadingForecast, true)
+        compare(service.hasForecast, false)
+
+        const body = findChild(popup.contentItem, "clockDashboardWeatherBody")
+        const busy = findChild(popup.contentItem, "clockDashboardWeatherBusy")
+        const conditionLabel = findChild(popup.contentItem, "clockDashboardWeatherCondition")
+        verify(body !== null && busy !== null && conditionLabel !== null)
+        verify(waitForRendering(popup.contentItem))
+
+        // Centered within 1 logical pixel; no duplicate Updating... label visible.
+        compare(busy.visible, true)
+        compare(conditionLabel.visible, false)
+        const center = busy.mapToItem(body, busy.width / 2, busy.height / 2)
+        verify(Math.abs(center.x - body.width / 2) <= 1.0)
+        verify(Math.abs(center.y - body.height / 2) <= 1.0)
+
+        // Reduced motion switches to static fallback immediately.
+        view.reducedMotion = true
+        compare(busy.spinning, false)
+        compare(busy.staticFallbackVisible, true)
+        view.reducedMotion = false
+
+        // Switching to Performance tab stops busy indicator immediately.
+        const perfTab = findChild(popup.contentItem, "clockBalloonTab-performance")
+        verify(perfTab !== null)
+        mouseClick(perfTab)
+        compare(busy.visible, false)
+        compare(busy.spinning, false)
+
+        // Returning to Dashboard resumes busy indicator while request is still pending.
+        const dashTab = findChild(popup.contentItem, "clockBalloonTab-dashboard")
+        mouseClick(dashTab)
+        compare(busy.visible, true)
+
+        // Forecast arrives: busy stops and forecast renders.
+        provider.resolveForecast(22)
+        compare(service.hasForecast, true)
+        compare(busy.visible, false)
+        compare(conditionLabel.visible, true)
+        compare(service.temperature, 22)
+
+        // Refreshing the SAME city & unit keeps existing forecast visible (no busy overlay).
+        service.refresh(true)
+        compare(service.loadingForecast, true)
+        compare(service.hasForecast, true)
+        compare(busy.visible, false)
+        provider.resolveForecast(23)
+        compare(service.temperature, 23)
+
+        // Switching unit (°C -> °F) invalidates stale Celsius forecast immediately and shows busy.
+        settings.topBarWeatherUnit = "fahrenheit"
+        tryCompare(service, "loadingForecast", true)
+        compare(service.hasForecast, false)
+        compare(busy.visible, true)
+        provider.resolveForecast(73)
+        compare(service.hasForecast, true)
+        compare(busy.visible, false)
+        compare(service.temperature, 73)
+
+        // Switching to a different city also invalidates stale forecast until new city resolves.
+        settings.topBarWeatherLocation = {
+            configured: true,
+            name: "Valdivia",
+            admin1: "Los Ríos",
+            country: "Chile",
+            displayName: "Valdivia, Chile",
+            latitude: -39.8142,
+            longitude: -73.2459
+        }
+        tryCompare(service, "loadingForecast", true)
+        compare(service.hasForecast, false)
+        compare(busy.visible, true)
+
+        // Error ends busy immediately and shows retry; Retry re-enters busy loading.
+        provider.failForecast()
+        compare(busy.visible, false)
+        const errorRow = findChild(popup.contentItem, "clockDashboardWeatherErrorRow")
+        const retryBtn = findChild(popup.contentItem, "clockDashboardWeatherRetry")
+        verify(errorRow !== null && errorRow.visible && retryBtn !== null)
+        tryVerify(() => retryBtn.width > 0 && retryBtn.height > 0)
+        verify(waitForRendering(popup.contentItem))
+        wait(Kirigami.Units.shortDuration + 50)
+        mouseClick(retryBtn)
+        compare(busy.visible, true)
+
+        // Closing popup stops busy indicator immediately during 1-second loader retention.
+        popup.close()
+        tryCompare(busy, "visible", false)
+        compare(busy.spinning, false)
+    }
+
+    function test_cityPickerDropdownKeepsDashboardGeometryStableAndHandlesWidthsAndNames(): void {
+        const makeWeather = function() {
+            return Qt.createQmlObject(`
+                import QtQuick
+                QtObject {
+                    property bool configured: true
+                    property bool hasForecast: true
+                    property bool loadingForecast: false
+                    property string forecastError: ""
+                    property bool searching: false
+                    property string searchError: ""
+                    property string resultsQuery: ""
+                    property var searchResults: []
+                    property var location: ({
+                        configured: true,
+                        name: "San Pedro de la Paz",
+                        admin1: "Biobío",
+                        country: "Chile",
+                        displayName: "San Pedro de la Paz, Chile",
+                        latitude: -36.8408,
+                        longitude: -73.1031
+                    })
+                    property string cityName: "San Pedro de la Paz"
+                    property int temperature: 17
+                    property int highTemp: 21
+                    property int lowTemp: 11
+                    property string temperatureText: "17°"
+                    property string conditionLabel: "Partly cloudy"
+                    property string conditionKey: "partly-cloudy"
+                    property string iconName: "weather-few-clouds"
+                    property var dailyForecast: []
+                    property string unitMode: "system"
+                    property bool useFahrenheit: false
+                    property string lastQuery: ""
+                    property int searchCalls: 0
+                    property int clearSearchCalls: 0
+                    property var selectedLocation: null
+                    function searchLocations(query) {
+                        lastQuery = query
+                        searchCalls += 1
+                    }
+                    function selectLocation(entry) {
+                        selectedLocation = entry
+                        location = entry
+                        cityName = String(entry.name || entry.displayName || "")
+                        configured = true
+                        searchResults = []
+                    }
+                    function clearSearch() {
+                        clearSearchCalls += 1
+                        searchResults = []
+                        searching = false
+                        searchError = ""
+                        resultsQuery = ""
+                    }
+                    function clearLocation() {
+                        configured = false
+                        hasForecast = false
+                        cityName = ""
+                        location = ({})
+                    }
+                }
+            `, test)
+        }
+
+        const longCities = [
+            { name: "San Pedro de la Paz", admin1: "Biobío", country: "Chile", latitude: -36.8408, longitude: -73.1031 },
+            { name: "Santiago", admin1: "Región Metropolitana", country: "Chile", latitude: -33.4489, longitude: -70.6693 },
+            { name: "Santiago", admin1: "Galicia", country: "Spain", latitude: 42.8782, longitude: -8.5448 },
+            { name: "Reykjavík", admin1: "", country: "Iceland", latitude: 64.1466, longitude: -21.9426 },
+            { name: "Singapore", admin1: "", country: "Singapore", latitude: 1.3521, longitude: 103.8198 },
+            { name: "Puerto Montt", admin1: "Los Lagos", country: "Chile", latitude: -41.4693, longitude: -72.9424 },
+            { name: "Valparaíso", admin1: "Valparaíso", country: "Chile", latitude: -33.0472, longitude: -71.6127 },
+            { name: "Concepción", admin1: "Biobío", country: "Chile", latitude: -36.8270, longitude: -73.0498 }
+        ]
+
+        // 1) Verify standalone widths (42, 30, 22 gridUnits): 0 loaded forms at rest,
+        //    stable Dashboard geometry (<= 1px), and clamped drop-down bounds.
+        const widths = [42, 30, 22]
+        for (let i = 0; i < widths.length; i++) {
+            const weather = makeWeather()
+            const balloon = createTemporaryObject(balloonComponent, test, {
+                width: Kirigami.Units.gridUnit * widths[i],
+                weather: weather,
+                hostActive: true,
+                reducedMotion: true
+            })
+            verify(balloon !== null)
+            verify(waitForRendering(balloon))
+
+            const dashboard = findChild(balloon, "clockDashboardTab")
+            const weatherCard = findChild(balloon, "clockDashboardWeatherCard")
+            const calendarCard = findChild(balloon, "clockDashboardCalendarCard")
+            const loader = findChild(balloon, "clockDashboardWeatherPickerLoader")
+            const overlay = findChild(balloon, "clockDashboardWeatherPickerOverlay")
+            verify(dashboard !== null && weatherCard !== null && calendarCard !== null)
+            verify(loader !== null && overlay !== null)
+
+            // 0 loaded forms at rest
+            compare(loader.active, false)
+            compare(loader.item, null)
+            compare(findChild(balloon, "clockDashboardWeatherDrawer"), null)
+
+            const baseWeatherHeight = weatherCard.height
+            const baseDashboardHeight = dashboard.height
+            const baseCalendarY = calendarCard.y
+
+            const editTrigger = findChild(balloon, "clockDashboardWeatherEditLocation")
+            const compactTrigger = findChild(balloon, "clockDashboardWeatherEditLocationCompact")
+            const trigger = (editTrigger && editTrigger.visible) ? editTrigger : compactTrigger
+            verify(trigger !== null && trigger.visible)
+            mouseClick(trigger)
+            tryCompare(loader, "active", true)
+            verify(loader.item !== null)
+            wait(0)
+
+            const drawer = findChild(overlay, "clockDashboardWeatherDrawer")
+            verify(drawer !== null)
+            // Drop-down stays strictly within overlay bounds.
+            verify(drawer.x >= 0)
+            verify(drawer.y >= 0)
+            verify(drawer.x + drawer.width <= overlay.width + 1)
+            verify(drawer.y + drawer.height <= overlay.height + 1)
+            if (widths[i] === 42)
+                verify(drawer.width > weatherCard.width)
+
+            // Dashboard geometry remains unchanged while open, searching, and showing 0/1/8 results.
+            verify(Math.abs(weatherCard.height - baseWeatherHeight) <= 1)
+            verify(Math.abs(dashboard.height - baseDashboardHeight) <= 1)
+            verify(Math.abs(calendarCard.y - baseCalendarY) <= 1)
+
+            // Searching shows shared PunchiBusyIndicator while keeping input enabled.
+            const input = findChild(drawer, "clockDashboardWeatherSearchInput")
+            const searchBusy = findChild(drawer, "clockDashboardWeatherSearchBusy")
+            verify(input !== null && searchBusy !== null)
+            weather.searching = true
+            wait(0)
+            compare(searchBusy.visible, true)
+            compare(input.enabled, true)
+            verify(Math.abs(weatherCard.height - baseWeatherHeight) <= 1)
+            verify(Math.abs(dashboard.height - baseDashboardHeight) <= 1)
+
+            // 0 results, 1 result, and 8 results keep Dashboard geometry stable and drawer clamped.
+            weather.searching = false
+            weather.searchResults = []
+            wait(0)
+            verify(Math.abs(dashboard.height - baseDashboardHeight) <= 1)
+
+            weather.searchResults = [longCities[0]]
+            wait(0)
+            verify(Math.abs(dashboard.height - baseDashboardHeight) <= 1)
+
+            weather.searchResults = longCities
+            wait(0)
+            verify(Math.abs(weatherCard.height - baseWeatherHeight) <= 1)
+            verify(Math.abs(dashboard.height - baseDashboardHeight) <= 1)
+            verify(Math.abs(calendarCard.y - baseCalendarY) <= 1)
+            verify(drawer.x >= 0 && drawer.y >= 0)
+            verify(drawer.x + drawer.width <= overlay.width + 1)
+            verify(drawer.y + drawer.height <= overlay.height + 1)
+
+            // Verify structured 2-line rendering, duplicate disambiguation, missing region,
+            // current full location readout, and stale resultsQuery rejection on 42gu pass.
+            if (widths[i] === 42) {
+                const currentLoc = findChild(drawer, "clockDashboardWeatherCurrentLocation")
+                verify(currentLoc !== null && currentLoc.visible)
+                compare(currentLoc.text, "San Pedro de la Paz · Biobío · Chile")
+
+                const row0 = findChild(drawer, "clockDashboardWeatherResult-0")
+                const name0 = findChild(drawer, "clockDashboardWeatherResultName-0")
+                const reg0 = findChild(drawer, "clockDashboardWeatherResultRegion-0")
+                compare(name0.text, "San Pedro de la Paz")
+                compare(reg0.text, "Biobío · Chile")
+                compare(row0.Accessible.name, "San Pedro de la Paz, Biobío · Chile")
+
+                const reg1 = findChild(drawer, "clockDashboardWeatherResultRegion-1")
+                const reg2 = findChild(drawer, "clockDashboardWeatherResultRegion-2")
+                compare(reg1.text, "Región Metropolitana · Chile")
+                compare(reg2.text, "Galicia · Spain")
+
+                const reg3 = findChild(drawer, "clockDashboardWeatherResultRegion-3")
+                compare(reg3.visible, true)
+                compare(reg3.text, "Iceland")
+
+                // Singapore has no admin1 and country === name -> secondary line hidden.
+                const reg4 = findChild(drawer, "clockDashboardWeatherResultRegion-4")
+                compare(reg4.visible, false)
+
+                // Stale resultsQuery is rejected when a newer query was submitted.
+                input.text = "San"
+                drawer.submitSearch(true)
+                weather.resultsQuery = "old-query"
+                wait(0)
+                compare(drawer.searchResults.length, 0)
+                weather.resultsQuery = "San"
+                wait(0)
+                compare(drawer.searchResults.length, 8)
+
+                // Keyboard navigation Down/Down/Enter selects second result with coordinates intact.
+                input.forceActiveFocus()
+                keyClick(Qt.Key_Down)
+                keyClick(Qt.Key_Down)
+                compare(drawer.selectedResultIndex, 1)
+                keyClick(Qt.Key_Return)
+                tryCompare(loader, "active", false)
+                compare(loader.item, null)
+                verify(weather.selectedLocation !== null)
+                compare(weather.selectedLocation.name, "Santiago")
+                compare(weather.selectedLocation.admin1, "Región Metropolitana")
+                compare(weather.selectedLocation.latitude, -33.4489)
+                compare(weather.selectedLocation.longitude, -70.6693)
+            } else {
+                // Tab switch closes and unloads picker cleanly.
+                balloon.currentTab = 1
+                tryCompare(loader, "active", false)
+                compare(loader.item, null)
+            }
+            balloon.destroy()
+            weather.destroy()
+        }
+
+        // 2) Full TopBarView integration: 2-step Escape and backdrop no-click-through.
+        const visibleEditTrigger = function(scope) {
+            const fullBtn = findChild(scope, "clockDashboardWeatherEditLocation")
+            const compactBtn = findChild(scope, "clockDashboardWeatherEditLocationCompact")
+            return (fullBtn && fullBtn.visible) ? fullBtn : compactBtn
+        }
+        const viewWeather = makeWeather()
+        const viewControls = createTemporaryObject(cameraControlsComponent, test, { weather: viewWeather })
+        const view = createTemporaryObject(topBarComponent, test, {
+            width: 1280,
+            height: 760,
+            controls: viewControls,
+            reducedMotion: true
+        })
+        verify(view !== null)
+        verify(waitForRendering(view))
+
+        const clockBtn = findChild(view, "topBarClock")
+        const popup = findChild(view, "topBarCalendarPopup")
+        verify(clockBtn !== null && popup !== null)
+        mouseClick(clockBtn)
+        tryCompare(popup, "opened", true)
+        verify(waitForRendering(popup.contentItem))
+
+        const loader = findChild(popup.contentItem, "clockDashboardWeatherPickerLoader")
+        const overlay = findChild(popup.contentItem, "clockDashboardWeatherPickerOverlay")
+        const editBtn = visibleEditTrigger(popup.contentItem)
+        verify(loader !== null && overlay !== null && editBtn !== null && editBtn.visible)
+        compare(loader.active, false)
+
+        mouseClick(editBtn)
+        tryCompare(loader, "active", true)
+        compare(popup.escapeOwnedByChild, true)
+        const searchInput = findChild(overlay, "clockDashboardWeatherSearchInput")
+        verify(searchInput !== null)
+        tryCompare(searchInput, "activeFocus", true)
+
+        // 1st Escape dismisses drop-down, restores focus to trigger, keeps clock popup open.
+        keyClick(Qt.Key_Escape)
+        tryCompare(loader, "active", false)
+        compare(loader.item, null)
+        compare(popup.opened, true)
+        compare(popup.escapeOwnedByChild, false)
+        tryCompare(editBtn, "activeFocus", true)
+
+        // 2nd Escape closes the outer clock popup.
+        keyClick(Qt.Key_Escape)
+        tryCompare(popup, "opened", false)
+
+        // Re-open, open picker, click backdrop over Performance tab: closes picker without
+        // switching tabs (no click-through).
+        mouseClick(clockBtn)
+        tryCompare(popup, "opened", true)
+        verify(waitForRendering(popup.contentItem))
+        const editBtn2 = visibleEditTrigger(popup.contentItem)
+        const loader2 = findChild(popup.contentItem, "clockDashboardWeatherPickerLoader")
+        const backdrop2 = findChild(popup.contentItem, "clockDashboardWeatherPickerBackdrop")
+        const dashboard2 = findChild(popup.contentItem, "clockDashboardTab")
+        const perfTabBtn = findChild(popup.contentItem, "clockBalloonTab-performance")
+        const desktopsTabBtn = findChild(popup.contentItem, "clockBalloonTab-desktops")
+        verify(editBtn2 !== null && editBtn2.visible && loader2 !== null && backdrop2 !== null
+            && dashboard2 !== null && perfTabBtn !== null && desktopsTabBtn !== null)
+
+        mouseClick(editBtn2)
+        tryCompare(loader2, "active", true)
+        wait(0)
+        const drawer2 = findChild(popup.contentItem, "clockDashboardWeatherDrawer")
+        verify(drawer2 !== null)
+        // Pick an underlying tab button that is not covered by the drawer itself so the
+        // backdrop receives the click and blocks click-through to the underlying tab button.
+        const targetTab = (drawer2.x + drawer2.width < backdrop2.width - 16) ? desktopsTabBtn : perfTabBtn
+        const pt = targetTab.mapToItem(backdrop2, targetTab.width / 2, targetTab.height / 2)
+        verify(pt.x < drawer2.x || pt.x > drawer2.x + drawer2.width
+            || pt.y < drawer2.y || pt.y > drawer2.y + drawer2.height)
+        mouseClick(backdrop2, pt.x, pt.y)
+        tryCompare(loader2, "active", false)
+        compare(loader2.item, null)
+        compare(dashboard2.visible, true)
+        compare(targetTab.checked, false)
+        compare(popup.opened, true)
+        popup.close()
+        viewWeather.destroy()
+    }
+
+    function test_cityPickerTwentyCyclesReleaseFormDelegatesAndTimers(): void {
+        const weather = Qt.createQmlObject(`
+            import QtQuick
+            QtObject {
+                property bool configured: true
+                property bool hasForecast: true
+                property bool loadingForecast: false
+                property string forecastError: ""
+                property bool searching: false
+                property string searchError: ""
+                property string resultsQuery: ""
+                property var searchResults: []
+                property var location: ({
+                    configured: true,
+                    name: "Santiago",
+                    admin1: "Región Metropolitana",
+                    country: "Chile",
+                    latitude: -33.4489,
+                    longitude: -70.6693
+                })
+                property string cityName: "Santiago"
+                property int temperature: 20
+                property int highTemp: 24
+                property int lowTemp: 12
+                property string temperatureText: "20°"
+                property string conditionLabel: "Clear"
+                property string conditionKey: "clear"
+                property string iconName: "weather-clear"
+                property var dailyForecast: []
+                property string unitMode: "system"
+                property bool useFahrenheit: false
+                function searchLocations(query) {
+                    resultsQuery = query
+                    searching = false
+                }
+                function selectLocation(entry) { location = entry }
+                function clearSearch() { searchResults = []; searching = false; resultsQuery = "" }
+                function clearLocation() {}
+            }
+        `, test)
+        const eightCities = []
+        for (let i = 0; i < 8; i++) {
+            eightCities.push({
+                name: "City " + i,
+                admin1: "Region " + i,
+                country: "Country " + i,
+                latitude: -30 - i,
+                longitude: -70 - i
+            })
+        }
+
+        const balloon = createTemporaryObject(balloonComponent, test, {
+            width: Kirigami.Units.gridUnit * 42,
+            weather: weather,
+            hostActive: true,
+            reducedMotion: true
+        })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const loader = findChild(balloon, "clockDashboardWeatherPickerLoader")
+        const overlay = findChild(balloon, "clockDashboardWeatherPickerOverlay")
+        const fullBtn = findChild(balloon, "clockDashboardWeatherEditLocation")
+        const compactBtn = findChild(balloon, "clockDashboardWeatherEditLocationCompact")
+        const editBtn = (fullBtn && fullBtn.visible) ? fullBtn : compactBtn
+        verify(loader !== null && overlay !== null && editBtn !== null && editBtn.visible)
+
+        let firstOpenMs = -1
+        for (let cycle = 0; cycle < 20; cycle++) {
+            const t0 = Date.now()
+            mouseClick(editBtn)
+            tryCompare(loader, "active", true)
+            verify(loader.item !== null)
+            if (cycle === 0)
+                firstOpenMs = Date.now() - t0
+
+            const drawer = findChild(overlay, "clockDashboardWeatherDrawer")
+            const input = findChild(drawer, "clockDashboardWeatherSearchInput")
+            verify(drawer !== null && input !== null)
+            input.text = "Ci"
+            drawer.submitSearch(true)
+            weather.searchResults = eightCities
+            wait(0)
+            verify(findChild(overlay, "clockDashboardWeatherResult-7") !== null)
+
+            drawer.dismiss(false)
+            tryCompare(loader, "active", false)
+            compare(loader.item, null)
+            tryVerify(() => findChild(overlay, "clockDashboardWeatherDrawer") === null)
+            compare(findChild(overlay, "clockDashboardWeatherResult-0"), null)
+            compare(findChild(overlay, "clockDashboardWeatherResult-7"), null)
+        }
+        console.log("Punchi city picker first-open latency (ms):", firstOpenMs)
+        verify(firstOpenMs >= 0)
+        weather.destroy()
     }
 }

@@ -207,7 +207,12 @@ void WeatherClient::fetchForecast(double latitude, double longitude, bool celsiu
         }
     });
 
-    connect(reply, &QNetworkReply::finished, this, [this, reply, generation, celsius]() {
+    const QString fetchKey = QStringLiteral("%1,%2:%3")
+        .arg(QString::number(latitude, 'f', 4),
+             QString::number(longitude, 'f', 4),
+             celsius ? QStringLiteral("c") : QStringLiteral("f"));
+
+    connect(reply, &QNetworkReply::finished, this, [this, reply, generation, celsius, fetchKey]() {
         reply->deleteLater();
         if (generation != m_forecastGeneration || reply != m_forecastReply.data())
             return;
@@ -229,6 +234,7 @@ void WeatherClient::fetchForecast(double latitude, double longitude, bool celsiu
             return;
         }
 
+        parsed.insert(QStringLiteral("fetchKey"), fetchKey);
         m_forecast = parsed;
         m_forecastError.clear();
         m_lastFetchedMs = QDateTime::currentMSecsSinceEpoch();

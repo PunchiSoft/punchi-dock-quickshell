@@ -90,7 +90,9 @@ the available width or the number of visible shortcuts requires them, and
 remaining unoccupied slots on the last page display centered **+** placeholder
 tiles (`Add` tooltip/accessible name) while fewer than 10 quick apps are pinned.
 Clicking **+** opens an inline searchable application picker to pin installed
-applications into Control Centre; left-clicking a pinned app launches it, and
+applications into Control Centre (resolving each pinned desktop entry's full-color
+icon and display name by exact `desktopId` via `DockItemCatalog::applicationByDesktopId`);
+left-clicking a pinned app launches it, and
 right-clicking (or pressing Menu / Shift+F10) removes it (also manageable from
 **Settings → Panel → Control centre**). Users can switch pages with mouse-wheel
 or touchpad scrolling using the shared elastic transition (reduced motion settles
@@ -233,8 +235,14 @@ The **Clock Balloon** organizes four tabs using KDE theme surfaces:
    **Settings → Panel → Clock & Dashboard**), and KDE Power
    Management link (`kcm_powerdevilprofilesconfig`), plus the **Weather** card
    (`PunchiTopBarWeatherCard`) with a subtle condition-aware sky backdrop and
-   watermark, an explicit unconfigured prompt, inline city/commune search,
-   3-day forecast, and direct buttons for KDE's native Weather widget
+   watermark, an explicit unconfigured prompt, a centered shared busy indicator
+   (`PunchiBusyIndicator`) during initial forecast loads and city/unit changes
+   (pausing when hidden or under reduced motion), an on-demand anchored
+   city/commune search drop-down (`PunchiTopBarWeatherPicker`) hosted in a
+   non-sizing balloon overlay (showing wrapped city names with distinct
+   `admin1 · country` context, keeping Dashboard geometry stable, supporting
+   two-step Escape dismissal, and unloading when closed), 3-day forecast, and
+   direct buttons for KDE's native Weather widget
    (`plasmawindowed org.kde.plasma.weather`) and Regional Settings
    (`kcm_regionandlang`).
 2. **Performance**: native CPU, Memory, optional vendor-colored GPU (AMD red,

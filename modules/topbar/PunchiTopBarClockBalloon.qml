@@ -32,8 +32,14 @@ ColumnLayout {
     property var weather: null
     property bool plasmaWeatherAvailable: false
     property bool kweatherAvailable: false
+    property bool hostActive: true
     property bool reducedMotion: false
     property int currentTab: 0
+    property Item overlayParent: null
+    property real overlayScrollY: 0
+    property bool weatherPickerOpen: false
+    property Item weatherPickerAnchor: null
+    property int overlayLayoutRevision: 0
 
     signal systemMonitorRequested()
     signal powerSettingsRequested()
@@ -55,6 +61,51 @@ ColumnLayout {
     function focusFirst(): void {
         if (root.currentTab === 0) dashboardTab.focusFirst()
         else tabBar.forceActiveFocus(Qt.PopupFocusReason)
+    }
+
+    function toggleWeatherPicker(anchor: Item): void {
+        if (root.weatherPickerOpen && root.weatherPickerAnchor === anchor) {
+            root.closeWeatherPicker(true)
+            return
+        }
+        root.weatherPickerAnchor = anchor
+        root.weatherPickerOpen = true
+        root.overlayLayoutRevision += 1
+    }
+
+    function closeWeatherPicker(restoreFocus: bool): void {
+        if (!root.weatherPickerOpen)
+            return
+        const previousAnchor = root.weatherPickerAnchor
+        root.weatherPickerOpen = false
+        root.weatherPickerAnchor = null
+        if (restoreFocus && root.hostActive && root.currentTab === 0) {
+            Qt.callLater(function() {
+                if (dashboardTab)
+                    dashboardTab.focusWeatherTrigger(previousAnchor)
+            })
+        }
+    }
+
+    onCurrentTabChanged: {
+        if (root.currentTab !== 0 && root.weatherPickerOpen)
+            root.closeWeatherPicker(false)
+    }
+
+    onHostActiveChanged: {
+        if (!root.hostActive && root.weatherPickerOpen)
+            root.closeWeatherPicker(false)
+    }
+
+    onOverlayScrollYChanged: {
+        if (!root.weatherPickerOpen)
+            return
+        root.overlayLayoutRevision += 1
+        if (root.weatherPickerAnchor && weatherPickerOverlay.height > 0) {
+            const pt = root.weatherPickerAnchor.mapToItem(weatherPickerOverlay, 0, 0)
+            if (pt.y + root.weatherPickerAnchor.height < 0 || pt.y > weatherPickerOverlay.height)
+                root.closeWeatherPicker(false)
+        }
     }
 
     Rectangle {
@@ -175,7 +226,10 @@ ColumnLayout {
             weather: root.weather
             plasmaWeatherAvailable: root.plasmaWeatherAvailable
             kweatherAvailable: root.kweatherAvailable
+            hostActive: root.hostActive && root.currentTab === 0
             reducedMotion: root.reducedMotion
+            weatherPickerOpen: root.weatherPickerOpen
+            onWeatherPickerToggleRequested: anchor => root.toggleWeatherPicker(anchor)
             onTabRequested: index => { root.currentTab = index }
             onSystemMonitorRequested: root.systemMonitorRequested()
             onPowerSettingsRequested: root.powerSettingsRequested()
@@ -228,6 +282,66 @@ ColumnLayout {
             onSettingsRequested: root.desktopSettingsRequested()
             onWindowActivateRequested: function(winId, desktopId) {
                 root.desktopWindowActivateRequested(winId, desktopId)
+            }
+        }
+
+        // Passive, non-sizing overlay hosting the on-demand city search drop-down.
+        // Uses overlayParent (outside clockPopupFlickable) when hosted in the top bar
+        // and falls back to tabViewport when instantiated standalone in tests.
+        Item {
+            id: weatherPickerOverlay
+            objectName: "clockDashboardWeatherPickerOverlay"
+            parent: root.overlayParent ? root.overlayParent : tabViewport
+            anchors.fill: parent
+            z: 50
+            visible: weatherPickerLoader.active
+
+            MouseArea {
+                objectName: "clockDashboardWeatherPickerBackdrop"
+                anchors.fill: parent
+                enabled: weatherPickerLoader.active
+                acceptedButtons: Qt.AllButtons
+                onClicked: function(mouse) {
+                    mouse.accepted = true
+                    root.closeWeatherPicker(false)
+                }
+            }
+
+            Loader {
+                id: weatherPickerLoader
+                objectName: "clockDashboardWeatherPickerLoader"
+                x: 0
+                y: 0
+                active: root.weatherPickerOpen && root.hostActive && root.currentTab === 0
+                sourceComponent: Component {
+                    PunchiTopBarWeatherPicker {
+                        weather: root.weather
+                        anchorItem: root.weatherPickerAnchor
+                        overlayBounds: weatherPickerOverlay
+                        layoutRevision: root.overlayLayoutRevision
+                        configured: !!(root.weather && root.weather.configured === true)
+                        unitMode: root.weather && root.weather.unitMode
+                            ? String(root.weather.unitMode) : "system"
+                        plasmaWeatherAvailable: root.plasmaWeatherAvailable
+                        kweatherAvailable: root.kweatherAvailable
+                        hostActive: root.hostActive && root.currentTab === 0
+                        reducedMotion: root.reducedMotion
+                        onDismissRequested: restoreFocus => root.closeWeatherPicker(restoreFocus)
+                        onPlasmaWeatherRequested: {
+                            root.closeWeatherPicker(false)
+                            root.plasmaWeatherRequested()
+                        }
+                        onRegionalSettingsRequested: {
+                            root.closeWeatherPicker(false)
+                            root.regionalSettingsRequested()
+                        }
+                        onKweatherRequested: {
+                            root.closeWeatherPicker(false)
+                            root.kweatherRequested()
+                        }
+                        onUnitPreferenceChanged: unit => root.weatherUnitChanged(unit)
+                    }
+                }
             }
         }
     }

@@ -246,6 +246,56 @@ private slots:
         contents.setActive(true);
         QTRY_VERIFY_WITH_TIMEOUT(!contents.loading(), 30000);
         QCOMPARE(contents.count(), FolderContents::MaximumEntries);
+        QVERIFY(contents.ready());
+        contents.setActive(false);
+        QVERIFY(!contents.ready());
+    }
+    void readinessDistinguishesInitialLoadFromIncrementalAutoUpdate() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        QVERIFY(QDir(owned.path()).mkdir("sub"));
+
+        FolderContents contents;
+        QVERIFY(!contents.ready());
+        QVERIFY(!contents.loading());
+
+        // Settled empty directory still becomes ready.
+        contents.setLocation(QUrl::fromLocalFile(owned.filePath("sub")));
+        contents.setActive(true);
+        QVERIFY(contents.loading());
+        QVERIFY(!contents.ready());
+        QTRY_VERIFY(!contents.loading());
+        QVERIFY(contents.ready());
+        QCOMPARE(contents.count(), 0);
+
+        // Live filesystem addition updates rows without clearing readiness.
+        bool sawUnreadyAfterReady = false;
+        connect(&contents, &FolderContents::stateChanged, &contents, [&]() {
+            if (!contents.ready())
+                sawUnreadyAfterReady = true;
+        });
+        write(owned.filePath("sub/live.txt"));
+        QTRY_COMPARE(contents.count(), 1);
+        QVERIFY(contents.ready());
+        QVERIFY(!sawUnreadyAfterReady);
+
+        // Navigating to a different folder resets readiness until the new listing settles.
+        contents.setLocation(QUrl::fromLocalFile(owned.path()));
+        QVERIFY(!contents.ready());
+        QTRY_VERIFY(!contents.loading());
+        QVERIFY(contents.ready());
+
+        // Closing resets readiness immediately.
+        contents.setActive(false);
+        QVERIFY(!contents.ready());
+        QVERIFY(!contents.loading());
+
+        // Missing folder settles with an error and remains not ready.
+        contents.setLocation(QUrl::fromLocalFile(owned.filePath("does-not-exist")));
+        contents.setActive(true);
+        QTRY_VERIFY(!contents.loading());
+        QVERIFY(!contents.error().isEmpty());
+        QVERIFY(!contents.ready());
         contents.setActive(false);
     }
 };

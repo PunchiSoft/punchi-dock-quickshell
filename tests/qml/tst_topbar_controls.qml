@@ -3446,28 +3446,84 @@ TestCase {
         id: fakeCatalogComponent
         QtObject {
             property int revision: 0
-            property var apps: ({
-                "org.kde.konsole.desktop": {
-                    appId: "org.kde.konsole",
+            // Mirrors the real DockItemCatalog contract: internal appId keys
+            // ("terminal", "files", "desktop:...") differ from desktopId keys.
+            property var rows: [
+                {
+                    appId: "item:trash",
+                    desktopId: "",
+                    name: "Trash",
+                    iconName: "user-trash",
+                    appIconName: "user-trash",
+                    description: "",
+                    installed: false
+                },
+                {
+                    appId: "terminal",
                     desktopId: "org.kde.konsole.desktop",
                     name: "Konsole",
-                    iconName: "utilities-terminal",
+                    iconName: "terminal-preset",
                     appIconName: "utilities-terminal",
                     description: "Terminal",
                     installed: true
                 },
-                "org.kde.dolphin.desktop": {
-                    appId: "org.kde.dolphin",
+                {
+                    appId: "files",
                     desktopId: "org.kde.dolphin.desktop",
                     name: "Dolphin",
                     iconName: "system-file-manager",
-                    appIconName: "system-file-manager",
+                    appIconName: "org.kde.dolphin",
                     description: "File Manager",
                     installed: true
+                },
+                {
+                    appId: "desktop:org.kde.kcalc.desktop",
+                    desktopId: "org.kde.kcalc.desktop",
+                    name: "KCalc",
+                    iconName: "calc-generic",
+                    appIconName: "accessories-calculator",
+                    description: "Scientific Calculator",
+                    installed: true
+                },
+                {
+                    appId: "desktop:org.example.fallback.desktop",
+                    desktopId: "org.example.fallback.desktop",
+                    name: "Fallback Icon App",
+                    iconName: "preferences-system",
+                    appIconName: "",
+                    description: "Uses iconName when appIconName is empty",
+                    installed: true
+                },
+                {
+                    appId: "desktop:org.example.removed.desktop",
+                    desktopId: "org.example.removed.desktop",
+                    name: "Removed App",
+                    iconName: "removed-icon",
+                    appIconName: "removed-icon",
+                    description: "Uninstalled",
+                    installed: false
                 }
-            })
-            function application(id) {
-                return apps[id] || ({ installed: false })
+            ]
+            function application(appId) {
+                if (typeof appId !== "string" || appId.startsWith("item:"))
+                    return ({})
+                for (let i = 0; i < rows.length; ++i) {
+                    if (rows[i].appId === appId)
+                        return rows[i]
+                }
+                return ({})
+            }
+            function applicationByDesktopId(desktopId) {
+                if (typeof desktopId !== "string" || desktopId.length === 0)
+                    return ({})
+                for (let i = 0; i < rows.length; ++i) {
+                    const row = rows[i]
+                    if (row.desktopId === desktopId && row.installed === true
+                            && !String(row.appId || "").startsWith("item:")) {
+                        return row
+                    }
+                }
+                return ({})
             }
         }
     }
@@ -3480,7 +3536,7 @@ TestCase {
                 append({
                     desktopId: "org.kde.konsole.desktop",
                     name: "Konsole",
-                    iconName: "utilities-terminal",
+                    iconName: "terminal-preset",
                     appIconName: "utilities-terminal",
                     description: "Terminal"
                 })
@@ -3488,8 +3544,15 @@ TestCase {
                     desktopId: "org.kde.dolphin.desktop",
                     name: "Dolphin",
                     iconName: "system-file-manager",
-                    appIconName: "system-file-manager",
+                    appIconName: "org.kde.dolphin",
                     description: "File Manager"
+                })
+                append({
+                    desktopId: "org.kde.kcalc.desktop",
+                    name: "KCalc",
+                    iconName: "calc-generic",
+                    appIconName: "accessories-calculator",
+                    description: "Scientific Calculator"
                 })
             }
         }
@@ -3538,10 +3601,58 @@ TestCase {
         compare(pinSpy.signalArguments[0][0], "org.kde.konsole.desktop")
         tryCompare(card, "detailProgress", 0)
 
-        view.controlCenterPinnedApps = ["org.kde.konsole.desktop"]
+        // Pin preset (Konsole), discovered app (KCalc), iconName-fallback app, and uninstalled app.
+        view.controlCenterPinnedApps = [
+            "org.kde.konsole.desktop",
+            "org.kde.kcalc.desktop",
+            "org.example.fallback.desktop",
+            "org.example.removed.desktop"
+        ]
         const pinnedTile = findItem(view, "controlCenterTile-app-org.kde.konsole.desktop")
-        verify(pinnedTile !== null)
+        const kcalcTile = findItem(view, "controlCenterTile-app-org.kde.kcalc.desktop")
+        const fallbackTile = findItem(view, "controlCenterTile-app-org.example.fallback.desktop")
+        const removedTile = findItem(view, "controlCenterTile-app-org.example.removed.desktop")
+        verify(pinnedTile !== null && kcalcTile !== null && fallbackTile !== null && removedTile !== null)
+
+        // Verify actual icon source (appIconName preferred over iconName), tooltip, and accessible name.
+        compare(findItem(pinnedTile, "controlCenterTileIcon").source, "utilities-terminal")
         compare(findItem(pinnedTile, "controlCenterTileIcon").isMask, false)
+        compare(pinnedTile.label, "Konsole")
+        compare(pinnedTile.tooltipLabel, "Konsole")
+        compare(pinnedTile.Accessible.name, "Konsole")
+
+        compare(findItem(kcalcTile, "controlCenterTileIcon").source, "accessories-calculator")
+        compare(findItem(kcalcTile, "controlCenterTileIcon").isMask, false)
+        compare(kcalcTile.label, "KCalc")
+        compare(kcalcTile.tooltipLabel, "KCalc")
+        compare(kcalcTile.Accessible.name, "KCalc")
+
+        compare(findItem(fallbackTile, "controlCenterTileIcon").source, "preferences-system")
+        compare(fallbackTile.label, "Fallback Icon App")
+
+        compare(findItem(removedTile, "controlCenterTileIcon").source, "application-x-executable")
+        compare(removedTile.label, "org.example.removed.desktop")
+
+        // Revision change on uninstall falls back cleanly; reinstall restores metadata.
+        catalog.rows = catalog.rows.map(row => row.desktopId === "org.kde.kcalc.desktop"
+            ? Object.assign({}, row, { installed: false }) : row)
+        catalog.revision += 1
+        compare(findItem(kcalcTile, "controlCenterTileIcon").source, "application-x-executable")
+        compare(kcalcTile.label, "org.kde.kcalc.desktop")
+
+        catalog.rows = catalog.rows.map(row => row.desktopId === "org.kde.kcalc.desktop"
+            ? Object.assign({}, row, { installed: true }) : row)
+        catalog.revision += 1
+        compare(findItem(kcalcTile, "controlCenterTileIcon").source, "accessories-calculator")
+        compare(kcalcTile.label, "KCalc")
+
+        // Null catalog degrades gracefully without losing pins.
+        fakeControls.applicationCatalog = null
+        compare(findItem(kcalcTile, "controlCenterTileIcon").source, "application-x-executable")
+        compare(kcalcTile.label, "org.kde.kcalc.desktop")
+        fakeControls.applicationCatalog = catalog
+        compare(findItem(kcalcTile, "controlCenterTileIcon").source, "accessories-calculator")
+
         strip.currentPage = Math.floor(strip.visibleIds.indexOf("app:org.kde.konsole.desktop") / strip.pageSize)
         tryCompare(pinnedTile, "x", pinnedTile.columnIndex * (strip.tileWidth + strip.gap))
         verify(pinnedTile.visible)

@@ -35,6 +35,7 @@ public:
     QHash<int, QByteArray> roleNames() const override;
     Q_INVOKABLE QVariantMap get(int row) const;
     Q_INVOKABLE QVariantMap application(const QString &appId) const;
+    Q_INVOKABLE QVariantMap applicationByDesktopId(const QString &desktopId) const;
 signals:
     void applicationsChanged();
     void trashChanged();

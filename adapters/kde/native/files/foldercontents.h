@@ -25,6 +25,7 @@ class FolderContents : public QIdentityProxyModel
     Q_PROPERTY(QUrl location READ location WRITE setLocation NOTIFY locationChanged)
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY stateChanged)
+    Q_PROPERTY(bool ready READ ready NOTIFY stateChanged)
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
     Q_PROPERTY(int count READ count NOTIFY entriesChanged)
     Q_PROPERTY(int revision READ revision NOTIFY entriesChanged)
@@ -48,6 +49,7 @@ public:
     bool active() const { return m_active; }
     void setActive(bool value);
     bool loading() const { return m_loading; }
+    bool ready() const { return m_ready; }
     QString error() const { return m_error; }
     int count() const { return rowCount(); }
     int revision() const { return m_revision; }
@@ -85,7 +87,7 @@ private:
     QStringList m_hiddenEntries;
     QSet<QString> m_standardUserDirs;
     bool m_standardUserDirsOnly = false;
-    bool m_active = false, m_loading = false;
+    bool m_active = false, m_loading = false, m_ready = false;
     QString m_error;
     int m_revision = 0;
 };

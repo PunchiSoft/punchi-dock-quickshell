@@ -1150,34 +1150,54 @@ Item {
             : Kirigami.Units.gridUnit * 20
         revealOnOpen: root.clockPopupMode === "balloon"
         reducedMotion: root.reducedMotion
+        escapeOwnedByChild: !!(root.loadedClockPopup && root.loadedClockPopup.weatherPickerOpen === true)
         onVisibleChanged: {
             if (visible) clockReleaseTimer.stop()
             else if (!openRequested && root.clockPopupRequested) clockReleaseTimer.restart()
         }
         onClosed: if (!calendarPopup.visible && !calendarPopup.openRequested && root.clockPopupRequested)
             clockReleaseTimer.restart()
-        Flickable {
-            id: clockPopupFlickable
+        Item {
+            id: clockPopupSlot
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            implicitHeight: Math.min(calendarPopup.maximumContentHeight, clockPopupLoader.implicitHeight)
-            contentWidth: width
-            contentHeight: clockPopupLoader.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            implicitHeight: clockPopupFlickable.implicitHeight
             function focusFirst(): void {
-                if (root.loadedClockPopup && typeof root.loadedClockPopup.focusFirst === "function")
-                    root.loadedClockPopup.focusFirst()
+                clockPopupFlickable.focusFirst()
             }
-            ScrollBar.vertical: PunchiVerticalScrollBar {
-                id: clockPopupScrollBar
+
+            Flickable {
+                id: clockPopupFlickable
+                anchors.fill: parent
+                implicitHeight: Math.min(calendarPopup.maximumContentHeight, clockPopupLoader.implicitHeight)
+                contentWidth: width
+                contentHeight: clockPopupLoader.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                function focusFirst(): void {
+                    if (root.loadedClockPopup && typeof root.loadedClockPopup.focusFirst === "function")
+                        root.loadedClockPopup.focusFirst()
+                }
+                ScrollBar.vertical: PunchiVerticalScrollBar {
+                    id: clockPopupScrollBar
+                }
+                Loader {
+                    id: clockPopupLoader
+                    active: root.clockPopupRequested || calendarPopup.visible || calendarPopup.openRequested
+                    width: Math.max(0, clockPopupFlickable.width - clockPopupScrollBar.clearance)
+                    sourceComponent: root.clockPopupMode === "balloon"
+                        ? clockBalloonComponent : classicCalendarComponent
+                }
             }
-            Loader {
-                id: clockPopupLoader
-                active: root.clockPopupRequested || calendarPopup.visible || calendarPopup.openRequested
-                width: Math.max(0, clockPopupFlickable.width - clockPopupScrollBar.clearance)
-                sourceComponent: root.clockPopupMode === "balloon"
-                    ? clockBalloonComponent : classicCalendarComponent
+
+            // Passive non-sizing overlay above clockPopupFlickable so the city
+            // search drop-down extends outside the narrow weather column and
+            // scroll viewport without changing popup or Dashboard geometry.
+            Item {
+                id: clockPopupOverlay
+                objectName: "clockPopupOverlay"
+                anchors.fill: parent
+                z: 50
             }
         }
         Component {
@@ -1210,6 +1230,9 @@ Item {
                 weather: root.controls && root.controls.weather ? root.controls.weather : null
                 plasmaWeatherAvailable: !!(root.controls && root.controls.plasmaWeatherAvailable)
                 kweatherAvailable: !!(root.controls && root.controls.kweatherAvailable)
+                hostActive: calendarPopup.visible && calendarPopup.openRequested
+                overlayParent: clockPopupOverlay
+                overlayScrollY: clockPopupFlickable.contentY
                 reducedMotion: root.reducedMotion
                 onSystemMonitorRequested: {
                     root.closePopups()
