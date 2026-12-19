@@ -91,6 +91,8 @@ ShellRoot {
     PunchiPlasmaVaultService { id: plasmaVaultService; provider: plasmaVault }
     PunchiCameraMonitorAdapter { id: cameraMonitor }
     PunchiCameraMonitorService { id: cameraMonitorService; provider: cameraMonitor }
+    PunchiPrinterAdapter { id: printerAdapter }
+    PunchiPrinterService { id: printerService; provider: printerAdapter }
     PunchiClipboardAdapter { id: clipboard }
     PunchiAudioMixerAdapter { id: mixer }
     PunchiAudioPreferencesAdapter { id: audioPreferences }
@@ -392,6 +394,14 @@ ShellRoot {
         probe.checkProperties(cameraMonitorService, "PunchiCameraMonitorService",
             ["available", "hasCameras", "inUse", "cameraCount",
              "activeCameraCount", "cameras", "activeApps", "statusText"])
+        probe.checkProperties(printerAdapter, "PunchiPrinterAdapter",
+            ["active", "detailActive", "available", "hasPrinters", "printing",
+             "hasError", "printerCount", "activeJobCount", "queueAppAvailable",
+             "settingsAvailable", "printers", "jobs", "statusText", "lastError"])
+        probe.checkProperties(printerService, "PunchiPrinterService",
+            ["available", "hasPrinters", "printing", "hasError", "printerCount",
+             "activeJobCount", "queueAppAvailable", "settingsAvailable",
+             "printers", "jobs", "statusText", "lastError"])
         if (typeof tools.launchKdeConnect !== "function")
             probe.fail("PunchiKdeToolAdapter does not expose launchKdeConnect")
         if (tools.settingsModuleId("keyboard") !== "kcm_keyboard")

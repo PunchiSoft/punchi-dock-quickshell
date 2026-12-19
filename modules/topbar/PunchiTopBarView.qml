@@ -693,9 +693,14 @@ Item {
                         hasAccentColor: (modelData === "energy" && root.activePowerProfileTinted)
                             || (modelData === "camera" && !!(root.controls && root.controls.camera
                                 && root.controls.camera.inUse))
+                            || (modelData === "printers" && !!(root.controls && root.controls.printers
+                                && (root.controls.printers.hasError || root.controls.printers.printing)))
                         accentColor: modelData === "camera"
                             ? Kirigami.Theme.negativeTextColor
-                            : root.activePowerProfileColor
+                            : (modelData === "printers"
+                                ? (root.controls && root.controls.printers && root.controls.printers.hasError
+                                    ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor)
+                                : root.activePowerProfileColor)
                         selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
                         Accessible.description: modelData === "energy" || modelData === "keyboard"
                             ? indicator.toolTipText : ""

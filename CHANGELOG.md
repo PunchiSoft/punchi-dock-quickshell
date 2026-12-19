@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a native top-panel **Printers** indicator and print-job balloon
+  (`PrinterControl`, `PunchiPrinterAdapter`, `PunchiPrinterService`,
+  `PunchiTopBarPrintersControl`) backed by runtime `libcups.so.2` over
+  `/run/cups/cups.sock` off the UI thread (no build-time `cups-devel`
+  dependency), listing printer states and active jobs with **Cancel job** and
+  links to `plasma-print-queue` and `kcm_printer_manager` (`Automatic` when
+  printers or active jobs exist, `Always show`, or `Hidden`).
+
 - Center `PunchiTopBarWeatherPicker` adaptively over the Clock Balloon
   Dashboard above a theme-aware flat translucent scrim (no offscreen blur),
   switch its surface to a single-pass `Kirigami.ShadowedRectangle`, add an

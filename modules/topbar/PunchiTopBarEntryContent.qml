@@ -56,6 +56,7 @@ Flickable {
             case "kdeconnect": return kdeconnect
             case "vault": return vault
             case "camera": return camera
+            case "printers": return printers
             default: return null
             }
         }
@@ -190,6 +191,13 @@ Flickable {
         PunchiTopBarCameraControl {
             control: root.controls ? root.controls.camera : null
             reducedMotion: root.reducedMotion
+        }
+    }
+    Component {
+        id: printers
+        PunchiTopBarPrintersControl {
+            control: root.controls ? root.controls.printers : null
+            active: root.active && root.entryId === "printers"
         }
     }
 }

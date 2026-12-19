@@ -32,7 +32,7 @@ this page tracks scope and status, not behavior details.
 | 5f | Compact grouped control centre with contextual KDE settings, quick apps, Display Configuration OSD and tested conditional media/storage sections | Implemented; dark/high-DPI captures and component close/focus tests passed; real KWin input and physical USB removal remain pending |
 | 5g | Expanded Punchi menu: KDE access rows, Recent Items, System Monitor fallback and five SessionManagement actions | Local implementation validated by QML/component tests and the adapter contract; real destination/confirmation dialogs and Force Quit remain pending |
 | 5h | Clock Balloon (Dashboard 3-column layout, Weather atmosphere, Performance telemetry & power profiles, Media + PipeWire spectrum, horizontal Desktops strip + wallpaper previews + window activation), Power & Battery indicator, independent Notification history bell, Control Centre **Airplane Mode** + **Wi-Fi Hotspot**, and floating panel window-contact attach | Implemented; headless CTest (`unit`\|`qml`) and Fedora 45 Wayland live session inspection complete |
-| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates, hidden tray icons / per-app visibility, keyboard layout switcher, KDE Connect, Plasma Vault, and Camera-in-use privacy indicator implemented; printers and remaining keyboard/input entries planned |
+| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates, hidden tray icons / per-app visibility, keyboard layout switcher, KDE Connect, Plasma Vault, Camera-in-use privacy indicator, and Printers & print jobs implemented; keyboard lock indicators, input-method switching, and dwell clicking planned |
 
 Keep each stage independently useful and reversible. Shared settings, theme,
 services, and interaction primitives must be reused across modules.
@@ -146,9 +146,23 @@ detected cameras and active client applications. Covered by
 `camera_monitor_control`, `adapter_contract`, `PanelItems`,
 `PanelEntriesSelector`, and `ClockBalloon` tests.
 
+### Printers and print jobs (Implemented)
+
+The [top panel](features/top-panel.md#third-party-tray-strip) now exposes a
+**Printers** entry (`panelIndicator-printers`) powered by CUPS/IPP via runtime
+`libcups.so.2` (`PrinterControl`, `PunchiPrinterAdapter`,
+`PunchiPrinterService`, `PunchiTopBarPrintersControl`, with no build-time
+`cups-devel` dependency). **Automatic** stays hidden when no printers are
+configured or CUPS is unavailable and surfaces once printers or active jobs
+exist; **Always show** keeps **Printers Settings** reachable; **Hidden**
+removes it. Left-clicking opens a status balloon with printer states, active
+print jobs with **Cancel job**, and launchers for `plasma-print-queue` and
+`kcm_printer_manager`. Covered by `printer_control`, `adapter_contract`,
+`PanelItems`, `PanelEntriesSelector`, and `ClockBalloon` tests; live printing
+and cancellation with physical hardware remain manual desktop checks.
+
 ### Pending tray capabilities
 
 | Area | Pending work |
 |---|---|
-| Devices and services | Dedicated entry for printers and print jobs. |
 | Keyboard and input | Keyboard lock indicators (Caps/Num Lock), input-method switching, and access to dwell clicking. |
