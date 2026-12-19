@@ -673,6 +673,18 @@ idle `camera-off-symbolic` indicator visible while PipeWire is available;
 **Hidden** removes it. Left-clicking opens a balloon listing detected cameras,
 live in-use/standby status, and active applications using video capture.
 
+**Printers** has a configurable indicator (`panelIndicator-printers`) backed by
+CUPS/IPP through `PrinterControl`, `PunchiPrinterAdapter`, and
+`PunchiPrinterService`. It loads `libcups.so.2` at runtime (no build-time
+`cups-devel` dependency) and queries `/run/cups/cups.sock` off the UI thread
+only while active. **Automatic** stays hidden when CUPS is unavailable or no
+printers are configured and appears once printers or active jobs exist
+(highlighting printing jobs and printer errors); **Always show** pins it so
+**Printers Settings** (`kcm_printer_manager`) remains reachable; **Hidden**
+removes it. Left-clicking opens a status balloon listing configured printers,
+active print jobs with **Cancel job**, and links to **Print Queue**
+(`plasma-print-queue`) and **Printers Settings** (`kcm_printer_manager`).
+
 **Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
 through the local D-Bus session. Klipper retains ownership of clipboard access,
 history and settings. Punchi's Klipper integration does not read, copy, store or
