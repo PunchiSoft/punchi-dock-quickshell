@@ -27,6 +27,9 @@ TestCase {
         verify(Items.valid({camera: "shown"}))
         verify(Items.inPanel({camera: "shown"}, false, "camera", false))
         verify(!Items.inPanel({camera: "hidden"}, false, "camera", true))
+        verify(Items.valid({printers: "shown"}))
+        verify(Items.inPanel({printers: "shown"}, false, "printers", false))
+        verify(!Items.inPanel({printers: "hidden"}, false, "printers", true))
         verify(Items.valid({dnd: "shown", wifi: "hidden"}))
         verify(!Items.inPanel({dnd: "shown"}, true, "dnd", true))
     }

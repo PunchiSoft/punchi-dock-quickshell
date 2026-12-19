@@ -175,6 +175,10 @@ QtObject {
     readonly property PunchiCameraMonitorService camera: PunchiCameraMonitorService {
         provider: root.cameraProvider
     }
+    readonly property var printerProvider: printerLoader.item
+    readonly property PunchiPrinterService printers: PunchiPrinterService {
+        provider: root.printerProvider
+    }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
     }
@@ -337,6 +341,15 @@ QtObject {
         active: root.active
         component: Component {
             PunchiCameraMonitorAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader printerLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiPrinterAdapter {
+                active: true
+                detailActive: false
+            }
         }
     }
 }

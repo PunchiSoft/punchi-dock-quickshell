@@ -2067,6 +2067,7 @@ TestCase {
         id: cameraControlsComponent
         QtObject {
             property var camera: null
+            property var printers: null
             property var plasmaVault: null
             property var kdeConnect: null
             property var keyboardLayout: null
@@ -2130,6 +2131,89 @@ TestCase {
 
         view.panelItemModes = ({ camera: "hidden" })
         tryVerify(() => !indicator.visible)
+    }
+
+    function test_printersIndicatorAndBalloon(): void {
+        const mockPrinters = Qt.createQmlObject(`
+            import QtQuick
+            QtObject {
+                property bool available: true
+                property bool hasPrinters: false
+                property bool printing: false
+                property bool hasError: false
+                property int printerCount: 0
+                property int activeJobCount: 0
+                property bool queueAppAvailable: true
+                property bool settingsAvailable: true
+                property var printers: []
+                property var jobs: []
+                property string statusText: "No printers"
+                property string lastError: ""
+                property int refreshCalls: 0
+                property string lastCancelled: ""
+                function refresh() { refreshCalls += 1 }
+                function cancelJob(printerName, jobId) {
+                    lastCancelled = printerName + ":" + jobId
+                    return true
+                }
+                function openQueue() { return true }
+                function openSettings() { return true }
+            }
+        `, test)
+        const controls = createTemporaryObject(cameraControlsComponent, test, { printers: mockPrinters })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls })
+        verify(waitForRendering(view))
+
+        const indicator = findChild(view, "panelIndicator-printers")
+        verify(indicator !== null)
+        // Automatic hides when no printers are configured.
+        verify(!indicator.visible)
+
+        // Adding a printer with an active job surfaces the indicator with accent tint.
+        mockPrinters.hasPrinters = true
+        mockPrinters.printerCount = 1
+        mockPrinters.activeJobCount = 1
+        mockPrinters.printing = true
+        mockPrinters.statusText = "1 active job"
+        mockPrinters.printers = [{
+            name: "office-hp", displayName: "Office HP", location: "Floor 2",
+            state: "printing", stateText: "Printing", stateReasons: "",
+            isDefault: true, acceptingJobs: true, hasError: false
+        }]
+        mockPrinters.jobs = [{
+            id: 7, printerName: "office-hp", title: "Report.pdf",
+            user: "alice", state: "processing", stateText: "Printing", sizeBytes: 4096
+        }]
+        tryVerify(() => indicator.visible)
+        compare(indicator.hasAccentColor, true)
+        compare(indicator.iconName, "printer-symbolic")
+
+        mouseClick(indicator)
+        const entryPopup = findChild(view, "topBarEntryPopup")
+        verify(entryPopup !== null)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+
+        const row0 = findChild(entryPopup.contentItem, "topBarPrinterRow-0")
+        const job0 = findChild(entryPopup.contentItem, "topBarPrintJobRow-0")
+        const cancelBtn = findChild(entryPopup.contentItem, "topBarPrintJobCancel-0")
+        verify(row0 !== null && row0.visible)
+        verify(job0 !== null && job0.visible)
+        verify(cancelBtn !== null && cancelBtn.visible)
+        mouseClick(cancelBtn)
+        compare(mockPrinters.lastCancelled, "office-hp:7")
+
+        entryPopup.close()
+        mockPrinters.hasError = true
+        tryVerify(() => indicator.iconName === "printer-error-symbolic")
+
+        view.panelItemModes = ({ printers: "hidden" })
+        tryVerify(() => !indicator.visible)
+        view.panelItemModes = ({ printers: "shown" })
+        mockPrinters.hasPrinters = false
+        mockPrinters.activeJobCount = 0
+        tryVerify(() => indicator.visible)
+        mockPrinters.destroy()
     }
 
     Component {

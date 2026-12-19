@@ -21,6 +21,7 @@ QtObject {
     readonly property var kdeConnect: controls && controls.kdeConnect ? controls.kdeConnect : null
     readonly property var plasmaVault: controls && controls.plasmaVault ? controls.plasmaVault : null
     readonly property var camera: controls && controls.camera ? controls.camera : null
+    readonly property var printers: controls && controls.printers ? controls.printers : null
     readonly property var energy: controls && controls.energy ? controls.energy : null
     readonly property var desktopPeek: controls && controls.desktopPeek ? controls.desktopPeek : null
     readonly property var entries: [
@@ -68,6 +69,11 @@ QtObject {
             relevant: !!(camera && camera.available && camera.inUse),
             enabled: !!(camera && camera.available),
             status: camera ? camera.statusText : ""},
+        {id: "printers", text: qsTr("Printers"),
+            icon: printers && printers.hasError ? "printer-error" : "printer",
+            relevant: !!(printers && printers.available && (printers.hasPrinters || printers.activeJobCount > 0)),
+            enabled: true,
+            status: printers ? printers.statusText : ""},
         {id: "desktopPeek", text: qsTr("Peek at Desktop"), icon: "user-desktop",
             relevant: false, enabled: !!(desktopPeek && desktopPeek.available), status: ""}
     ].map(entry => Object.assign({}, entry, {icon: PanelItems.symbolicIcon(entry.icon)}))
