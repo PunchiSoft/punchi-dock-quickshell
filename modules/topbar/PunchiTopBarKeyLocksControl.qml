@@ -137,45 +137,86 @@ ColumnLayout {
         textFormat: Text.PlainText
     }
 
+    component ActionRow: ToolButton {
+        id: actionRow
+        required property string iconName
+        required property string iconFallback
+        required property string rowText
+
+        Layout.fillWidth: true
+        leftPadding: Kirigami.Units.smallSpacing
+        rightPadding: Kirigami.Units.smallSpacing
+        topPadding: Kirigami.Units.smallSpacing
+        bottomPadding: Kirigami.Units.smallSpacing
+        Accessible.name: actionRow.rowText
+        PunchiPointerCursor {}
+
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            Item {
+                objectName: actionRow.objectName ? actionRow.objectName + "-icon" : ""
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                Layout.alignment: Qt.AlignVCenter
+                Accessible.ignored: true
+
+                Kirigami.Icon {
+                    anchors.fill: parent
+                    source: actionRow.iconName
+                    fallback: actionRow.iconFallback
+                    isMask: true
+                    color: Kirigami.Theme.textColor
+                }
+            }
+
+            Label {
+                objectName: actionRow.objectName ? actionRow.objectName + "-label" : ""
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: actionRow.rowText
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignLeft
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                color: Kirigami.Theme.textColor
+            }
+        }
+    }
+
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 4
+        spacing: 2
 
-        ToolButton {
+        ActionRow {
             id: imButton
             objectName: "topBarInputMethodSettings"
             visible: !!(root.control && root.control.inputMethodConfigAvailable)
-            Layout.fillWidth: true
-            PunchiPointerCursor {}
-            icon.name: "preferences-desktop-locale-symbolic"
-            text: qsTr("Input Method Settings")
-            Accessible.name: text
+            iconName: "preferences-desktop-locale-symbolic"
+            iconFallback: "input-keyboard-symbolic"
+            rowText: qsTr("Input Method Settings")
             onClicked: if (root.control && typeof root.control.openInputMethodSettings === "function")
                 root.control.openInputMethodSettings()
         }
 
-        ToolButton {
+        ActionRow {
             id: a11yButton
             objectName: "topBarDwellClickSettings"
             visible: !!(root.control && root.control.accessibilitySettingsAvailable)
-            Layout.fillWidth: true
-            PunchiPointerCursor {}
-            icon.name: "preferences-desktop-accessibility-symbolic"
-            text: qsTr("Accessibility & Dwell Clicking")
-            Accessible.name: text
+            iconName: "preferences-desktop-accessibility-symbolic"
+            iconFallback: "preferences-desktop-accessibility"
+            rowText: qsTr("Accessibility & Dwell Clicking")
             onClicked: if (root.control && typeof root.control.openAccessibilitySettings === "function")
                 root.control.openAccessibilitySettings()
         }
 
-        ToolButton {
+        ActionRow {
             id: keyboardButton
             objectName: "topBarKeyboardLocksSettings"
             visible: !!(root.control && root.control.keyboardSettingsAvailable)
-            Layout.fillWidth: true
-            PunchiPointerCursor {}
-            icon.name: "input-keyboard-symbolic"
-            text: qsTr("Keyboard Settings")
-            Accessible.name: text
+            iconName: "input-keyboard-symbolic"
+            iconFallback: "input-keyboard"
+            rowText: qsTr("Keyboard Settings")
             onClicked: if (root.control && typeof root.control.openKeyboardSettings === "function")
                 root.control.openKeyboardSettings()
         }
