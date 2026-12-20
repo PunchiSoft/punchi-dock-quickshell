@@ -39,6 +39,17 @@ QtObject {
     function openPlace(places: var, resource: string): bool {
         return desktopLauncher.openPlace(places, resource)
     }
+    function canOpenUrls(desktopId: string, urls: var): bool { return desktopLauncher.canOpenUrls(desktopId, urls) }
+    function openUrls(desktopId: string, urls: var): bool { return desktopLauncher.openUrls(desktopId, urls) }
+    function canTrashUrls(urls: var): bool { return desktopLauncher.canTrashUrls(urls) }
+    function trashUrls(urls: var): bool { return desktopLauncher.trashUrls(urls) }
+    function canTransferUrls(urls: var, destination: url): bool {
+        return desktopLauncher.canTransferUrls(urls, destination)
+    }
+    function transferUrls(urls: var, destination: url): bool {
+        return desktopLauncher.transferUrls(urls, destination)
+    }
+    function folderUrl(containerId: string, path: string): url { return desktopLauncher.folderUrl(containerId, path) }
     function openRecent(documents: var, resource: string): bool {
         return desktopLauncher.openRecent(documents, resource)
     }

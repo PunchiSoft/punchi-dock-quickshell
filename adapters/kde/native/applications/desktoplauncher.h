@@ -34,10 +34,22 @@ public:
     Q_INVOKABLE bool openFolderUrl(FolderContents *contents, const QUrl &url);
     Q_INVOKABLE bool openFolderLocation(const QUrl &url);
     Q_INVOKABLE bool openFolderPath(const QString &path);
+    // File drops: open files with an application, move them to the trash, or
+    // transfer them into a folder through KIO. Failures are logged; there is no
+    // undo action in the shell.
+    Q_INVOKABLE bool canOpenUrls(const QString &desktopId, const QVariantList &urls) const;
+    Q_INVOKABLE bool openUrls(const QString &desktopId, const QVariantList &urls);
+    Q_INVOKABLE bool canTrashUrls(const QVariantList &urls) const;
+    Q_INVOKABLE bool trashUrls(const QVariantList &urls);
+    Q_INVOKABLE bool canTransferUrls(const QVariantList &urls, const QUrl &destination) const;
+    // Moves within one filesystem and copies across filesystems, like a plain drop in Dolphin or Files.
+    Q_INVOKABLE bool transferUrls(const QVariantList &urls, const QUrl &destination);
+    Q_INVOKABLE QUrl folderUrl(const QString &containerId, const QString &path) const;
 signals:
     void activationItemChanged();
     void launchFinished(const QString &desktopId, bool success, const QString &error);
 private:
+    static QList<QUrl> toUrls(const QVariantList &values);
     KService::Ptr resolve(const QString &desktopId) const;
     bool openStandardLocation(QStandardPaths::StandardLocation location);
     bool enqueue(const KService::Ptr &service, const QString &desktopId, const KServiceAction &action = {},

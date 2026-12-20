@@ -6,6 +6,9 @@
 
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/CommandLauncherJob>
+#include <KIO/CopyJob>
+#include <QMimeDatabase>
+#include <QStorageInfo>
 #include <KWaylandExtras>
 #include <kwindowsystem_version.h>
 #include <memory>
@@ -17,6 +20,8 @@
 #include <QStandardPaths>
 #include <QFileInfo>
 #include <QDir>
+#include <QProcess>
+#include <QSet>
 
 void DesktopLauncher::setActivationItem(QQuickItem *item)
 {
@@ -254,4 +259,155 @@ void DesktopLauncher::startJob(const KService::Ptr &service, const QString &desk
         emit launchFinished(desktopId, finished->error() == 0, finished->errorString());
     });
     job->start();
+}
+
+QList<QUrl> DesktopLauncher::toUrls(const QVariantList &values)
+{
+    QList<QUrl> urls;
+    for (const auto &value : values) {
+        const QUrl url = value.userType() == QMetaType::QUrl ? value.toUrl() : QUrl(value.toString());
+        if (!url.isValid() || url.isEmpty()) return {};
+        urls.append(url);
+    }
+    return urls;
+}
+
+// The whole command without field codes. Comparing only the first word would
+// make every Flatpak ("flatpak run ...") or "env ..." entry look like the same
+// program and accept each other's file types.
+static QStringList commandOf(const QString &exec)
+{
+    QStringList command;
+    for (const auto &argument : QProcess::splitCommand(exec)) {
+        if (argument.size() == 2 && argument.startsWith(QLatin1Char('%'))) continue;
+        command.append(argument);
+    }
+    return command;
+}
+
+// A file operation runs without a dialog: report its failure instead of losing it.
+static void warnOnFailure(KJob *job, const char *operation)
+{
+    QObject::connect(job, &KJob::result, job, [operation](KJob *finished) {
+        if (finished->error() && finished->error() != KIO::ERR_USER_CANCELED)
+            qWarning().noquote() << "Punchi Dock Quickshell:" << operation << "failed:" << finished->errorString();
+    });
+}
+
+bool DesktopLauncher::canOpenUrls(const QString &desktopId, const QVariantList &values) const
+{
+    const auto urls = toUrls(values);
+    const auto service = resolve(desktopId);
+    if (urls.isEmpty() || urls.size() > 256 || !service) return false;
+    // Without %f/%F/%u/%U the application would ignore the files.
+    static const QRegularExpression fileArgument(QStringLiteral("%[fFuU]"));
+    if (!service->exec().contains(fileArgument)) return false;
+    // A file manager opens any path (it shows the containing folder).
+    if (service->categories().contains(QStringLiteral("FileManager"))) return true;
+    const auto accepted = service->mimeTypes();
+    if (accepted.isEmpty()) return false;
+    // Decide once per MIME type: a drag of many files usually carries a few types,
+    // and this runs for every dock item when the drag enters.
+    QMimeDatabase database;
+    QSet<QString> checked;
+    const QStringList command = commandOf(service->exec());
+    for (const auto &url : urls) {
+        const auto mime = url.isLocalFile() ? database.mimeTypeForFile(url.toLocalFile())
+                                            : database.mimeTypeForUrl(url);
+        if (checked.contains(mime.name())) continue;
+        bool supported = false;
+        for (const auto &name : accepted) {
+            if (name == QLatin1String("all/all") || name == QLatin1String("all/allfiles")
+                || name == QLatin1String("application/octet-stream") || mime.inherits(name)) {
+                supported = true;
+                break;
+            }
+        }
+        // Some applications (Okular) declare their types in hidden auxiliary
+        // entries that run the same command: accept those too.
+        if (!supported && !command.isEmpty()) {
+            for (const auto &other : KApplicationTrader::queryByMimeType(mime.name())) {
+                if (other->noDisplay() && commandOf(other->exec()) == command) {
+                    supported = true;
+                    break;
+                }
+            }
+        }
+        if (!supported) return false;
+        checked.insert(mime.name());
+    }
+    return true;
+}
+
+bool DesktopLauncher::openUrls(const QString &desktopId, const QVariantList &values)
+{
+    if (!canOpenUrls(desktopId, values)) return false;
+    return enqueue(resolve(desktopId), desktopId, {}, toUrls(values));
+}
+
+bool DesktopLauncher::canTrashUrls(const QVariantList &values) const
+{
+    const auto urls = toUrls(values);
+    if (urls.isEmpty()) return false;
+    for (const auto &url : urls) {
+        // Only existing local files; anything already under trash:/ is rejected.
+        if (!url.isLocalFile() || !QFileInfo::exists(url.toLocalFile())) return false;
+    }
+    return true;
+}
+
+bool DesktopLauncher::trashUrls(const QVariantList &values)
+{
+    if (!canTrashUrls(values)) return false;
+    warnOnFailure(KIO::trash(toUrls(values)), "move to trash");
+    return true;
+}
+
+bool DesktopLauncher::canTransferUrls(const QVariantList &values, const QUrl &destination) const
+{
+    const auto urls = toUrls(values);
+    if (urls.isEmpty() || !destination.isLocalFile() || !QFileInfo(destination.toLocalFile()).isDir())
+        return false;
+    // Canonical paths, so a symlink cannot hide a folder dropped into itself.
+    const QString target = QFileInfo(destination.toLocalFile()).canonicalFilePath();
+    if (target.isEmpty()) return false;
+    bool anyElsewhere = false;
+    for (const auto &url : urls) {
+        if (!url.isValid() || url.scheme() == QLatin1String("trash")) return false;
+        if (url.isLocalFile()) {
+            const QFileInfo info(url.toLocalFile());
+            const QString source = info.canonicalFilePath();
+            if (source.isEmpty()) return false;
+            // A folder cannot be copied into itself.
+            if (target == source || target.startsWith(source + QLatin1Char('/'))) return false;
+            if (QFileInfo(info.absolutePath()).canonicalFilePath() != target) anyElsewhere = true;
+        } else {
+            anyElsewhere = true;
+        }
+    }
+    return anyElsewhere;
+}
+
+QUrl DesktopLauncher::folderUrl(const QString &containerId, const QString &path) const
+{
+    if (!path.isEmpty()) return QDir::isAbsolutePath(path) ? QUrl::fromLocalFile(QDir::cleanPath(path)) : QUrl();
+    return QUrl::fromLocalFile(QStandardPaths::writableLocation(containerId == QLatin1String("home")
+        ? QStandardPaths::HomeLocation : QStandardPaths::DownloadLocation));
+}
+
+bool DesktopLauncher::transferUrls(const QVariantList &values, const QUrl &destination)
+{
+    if (!canTransferUrls(values, destination)) return false;
+    const auto urls = toUrls(values);
+    // Move within one filesystem, copy across filesystems or from remote URLs.
+    const QString target = QStorageInfo(destination.toLocalFile()).rootPath();
+    bool copy = false;
+    for (const auto &url : urls) {
+        if (!url.isLocalFile() || QStorageInfo(url.toLocalFile()).rootPath() != target) { copy = true; break; }
+    }
+    KIO::CopyJob *job = copy ? KIO::copy(urls, destination) : KIO::move(urls, destination);
+    // An existing name gets a new one ("file (1).txt"); nothing is overwritten.
+    job->setAutoRename(true);
+    warnOnFailure(job, copy ? "copy" : "move");
+    return true;
 }
