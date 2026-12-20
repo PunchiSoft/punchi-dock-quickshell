@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import org.kde.kirigami as Kirigami
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 // Transient click-through centered OSD for Caps Lock / Num Lock toggles using
 // pure KDE symbolic iconography. Mounted lazily by PunchiTopBarHost only while
@@ -72,7 +73,8 @@ PanelWindow {
         property: "cardOpacity"
         to: 1
         duration: Kirigami.Units.shortDuration
-        easing.type: Easing.OutCubic
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: PunchiMotion.enter
     }
 
     NumberAnimation {
@@ -81,7 +83,8 @@ PanelWindow {
         property: "cardOpacity"
         to: 0
         duration: Kirigami.Units.shortDuration
-        easing.type: Easing.InCubic
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: PunchiMotion.exit
         onFinished: root.finished()
     }
 
