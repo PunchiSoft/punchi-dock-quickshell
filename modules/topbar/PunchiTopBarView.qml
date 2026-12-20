@@ -695,12 +695,16 @@ Item {
                                 && root.controls.camera.inUse))
                             || (modelData === "printers" && !!(root.controls && root.controls.printers
                                 && (root.controls.printers.hasError || root.controls.printers.printing)))
+                            || (modelData === "keylocks" && !!(root.controls && root.controls.keyLocks
+                                && root.controls.keyLocks.capsLock))
                         accentColor: modelData === "camera"
                             ? Kirigami.Theme.negativeTextColor
                             : (modelData === "printers"
                                 ? (root.controls && root.controls.printers && root.controls.printers.hasError
                                     ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor)
-                                : root.activePowerProfileColor)
+                                : (modelData === "keylocks"
+                                    ? Kirigami.Theme.highlightColor
+                                    : root.activePowerProfileColor))
                         selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
                         Accessible.description: modelData === "energy" || modelData === "keyboard"
                             ? indicator.toolTipText : ""

@@ -32,7 +32,7 @@ this page tracks scope and status, not behavior details.
 | 5f | Compact grouped control centre with contextual KDE settings, quick apps, Display Configuration OSD and tested conditional media/storage sections | Implemented; dark/high-DPI captures and component close/focus tests passed; real KWin input and physical USB removal remain pending |
 | 5g | Expanded Punchi menu: KDE access rows, Recent Items, System Monitor fallback and five SessionManagement actions | Local implementation validated by QML/component tests and the adapter contract; real destination/confirmation dialogs and Force Quit remain pending |
 | 5h | Clock Balloon (Dashboard 3-column layout, Weather atmosphere, Performance telemetry & power profiles, Media + PipeWire spectrum, horizontal Desktops strip + wallpaper previews + window activation), Power & Battery indicator, independent Notification history bell, Control Centre **Airplane Mode** + **Wi-Fi Hotspot**, and floating panel window-contact attach | Implemented; headless CTest (`unit`\|`qml`) and Fedora 45 Wayland live session inspection complete |
-| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Discover updates, hidden tray icons / per-app visibility, keyboard layout switcher, KDE Connect, Plasma Vault, Camera-in-use privacy indicator, and Printers & print jobs implemented; keyboard lock indicators, input-method switching, and dwell clicking planned |
+| 5i | [Top-panel tray plan](#top-panel-tray-plan) | Implemented (Discover updates, hidden tray icons / per-app visibility, keyboard layout switcher, KDE Connect, Plasma Vault, Camera-in-use privacy indicator, Printers & print jobs, and Keyboard locks & input / dwell-clicking access; direct in-panel IM engine switching deferred unless requested) |
 
 Keep each stage independently useful and reversible. Shared settings, theme,
 services, and interaction primitives must be reused across modules.
@@ -161,8 +161,25 @@ print jobs with **Cancel job**, and launchers for `plasma-print-queue` and
 `PanelItems`, `PanelEntriesSelector`, and `ClockBalloon` tests; live printing
 and cancellation with physical hardware remain manual desktop checks.
 
-### Pending tray capabilities
+### Keyboard locks & input (Implemented)
 
-| Area | Pending work |
-|---|---|
-| Keyboard and input | Keyboard lock indicators (Caps/Num Lock), input-method switching, and access to dwell clicking. |
+The [top panel](features/top-panel.md#third-party-tray-strip) now exposes a
+**Keyboard locks & input** entry (`panelIndicator-keylocks`) and lazy
+click-through OSD (`PunchiTopBarKeyLockOsd`) backed passively by
+`/sys/class/leds/*::capslock` and `*::numlock` (`KeyboardLocksControl`,
+`PunchiKeyboardLocksAdapter`, `PunchiKeyboardLocksService`,
+`PunchiTopBarKeyLocksControl`) with passive `Fcitx5`/`IBus` session-bus
+detection. **Automatic (on-screen alert)** keeps the panel clean and briefly
+shows a centered KDE symbolic OSD (`input-caps-on-symbolic` / `input-num-on`)
+on toggle; **Show in panel** pins an icon-only symbolic button; **Hidden**
+disables both. Left-clicking opens live lock chips, running input-method
+status, and launchers for **Input Method Settings**, **Accessibility & Dwell
+Clicking** (`kcm_access`), and **Keyboard Settings** (`kcm_keyboard`). Covered
+by `keyboard_locks_control`, `adapter_contract`, `PanelItems`,
+`PanelEntriesSelector`, and `ClockBalloon` tests; inline IM engine switching
+remains delegated to native `IBus`/`Fcitx5` tools.
+
+### Remaining tray notes
+
+- Direct in-panel input-method engine switching (`IBus`/`Fcitx5`) is deferred
+  pending real multilingual-desktop demand; configuration stays in KDE/IM tools.

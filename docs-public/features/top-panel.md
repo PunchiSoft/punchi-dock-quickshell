@@ -685,6 +685,25 @@ removes it. Left-clicking opens a status balloon listing configured printers,
 active print jobs with **Cancel job**, and links to **Print Queue**
 (`plasma-print-queue`) and **Printers Settings** (`kcm_printer_manager`).
 
+**Keyboard locks & input** has a configurable indicator
+(`panelIndicator-keylocks`) and transient on-screen alert
+(`PunchiTopBarKeyLockOsd`) backed passively by `/sys/class/leds/*::capslock`
+and `*::numlock` through `KeyboardLocksControl`, `PunchiKeyboardLocksAdapter`,
+and `PunchiKeyboardLocksService` (no keyboard grab or elevated privileges). It
+also checks passively whether `org.fcitx.Fcitx5` or `org.freedesktop.IBus` is
+registered on the session bus without activating any daemon.
+**Automatic (on-screen alert)** keeps the top panel clean (no permanent `NUM`
+or `CAPS` badge) and displays a brief centered click-through KDE symbolic OSD
+(`input-caps-on-symbolic` / `input-num-on`, unloaded after fading out) whenever
+Caps Lock or Num Lock toggles; **Show in panel** additionally pins an icon-only
+symbolic panel button (`input-caps-on-symbolic` when Caps Lock is on,
+`input-keyboard-symbolic` otherwise); **Hidden** disables both the panel icon
+and the on-screen alert. Left-clicking the panel button opens a balloon with
+live **Caps Lock** / **Num Lock** chips, running input-method status, and
+launchers for **Input Method Settings** (`fcitx5-configtool` / `ibus-setup`),
+**Accessibility & Dwell Clicking** (`kcm_access`), and **Keyboard Settings**
+(`kcm_keyboard`).
+
 **Clipboard privacy.** Punchi checks Klipper's availability and opens its popup
 through the local D-Bus session. Klipper retains ownership of clipboard access,
 history and settings. Punchi's Klipper integration does not read, copy, store or

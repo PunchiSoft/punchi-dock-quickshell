@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a passive top-panel **Keyboard locks & input** indicator, transient
+  centered KDE symbolic OSD (`PunchiTopBarKeyLockOsd`, unloaded after fading
+  out), and balloon (`KeyboardLocksControl`, `PunchiKeyboardLocksAdapter`,
+  `PunchiKeyboardLocksService`, `PunchiTopBarKeyLocksControl`) reading
+  `/sys/class/leds/*::capslock` and `*::numlock` without grabbing input,
+  detecting running `Fcitx5`/`IBus` daemons passively, and providing native
+  links to **Input Method Settings**, **Accessibility & Dwell Clicking**
+  (`kcm_access`), and **Keyboard Settings** (`kcm_keyboard`).
+
 - Let APT select the PlasmaActivities runtime library on Debian and Ubuntu.
   The detailed setup report shows the dependency detected for this system.
   Adapted from Juan Pavon's contribution in PR #268 (`b97c2cf`).

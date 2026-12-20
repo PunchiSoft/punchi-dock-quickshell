@@ -179,6 +179,10 @@ QtObject {
     readonly property PunchiPrinterService printers: PunchiPrinterService {
         provider: root.printerProvider
     }
+    readonly property var keyLocksProvider: keyLocksLoader.item
+    readonly property PunchiKeyboardLocksService keyLocks: PunchiKeyboardLocksService {
+        provider: root.keyLocksProvider
+    }
     readonly property PunchiClipboardAdapter clipboard: PunchiClipboardAdapter {
         active: root.active
     }
@@ -350,6 +354,12 @@ QtObject {
                 active: true
                 detailActive: false
             }
+        }
+    }
+    readonly property LazyLoader keyLocksLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiKeyboardLocksAdapter { active: true }
         }
     }
 }

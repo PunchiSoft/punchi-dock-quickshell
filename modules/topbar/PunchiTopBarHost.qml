@@ -5,6 +5,7 @@ import Quickshell
 import Punchi.Kde as Native
 import "../../config"
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
+import "../../config/PunchiPanelItems.js" as PunchiPanelItems
 import "../../services"
 
 // Composition of the optional top panel and its panel-owned screen/desktop
@@ -106,6 +107,45 @@ Item {
                 readonly property PunchiPanelDesktopPolicy desktopPolicy: PunchiPanelDesktopPolicy {
                     settings: root.settings
                     runningApplications: root.runningApplications
+                }
+                readonly property bool keyLockOsdEnabled: PunchiPanelItems.mode(
+                    root.settings.panelItemModes, "keylocks") !== "hidden"
+                property bool keyLockOsdVisible: false
+                property string keyLockOsdKind: "caps"
+                property bool keyLockOsdState: false
+                property int keyLockOsdRevision: 0
+                readonly property var osdScreen: {
+                    const list = runtime.panelScreenPolicy.activeScreens
+                    if (root.primaryScreenName.length > 0) {
+                        const match = list.find(entry => entry && entry.name === root.primaryScreenName)
+                        if (match) return match
+                    }
+                    return list.length > 0 ? list[0] : null
+                }
+                readonly property Connections keyLockEvents: Connections {
+                    target: runtime.activeServices && runtime.activeServices.keyLocks
+                        ? runtime.activeServices.keyLocks : null
+                    ignoreUnknownSignals: true
+                    function onLockToggled(kind, enabled) {
+                        if (!runtime.keyLockOsdEnabled || !runtime.osdScreen) return
+                        runtime.keyLockOsdKind = kind
+                        runtime.keyLockOsdState = enabled
+                        runtime.keyLockOsdRevision += 1
+                        runtime.keyLockOsdVisible = true
+                    }
+                }
+                readonly property LazyLoader keyLockOsdLoader: LazyLoader {
+                    active: runtime.keyLockOsdVisible && runtime.keyLockOsdEnabled && runtime.osdScreen !== null
+                    component: Component {
+                        PunchiTopBarKeyLockOsd {
+                            screen: runtime.osdScreen
+                            lockKind: runtime.keyLockOsdKind
+                            lockEnabled: runtime.keyLockOsdState
+                            triggerRevision: runtime.keyLockOsdRevision
+                            reducedMotion: root.settings.reducedMotion
+                            onFinished: runtime.keyLockOsdVisible = false
+                        }
+                    }
                 }
                 readonly property Variants bars: Variants {
                     id: bars

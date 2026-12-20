@@ -2068,6 +2068,7 @@ TestCase {
         QtObject {
             property var camera: null
             property var printers: null
+            property var keyLocks: null
             property var plasmaVault: null
             property var kdeConnect: null
             property var keyboardLayout: null
@@ -2214,6 +2215,72 @@ TestCase {
         mockPrinters.activeJobCount = 0
         tryVerify(() => indicator.visible)
         mockPrinters.destroy()
+    }
+
+    function test_keyLocksIndicatorAndBalloon(): void {
+        const mockLocks = Qt.createQmlObject(`
+            import QtQuick
+            QtObject {
+                property bool available: true
+                property bool capsLock: false
+                property bool numLock: false
+                property bool anyLockOn: capsLock || numLock
+                property string badgeText: capsLock && numLock ? "CAPS · NUM" : (capsLock ? "CAPS" : (numLock ? "NUM" : ""))
+                property string statusText: anyLockOn ? "Locks active" : "Locks off"
+                property string inputMethodName: "IBus"
+                property bool inputMethodConfigAvailable: true
+                property bool accessibilitySettingsAvailable: true
+                property bool keyboardSettingsAvailable: true
+                property int a11yCalls: 0
+                function openInputMethodSettings() { return true }
+                function openAccessibilitySettings() { a11yCalls += 1; return true }
+                function openKeyboardSettings() { return true }
+            }
+        `, test)
+        const controls = createTemporaryObject(cameraControlsComponent, test, { keyLocks: mockLocks })
+        const view = createTemporaryObject(topBarComponent, test, { controls: controls })
+        verify(waitForRendering(view))
+
+        const indicator = findChild(view, "panelIndicator-keylocks")
+        verify(indicator !== null)
+        // Automatic keeps the panel clean (even when Num Lock or Caps Lock is on);
+        // toggles appear via the transient centered KDE OSD instead.
+        verify(!indicator.visible)
+        mockLocks.numLock = true
+        mockLocks.capsLock = true
+        wait(0)
+        verify(!indicator.visible)
+
+        // Show in panel displays an icon-only KDE symbolic button (no NUM/CAPS text pill).
+        view.panelItemModes = ({ keylocks: "shown" })
+        tryVerify(() => indicator.visible)
+        compare(indicator.showLabel, false)
+        compare(indicator.iconName, "input-caps-on-symbolic")
+        compare(indicator.hasAccentColor, true)
+
+        mouseClick(indicator)
+        const entryPopup = findChild(view, "topBarEntryPopup")
+        verify(entryPopup !== null)
+        tryCompare(entryPopup, "opened", true)
+        verify(waitForRendering(entryPopup.contentItem))
+
+        const capsChip = findChild(entryPopup.contentItem, "topBarCapsLockChip")
+        const imStatus = findChild(entryPopup.contentItem, "topBarInputMethodStatus")
+        const dwellBtn = findChild(entryPopup.contentItem, "topBarDwellClickSettings")
+        verify(capsChip !== null && capsChip.visible)
+        verify(imStatus !== null && imStatus.text.indexOf("IBus") >= 0)
+        verify(dwellBtn !== null && dwellBtn.visible)
+        mouseClick(dwellBtn)
+        compare(mockLocks.a11yCalls, 1)
+
+        entryPopup.close()
+        mockLocks.capsLock = false
+        tryVerify(() => indicator.iconName === "input-keyboard-symbolic")
+        compare(indicator.hasAccentColor, false)
+
+        view.panelItemModes = ({ keylocks: "hidden" })
+        tryVerify(() => !indicator.visible)
+        mockLocks.destroy()
     }
 
     Component {
