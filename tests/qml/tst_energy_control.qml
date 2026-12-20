@@ -136,6 +136,33 @@ TestCase {
         return null
     }
 
+    function test_profileButtonsFitTheirLabels(): void {
+        const provider = createTemporaryObject(providerComponent, test)
+        const service = createTemporaryObject(serviceComponent, test, { provider: provider })
+        // The energy balloon is 21 grid units wide; its content is narrower still.
+        const control = createTemporaryObject(controlComponent, test, { control: service })
+        for (const width of [240, 300, 360, 600]) {
+            control.width = width
+            waitForRendering(control)
+            const selector = findByObjectName(control, "energyProfileSelector")
+            verify(selector !== null)
+            for (const id of ["power-saver", "balanced", "performance"]) {
+                const button = findByObjectName(control, "energyProfileButton-" + id)
+                verify(button !== null, id)
+                // The full icon and label must fit: nothing clipped or spilling out.
+                verify(button.width + 0.5 >= button.implicitWidth,
+                    id + " at " + width + ": " + button.width + " < " + button.implicitWidth)
+                const right = button.mapToItem(control, button.width, 0).x
+                verify(right <= control.width + 0.5, id + " leaves the card at " + width)
+            }
+            // A card wide enough for every label keeps the compact single row.
+            const first = findByObjectName(control, "energyProfileButton-power-saver")
+            const last = findByObjectName(control, "energyProfileButton-performance")
+            compare(first.y === last.y, selector.rowWidth <= selector.width, "row layout at " + width)
+        }
+        verify(findByObjectName(control, "energyProfileButton-power-saver").y
+            === findByObjectName(control, "energyProfileButton-performance").y, "600 px keeps one row")
+    }
     function test_profilesBatteryAndApprovedNotices(): void {
         const provider = createTemporaryObject(providerComponent, test)
         const service = createTemporaryObject(serviceComponent, test, { provider: provider })

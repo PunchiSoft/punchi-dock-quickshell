@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix the power profile buttons in the battery balloon clipping and spilling
+  their labels: they stay in one row only while every icon and label fits whole
+  and otherwise stack as full-width buttons.
+
 - Display theme-tinted symbolic icons inside a shared fixed-width leading slot
   for all 15 built-in rows in **Settings → Panel → System tray → System
   indicators** (`PunchiSettingsSegmentedSelector`,

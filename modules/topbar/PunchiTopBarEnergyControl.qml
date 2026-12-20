@@ -85,11 +85,25 @@ ColumnLayout {
             }
         }
 
-        RowLayout {
+        // One row while every icon and label fits whole; otherwise one full-width
+        // button per line, so a long or translated label is never cut or spilled.
+        GridLayout {
+            id: profileSelector
             objectName: "energyProfileSelector"
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
+            readonly property real rowWidth: {
+                let total = profileRepeater.count > 1 ? columnSpacing * (profileRepeater.count - 1) : 0
+                for (let index = 0; index < profileRepeater.count; ++index) {
+                    const button = profileRepeater.itemAt(index)
+                    if (button) total += button.implicitWidth
+                }
+                return total
+            }
+            columns: profileSelector.rowWidth <= profileSelector.width ? Math.max(1, profileRepeater.count) : 1
             Repeater {
+                id: profileRepeater
                 model: root.control ? root.control.profiles : []
                 delegate: Button {
                     required property var modelData
