@@ -14,6 +14,8 @@ ItemDelegate {
     property string controlObjectName: ""
     property string iconSource: ""
     property string iconFallback: "application-x-executable"
+    property bool iconIsMask: false
+    property bool reserveIconSlot: false
     property bool mutedOverride: false
     property bool showSeparator: true
     signal activated(int index)
@@ -54,7 +56,7 @@ ItemDelegate {
 
             Item {
                 objectName: root.controlObjectName ? root.controlObjectName + "-icon" : ""
-                visible: root.hasIcon
+                visible: root.hasIcon || root.reserveIconSlot
                 Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                 Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                 Layout.alignment: Qt.AlignVCenter
@@ -82,7 +84,8 @@ ItemDelegate {
                     visible: root.hasIcon && !bitmapIcon.visible
                     source: root.hasIcon && !root.isBitmapIcon ? root.iconSource : root.iconFallback
                     fallback: root.iconFallback
-                    isMask: false
+                    isMask: root.iconIsMask
+                    color: root.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                 }
             }
 

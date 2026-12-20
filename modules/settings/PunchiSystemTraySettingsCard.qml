@@ -16,21 +16,21 @@ PunchiSettingsCard {
     Layout.fillWidth: true
 
     readonly property var entries: [
-        {id: "wifi", text: qsTr("Wi-Fi")},
-        {id: "bluetooth", text: qsTr("Bluetooth")},
-        {id: "brightness", text: qsTr("Brightness")},
-        {id: "volume", text: qsTr("Volume")},
-        {id: "media", text: qsTr("Media")},
-        {id: "storage", text: qsTr("Removable storage")},
-        {id: "clipboard", text: qsTr("Clipboard")},
-        {id: "keyboard", text: qsTr("Keyboard layout")},
-        {id: "keylocks", text: qsTr("Keyboard locks & input")},
-        {id: "kdeconnect", text: qsTr("KDE Connect")},
-        {id: "vault", text: qsTr("Plasma Vault")},
-        {id: "camera", text: qsTr("Camera")},
-        {id: "printers", text: qsTr("Printers")},
-        {id: "notifications", text: qsTr("Notifications")},
-        {id: "desktopPeek", text: qsTr("Peek at Desktop")}
+        {id: "wifi", text: qsTr("Wi-Fi"), icon: "network-wireless-symbolic", fallback: "network-wireless"},
+        {id: "bluetooth", text: qsTr("Bluetooth"), icon: "network-bluetooth-symbolic", fallback: "network-bluetooth"},
+        {id: "brightness", text: qsTr("Brightness"), icon: "brightness-high-symbolic", fallback: "brightness-high"},
+        {id: "volume", text: qsTr("Volume"), icon: "audio-volume-high-symbolic", fallback: "audio-volume-high"},
+        {id: "media", text: qsTr("Media"), icon: "media-playback-start-symbolic", fallback: "media-playback-start"},
+        {id: "storage", text: qsTr("Removable storage"), icon: "device-notifier-symbolic", fallback: "device-notifier"},
+        {id: "clipboard", text: qsTr("Clipboard"), icon: "klipper-symbolic", fallback: "edit-paste-symbolic"},
+        {id: "keyboard", text: qsTr("Keyboard layout"), icon: "input-keyboard-symbolic", fallback: "input-keyboard"},
+        {id: "keylocks", text: qsTr("Keyboard locks & input"), icon: "input-caps-on-symbolic", fallback: "input-keyboard-symbolic"},
+        {id: "kdeconnect", text: qsTr("KDE Connect"), icon: "kdeconnect-symbolic", fallback: "kdeconnect"},
+        {id: "vault", text: qsTr("Plasma Vault"), icon: "plasmavault-symbolic", fallback: "plasmavault"},
+        {id: "camera", text: qsTr("Camera"), icon: "camera-on-symbolic", fallback: "camera-web-symbolic"},
+        {id: "printers", text: qsTr("Printers"), icon: "printer-symbolic", fallback: "printer"},
+        {id: "notifications", text: qsTr("Notifications"), icon: "notification-inactive-symbolic", fallback: "notifications"},
+        {id: "desktopPeek", text: qsTr("Peek at Desktop"), icon: "user-desktop-symbolic", fallback: "user-desktop"}
     ]
     readonly property var modeLabels: [
         qsTr("Automatic"),
@@ -86,6 +86,10 @@ PunchiSettingsCard {
             required property int index
             Layout.fillWidth: true
             text: row.modelData.text
+            iconSource: row.modelData.icon
+            iconFallback: row.modelData.fallback
+            iconIsMask: true
+            reserveIconSlot: true
             controlObjectName: "controlCenterMode-" + row.modelData.id
             options: row.modelData.id === "keylocks"
                 ? [qsTr("Automatic (on-screen alert)"), qsTr("Show in panel"), qsTr("Hidden")]

@@ -27,6 +27,13 @@ TestCase {
         PunchiControlCenterSettingsCard {}
     }
 
+    Component {
+        id: defaultSelectorComponent
+        PunchiSettingsSegmentedSelector {
+            options: ["Auto", "Show"]
+        }
+    }
+
     function findByObjectName(item, name) {
         if (!item) return null
         if (item.objectName === name) return item
@@ -45,9 +52,34 @@ TestCase {
 
         const ids = ["wifi", "bluetooth", "brightness", "volume", "media", "storage",
             "clipboard", "keyboard", "keylocks", "kdeconnect", "vault", "camera", "printers", "notifications", "desktopPeek"]
+        let refIconX = null
+        let refIconW = null
+        let refIconH = null
+        let refLabelX = null
         for (const id of ids) {
             const group = findByObjectName(card, "controlCenterMode-" + id)
             verify(group !== null)
+            const iconSlot = findByObjectName(card, "controlCenterMode-" + id + "-icon")
+            verify(iconSlot !== null && iconSlot.visible)
+            compare(iconSlot.Accessible.ignored, true)
+            const row = group.parent.parent
+            compare(row.iconIsMask, true)
+            compare(row.reserveIconSlot, true)
+            const label = findByObjectName(row, "settingsRowLabel")
+            verify(label !== null && label.visible)
+            const ix = iconSlot.mapToItem(card, 0, 0).x
+            const lx = label.mapToItem(card, 0, 0).x
+            if (refIconX === null) {
+                refIconX = ix
+                refIconW = iconSlot.width
+                refIconH = iconSlot.height
+                refLabelX = lx
+            } else {
+                compare(ix, refIconX)
+                compare(iconSlot.width, refIconW)
+                compare(iconSlot.height, refIconH)
+                compare(lx, refLabelX)
+            }
             const opt0 = findByObjectName(card, "controlCenterMode-" + id + "-option-0")
             const opt1 = findByObjectName(card, "controlCenterMode-" + id + "-option-1")
             const opt2 = findByObjectName(card, "controlCenterMode-" + id + "-option-2")
@@ -55,6 +87,12 @@ TestCase {
             verify(opt0.checked)
             compare(opt0.Accessible.role, Accessible.RadioButton)
         }
+
+        // Default segmented row keeps full-color icon behavior for third-party tray apps.
+        const defaultSelector = createTemporaryObject(defaultSelectorComponent, test)
+        verify(defaultSelector !== null)
+        compare(defaultSelector.iconIsMask, false)
+        compare(defaultSelector.reserveIconSlot, false)
 
         compare(findByObjectName(card, "controlCenterMode-energy"), null)
         compare(findByObjectName(card, "controlCenterMode-dnd"), null)
