@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Detect folder entry MIME types lazily in `FolderContents`
+  (`setDelayedMimeTypes`), so opening a large folder container lists it without
+  reading every file's content first.
+
 - Display theme-tinted symbolic icons inside a shared fixed-width leading slot
   for all 15 built-in rows in **Settings → Panel → System tray → System
   indicators** (`PunchiSettingsSegmentedSelector`,
