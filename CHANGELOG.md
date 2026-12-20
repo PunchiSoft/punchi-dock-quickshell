@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Accept files dragged onto the dock: an application that opens their type
+  receives them, Trash moves them to the trash, and a folder container moves
+  them (same filesystem) or copies them (across filesystems) without
+  overwriting. Items that cannot take the files dim, the target item is
+  highlighted, holding over a running application raises its window, and a
+  file dragged to the edge reveals a hidden dock.
+
 - Add notification click-to-open and Wayland activation parity for the opt-in
   fallback notification server: emit D-Bus `ActivationToken(id, token)` via
   `KWaylandExtras::xdgActivationToken` before `ActionInvoked` with bounded

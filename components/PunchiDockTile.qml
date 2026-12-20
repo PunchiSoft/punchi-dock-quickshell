@@ -25,6 +25,9 @@ ToolButton {
     property int updateSecurityCount: 0
     property bool updateApplying: false
     property bool tooltipsEnabled: true
+    // File drag: the item under the dragged file, or an item that cannot take it.
+    property bool dropTarget: false
+    property bool dropRejected: false
     readonly property PunchiDockMetrics metrics: PunchiDockMetrics {}
     property int itemSize: metrics.itemSize
     property int iconSize: metrics.iconSize
@@ -78,6 +81,8 @@ ToolButton {
     }
 
     scale: visualIconScale
+    opacity: dropRejected ? 0.4 : 1
+    Behavior on opacity { enabled: !root.reducedMotion; NumberAnimation { duration: Kirigami.Units.shortDuration } }
     transform: Translate {
         x: root.iconOffsetX
         y: root.iconOffsetY
@@ -176,8 +181,8 @@ ToolButton {
         width: root.iconSize + root.metrics.borderWidth * 2
         height: width
         resolutionScale: root.visualIconScale
-        hovered: root.hovered
-        focused: root.visualFocus
+        hovered: root.hovered || root.dropTarget
+        focused: root.visualFocus || root.dropTarget
         pressed: root.down
         highlightColor: root.palette.highlight
         strokeWidth: root.metrics.borderWidth

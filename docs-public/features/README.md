@@ -31,8 +31,9 @@ portable profiles live under [Configuration](../configuration/README.md).
 - Remaining top-panel controls beyond the documented set: application global
   menu, airplane mode, Wi-Fi hotspot, embedded unread notification history and
   additional widgets.
-- Drag and drop: reordering by dragging, pinning from the desktop or a menu, and
-  dropping files onto a launcher or the Trash.
+- Drag and drop: reordering by dragging and pinning from the desktop or a menu.
+  Dropping files onto an item is documented in
+  [Applications and windows](applications-and-windows.md#dropping-files).
 - PunchiMenu favourites, named folders, hiding applications and drag and drop inside
   the menu (a configurable global shortcut already exists).
 - Quick notes, separators and further widget cards beyond the implemented

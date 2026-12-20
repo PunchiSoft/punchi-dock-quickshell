@@ -182,6 +182,7 @@ PanelWindow {
         showingDesktop: overlap.showingDesktop
         configuring: root.configuring
         pointerInside: inputArea.hovered || nativeEdge.pointerInside || view.previewHovered
+            || view.fileDragActive || edgeDrop.containsDrag
         menuOpen: root.menuOpen || view.contextMenuOpen
             || (root.folderPopup ? root.folderPopup.visible || root.folderPopup.preparingToShow : false)
             || (root.recentPopup ? root.recentPopup.visible || root.recentPopup.preparingToShow : false)
@@ -224,6 +225,17 @@ PanelWindow {
         edgeThickness: Math.max(2, root.settings.metrics.padding)
         enabled: root.windowAllowed && visibilityController.edgeMode
         onEntered: visibilityController.reveal()
+    }
+    // A file dragged to the edge reveals the hidden dock.
+    DropArea {
+        id: edgeDrop
+        x: inputArea.x
+        y: inputArea.y
+        width: inputArea.width
+        height: inputArea.height
+        enabled: root.windowAllowed && visibilityController.edgeMode && !visibilityController.surfaceVisible
+        keys: ["text/uri-list"]
+        onEntered: function(drag) { visibilityController.reveal(); drag.accepted = false }
     }
     PunchiDockPanelPolicy {
         id: panelPolicy
@@ -741,5 +753,37 @@ PanelWindow {
                 console.warn("Punchi Dock Quickshell: window action request rejected:", "close")
         }
         onCloseRequested: if (!root.configuring) root.requestedVisible = false
+
+        // File drops
+        dropAcceptor: function(appId, urls) { return root.dropAccepts(appId, urls) }
+        onFilesDropped: function(appId, urls) { root.dropFiles(appId, urls) }
+        onDropDwellActivationRequested: function(appId) {
+            const desktopId = activation.desktopIdFor(appId)
+            if (desktopId.length > 0) root.services.runningApplications.activatePreviewWindow("", desktopId)
+        }
+    }
+    function dropFolderUrl(appId: string): url {
+        const container = root.settings.container(appId)
+        if (!container) return ""
+        return contextApplicationAdapter.folderUrl(String(container.id || ""), String(container.path || ""))
+    }
+    function dropAccepts(appId: string, urls): bool {
+        if (appId === "item:trash") return contextApplicationAdapter.canTrashUrls(urls)
+        if (root.settings.container(appId))
+            return contextApplicationAdapter.canTransferUrls(urls, root.dropFolderUrl(appId))
+        if (appId.startsWith("item:")) return false
+        const desktopId = activation.desktopIdFor(appId)
+        return desktopId.length > 0 && contextApplicationAdapter.canOpenUrls(desktopId, urls)
+    }
+    function dropFiles(appId: string, urls): void {
+        let ok = false
+        if (appId === "item:trash") ok = contextApplicationAdapter.trashUrls(urls)
+        else if (root.settings.container(appId))
+            ok = contextApplicationAdapter.transferUrls(urls, root.dropFolderUrl(appId))
+        else {
+            const desktopId = activation.desktopIdFor(appId)
+            ok = desktopId.length > 0 && contextApplicationAdapter.openUrls(desktopId, urls)
+        }
+        if (!ok) console.warn("Punchi Dock Quickshell: drop rejected for", appId)
     }
 }
