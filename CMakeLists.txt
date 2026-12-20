@@ -55,6 +55,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/appearance/iconthemecatalog.h adapters/kde/native/appearance/iconthemecatalog.cpp
         adapters/kde/native/appearance/decorationbuttonprovider.h adapters/kde/native/appearance/decorationbuttonprovider.cpp
         adapters/kde/native/files/foldercontents.h adapters/kde/native/files/foldercontents.cpp
+        adapters/kde/native/files/folderprefetch.h adapters/kde/native/files/folderprefetch.cpp
         adapters/kde/native/applications/desktopentry.h
         adapters/kde/native/files/recentdocuments.h adapters/kde/native/files/recentdocuments.cpp
         adapters/kde/native/applications/recentapplicationsadapter.h adapters/kde/native/applications/recentapplicationsadapter.cpp
@@ -219,6 +220,14 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:folder_contents_test>)
     set_tests_properties(folder_contents PROPERTIES TIMEOUT 45)
+    add_executable(folder_prefetch_test tests/folder_prefetch_test.cpp
+        adapters/kde/native/files/folderprefetch.cpp adapters/kde/native/files/foldercontents.cpp)
+    target_include_directories(folder_prefetch_test PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(folder_prefetch_test PRIVATE Qt6::Test Qt6::Widgets Qt6::Qml KF6::KIOFileWidgets)
+    add_test(NAME folder_prefetch COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:folder_prefetch_test>)
+    set_tests_properties(folder_prefetch PROPERTIES TIMEOUT 60)
     add_executable(trash_state_test tests/trash_state_test.cpp
         adapters/kde/native/files/trashstate.cpp adapters/kde/native/applications/dockitemcatalog.cpp
         adapters/kde/native/applications/applicationcatalog.cpp adapters/kde/native/applications/dockapplicationsmodel.cpp)
@@ -759,6 +768,7 @@ if(BUILD_TESTING)
         test_timing_contract
         flaky_quarantine
         folder_contents
+        folder_prefetch
         trash_state
         update_state
         task_identity

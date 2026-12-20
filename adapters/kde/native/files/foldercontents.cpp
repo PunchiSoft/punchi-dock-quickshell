@@ -240,6 +240,9 @@ void FolderContents::refresh()
     m_loading = true;
     m_ready = false;
     emit stateChanged();
+    // Reload never shows a stale closed-folder cache. When FolderPrefetch holds
+    // this folder, KIO first emits the rows it already has and then re-reads
+    // the folder in the background, so the popup still fills at once.
     m_directory.openUrl(m_location, KDirModel::Reload);
 }
 void FolderContents::changed() { ++m_revision; emit entriesChanged(); }
