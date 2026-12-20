@@ -5,6 +5,14 @@ import QtQml
 QtObject {
     id: root
     property var provider: null
+    signal lockToggled(string kind, bool enabled)
+    readonly property Connections providerEvents: Connections {
+        target: root.provider
+        ignoreUnknownSignals: true
+        function onLockToggled(kind, enabled) {
+            root.lockToggled(kind, enabled)
+        }
+    }
 
     readonly property bool available: !!(root.provider && root.provider.available)
     readonly property bool capsLock: !!(root.provider && root.provider.capsLock)

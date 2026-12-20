@@ -2243,13 +2243,19 @@ TestCase {
 
         const indicator = findChild(view, "panelIndicator-keylocks")
         verify(indicator !== null)
-        // Automatic hides when both locks are off.
+        // Automatic keeps the panel clean (even when Num Lock or Caps Lock is on);
+        // toggles appear via the transient centered KDE OSD instead.
+        verify(!indicator.visible)
+        mockLocks.numLock = true
+        mockLocks.capsLock = true
+        wait(0)
         verify(!indicator.visible)
 
-        mockLocks.capsLock = true
+        // Show in panel displays an icon-only KDE symbolic button (no NUM/CAPS text pill).
+        view.panelItemModes = ({ keylocks: "shown" })
         tryVerify(() => indicator.visible)
-        compare(indicator.showLabel, true)
-        compare(indicator.text, "CAPS")
+        compare(indicator.showLabel, false)
+        compare(indicator.iconName, "input-caps-on-symbolic")
         compare(indicator.hasAccentColor, true)
 
         mouseClick(indicator)
@@ -2269,11 +2275,9 @@ TestCase {
 
         entryPopup.close()
         mockLocks.capsLock = false
-        tryVerify(() => !indicator.visible)
+        tryVerify(() => indicator.iconName === "input-keyboard-symbolic")
+        compare(indicator.hasAccentColor, false)
 
-        view.panelItemModes = ({ keylocks: "shown" })
-        tryVerify(() => indicator.visible)
-        compare(indicator.showLabel, false)
         view.panelItemModes = ({ keylocks: "hidden" })
         tryVerify(() => !indicator.visible)
         mockLocks.destroy()

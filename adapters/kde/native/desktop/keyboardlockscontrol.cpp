@@ -11,7 +11,7 @@
 
 namespace
 {
-constexpr int kInputMethodCheckEveryTicks = 10; // ~4 s while polling LEDs at 400 ms
+constexpr int kInputMethodCheckEveryTicks = 26; // ~4 s while polling LEDs at 150 ms
 }
 
 KeyboardLocksControl::KeyboardLocksControl(QObject *parent)
@@ -55,6 +55,7 @@ void KeyboardLocksControl::setActive(bool active)
         m_pollTimer.start();
     } else {
         m_pollTimer.stop();
+        m_initialized = false;
         const QStringList watched = m_dirWatcher.directories();
         if (!watched.isEmpty()) {
             m_dirWatcher.removePaths(watched);
@@ -218,6 +219,10 @@ void KeyboardLocksControl::applyState(bool available, bool capsLock, bool numLoc
         && m_statusText == nextStatus) {
         return;
     }
+    const bool wasInitialized = m_initialized;
+    const bool prevCaps = m_capsLock;
+    const bool prevNum = m_numLock;
+    m_initialized = available;
     m_available = available;
     m_capsLock = capsLock;
     m_numLock = numLock;
@@ -225,6 +230,14 @@ void KeyboardLocksControl::applyState(bool available, bool capsLock, bool numLoc
     m_badgeText = nextBadge;
     m_statusText = nextStatus;
     Q_EMIT stateChanged();
+    if (wasInitialized && available) {
+        if (prevCaps != capsLock) {
+            Q_EMIT lockToggled(QStringLiteral("caps"), capsLock);
+        }
+        if (prevNum != numLock) {
+            Q_EMIT lockToggled(QStringLiteral("num"), numLock);
+        }
+    }
 }
 
 bool KeyboardLocksControl::openInputMethodSettings() const

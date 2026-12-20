@@ -164,16 +164,18 @@ and cancellation with physical hardware remain manual desktop checks.
 ### Keyboard locks & input (Implemented)
 
 The [top panel](features/top-panel.md#third-party-tray-strip) now exposes a
-**Keyboard locks & input** entry (`panelIndicator-keylocks`) backed passively by
+**Keyboard locks & input** entry (`panelIndicator-keylocks`) and lazy
+click-through OSD (`PunchiTopBarKeyLockOsd`) backed passively by
 `/sys/class/leds/*::capslock` and `*::numlock` (`KeyboardLocksControl`,
 `PunchiKeyboardLocksAdapter`, `PunchiKeyboardLocksService`,
 `PunchiTopBarKeyLocksControl`) with passive `Fcitx5`/`IBus` session-bus
-detection. **Automatic** shows `CAPS`, `NUM`, or `CAPS · NUM` only when a lock
-is on; **Always show** keeps the idle button visible; **Hidden** removes it.
-Left-clicking opens live lock chips, running input-method status, and launchers
-for **Input Method Settings**, **Accessibility & Dwell Clicking**
-(`kcm_access`), and **Keyboard Settings** (`kcm_keyboard`). Covered by
-`keyboard_locks_control`, `adapter_contract`, `PanelItems`,
+detection. **Automatic (on-screen alert)** keeps the panel clean and briefly
+shows a centered KDE symbolic OSD (`input-caps-on-symbolic` / `input-num-on`)
+on toggle; **Show in panel** pins an icon-only symbolic button; **Hidden**
+disables both. Left-clicking opens live lock chips, running input-method
+status, and launchers for **Input Method Settings**, **Accessibility & Dwell
+Clicking** (`kcm_access`), and **Keyboard Settings** (`kcm_keyboard`). Covered
+by `keyboard_locks_control`, `adapter_contract`, `PanelItems`,
 `PanelEntriesSelector`, and `ClockBalloon` tests; inline IM engine switching
 remains delegated to native `IBus`/`Fcitx5` tools.
 

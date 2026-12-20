@@ -87,11 +87,13 @@ PunchiSettingsCard {
             Layout.fillWidth: true
             text: row.modelData.text
             controlObjectName: "controlCenterMode-" + row.modelData.id
-            options: row.modelData.id === "clipboard" || row.modelData.id === "notifications"
-                || row.modelData.id === "keyboard" || row.modelData.id === "kdeconnect"
-                || row.modelData.id === "vault" || row.modelData.id === "camera"
-                || row.modelData.id === "printers" || row.modelData.id === "keylocks"
-                ? [root.modeLabels[0], root.modeLabels[1], qsTr("Hidden")] : root.modeLabels
+            options: row.modelData.id === "keylocks"
+                ? [qsTr("Automatic (on-screen alert)"), qsTr("Show in panel"), qsTr("Hidden")]
+                : (row.modelData.id === "clipboard" || row.modelData.id === "notifications"
+                    || row.modelData.id === "keyboard" || row.modelData.id === "kdeconnect"
+                    || row.modelData.id === "vault" || row.modelData.id === "camera"
+                    || row.modelData.id === "printers"
+                    ? [root.modeLabels[0], root.modeLabels[1], qsTr("Hidden")] : root.modeLabels)
             mutedOverride: !!(root.settings && root.settings.panelShowAll)
             showSeparator: row.index + 1 < root.entries.length
             currentIndex: PunchiPanelItems.modes.indexOf(

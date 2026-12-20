@@ -59,9 +59,10 @@ public:
 signals:
     void activeChanged();
     void stateChanged();
+    void lockToggled(const QString &kind, bool enabled);
 
 private:
-    static constexpr int kPollIntervalMs = 400;
+    static constexpr int kPollIntervalMs = 150;
     static constexpr int kMaxLedFiles = 32;
     static constexpr const char *kLedsDir = "/sys/class/leds";
 
@@ -77,6 +78,7 @@ private:
     QStringList m_numPaths;
     QString m_inputMethodConfigTool;
     bool m_active = false;
+    bool m_initialized = false;
     bool m_available = false;
     bool m_capsLock = false;
     bool m_numLock = false;

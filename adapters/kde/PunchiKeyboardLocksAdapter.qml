@@ -6,8 +6,10 @@ import Punchi.Kde as Native
 QtObject {
     id: root
     property bool active: false
+    signal lockToggled(string kind, bool enabled)
     readonly property Native.KeyboardLocksControl control: Native.KeyboardLocksControl {
         active: root.active
+        onLockToggled: (kind, enabled) => root.lockToggled(kind, enabled)
     }
     readonly property bool available: control.available
     readonly property bool capsLock: control.capsLock

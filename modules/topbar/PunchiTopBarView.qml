@@ -674,12 +674,12 @@ Item {
                         visible: modelData === "energy" ? !!(entry && entry.available)
                             : !!entry && panelIndex >= 0 && panelIndex < root.indicatorCapacity
                         enabled: !!entry && entry.enabled !== false
-                        readonly property bool badgeEntry: (modelData === "keyboard" || modelData === "keylocks")
+                        readonly property bool keyboardBadge: modelData === "keyboard"
                             && !!(entry && entry.badge && entry.badge.length > 0)
-                        iconName: badgeEntry ? "" : (entry ? entry.icon : "")
+                        iconName: keyboardBadge ? "" : (entry ? entry.icon : "")
                         fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
                         accessibleName: entry ? entry.text : ""
-                        text: badgeEntry ? entry.badge : (entry ? entry.text : "")
+                        text: keyboardBadge ? entry.badge : (entry ? entry.text : "")
                         toolTipText: modelData === "energy" && root.powerControl
                             ? root.powerControl.trayTooltip
                             : entry && entry.status && entry.status.length > 0
@@ -687,7 +687,7 @@ Item {
                         trailingPercent: modelData === "energy" && root.showBatteryPercentage
                             && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
                             ? root.powerControl.percent : -1
-                        showLabel: badgeEntry
+                        showLabel: keyboardBadge
                         iconSize: root.effectiveIconSize
                         motionEnabled: !root.reducedMotion
                         hasAccentColor: (modelData === "energy" && root.activePowerProfileTinted)
@@ -696,7 +696,7 @@ Item {
                             || (modelData === "printers" && !!(root.controls && root.controls.printers
                                 && (root.controls.printers.hasError || root.controls.printers.printing)))
                             || (modelData === "keylocks" && !!(root.controls && root.controls.keyLocks
-                                && root.controls.keyLocks.anyLockOn))
+                                && root.controls.keyLocks.capsLock))
                         accentColor: modelData === "camera"
                             ? Kirigami.Theme.negativeTextColor
                             : (modelData === "printers"

@@ -9,8 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Add a passive top-panel **Keyboard locks & input** indicator and balloon
-  (`KeyboardLocksControl`, `PunchiKeyboardLocksAdapter`,
+- Add a passive top-panel **Keyboard locks & input** indicator, transient
+  centered KDE symbolic OSD (`PunchiTopBarKeyLockOsd`, unloaded after fading
+  out), and balloon (`KeyboardLocksControl`, `PunchiKeyboardLocksAdapter`,
   `PunchiKeyboardLocksService`, `PunchiTopBarKeyLocksControl`) reading
   `/sys/class/leds/*::capslock` and `*::numlock` without grabbing input,
   detecting running `Fcitx5`/`IBus` daemons passively, and providing native
