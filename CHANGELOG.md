@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Let APT select the PlasmaActivities runtime library on Debian and Ubuntu.
+  The detailed setup report shows the dependency detected for this system.
+  Adapted from Juan Pavon's contribution in PR #268 (`b97c2cf`).
+
 - Add a native top-panel **Printers** indicator and print-job balloon
   (`PrinterControl`, `PunchiPrinterAdapter`, `PunchiPrinterService`,
   `PunchiTopBarPrintersControl`) backed by runtime `libcups.so.2` over
