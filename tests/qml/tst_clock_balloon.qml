@@ -2266,10 +2266,33 @@ TestCase {
 
         const capsChip = findChild(entryPopup.contentItem, "topBarCapsLockChip")
         const imStatus = findChild(entryPopup.contentItem, "topBarInputMethodStatus")
+        const imIcon = findChild(entryPopup.contentItem, "topBarInputMethodSettings-icon")
+        const a11yIcon = findChild(entryPopup.contentItem, "topBarDwellClickSettings-icon")
+        const kbIcon = findChild(entryPopup.contentItem, "topBarKeyboardLocksSettings-icon")
+        const imLabel = findChild(entryPopup.contentItem, "topBarInputMethodSettings-label")
+        const a11yLabel = findChild(entryPopup.contentItem, "topBarDwellClickSettings-label")
+        const kbLabel = findChild(entryPopup.contentItem, "topBarKeyboardLocksSettings-label")
         const dwellBtn = findChild(entryPopup.contentItem, "topBarDwellClickSettings")
         verify(capsChip !== null && capsChip.visible)
         verify(imStatus !== null && imStatus.text.indexOf("IBus") >= 0)
         verify(dwellBtn !== null && dwellBtn.visible)
+        // All three action rows share the exact same leading icon size and vertical axis,
+        // and literal PlainText preserves '&' instead of treating it as a mnemonic.
+        verify(imIcon !== null && a11yIcon !== null && kbIcon !== null)
+        verify(imLabel !== null && a11yLabel !== null && kbLabel !== null)
+        compare(imIcon.width, a11yIcon.width)
+        compare(a11yIcon.width, kbIcon.width)
+        compare(imIcon.height, a11yIcon.height)
+        compare(a11yIcon.height, kbIcon.height)
+        compare(imIcon.mapToItem(entryPopup.contentItem, 0, 0).x,
+                a11yIcon.mapToItem(entryPopup.contentItem, 0, 0).x)
+        compare(a11yIcon.mapToItem(entryPopup.contentItem, 0, 0).x,
+                kbIcon.mapToItem(entryPopup.contentItem, 0, 0).x)
+        compare(imLabel.mapToItem(entryPopup.contentItem, 0, 0).x,
+                a11yLabel.mapToItem(entryPopup.contentItem, 0, 0).x)
+        compare(a11yLabel.mapToItem(entryPopup.contentItem, 0, 0).x,
+                kbLabel.mapToItem(entryPopup.contentItem, 0, 0).x)
+        compare(a11yLabel.text, "Accessibility & Dwell Clicking")
         mouseClick(dwellBtn)
         compare(mockLocks.a11yCalls, 1)
 
