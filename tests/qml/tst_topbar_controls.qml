@@ -791,6 +791,38 @@ TestCase {
         networkProvider.wirelessEnabled = false
         compare(wifi.iconName, "network-wireless-off-symbolic")
     }
+    function test_secondClickOnTheTriggerClosesItsPopup(): void {
+        resetFakes()
+        networkProvider.wirelessEnabled = true
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        verify(waitForRendering(view))
+        for (const pair of [["panelIndicator-wifi", "topBarEntryPopup"],
+                            ["topBarQuickControls", "topBarQuickControlsPopup"],
+                            ["topBarClock", "topBarCalendarPopup"]]) {
+            const button = findItem(view, pair[0])
+            const popup = findItem(view, pair[1])
+            verify(button !== null && popup !== null, pair[0])
+            tryCompare(button, "visible", true)
+            mouseMove(button, button.width / 2, button.height / 2)
+            mouseClick(button)
+            tryCompare(popup, "visible", true)
+            // With the pointer still on the trigger, its press must not close
+            // the card early: the click alone closes it, and nothing reopens it.
+            compare(popup.closePolicy & Popup.CloseOnPressOutside, 0, pair[0])
+            mouseClick(button)
+            tryCompare(popup, "visible", false)
+            wait(Kirigami.Units.longDuration * 2)
+            compare(popup.visible, false, pair[0])
+            compare(view.popupOpen, false, pair[0])
+            // Away from the trigger, a press outside still closes the card.
+            mouseClick(button)
+            tryCompare(popup, "visible", true)
+            mouseMove(view, 8, view.height - 8)
+            compare(popup.closePolicy & Popup.CloseOnPressOutside, Popup.CloseOnPressOutside, pair[0])
+            mouseClick(view, 8, view.height - 8)
+            tryCompare(popup, "visible", false)
+        }
+    }
     function test_panelBluetoothIconDistinguishesOperationalAndConnected(): void {
         resetFakes()
         const view = createTemporaryObject(fixture, test)

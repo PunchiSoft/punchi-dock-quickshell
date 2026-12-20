@@ -117,8 +117,15 @@ Popup {
     padding: 0
     // The style background is a rectangle and would cover the shared balloon.
     background: null
+    // A press on the trigger itself must not close the card: the press would
+    // close it and the click that follows would open it again. The trigger's
+    // own click toggles it instead. Triggers are panel buttons and tray icons:
+    // they report pointerHovered (bar-level hover) or a Control's hovered.
+    readonly property var anchorTrigger: root.anchorItem
+    readonly property bool anchorUnderPointer: !!root.anchorTrigger && root.anchorTrigger.visible
+        && (root.anchorTrigger.pointerHovered === true || root.anchorTrigger.hovered === true)
     closePolicy: (root.escapeOwnedByChild ? 0 : Popup.CloseOnEscape)
-        | (root.keepOpen ? 0 : Popup.CloseOnPressOutside)
+        | (root.keepOpen || root.anchorUnderPointer ? 0 : Popup.CloseOnPressOutside)
     parent: null
     width: root.primaryWidth + root.sideExtension
     height: Math.round(Math.min(contentItem.implicitHeight,

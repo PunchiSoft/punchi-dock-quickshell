@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix top-panel popups (Wi-Fi and the other indicators, tray menus, quick
+  controls, calendar) reopening when their own trigger was clicked again: a
+  press on the trigger no longer closes the card ahead of the click, so the
+  second click closes it. A press anywhere else still closes it.
+
 - Display theme-tinted symbolic icons inside a shared fixed-width leading slot
   for all 15 built-in rows in **Settings → Panel → System tray → System
   indicators** (`PunchiSettingsSegmentedSelector`,
