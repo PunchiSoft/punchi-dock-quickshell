@@ -12,6 +12,11 @@ const presets = ["files", "terminal", "browser", "kate", "systemsettings", "disc
 // the retired pre-container id and only stays valid so old profiles load.
 const containerPrefix = "item:folder:"
 const containerIdPattern = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,31}$/
+// When a container keeps its folder listed in memory (see FolderPrefetch).
+const memoryModes = ["none", "afterOpen", "startup"]
+function validMemoryMode(mode) {
+    return memoryModes.indexOf(mode) >= 0
+}
 // Presentations a container can use. `fan` unfolds its entries as an arc; the
 // other three keep the flat layouts of the popup.
 const layouts = ["grid", "list", "detail", "fan"]
@@ -97,6 +102,7 @@ function validContainers(containers) {
             && (entry.layout === undefined || validLayout(entry.layout))
             && (entry.sortMode === undefined || ["name", "size", "modified", "created", "kind"].indexOf(entry.sortMode) >= 0)
             && (entry.browseSubfolders === undefined || typeof entry.browseSubfolders === "boolean")
+            && (entry.memoryMode === undefined || validMemoryMode(entry.memoryMode))
             && (entry.hiddenEntries === undefined || validHiddenEntries(entry.hiddenEntries))))
         return false
     return new Set(containers.map(entry => entry.id)).size === containers.length

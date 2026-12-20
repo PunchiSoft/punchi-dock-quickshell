@@ -20,6 +20,8 @@ Pane {
     // A folder container can be told whether selecting a directory enters it.
     // Applications and Trash have no subfolders, so the switch stays away.
     property bool browseSubfolders: true
+    property string memoryMode: "none"
+    readonly property var memoryModes: ["none", "afterOpen", "startup"]
     // Entries the container popup skips; empty shows everything.
     property var hiddenEntries: []
     readonly property var layoutLabels: root.fanAvailable
@@ -30,6 +32,7 @@ Pane {
     signal chooseFolderRequested()
     signal layoutSelected(string layout)
     signal browseSubfoldersSelected(bool enabled)
+    signal memoryModeSelected(string mode)
     signal hiddenEntriesSelected(var names)
 
     readonly property bool hasSelection: itemId.length > 0
@@ -137,6 +140,26 @@ Pane {
                     // The gesture breaks the declarative binding; the stored
                     // container stays the source of truth.
                     checked = Qt.binding(function() { return root.browseSubfolders })
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                text: qsTr("Keep in memory")
+                opacity: 0.7
+            }
+            ComboBox {
+                id: memoryModeSetting
+                objectName: "containerMemoryMode"
+                Layout.fillWidth: true
+                model: [qsTr("Never"), qsTr("After first opening"), qsTr("From startup")]
+                currentIndex: Math.max(0, root.memoryModes.indexOf(root.memoryMode))
+                Accessible.name: qsTr("Keep folder in memory")
+                onActivated: {
+                    root.memoryModeSelected(root.memoryModes[currentIndex])
+                    currentIndex = Qt.binding(function() {
+                        return Math.max(0, root.memoryModes.indexOf(root.memoryMode))
+                    })
                 }
             }
             PunchiFolderEntrySelection {

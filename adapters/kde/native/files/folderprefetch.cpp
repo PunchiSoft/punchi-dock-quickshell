@@ -29,6 +29,14 @@ QUrl FolderPrefetch::locationFor(const QVariantMap &container)
         home ? QStandardPaths::HomeLocation : QStandardPaths::DownloadLocation));
 }
 
+void FolderPrefetch::noteOpened(const QVariantMap &container)
+{
+    const QUrl url = locationFor(container);
+    if (!FolderContents::localUrl(url) || m_opened.contains(url)) return;
+    m_opened.insert(url);
+    sync();
+}
+
 void FolderPrefetch::setContainers(const QVariantList &containers)
 {
     if (m_containers == containers) return;
@@ -67,10 +75,15 @@ QList<QUrl> FolderPrefetch::heldLocations() const
 void FolderPrefetch::sync()
 {
     QList<QUrl> wanted;
-    if (m_active && m_started) {
+    if (m_active) {
         for (const auto &value : std::as_const(m_containers)) {
-            const QUrl url = locationFor(value.toMap());
-            if (!FolderContents::localUrl(url) || m_skipped.contains(url) || wanted.contains(url)) continue;
+            const QVariantMap container = value.toMap();
+            const QString mode = container.value(QStringLiteral("memoryMode")).toString();
+            const QUrl url = locationFor(container);
+            const bool held = (mode == QLatin1String("startup") && m_started)
+                || ((mode == QLatin1String("afterOpen") || mode == QLatin1String("startup"))
+                    && m_opened.contains(url));
+            if (!held || !FolderContents::localUrl(url) || m_skipped.contains(url) || wanted.contains(url)) continue;
             wanted.append(url);
             if (wanted.size() == MaximumLocations) break;
         }

@@ -39,11 +39,14 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
   indicator.
 - Opening inside the balloon uses native KDE file opening and the preferred MIME
   application for the selected entry.
-- The root folders of the pinned containers (at most four) are listed in the
-  background a few seconds after launch and kept current through KDirWatch,
-  without polling. Opening a container then shows KIO's in-memory rows at once
-  while KIO re-reads the folder behind them. A folder past the 5,000-entry
-  ceiling, or one that cannot be listed, is not kept.
+- Each folder container chooses in Settings → Dock items whether its root
+  folder stays listed in memory: **Never** (the default, so an unused folder
+  costs nothing), **After first opening**, or **From startup** (a few seconds
+  after launch). A kept folder (at most four) stays current through KDirWatch,
+  without polling, so opening the container shows KIO's in-memory rows at once
+  while KIO re-reads the folder behind them. Keeping a folder costs about 1 kB
+  per entry; a folder past the 5,000-entry ceiling, or one that cannot be
+  listed, is not kept.
 
 The listing is a native `KDirModel` provider with a sort proxy. Navigation history
 and file-opening intents belong to `PunchiFolderNavigationController`; the

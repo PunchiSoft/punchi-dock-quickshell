@@ -28,6 +28,7 @@ Scope {
     readonly property alias distribution: distributionInfo
     readonly property alias sessionActions: sessionActions
     readonly property alias runtimeMemory: runtimeMemory
+    readonly property alias folderPrefetch: folderPrefetch
 
     PunchiApplicationCatalog { id: availableApps }
     Native.DockItemCatalog {
@@ -39,11 +40,10 @@ Scope {
         trashIconName: root.trashState.hasItems ? "user-trash-full" : "user-trash"
     }
     Native.TrashState { id: trashState }
-    // Keep the pinned containers' root folders listed in the background, so
-    // opening one fills at once from KIO's directory cache. Listing starts a
-    // few seconds after launch, once the saved settings have replaced the
-    // defaults; later container edits update the held folders.
+    // Keeps in memory the pinned containers whose memory mode asks for it;
+    // the default mode holds nothing.
     Native.FolderPrefetch {
+        id: folderPrefetch
         active: true
         containers: root.settings.pinnedIds
             .map(appId => root.settings.container(appId))

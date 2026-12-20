@@ -604,7 +604,10 @@ PanelWindow {
             Qt.callLater(function() { root.openFolderPopup(tile, appId, container, fromKeyboard) })
             return
         }
+        const opening = !root.folderPopup.visible && !root.folderPopup.preparingToShow
         root.folderPopup.toggleForItem(tile, appId, container, fromKeyboard)
+        if (opening && root.folderPopup.preparingToShow)
+            root.services.folderPrefetch.noteOpened(container)
     }
     function openRecentPopup(tile, fromKeyboard): void {
         root.recentPopupRequested = true

@@ -283,6 +283,7 @@ ColumnLayout {
                     containerPath: root.selectedContainer ? String(root.selectedContainer.path) : ""
                     fanAvailable: root.settings.fanSupported
                     browseSubfolders: root.settings.containerBrowseSubfolders(editor.selectedAppId)
+                    memoryMode: root.settings.containerMemoryMode(editor.selectedAppId)
                     hiddenEntries: editor.selectedAppId.length > 0
                         ? root.settings.containerHiddenEntries(editor.selectedAppId) : []
                     containerLayout: root.selectedContainer
@@ -293,6 +294,9 @@ ColumnLayout {
                     }
                     onBrowseSubfoldersSelected: function(enabled) {
                         root.settings.setContainerBrowseSubfolders(editor.selectedAppId, enabled)
+                    }
+                    onMemoryModeSelected: function(mode) {
+                        root.settings.setContainerMemoryMode(editor.selectedAppId, mode)
                     }
                     onHiddenEntriesSelected: function(names) {
                         root.settings.setContainerHiddenEntries(editor.selectedAppId, names)

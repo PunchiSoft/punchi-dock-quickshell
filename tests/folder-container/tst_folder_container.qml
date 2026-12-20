@@ -666,6 +666,25 @@ TestCase {
         compare(window.settings.containerBrowseSubfolders("item:downloads"), true)
         window.close()
     }
+    function test_detailsPanelChoosesTheFolderMemoryMode(): void {
+        const fixture = createTemporaryObject(settingsFixture, test)
+        verify(waitForRendering(fixture))
+        mouseClick(findChild(fixture.view, "configuredItem-item:downloads"))
+        const memory = findChild(fixture.view, "containerMemoryMode")
+        verify(memory !== null)
+        verify(memory.visible)
+        compare(memory.currentIndex, 0)
+        compare(memory.currentText, "Never")
+        // The choice edits the draft; Apply stores it.
+        memory.currentIndex = 1
+        memory.activated(1)
+        compare(fixture.view.settings.containerMemoryMode("item:downloads"), "afterOpen")
+        compare(fixture.editor.settings.containerMemoryMode("item:downloads"), "none")
+        mouseClick(findChild(fixture.view, "applyDockSettings"))
+        compare(fixture.editor.settings.containerMemoryMode("item:downloads"), "afterOpen")
+        compare(memory.currentIndex, 1)
+        compare(memory.currentText, "After first opening")
+    }
     function test_detailsPanelOffersTheSwitchOnlyForFolders(): void {
         const fixture = createTemporaryObject(settingsFixture, test)
         verify(waitForRendering(fixture))

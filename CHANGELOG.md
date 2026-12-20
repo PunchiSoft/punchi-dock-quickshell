@@ -9,11 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Prefetch the root folders of pinned folder containers (`FolderPrefetch`, at
-  most four) a few seconds after launch and keep them current through KDirWatch,
-  so opening Downloads or Home fills from KIO's in-memory rows while KIO
-  re-reads the folder behind them; folders past the 5,000-entry ceiling or that
-  fail to list are not kept.
+- Let each folder container keep its root folder listed in memory
+  (`FolderPrefetch`, at most four), chosen in Settings → Dock items: Never (the
+  default), After first opening, or From startup. A kept folder stays current
+  through KDirWatch, so opening Downloads or Home fills from KIO's in-memory
+  rows while KIO re-reads the folder behind them; folders past the 5,000-entry
+  ceiling or that fail to list are not kept.
 
 - Style fallback notification popups with `PunchiBalloonSurface` (solid
   `Kirigami.Theme.Window` background, matching border contrast, negative border

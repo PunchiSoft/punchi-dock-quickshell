@@ -219,12 +219,13 @@ const profile = {
     menuHoverAnimation: "hop",
     containers: [
         {id: "downloads", path: "", title: qsTr("Downloads"), icon: "folder-downloads",
-            layout: "grid", sortMode: "modified", browseSubfolders: true, hiddenEntries: []},
+            layout: "grid", sortMode: "modified", browseSubfolders: true, memoryMode: "none",
+            hiddenEntries: []},
         // Home lists the standard user folders as places to go, so the first-run
         // profile opens a selected folder in the file manager instead of
         // replacing the listing with its contents.
         {id: "home", path: "", title: qsTr("Home"), icon: "user-home", layout: "fan",
-            sortMode: "name", browseSubfolders: false, hiddenEntries: []}
+            sortMode: "name", browseSubfolders: false, memoryMode: "none", hiddenEntries: []}
     ]
 }
 

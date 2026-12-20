@@ -13,8 +13,10 @@ class FolderPrefetchTest : public QObject {
         QVERIFY(file.open(QIODevice::WriteOnly));
         QVERIFY(file.write("Owned fixture.\n") > 0);
     }
-    static QVariantMap container(const QString &id, const QString &path) {
-        return {{QStringLiteral("id"), id}, {QStringLiteral("path"), path}};
+    static QVariantMap container(const QString &id, const QString &path,
+                                 const QString &memoryMode = QStringLiteral("startup")) {
+        return {{QStringLiteral("id"), id}, {QStringLiteral("path"), path},
+                {QStringLiteral("memoryMode"), memoryMode}};
     }
     static qint64 openUntilReady(const QUrl &url, int expected) {
         FolderContents contents;
@@ -35,6 +37,57 @@ private slots:
             QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)));
         QCOMPARE(FolderPrefetch::locationFor(container("folder-1", "/tmp/a/../b")), QUrl::fromLocalFile("/tmp/b"));
         QVERIFY(FolderPrefetch::locationFor(container("folder-1", "relative/path")).isEmpty());
+    }
+    void holdsEachFolderOnlyAsItsMemoryModeAsks() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        const QString never = owned.filePath("never");
+        const QString unset = owned.filePath("unset");
+        const QString opened = owned.filePath("opened");
+        const QString startup = owned.filePath("startup");
+        for (const auto &path : {never, unset, opened, startup}) QVERIFY(QDir().mkpath(path));
+        QVariantMap unsetContainer = container("folder-2", unset);
+        unsetContainer.remove(QStringLiteral("memoryMode"));
+        QVariantList containers{container("folder-1", never, "none"), unsetContainer,
+                                container("folder-3", opened, "afterOpen"),
+                                container("folder-4", startup, "startup")};
+        FolderPrefetch prefetch;
+        prefetch.setDelay(200);
+        prefetch.setContainers(containers);
+        prefetch.setActive(true);
+        // Only the startup folder is listed, and only after the delay.
+        QVERIFY(prefetch.heldLocations().isEmpty());
+        QTRY_COMPARE(prefetch.heldLocations(), QList<QUrl>{QUrl::fromLocalFile(startup)});
+        QTest::qWait(300);
+        QCOMPARE(prefetch.heldLocations(), QList<QUrl>{QUrl::fromLocalFile(startup)});
+
+        // Opening holds an "afterOpen" folder; "none" and no mode never do.
+        prefetch.noteOpened(containers.at(0).toMap());
+        prefetch.noteOpened(unsetContainer);
+        QCOMPARE(prefetch.heldLocations().size(), 1);
+        prefetch.noteOpened(containers.at(2).toMap());
+        QCOMPARE(prefetch.heldLocations().size(), 2);
+        QVERIFY(prefetch.heldLocations().contains(QUrl::fromLocalFile(opened)));
+
+        // "none" releases it; back to "afterOpen" holds it without reopening.
+        containers[2] = container("folder-3", opened, "none");
+        prefetch.setContainers(containers);
+        QVERIFY(!prefetch.heldLocations().contains(QUrl::fromLocalFile(opened)));
+        containers[2] = container("folder-3", opened, "afterOpen");
+        prefetch.setContainers(containers);
+        QVERIFY(prefetch.heldLocations().contains(QUrl::fromLocalFile(opened)));
+    }
+    void startupFolderOpenedBeforeTheDelayIsHeldAtOnce() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        const QVariantMap entry = container("folder-1", owned.path(), "startup");
+        FolderPrefetch prefetch;
+        prefetch.setDelay(60000);
+        prefetch.setContainers({entry});
+        prefetch.setActive(true);
+        QVERIFY(prefetch.heldLocations().isEmpty());
+        prefetch.noteOpened(entry);
+        QCOMPARE(prefetch.heldLocations(), QList<QUrl>{QUrl::fromLocalFile(owned.path())});
     }
     void waitsForTheDelayAndHoldsBoundedLocalFolders() {
         QTemporaryDir owned;

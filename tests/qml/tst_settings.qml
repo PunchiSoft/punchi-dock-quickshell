@@ -597,6 +597,9 @@ TestCase {
         compare(settings.containerBrowseSubfolders("item:downloads"), true)
         compare(settings.removeContainer("item:folder:home"), false)
         compare(settings.container("files"), null)
+        // No folder is kept in memory unless its owner asks for it.
+        compare(settings.containerMemoryMode("item:downloads"), "none")
+        compare(settings.containerMemoryMode("item:folder:home"), "none")
         // A chosen folder is stored, addressable and validated.
         const id = settings.addContainer("/tmp/owned", "owned", "folder")
         compare(id, "item:folder:folder-1")
@@ -631,6 +634,36 @@ TestCase {
         compare(settings.container("item:folder:home"), null)
         compare(settings.containers.length, 1)
         compare(settings.pinnedIds.join(","), "files,item:downloads,item:trash")
+    }
+    function test_containerMemoryMode() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        const id = settings.addContainer("/tmp/owned", "owned", "folder")
+        compare(settings.containerMemoryMode(id), "none")
+        verify(settings.setContainerMemoryMode(id, "afterOpen"))
+        compare(settings.containerMemoryMode(id), "afterOpen")
+        compare(settings.setContainerMemoryMode(id, "afterOpen"), false)
+        compare(settings.setContainerMemoryMode(id, "always"), false)
+        compare(settings.setContainerMemoryMode("files", "startup"), false)
+        verify(settings.setContainerMemoryMode("item:downloads", "startup"))
+        // Other edits keep the mode, and the profile round-trips it.
+        verify(settings.setContainerSortMode(id, "name"))
+        compare(settings.containerMemoryMode(id), "afterOpen")
+        const data = JSON.parse(JSON.stringify(settings.snapshot()))
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(data))
+        compare(restored.containerMemoryMode(id), "afterOpen")
+        compare(restored.containerMemoryMode("item:downloads"), "startup")
+        compare(restored.containerMemoryMode("item:folder:home"), "none")
+        // Older profiles read as "none"; an unknown mode rejects the containers.
+        const legacy = createTemporaryObject(settingsFixture, test)
+        verify(legacy.restore({version: 11, containers: [{id: "downloads", path: "",
+            title: "Downloads", icon: "folder-downloads", layout: "grid", sortMode: "modified"}]}))
+        compare(legacy.containerMemoryMode("item:downloads"), "none")
+        data.containers[0].memoryMode = "always"
+        const rejected = createTemporaryObject(settingsFixture, test)
+        verify(rejected.restore(data))
+        compare(rejected.containers.length, 2)
+        compare(rejected.containerMemoryMode("item:downloads"), "none")
     }
     function test_containerHiddenEntries() {
         const settings = createTemporaryObject(settingsFixture, test)
