@@ -24,6 +24,7 @@ PunchiSettingsCard {
         {id: "storage", text: qsTr("Removable storage")},
         {id: "clipboard", text: qsTr("Clipboard")},
         {id: "keyboard", text: qsTr("Keyboard layout")},
+        {id: "keylocks", text: qsTr("Keyboard locks & input")},
         {id: "kdeconnect", text: qsTr("KDE Connect")},
         {id: "vault", text: qsTr("Plasma Vault")},
         {id: "camera", text: qsTr("Camera")},
@@ -89,7 +90,7 @@ PunchiSettingsCard {
             options: row.modelData.id === "clipboard" || row.modelData.id === "notifications"
                 || row.modelData.id === "keyboard" || row.modelData.id === "kdeconnect"
                 || row.modelData.id === "vault" || row.modelData.id === "camera"
-                || row.modelData.id === "printers"
+                || row.modelData.id === "printers" || row.modelData.id === "keylocks"
                 ? [root.modeLabels[0], root.modeLabels[1], qsTr("Hidden")] : root.modeLabels
             mutedOverride: !!(root.settings && root.settings.panelShowAll)
             showSeparator: row.index + 1 < root.entries.length

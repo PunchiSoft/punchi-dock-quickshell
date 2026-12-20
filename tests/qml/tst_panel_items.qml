@@ -30,6 +30,9 @@ TestCase {
         verify(Items.valid({printers: "shown"}))
         verify(Items.inPanel({printers: "shown"}, false, "printers", false))
         verify(!Items.inPanel({printers: "hidden"}, false, "printers", true))
+        verify(Items.valid({keylocks: "shown"}))
+        verify(Items.inPanel({keylocks: "shown"}, false, "keylocks", false))
+        verify(!Items.inPanel({keylocks: "hidden"}, false, "keylocks", true))
         verify(Items.valid({dnd: "shown", wifi: "hidden"}))
         verify(!Items.inPanel({dnd: "shown"}, true, "dnd", true))
     }

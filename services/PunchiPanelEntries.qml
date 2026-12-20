@@ -22,6 +22,7 @@ QtObject {
     readonly property var plasmaVault: controls && controls.plasmaVault ? controls.plasmaVault : null
     readonly property var camera: controls && controls.camera ? controls.camera : null
     readonly property var printers: controls && controls.printers ? controls.printers : null
+    readonly property var keyLocks: controls && controls.keyLocks ? controls.keyLocks : null
     readonly property var energy: controls && controls.energy ? controls.energy : null
     readonly property var desktopPeek: controls && controls.desktopPeek ? controls.desktopPeek : null
     readonly property var entries: [
@@ -55,6 +56,11 @@ QtObject {
             enabled: !!(keyboardLayout && keyboardLayout.available),
             status: keyboardLayout ? keyboardLayout.currentLongName : "",
             badge: keyboardLayout ? keyboardLayout.currentDisplayName : ""},
+        {id: "keylocks", text: qsTr("Keyboard locks & input"), icon: "input-keyboard",
+            relevant: !!(keyLocks && keyLocks.available && keyLocks.anyLockOn),
+            enabled: true,
+            status: keyLocks ? keyLocks.statusText : "",
+            badge: keyLocks ? keyLocks.badgeText : ""},
         {id: "kdeconnect", text: qsTr("KDE Connect"), icon: "kdeconnect",
             relevant: !!(kdeConnect && kdeConnect.available && kdeConnect.reachableCount > 0),
             enabled: !!(kdeConnect && kdeConnect.available),

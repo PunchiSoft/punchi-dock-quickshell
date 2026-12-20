@@ -57,6 +57,7 @@ Flickable {
             case "vault": return vault
             case "camera": return camera
             case "printers": return printers
+            case "keylocks": return keylocks
             default: return null
             }
         }
@@ -198,6 +199,12 @@ Flickable {
         PunchiTopBarPrintersControl {
             control: root.controls ? root.controls.printers : null
             active: root.active && root.entryId === "printers"
+        }
+    }
+    Component {
+        id: keylocks
+        PunchiTopBarKeyLocksControl {
+            control: root.controls ? root.controls.keyLocks : null
         }
     }
 }
