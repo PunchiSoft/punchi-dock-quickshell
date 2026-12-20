@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Optional
 import os
 import pty
+import re
 import select
 import shlex
 import signal
@@ -419,6 +420,9 @@ def check_dependency_maps(root: Path) -> None:
     assert 'qml6-module-org-kde-desktop' in debian
     assert 'libkf6service-bin' in debian
     assert 'libplasmaactivitiesstats1' in debian
+    assert 'libplasmaactivities-dev' in debian_build
+    assert 'libplasmaactivitiesstats-dev' in debian_build
+    assert not re.search(r'^libplasmaactivities[0-9]+$', debian + debian_build, re.M)
     # pkg-config is the build command no other Debian package in the list
     # depends on, so it has to be named: a live image ships it, a minimal
     # install does not.
@@ -486,6 +490,83 @@ def check_build_tree_layout(root: Path) -> None:
             str(override), 'PUNCHI_BUILD_DIR overrides the location'
         assert resolve(checkout, 'debian', 'punchi_build_dir_existing', str(override)) == \
             str(override), 'The override is the first complete tree'
+
+
+def check_debian_activities(root: Path) -> None:
+    """Only the detailed report inspects the ABI. APT owns the install list."""
+    probe = r'''
+set -euo pipefail
+source scripts-user/lib/setup-common.sh
+source scripts-user/lib/setup-deps.sh
+punchi_report_command_group() { :; }
+punchi_report_python_modules() { :; }
+punchi_report_qml_modules() { :; }
+punchi_kde_session_detected() { return 0; }
+punchi_progress_update() { :; }
+punchi_dependency_report debian "$1" || printf 'STATUS=%s\n' "$?"
+printf '%s\n' '---'
+punchi_missing_packages runtime debian
+punchi_missing_packages build debian
+'''
+    with tempfile.TemporaryDirectory(prefix='punchi-activities-') as temporary:
+        tools = Path(temporary)
+        apt = tools / 'apt-cache'
+        apt.write_text(r'''#!/bin/bash
+echo apt >> "$CALLS"
+[[ "$LC_ALL" == C && "$*" == "--no-all-versions show libplasmaactivities-dev" ]] || exit 2
+printf '%s\n' "$CANDIDATE"
+exit "$APT_STATUS"
+''')
+        dpkg = tools / 'dpkg-query'
+        dpkg.write_text(r'''#!/bin/bash
+case "${!#}" in
+    libplasmaactivities-dev)
+        [[ -n "$INSTALLED" ]] || exit 1
+        if [[ "$2" == *Depends* ]]; then
+            printf 'Depends: %s\n' "$INSTALLED"
+            exit 0
+        fi ;;
+    libplasmaactivitiesstats1|libplasmaactivitiesstats-dev) [[ -n "$INSTALLED" ]] || exit 1 ;;
+esac
+printf 'install ok installed'
+''')
+        for tool in (apt, dpkg):
+            tool.chmod(0o755)
+        calls = tools / 'calls'
+
+        def run(candidate='', installed='', status=0, detail=1):
+            calls.write_text('')
+            env = dict(os.environ, PATH=f'{tools}:{os.environ["PATH"]}',
+                       TERM='dumb', NO_COLOR='1', CALLS=str(calls),
+                       CANDIDATE=candidate, INSTALLED=installed, APT_STATUS=str(status))
+            result = subprocess.run(['bash', '-c', probe, 'probe', str(detail)],
+                                    cwd=root, env=env, capture_output=True,
+                                    text=True, check=True, timeout=10)
+            report, missing = result.stdout.split('---\n')
+            assert ('STATUS=1' in report) == (not installed), report
+            assert calls.read_text() == ('apt\n' if detail and not installed else '')
+            expected = set() if installed else {
+                'libplasmaactivities-dev', 'libplasmaactivitiesstats1',
+                'libplasmaactivitiesstats-dev',
+            }
+            assert set(missing.split()) == expected, missing
+            return report
+
+        for abi in ('6', '7', '10'):
+            name = 'libplasmaactivities' + abi
+            report = run(f'Depends: libboost-dev, {name} (= 6.7.4-1), qt6-base-dev')
+            assert name in report, report
+        newer = 'Depends: libplasmaactivities7'
+        assert 'libplasmaactivities6' in run(newer, installed='libplasmaactivities6 (= 6.3.4-1)')
+        assert 'not detected' in run(newer, installed='qt6-base-dev')
+        assert 'PlasmaActivities' not in run(newer, detail=0)
+        for record in ('', 'Recommends: libplasmaactivities7',
+                       'Depends: libplasmaactivities7-doc',
+                       'Depends: libplasmaactivities6 | libplasmaactivities7',
+                       'Depends: libplasmaactivities6, libplasmaactivities7',
+                       'Depends: libplasmaactivities7; echo invalid'):
+            assert 'not detected' in run(record)
+        assert 'not detected' in run(newer, status=100)
 
 
 def check_debian_backports_offer(root: Path) -> None:
@@ -2669,6 +2750,7 @@ def main() -> int:
     check_restore_active_instance(root, root / 'scripts-user/restore-kde.sh')
     check_dependency_maps(root)
     check_build_tree_layout(root)
+    check_debian_activities(root)
     check_debian_backports_offer(root)
     check_install_failure_clock_hint(root)
     check_dependency_report_layout(root)

@@ -62,6 +62,33 @@ punchi_fedora_validation_packages() {
         desktop-file-utils
 }
 
+# Diagnostic only. The installed development package can have a different
+# dependency from APT's current candidate, especially with backports enabled.
+punchi_debian_activities_package() {
+    local dev=libplasmaactivities-dev
+    local -a query=(apt-cache --no-all-versions show "$dev")
+    if punchi_package_installed "$dev" debian; then
+        query=(dpkg-query -W -f='Depends: ${Depends}\n' "$dev")
+    fi
+
+    # Accept one unambiguous direct dependency. Never pass parsed metadata to
+    # apt-get. The development and stats packages pull in the matching runtime.
+    LC_ALL=C timeout -k 1 5 "${query[@]}" 2>/dev/null | LC_ALL=C awk '
+        /^Depends:[[:space:]]/ {
+            sub(/^Depends:[[:space:]]+/, "")
+            count = split($0, deps, /,[[:space:]]*/)
+            for (i = 1; i <= count; ++i) {
+                if (deps[i] ~ /^libplasmaactivities[0-9]+( \([^()]+\))?$/) {
+                    sub(/ .*/, "", deps[i])
+                    name = deps[i]
+                    matches++
+                }
+            }
+        }
+        END { if (matches == 1 && length(name) <= 32) print name }
+    '
+}
+
 punchi_debian_runtime_packages() {
     printf '%s\n' \
         quickshell \
@@ -72,7 +99,6 @@ punchi_debian_runtime_packages() {
         libkf6service-bin \
         libkf6globalaccel6 \
         plasma-workspace \
-        libplasmaactivities6 \
         libplasmaactivitiesstats1 \
         procps
 }
@@ -753,6 +779,11 @@ punchi_dependency_report() {
     if [[ -n "$manager" ]] && command -v "$manager" >/dev/null 2>&1; then
         if [[ -n "$validated_on" ]]; then
             punchi_warning "Package names for $label were validated on one installation on $validated_on; other configurations may differ."
+        fi
+        if [[ "$family" == debian && "$detail" == 1 ]]; then
+            local activities=""
+            activities="$(punchi_debian_activities_package)" || activities=""
+            punchi_report_value "PlasmaActivities dependency" "${activities:-not detected}"
         fi
         local group=""
         local package=""

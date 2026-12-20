@@ -296,6 +296,12 @@ assistant offers to enable the matching `<codename>-backports` source with an
 explicit confirmation and installs `quickshell` from it. Declining that offer keeps
 the other missing packages installable.
 
+On Debian and Ubuntu, the detailed dependency check shows the PlasmaActivities
+runtime library required by the installed `libplasmaactivities-dev` package or,
+on a fresh install, by APT's candidate. If the check reports `not detected`,
+APT can still resolve the library when installing the development and statistics
+packages. The assistant never requests a specific PlasmaActivities ABI.
+
 If the native build fails, the assistant writes a timestamped log under the user's
 Documents directory (`punchi-dock-quickshell-setup-*.log`) with the version,
 distribution, paths and captured compiler output.
