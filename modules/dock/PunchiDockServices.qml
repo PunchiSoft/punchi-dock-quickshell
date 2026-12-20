@@ -39,6 +39,16 @@ Scope {
         trashIconName: root.trashState.hasItems ? "user-trash-full" : "user-trash"
     }
     Native.TrashState { id: trashState }
+    // Keep the pinned containers' root folders listed in the background, so
+    // opening one fills at once from KIO's directory cache. Listing starts a
+    // few seconds after launch, once the saved settings have replaced the
+    // defaults; later container edits update the held folders.
+    Native.FolderPrefetch {
+        active: true
+        containers: root.settings.pinnedIds
+            .map(appId => root.settings.container(appId))
+            .filter(entry => !!entry)
+    }
     PunchiRunningApplications { id: runningApps; catalog: availableApps }
     PunchiUpdateNotice { id: updateNotice; settings: root.settings; catalog: availableApps }
     PunchiPinnedApplications {
