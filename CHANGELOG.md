@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Display theme-tinted symbolic icons inside a shared fixed-width leading slot
+  for all 15 built-in rows in **Settings → Panel → System tray → System
+  indicators** (`PunchiSettingsSegmentedSelector`,
+  `PunchiSystemTraySettingsCard`), preserving full-color icons for third-party
+  tray applications.
+
 - Add a passive top-panel **Keyboard locks & input** indicator, transient
   centered KDE symbolic OSD (`PunchiTopBarKeyLockOsd`, unloaded after fading
   out), and balloon (`KeyboardLocksControl`, `PunchiKeyboardLocksAdapter`,

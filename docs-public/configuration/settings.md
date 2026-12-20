@@ -54,7 +54,8 @@ the list/detail rows and the fan keep independent glyph sizes.
   see [Menu button](../features/top-panel.md#menu-button)), and **Screens and
   desktops** placement.
 - **System tray**: groups built-in **System indicators** (**Show all** and
-  per-entry placement selectors for Wi-Fi, Bluetooth, Brightness, Volume, Media,
+  per-entry placement selectors with theme-tinted symbolic icons aligned in a
+  shared column for Wi-Fi, Bluetooth, Brightness, Volume, Media,
   Removable storage, Clipboard, Keyboard layout, Keyboard locks & input, KDE Connect, Plasma Vault, Camera, Printers, Notifications, and
   Peek at Desktop) alongside **Third-party applications** (**Show third-party
   system tray apps**, the live dynamic list of registered SNI apps with their
