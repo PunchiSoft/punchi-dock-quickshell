@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix top-panel popups (Wi-Fi and the other indicators, tray menus, quick
+  controls, calendar) reopening when their own trigger was clicked again: a
+  press on the trigger no longer closes the card ahead of the click, so the
+  second click closes it. A press anywhere else still closes it.
 - Detect folder entry MIME types lazily in `FolderContents`
   (`setDelayedMimeTypes`), so opening a large folder container lists it without
   reading every file's content first.
