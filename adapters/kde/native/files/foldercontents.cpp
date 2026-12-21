@@ -110,6 +110,7 @@ FolderContents::FolderContents(QObject *parent) : QIdentityProxyModel(parent)
     updateStandardDirFilter();
     auto *lister = m_directory.dirLister();
     lister->setAutoErrorHandlingEnabled(false);
+    lister->setDelayedMimeTypes(true);
     lister->setShowHiddenFiles(false);
     lister->setAutoUpdate(false);
     connect(lister, &KCoreDirLister::started, this, [this] {
