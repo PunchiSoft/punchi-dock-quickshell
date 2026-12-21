@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Detect folder entry MIME types lazily in `FolderContents`
+  (`setDelayedMimeTypes`), so opening a large folder container lists it without
+  reading every file's content first.
 - Fix the power profile buttons in the battery balloon clipping and spilling
   their labels: they stay in one row only while every icon and label fits whole
   and otherwise stack as full-width buttons.
