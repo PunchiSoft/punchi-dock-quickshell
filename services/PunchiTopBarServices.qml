@@ -61,6 +61,7 @@ QtObject {
     }
     readonly property var notificationHistory: notificationHistoryLoader.item
     readonly property var notificationProvider: notificationLoader.item
+    readonly property var notificationFallbackProvider: notificationFallbackLoader.item
     readonly property var mediaProvider: mediaLoader.item
     readonly property var brightnessProvider: brightnessLoader.item
     readonly property var audioProvider: audioLoader.item
@@ -103,6 +104,9 @@ QtObject {
         ? root.sharedSessionActions : root.ownedSessionActions
     readonly property PunchiDoNotDisturbService dnd: PunchiDoNotDisturbService {
         provider: root.notificationProvider
+    }
+    readonly property PunchiNotificationFallbackService notificationFallback: PunchiNotificationFallbackService {
+        provider: root.notificationFallbackProvider
     }
     readonly property PunchiMediaControlService media: PunchiMediaControlService {
         provider: root.mediaProvider
@@ -225,6 +229,18 @@ QtObject {
         active: root.active
         component: Component {
             PunchiNotificationStateAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader notificationFallbackLoader: LazyLoader {
+        active: root.active && root.settings.notificationFallbackEnabled
+        component: Component {
+            PunchiNotificationFallbackAdapter {
+                enabled: root.active && root.settings.notificationFallbackEnabled
+                historyEnabled: root.settings.notificationFallbackHistoryEnabled
+                ownerState: root.dnd.ownerState
+                absenceSettled: root.dnd.absenceSettled
+                manualDndActive: root.dnd.manualActive
+            }
         }
     }
     readonly property LazyLoader mediaLoader: LazyLoader {

@@ -12,9 +12,9 @@ Rust is optional. Product scope and current capabilities live in README.md.
 
 ## Safe coexistence — current operating contract
 
-Keep Plasma running. Do not remove panels, claim notification/tray/polkit
-ownership, install autostart, or replace the session. `scripts-user/start.sh` runs
-this project's configuration in the foreground.
+Keep Plasma running. No panel removal, tray/polkit claim, autostart, or session
+replacement. `scripts-user/start.sh` runs in foreground. Notifications stay
+unclaimed unless opt-in `notificationFallbackEnabled` (see `top-panel.md`).
 
 The global KWin minimize effect changes only after an explicit user selection and
 only within `exclusiveGroup=minimize`. Before the first write, capture the presence

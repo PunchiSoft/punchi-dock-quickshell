@@ -147,6 +147,31 @@ Item {
                         }
                     }
                 }
+                readonly property var fallbackPopups: runtime.activeServices
+                    && runtime.activeServices.notificationFallback
+                    ? runtime.activeServices.notificationFallback.activePopups : []
+                readonly property LazyLoader notificationFallbackPopupLoader: LazyLoader {
+                    active: root.settings.topBarEnabled
+                        && root.settings.notificationFallbackEnabled
+                        && runtime.osdScreen !== null
+                        && runtime.fallbackPopups.length > 0
+                    component: Component {
+                        PunchiNotificationPopupStack {
+                            screen: runtime.osdScreen
+                            popups: runtime.fallbackPopups
+                            reducedMotion: root.settings.reducedMotion
+                            topMargin: root.settings.topBarHeight + root.settings.metrics.padding
+                            onDismissRequested: id => {
+                                if (runtime.activeServices && runtime.activeServices.notificationFallback)
+                                    runtime.activeServices.notificationFallback.dismissNotification(id)
+                            }
+                            onActionRequested: (id, actionKey) => {
+                                if (runtime.activeServices && runtime.activeServices.notificationFallback)
+                                    runtime.activeServices.notificationFallback.invokeAction(id, actionKey)
+                            }
+                        }
+                    }
+                }
                 readonly property Variants bars: Variants {
                     id: bars
                     model: runtime.activeServices && runtime.desktopAllowed

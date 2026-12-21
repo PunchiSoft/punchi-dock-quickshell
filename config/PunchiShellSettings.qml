@@ -72,6 +72,8 @@ QtObject {
     // predates the field restores the off default instead of inheriting
     // whatever this object held when the profile was read.
     property bool topBarEnabled: defaultProfile.topBarEnabled
+    property bool notificationFallbackEnabled: defaultProfile.notificationFallbackEnabled
+    property bool notificationFallbackHistoryEnabled: defaultProfile.notificationFallbackHistoryEnabled
     property string topBarVisibility: defaultProfile.topBarVisibility
     onTopBarVisibilityChanged: {
         if (["reserve", "autohide", "dodge-windows", "overlay"].indexOf(topBarVisibility) < 0)
@@ -565,7 +567,8 @@ QtObject {
     function snapshot(): var {
         return {version: 24, downloadsView, containers, dockEdge, edgeMargin, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
-            avoidInnerEdgeAutoHide, topBarEnabled, topBarVisibility, topBarOverMenu,
+            avoidInnerEdgeAutoHide, topBarEnabled, notificationFallbackEnabled,
+            notificationFallbackHistoryEnabled, topBarVisibility, topBarOverMenu,
             topBarScreenMode, topBarSelectedScreens, topBarDesktopMode, topBarSelectedDesktops,
             topBarActivityMode, topBarSelectedActivities, topBarOpacity, topBarFloating,
             topBarFloatingAttachOnContact,
@@ -637,6 +640,8 @@ QtObject {
             // Round-trip contract: an absent or non-boolean field means off, so
             // an old profile never leaves a previously enabled panel running.
             topBarEnabled = data.topBarEnabled === true
+            notificationFallbackEnabled = data.notificationFallbackEnabled === true
+            notificationFallbackHistoryEnabled = data.notificationFallbackHistoryEnabled === true
             topBarVisibility = ["reserve", "autohide", "dodge-windows", "overlay"].indexOf(data.topBarVisibility) >= 0
                 ? data.topBarVisibility : defaultProfile.topBarVisibility
             topBarOverMenu = data.topBarOverMenu === true

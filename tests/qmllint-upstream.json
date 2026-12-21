@@ -34,5 +34,11 @@
     "file": "modules/topbar/PunchiTopBarKeyLockOsd.qml",
     "message": "Type PanelWindow is not creatable.",
     "category": "uncreatable-type"
+  },
+  {
+    "severity": "Warning",
+    "file": "modules/topbar/PunchiNotificationPopupStack.qml",
+    "message": "Type PanelWindow is not creatable.",
+    "category": "uncreatable-type"
   }
 ]

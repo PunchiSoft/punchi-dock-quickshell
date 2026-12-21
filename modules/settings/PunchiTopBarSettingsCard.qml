@@ -55,6 +55,40 @@ PunchiSettingsCard {
             onCheckedChanged: root.settings.topBarEnabled = checked
         }
     }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Fallback notification server")
+        showSeparator: true
+        visible: root.settings.topBarEnabled
+        Switch {
+            id: fallbackNotificationsToggle
+            objectName: "notificationFallbackEnabled"
+            Accessible.name: qsTr("Fallback notification server")
+            checked: root.settings.notificationFallbackEnabled
+            onToggled: {
+                const requested = checked
+                checked = Qt.binding(() => root.settings.notificationFallbackEnabled)
+                root.settings.notificationFallbackEnabled = requested
+            }
+        }
+    }
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("In-memory notification history")
+        showSeparator: true
+        visible: root.settings.topBarEnabled && root.settings.notificationFallbackEnabled
+        Switch {
+            id: fallbackHistoryToggle
+            objectName: "notificationFallbackHistoryEnabled"
+            Accessible.name: qsTr("In-memory notification history")
+            checked: root.settings.notificationFallbackHistoryEnabled
+            onToggled: {
+                const requested = checked
+                checked = Qt.binding(() => root.settings.notificationFallbackHistoryEnabled)
+                root.settings.notificationFallbackHistoryEnabled = requested
+            }
+        }
+    }
     PunchiSettingsScaleControl {
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.largeSpacing

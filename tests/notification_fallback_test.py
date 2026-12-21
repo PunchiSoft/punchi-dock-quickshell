@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise fallback notification ownership, protocol bounds, lock privacy, and history."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import time
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+SERVICE = 'org.freedesktop.Notifications'
+PATH = '/org/freedesktop/Notifications'
+SCREENSAVER_SERVICE = 'org.freedesktop.ScreenSaver'
+SCREENSAVER_PATH = '/ScreenSaver'
+
+
+class FakeScreenSaver(dbus.service.Object):
+    def __init__(self, bus, locked=False):
+        self.locked = locked
+        self.owner = dbus.service.BusName(SCREENSAVER_SERVICE, bus)
+        super().__init__(self.owner, SCREENSAVER_PATH)
+
+    @dbus.service.method(SCREENSAVER_SERVICE, in_signature='', out_signature='b')
+    def GetActive(self):
+        return dbus.Boolean(self.locked)
+
+    @dbus.service.signal(SCREENSAVER_SERVICE, signature='b')
+    def ActiveChanged(self, locked):
+        self.locked = bool(locked)
+
+    def retire(self):
+        self.remove_from_connection()
+        self.owner = None
+
+
+class FakeExternalNotifications(dbus.service.Object):
+    def __init__(self, bus, replace_existing=False, allow_replacement=True):
+        self.owner = dbus.service.BusName(
+            SERVICE, bus,
+            allow_replacement=allow_replacement,
+            replace_existing=replace_existing,
+            do_not_queue=True)
+        super().__init__(self.owner, PATH)
+
+    def retire(self):
+        self.remove_from_connection()
+        self.owner = None
+
+
+def ipc(config, method, *args):
+    return subprocess.run(
+        ['qs', 'ipc', '--path', str(config), 'call', 'fb', method, *args],
+        capture_output=True, text=True, timeout=4)
+
+
+def read_state(config):
+    result = ipc(config, 'state')
+    if result.returncode != 0:
+        return None
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def wait_for(config, predicate, deadline=8):
+    end = time.monotonic() + deadline
+    last = None
+    while time.monotonic() < end:
+        last = read_state(config)
+        if last is not None and predicate(last):
+            return last
+        time.sleep(0.04)
+    raise AssertionError(f'Fallback state did not settle: {last!r}')
+
+
+def main():
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    loop = GLib.MainLoop()
+    loop_thread = threading.Thread(target=loop.run, daemon=True)
+    loop_thread.start()
+    screensaver = FakeScreenSaver(bus, locked=True)
+    external = None
+
+    with tempfile.TemporaryDirectory(prefix='punchi-notif-fallback-') as directory:
+        work = Path(directory)
+        shell = work / 'shell.qml'
+        shell.write_text('''import QtQuick
+import Quickshell
+import Quickshell.Io
+import Punchi.Kde as Native
+ShellRoot {
+    Native.NotificationFallbackServer {
+        id: server
+        enabled: false
+        historyEnabled: false
+        ownerState: "unknown"
+        absenceSettled: false
+        manualDndActive: false
+    }
+    IpcHandler {
+        target: "fb"
+        function state(): string {
+            return JSON.stringify({
+                enabled: server.enabled,
+                historyEnabled: server.historyEnabled,
+                ownerState: server.ownerState,
+                absenceSettled: server.absenceSettled,
+                owning: server.owning,
+                inhibited: server.inhibited,
+                screenLocked: server.screenLocked,
+                liveCount: server.liveCount,
+                historyCount: server.historyCount,
+                attemptCount: server.attemptCount,
+                rejectedCount: server.rejectedCount,
+                lastError: server.lastError,
+                popups: server.activePopups,
+                history: server.history
+            })
+        }
+        function configure(enabled: bool, historyEnabled: bool, ownerState: string, settled: bool): bool {
+            server.ownerState = ownerState
+            server.absenceSettled = settled
+            server.historyEnabled = historyEnabled
+            server.enabled = enabled
+            return true
+        }
+        function setManualDnd(active: bool): bool { server.manualDndActive = active; return true }
+        function dismiss(id: int): bool { server.dismissNotification(id); return true }
+        function action(id: int, key: string): bool { server.invokeAction(id, key); return true }
+        function clearHistory(): bool { server.clearHistory(); return true }
+        function release(): bool { server.release(); return true }
+    }
+}
+''')
+        env = os.environ.copy()
+        env['QT_QPA_PLATFORM'] = 'offscreen'
+        env.pop('QT_QUICK_CONTROLS_STYLE', None)
+        process = subprocess.Popen(['qs', '-p', str(shell), '--no-color'],
+                                   env=env, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True)
+        try:
+            # 1. Default-off keeps zero ownership and zero attempts.
+            state = wait_for(shell, lambda s: s['enabled'] is False)
+            assert state['owning'] is False and state['attemptCount'] == 0, state
+            assert state['screenLocked'] is True, state
+            assert not bus.name_has_owner(SERVICE)
+
+            # 2. Existing external owner is never displaced.
+            external = FakeExternalNotifications(bus, allow_replacement=True)
+            ipc(shell, 'configure', 'true', 'false', 'present', 'false')
+            time.sleep(0.15)
+            state = read_state(shell)
+            assert state['owning'] is False and state['attemptCount'] == 0, state
+            external.retire()
+            external = None
+
+            # 3. Settled absence triggers exactly one non-queued acquisition attempt.
+            ipc(shell, 'configure', 'true', 'false', 'absent', 'true')
+            state = wait_for(shell, lambda s: s['owning'] is True)
+            assert state['attemptCount'] == 1, state
+            # Duplicate settled absence does not trigger another attempt.
+            ipc(shell, 'configure', 'true', 'false', 'absent', 'true')
+            time.sleep(0.1)
+            assert read_state(shell)['attemptCount'] == 1
+            assert bus.name_has_owner(SERVICE)
+
+            # Connect client proxy to fallback server.
+            proxy = bus.get_object(SERVICE, PATH)
+            iface = dbus.Interface(proxy, SERVICE)
+            props = dbus.Interface(proxy, 'org.freedesktop.DBus.Properties')
+
+            # Server info & capabilities (without persistence while history disabled).
+            name, vendor, version, spec = iface.GetServerInformation()
+            assert (str(name), str(vendor), str(spec)) == ('Punchi Dock Quickshell', 'PunchiSoft', '1.2')
+            caps = [str(c) for c in iface.GetCapabilities()]
+            assert 'body' in caps and 'actions' in caps and 'persistence' not in caps, caps
+
+            # 4. Fail-closed lock privacy: while locked, popups stay hidden.
+            nid = int(iface.Notify('TestApp', 0, '', 'Secret', 'Hidden body',
+                                   ['open', 'Open'], {'urgency': 1}, 0))
+            assert nid > 0
+            state = wait_for(shell, lambda s: s['liveCount'] == 1)
+            assert state['screenLocked'] is True, state
+            assert state['popups'] == [], state
+
+            # Unlock reveals up to 3 popups (plain text, actions included).
+            screensaver.ActiveChanged(False)
+            state = wait_for(shell, lambda s: s['screenLocked'] is False and len(s['popups']) == 1)
+            assert state['popups'][0]['summary'] == 'Secret', state['popups']
+            assert len(state['popups'][0]['actions']) == 1
+
+            # Atomic replacement reuses ID and updates content in place.
+            nid2 = int(iface.Notify('TestApp', nid, '', 'Updated', 'Body 2', [], {}, 0))
+            assert nid2 == nid
+            state = wait_for(shell, lambda s: s['popups'][0]['summary'] == 'Updated')
+            assert state['liveCount'] == 1
+
+            # 5. Live queue cap: 32 max live items, excess rejected with LimitsExceeded.
+            for i in range(31):
+                iface.Notify('TestApp', 0, '', f'Msg {i}', 'body', [], {}, 0)
+            state = wait_for(shell, lambda s: s['liveCount'] == 32)
+            assert len(state['popups']) == 3, len(state['popups'])
+            try:
+                iface.Notify('TestApp', 0, '', 'Overflow', 'body', [], {}, 0)
+                raise AssertionError('Expected LimitsExceeded on 33rd live notification')
+            except dbus.exceptions.DBusException as err:
+                assert 'LimitsExceeded' in err.get_dbus_name(), err.get_dbus_name()
+            state = wait_for(shell, lambda s: s['rejectedCount'] == 1)
+            assert state['liveCount'] == 32
+
+            # Close & dismiss shrink live count cleanly.
+            iface.CloseNotification(nid)
+            state = wait_for(shell, lambda s: s['liveCount'] == 31)
+
+            # 6. KDE Inhibit/UnInhibit suppresses popups and drops cookie on caller disconnect.
+            cookie_bus = dbus.SessionBus(private=True)
+            cookie_bus.set_exit_on_disconnect(False)
+            try:
+                c_iface = dbus.Interface(cookie_bus.get_object(SERVICE, PATH), SERVICE)
+                cookie = int(c_iface.Inhibit('test.app', 'meeting', {}))
+                assert cookie > 0
+                state = wait_for(shell, lambda s: s['inhibited'] is True and s['popups'] == [])
+                assert bool(props.Get(SERVICE, 'Inhibited')) is True
+                c_iface.UnInhibit(cookie)
+                state = wait_for(shell, lambda s: s['inhibited'] is False and len(s['popups']) == 3)
+                assert bool(props.Get(SERVICE, 'Inhibited')) is False
+                # Cookie held while caller disconnects must clear automatically.
+                c_iface.Inhibit('test.app', 'disconnect-test', {})
+                wait_for(shell, lambda s: s['inhibited'] is True)
+            finally:
+                cookie_bus.close()
+            state = wait_for(shell, lambda s: s['inhibited'] is False)
+
+            # 7. Optional in-memory history capped at 50, cleared on lock & clearHistory.
+            ipc(shell, 'configure', 'true', 'true', 'absent', 'true')
+            state = wait_for(shell, lambda s: s['historyEnabled'] is True)
+            caps = [str(c) for c in iface.GetCapabilities()]
+            assert 'persistence' in caps, caps
+            for i in range(60):
+                hid = int(iface.Notify('HistApp', 0, '', f'Hist {i}', 'b', [], {}, 0))
+                iface.CloseNotification(hid)
+            state = wait_for(shell, lambda s: s['historyCount'] == 50)
+            assert state['history'][0]['summary'] == 'Hist 59', state['history'][0]
+            screensaver.ActiveChanged(True)
+            state = wait_for(shell, lambda s: s['screenLocked'] is True and s['historyCount'] == 0)
+            assert state['popups'] == []
+
+            # 8. Handover to another daemon releases ownership without reclaiming.
+            external_bus = dbus.SessionBus(private=True)
+            external_bus.set_exit_on_disconnect(False)
+            new_owner = None
+            try:
+                new_owner = FakeExternalNotifications(external_bus, replace_existing=True, allow_replacement=True)
+                state = wait_for(shell, lambda s: s['owning'] is False)
+                assert state['liveCount'] == 0 and state['historyCount'] == 0, state
+                assert external_bus.name_has_owner(SERVICE)
+            finally:
+                if new_owner is not None:
+                    new_owner.retire()
+                    new_owner = None
+                external_bus.close()
+
+            # 9. Re-enable cleanly on fresh episode, then explicit disable releases bus name.
+            ipc(shell, 'configure', 'true', 'false', 'present', 'false')
+            wait_for(shell, lambda s: s['ownerState'] == 'present')
+            ipc(shell, 'configure', 'true', 'false', 'absent', 'true')
+            state = wait_for(shell, lambda s: s['owning'] is True)
+            ipc(shell, 'configure', 'false', 'false', 'absent', 'true')
+            state = wait_for(shell, lambda s: s['owning'] is False)
+            time.sleep(0.15)
+            assert not bus.name_has_owner(SERVICE), 'Fallback must release bus name on opt-out'
+
+            print('Notification fallback ownership, handover, bounds, lock privacy, KDE Inhibit, and history: passed')
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+            if external is not None:
+                external.retire()
+            screensaver.retire()
+            loop.quit()
+            loop_thread.join(3)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
