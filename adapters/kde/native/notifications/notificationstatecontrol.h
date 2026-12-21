@@ -26,6 +26,9 @@ class NotificationStateControl : public QObject
     Q_PROPERTY(bool inhibited READ inhibited NOTIFY inhibitedChanged)
     Q_PROPERTY(bool manualActive READ manualActive NOTIFY manualStateChanged)
     Q_PROPERTY(bool manualWritable READ manualWritable NOTIFY manualStateChanged)
+    Q_PROPERTY(QString ownerState READ ownerState NOTIFY ownerStateChanged)
+    Q_PROPERTY(bool absenceSettled READ absenceSettled NOTIFY absenceSettledChanged)
+    Q_PROPERTY(int absenceSettleMs READ absenceSettleMs WRITE setAbsenceSettleMs NOTIFY absenceSettleMsChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
 public:
     explicit NotificationStateControl(QObject *parent = nullptr);
@@ -37,6 +40,10 @@ public:
     bool inhibited() const { return m_inhibited; }
     bool manualActive() const { return m_manualActive; }
     bool manualWritable() const { return m_manualWritable; }
+    QString ownerState() const { return m_ownerState; }
+    bool absenceSettled() const { return m_absenceSettled; }
+    int absenceSettleMs() const { return m_absenceSettleMs; }
+    void setAbsenceSettleMs(int ms);
     QString lastError() const { return m_lastError; }
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool setManualEnabled(bool enabled);
@@ -48,6 +55,9 @@ signals:
     void validChanged();
     void inhibitedChanged();
     void manualStateChanged();
+    void ownerStateChanged();
+    void absenceSettledChanged();
+    void absenceSettleMsChanged();
     void lastErrorChanged();
 
 private slots:
@@ -57,14 +67,19 @@ private slots:
         const QStringList &invalidated);
     void onRefreshTimeout();
     void onManualExpiryTimeout();
+    void onAbsenceSettleTimeout();
 
 private:
     void setAvailable(bool available);
     void setReading(bool reading);
     void setValid(bool valid);
     void setInhibited(bool inhibited);
+    void setOwnerState(const QString &state);
+    void setAbsenceSettled(bool settled);
     void setLastError(const QString &error);
     void invalidate(const QString &error);
+    void queryOwnerAsync();
+    void applyOwner(const QString &newOwner, const QString &emptyError);
     void subscribe();
     void unsubscribe();
     void readState();
@@ -77,8 +92,14 @@ private:
     KConfigWatcher::Ptr m_configWatcher;
     QTimer m_refreshTimer;
     QTimer m_expiryTimer;
+    QTimer m_absenceTimer;
     QString m_owner;
+    QString m_subscribedOwner;
+    QString m_ownerState = QStringLiteral("unknown");
+    quint64 m_connectionGeneration = 0;
+    quint64 m_ownerQueryGeneration = 0;
     quint64 m_readGeneration = 0;
+    int m_absenceSettleMs = 2000;
     bool m_monitoring = false;
     bool m_available = false;
     bool m_reading = false;
@@ -86,6 +107,7 @@ private:
     bool m_inhibited = false;
     bool m_manualActive = false;
     bool m_manualWritable = false;
+    bool m_absenceSettled = false;
     bool m_subscribed = false;
     QString m_lastError;
 };

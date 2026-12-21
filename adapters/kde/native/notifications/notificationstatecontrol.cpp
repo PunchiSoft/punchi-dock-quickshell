@@ -2,7 +2,6 @@
 #include "notificationstatecontrol.h"
 
 #include <KConfigGroup>
-#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusServiceWatcher>
@@ -15,10 +14,14 @@ const QString kService = QStringLiteral("org.freedesktop.Notifications");
 const QString kPath = QStringLiteral("/org/freedesktop/Notifications");
 const QString kInterface = QStringLiteral("org.freedesktop.Notifications");
 const QString kProperties = QStringLiteral("org.freedesktop.DBus.Properties");
+const QString kDbusService = QStringLiteral("org.freedesktop.DBus");
+const QString kDbusPath = QStringLiteral("/org/freedesktop/DBus");
+const QString kDbusInterface = QStringLiteral("org.freedesktop.DBus");
 const QString kConfigFile = QStringLiteral("plasmanotifyrc");
 const QString kDndGroup = QStringLiteral("DoNotDisturb");
 const char kUntilKey[] = "Until";
 constexpr qint64 kMaxExpiryTimerMs = 3600000;
+constexpr int kMaxAbsenceSettleMs = 60000;
 
 QVariant unwrap(QVariant value)
 {
@@ -40,6 +43,10 @@ NotificationStateControl::NotificationStateControl(QObject *parent) : QObject(pa
     connect(&m_expiryTimer, &QTimer::timeout, this,
         &NotificationStateControl::onManualExpiryTimeout);
 
+    m_absenceTimer.setSingleShot(true);
+    connect(&m_absenceTimer, &QTimer::timeout, this,
+        &NotificationStateControl::onAbsenceSettleTimeout);
+
     m_configWatcher = KConfigWatcher::create(m_config);
     connect(m_configWatcher.data(), &KConfigWatcher::configChanged, this,
         [this](const KConfigGroup &group, const QByteArrayList &keys) {
@@ -49,11 +56,21 @@ NotificationStateControl::NotificationStateControl(QObject *parent) : QObject(pa
     refreshManual();
 }
 
+void NotificationStateControl::setAbsenceSettleMs(int ms)
+{
+    const int clamped = std::clamp(ms, 0, kMaxAbsenceSettleMs);
+    if (m_absenceSettleMs == clamped) return;
+    m_absenceSettleMs = clamped;
+    emit absenceSettleMsChanged();
+}
+
 void NotificationStateControl::setMonitoring(bool monitoring)
 {
     if (m_monitoring == monitoring) return;
     m_monitoring = monitoring;
     emit monitoringChanged();
+    ++m_connectionGeneration;
+    ++m_ownerQueryGeneration;
     if (monitoring) {
         if (m_watcher == nullptr) {
             m_watcher = new QDBusServiceWatcher(kService, m_bus,
@@ -61,22 +78,24 @@ void NotificationStateControl::setMonitoring(bool monitoring)
             connect(m_watcher, &QDBusServiceWatcher::serviceOwnerChanged,
                 this, &NotificationStateControl::onServiceOwnerChanged);
         }
-        m_owner = m_bus.isConnected()
-            ? m_bus.interface()->serviceOwner(kService).value() : QString();
-        setAvailable(!m_owner.isEmpty());
-        if (m_owner.isEmpty()) {
-            invalidate(QStringLiteral("no-service"));
+        refreshManual();
+        if (!m_bus.isConnected()) {
+            m_absenceTimer.stop();
+            setAbsenceSettled(false);
+            setAvailable(false);
+            setOwnerState(QStringLiteral("bus-error"));
+            invalidate(QStringLiteral("bus-unavailable"));
             return;
         }
-        subscribe();
-        refreshManual();
-        readState();
+        queryOwnerAsync();
     } else {
         m_refreshTimer.stop();
         m_expiryTimer.stop();
+        m_absenceTimer.stop();
         unsubscribe();
         m_owner.clear();
-        ++m_readGeneration;
+        setAbsenceSettled(false);
+        setOwnerState(QStringLiteral("unknown"));
         setAvailable(false);
         invalidate(QStringLiteral("disabled"));
     }
@@ -110,6 +129,20 @@ void NotificationStateControl::setInhibited(bool inhibited)
     emit inhibitedChanged();
 }
 
+void NotificationStateControl::setOwnerState(const QString &state)
+{
+    if (m_ownerState == state) return;
+    m_ownerState = state;
+    emit ownerStateChanged();
+}
+
+void NotificationStateControl::setAbsenceSettled(bool settled)
+{
+    if (m_absenceSettled == settled) return;
+    m_absenceSettled = settled;
+    emit absenceSettledChanged();
+}
+
 void NotificationStateControl::setLastError(const QString &error)
 {
     if (m_lastError == error) return;
@@ -126,38 +159,109 @@ void NotificationStateControl::invalidate(const QString &error)
     setLastError(error);
 }
 
+void NotificationStateControl::queryOwnerAsync()
+{
+    if (!m_monitoring || !m_bus.isConnected()) return;
+    const quint64 connGeneration = m_connectionGeneration;
+    const quint64 queryGeneration = ++m_ownerQueryGeneration;
+    setOwnerState(QStringLiteral("checking"));
+    QDBusMessage message = QDBusMessage::createMethodCall(kDbusService, kDbusPath,
+        kDbusInterface, QStringLiteral("GetNameOwner"));
+    message << kService;
+    message.setAutoStartService(false);
+    auto *watcher = new QDBusPendingCallWatcher(
+        m_bus.asyncCall(message, 3000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, connGeneration, queryGeneration](QDBusPendingCallWatcher *call) {
+            call->deleteLater();
+            if (!m_monitoring || connGeneration != m_connectionGeneration
+                || queryGeneration != m_ownerQueryGeneration)
+                return;
+            if (call->isError()) {
+                if (call->error().name() == QStringLiteral("org.freedesktop.DBus.Error.NameHasNoOwner")) {
+                    applyOwner(QString(), QStringLiteral("no-service"));
+                    return;
+                }
+                m_absenceTimer.stop();
+                unsubscribe();
+                m_owner.clear();
+                setAbsenceSettled(false);
+                setAvailable(false);
+                setOwnerState(QStringLiteral("bus-error"));
+                invalidate(QStringLiteral("bus-error"));
+                return;
+            }
+            const QString owner = call->reply().arguments().isEmpty()
+                ? QString() : call->reply().arguments().first().toString();
+            applyOwner(owner, QStringLiteral("no-service"));
+        });
+}
+
+void NotificationStateControl::applyOwner(const QString &newOwner, const QString &emptyError)
+{
+    if (newOwner.isEmpty()) {
+        const bool alreadyAbsent = (m_ownerState == QStringLiteral("absent"));
+        unsubscribe();
+        m_owner.clear();
+        setAvailable(false);
+        setOwnerState(QStringLiteral("absent"));
+        invalidate(emptyError);
+        // Keep one single-shot settling deadline per continuous absence episode.
+        if (!alreadyAbsent) {
+            setAbsenceSettled(false);
+            m_absenceTimer.start(m_absenceSettleMs);
+        }
+        return;
+    }
+    m_absenceTimer.stop();
+    setAbsenceSettled(false);
+    unsubscribe();
+    m_owner = newOwner;
+    setOwnerState(QStringLiteral("present"));
+    setAvailable(true);
+    subscribe();
+    invalidate(QStringLiteral("owner-changed"));
+    readState();
+}
+
 void NotificationStateControl::subscribe()
 {
     if (m_subscribed || m_owner.isEmpty() || !m_monitoring) return;
-    m_subscribed = m_bus.connect(kService, kPath, kProperties,
+    m_subscribedOwner = m_owner;
+    m_subscribed = m_bus.connect(m_subscribedOwner, kPath, kProperties,
         QStringLiteral("PropertiesChanged"), this,
         SLOT(onPropertiesChanged(QString,QVariantMap,QStringList)));
+    if (!m_subscribed) m_subscribedOwner.clear();
 }
 
 void NotificationStateControl::unsubscribe()
 {
     if (!m_subscribed) return;
-    m_bus.disconnect(kService, kPath, kProperties,
+    m_bus.disconnect(m_subscribedOwner, kPath, kProperties,
         QStringLiteral("PropertiesChanged"), this,
         SLOT(onPropertiesChanged(QString,QVariantMap,QStringList)));
+    m_subscribedOwner.clear();
     m_subscribed = false;
 }
 
 void NotificationStateControl::readState()
 {
     if (!m_monitoring || m_owner.isEmpty()) return;
+    const quint64 connGeneration = m_connectionGeneration;
     const quint64 generation = ++m_readGeneration;
     const QString owner = m_owner;
-    QDBusMessage message = QDBusMessage::createMethodCall(kService, kPath,
+    QDBusMessage message = QDBusMessage::createMethodCall(owner, kPath,
         kProperties, QStringLiteral("Get"));
     message << kInterface << QStringLiteral("Inhibited");
+    message.setAutoStartService(false);
     setReading(true);
     auto *watcher = new QDBusPendingCallWatcher(
         m_bus.asyncCall(message, 3000), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-        [this, generation, owner](QDBusPendingCallWatcher *call) {
+        [this, connGeneration, generation, owner](QDBusPendingCallWatcher *call) {
             call->deleteLater();
-            if (!m_monitoring || generation != m_readGeneration || owner != m_owner)
+            if (!m_monitoring || connGeneration != m_connectionGeneration
+                || generation != m_readGeneration || owner != m_owner)
                 return;
             setReading(false);
             if (call->isError()) {
@@ -190,7 +294,18 @@ void NotificationStateControl::readState()
 void NotificationStateControl::refresh()
 {
     refreshManual();
-    if (m_monitoring && !m_owner.isEmpty()) m_refreshTimer.start();
+    if (!m_monitoring) return;
+    if (m_owner.isEmpty()) {
+        if (!m_bus.isConnected()) {
+            setOwnerState(QStringLiteral("bus-error"));
+            invalidate(QStringLiteral("bus-unavailable"));
+        } else if (m_ownerState == QStringLiteral("bus-error")
+            || m_ownerState == QStringLiteral("unknown")) {
+            queryOwnerAsync();
+        }
+        return;
+    }
+    m_refreshTimer.start();
 }
 
 void NotificationStateControl::onRefreshTimeout()
@@ -201,6 +316,13 @@ void NotificationStateControl::onRefreshTimeout()
 void NotificationStateControl::onManualExpiryTimeout()
 {
     refreshManual();
+}
+
+void NotificationStateControl::onAbsenceSettleTimeout()
+{
+    if (!m_monitoring || m_ownerState != QStringLiteral("absent") || !m_owner.isEmpty())
+        return;
+    setAbsenceSettled(true);
 }
 
 void NotificationStateControl::refreshManual()
@@ -273,16 +395,6 @@ void NotificationStateControl::onServiceOwnerChanged(const QString &service,
     Q_UNUSED(service)
     Q_UNUSED(oldOwner)
     if (!m_monitoring) return;
-    unsubscribe();
-    if (newOwner.isEmpty()) {
-        m_owner.clear();
-        setAvailable(false);
-        invalidate(QStringLiteral("no-service"));
-        return;
-    }
-    m_owner = newOwner;
-    setAvailable(true);
-    subscribe();
-    invalidate(QStringLiteral("owner-changed"));
-    readState();
+    ++m_ownerQueryGeneration;
+    applyOwner(newOwner, newOwner.isEmpty() ? QStringLiteral("no-service") : QStringLiteral("owner-changed"));
 }
