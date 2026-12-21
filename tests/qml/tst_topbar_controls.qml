@@ -58,6 +58,8 @@ TestCase {
         property bool available: true
         property bool reading: false
         property bool valid: true
+        property string ownerState: "present"
+        property bool absenceSettled: false
         property string lastError: ""
         property bool inhibited: false
         property bool manualActive: false
@@ -527,6 +529,8 @@ TestCase {
         notificationProvider.available = true
         notificationProvider.reading = false
         notificationProvider.valid = true
+        notificationProvider.ownerState = "present"
+        notificationProvider.absenceSettled = false
         notificationProvider.lastError = ""
         notificationProvider.inhibited = false
         notificationProvider.manualActive = false
@@ -1491,6 +1495,122 @@ TestCase {
         compare(tile.enabled, false)
     }
 
+    function test_dndTileSeparatesManualAndEffectiveStates(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {reducedMotion: true})
+        openControls(view)
+        const tile = findItem(view, "controlCenterTile-dnd")
+        const icon = findItem(tile, "controlCenterTileIcon")
+        const mark = findItem(tile, "controlCenterTileStatusMark")
+        const tip = findItem(tile, "controlCenterTileTooltip")
+        verify(tile !== null && icon !== null && mark !== null && tip !== null)
+
+        // Manual off + effective off -> regular bell, normal palette, no mark.
+        compare(icon.source, "notifications-symbolic")
+        compare(tile.accentActive, false)
+        compare(tile.Accessible.checked, false)
+        compare(mark.visible, false)
+        compare(tip.text, "Do Not Disturb is off.")
+        compare(tile.Accessible.description, "Do Not Disturb is off.")
+
+        // Manual on + effective on -> crossed bell, theme accent, no mark.
+        notificationProvider.manualActive = true
+        notificationProvider.inhibited = true
+        compare(icon.source, "notifications-disabled-symbolic")
+        compare(tile.accentActive, true)
+        compare(tile.Accessible.checked, true)
+        compare(mark.visible, false)
+        compare(tip.text, "Do Not Disturb is on.")
+        compare(tile.Accessible.description, "Do Not Disturb is on.")
+
+        // Manual off + effective on -> neutral crossed bell with info mark; checked stays false.
+        notificationProvider.manualActive = false
+        notificationProvider.inhibited = true
+        compare(icon.source, "notifications-disabled-symbolic")
+        compare(tile.accentActive, false)
+        compare(tile.Accessible.checked, false)
+        compare(mark.visible, true)
+        compare(mark.source, "dialog-information-symbolic")
+        compare(tile.Accessible.description, "Notifications are still muted.")
+        compare(tip.text, "Notifications are still muted.")
+
+        // Manual on + effective off -> neutral crossed bell, no mark; checked stays true.
+        notificationProvider.manualActive = true
+        notificationProvider.inhibited = false
+        compare(icon.source, "notifications-disabled-symbolic")
+        compare(tile.accentActive, false)
+        compare(tile.Accessible.checked, true)
+        compare(mark.visible, false)
+        compare(tile.Accessible.description, "Preference saved. The server reports that Do Not Disturb is off.")
+        compare(tip.text, "Preference saved. The server reports that Do Not Disturb is off.")
+
+        // Pending read -> bell follows saved preference with static clock mark.
+        notificationProvider.valid = false
+        notificationProvider.reading = true
+        compare(icon.source, "notifications-disabled-symbolic")
+        compare(tile.accentActive, false)
+        compare(tile.Accessible.checked, true)
+        compare(mark.visible, true)
+        compare(mark.source, "clock-symbolic")
+        compare(tile.Accessible.description, "Checking Do Not Disturb status…")
+        compare(tip.text, "Checking Do Not Disturb status…")
+
+        // Owner present, effective unknown -> bell follows preference with question mark.
+        notificationProvider.reading = false
+        notificationProvider.lastError = "unknown-property"
+        compare(icon.source, "notifications-disabled-symbolic")
+        compare(tile.accentActive, false)
+        compare(tile.Accessible.checked, true)
+        compare(mark.visible, true)
+        compare(mark.source, "help-contextual-symbolic")
+        compare(tile.Accessible.description, "Preference saved. Check notification settings to verify Do Not Disturb.")
+        compare(tip.text, "Preference saved. Check notification settings to verify Do Not Disturb.")
+
+        notificationProvider.manualActive = false
+        compare(icon.source, "notifications-symbolic")
+        compare(tile.Accessible.checked, false)
+        compare(tip.text, "This server cannot confirm Do Not Disturb. Check your notification settings.")
+
+        // Transient un-settled absence omits the absence warning and shows unknown.
+        notificationProvider.available = false
+        notificationProvider.ownerState = "absent"
+        notificationProvider.absenceSettled = false
+        compare(icon.source, "notifications-symbolic")
+        compare(tile.accentActive, false)
+        compare(tile.Accessible.checked, false)
+        compare(mark.visible, true)
+        compare(mark.source, "help-contextual-symbolic")
+        compare(tip.text, "Notification status is unknown. Check again later.")
+
+        // Bus error also stays unknown without showing the absence warning.
+        notificationProvider.ownerState = "bus-error"
+        compare(mark.source, "help-contextual-symbolic")
+        compare(tip.text, "Notification status is unknown. Check again later.")
+
+        // Confirmed settled absence shows the warning mark and approved guidance.
+        notificationProvider.ownerState = "absent"
+        notificationProvider.absenceSettled = true
+        compare(mark.visible, true)
+        compare(mark.source, "dialog-warning-symbolic")
+        compare(tip.text, "Notification service unavailable\nNo active server was detected. Check the Plasma Notifications widget or start your preferred notification service.")
+        compare(tile.Accessible.description, tip.text)
+
+        // Clicking when manual is off and provider keeps inhibition on sends one manual write.
+        notificationProvider.available = true
+        notificationProvider.ownerState = "present"
+        notificationProvider.absenceSettled = false
+        notificationProvider.valid = true
+        notificationProvider.inhibited = true
+        notificationProvider.manualActive = false
+        notificationProvider.manualReturnValue = false
+        mouseClick(tile)
+        compare(notificationProvider.manualRequests, [true])
+        compare(tile.Accessible.checked, false)
+        compare(tile.accentActive, false)
+        compare(mark.visible, true)
+        compare(mark.source, "dialog-information-symbolic")
+    }
+
     function test_automaticContextualControlsHaveOneVisibleLocation(): void {
         resetFakes()
         mediaProvider.players=[mediaPlayerA]
@@ -2210,6 +2330,8 @@ TestCase {
         notificationProvider.available = true
         notificationProvider.reading = false
         notificationProvider.valid = true
+        notificationProvider.ownerState = "present"
+        notificationProvider.absenceSettled = false
         notificationProvider.lastError = ""
         notificationProvider.inhibited = false
         notificationProvider.manualActive = false

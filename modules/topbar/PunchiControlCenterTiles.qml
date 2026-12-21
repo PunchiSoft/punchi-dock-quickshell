@@ -232,13 +232,59 @@ ColumnLayout {
                     return entry && Object.keys(entry).length > 0 ? entry : null
                 }
                 readonly property bool dndActive: tile.isDnd && root.dndControl?.active === true
+                readonly property bool dndManualActive: tile.isDnd && root.dndControl?.manualActive === true
+                readonly property string dndOwnerState: !tile.isDnd || !root.dndControl ? "unknown"
+                    : (typeof root.dndControl.ownerState === "string"
+                        ? root.dndControl.ownerState
+                        : (root.dndControl.available ? "present" : "unknown"))
+                readonly property bool dndAbsenceConfirmed: tile.isDnd && root.dndControl !== null
+                    && tile.dndOwnerState === "absent" && root.dndControl.absenceSettled === true
+                readonly property bool dndOwnerPresent: tile.dndOwnerState === "present"
+                readonly property string dndEffectiveState: !tile.isDnd || !root.dndControl ? "unknown"
+                    : (typeof root.dndControl.effectiveState === "string"
+                        ? root.dndControl.effectiveState
+                        : (tile.dndActive ? "on" : "off"))
+                readonly property bool dndCrossed: tile.dndManualActive || tile.dndEffectiveState === "on"
+                readonly property string dndStatusMessage: {
+                    if (!tile.isDnd || !root.dndControl) return ""
+                    if (tile.dndAbsenceConfirmed)
+                        return qsTr("%1\n%2")
+                            .arg(qsTr("Notification service unavailable"))
+                            .arg(qsTr("No active server was detected. Check the Plasma Notifications widget or start your preferred notification service."))
+                    if (tile.dndEffectiveState === "checking")
+                        return qsTr("Checking Do Not Disturb status…")
+                    if (!tile.dndManualActive && tile.dndEffectiveState === "off")
+                        return qsTr("Do Not Disturb is off.")
+                    if (tile.dndManualActive && tile.dndEffectiveState === "on")
+                        return qsTr("Do Not Disturb is on.")
+                    if (!tile.dndManualActive && tile.dndEffectiveState === "on")
+                        return qsTr("Notifications are still muted.")
+                    if (tile.dndManualActive && tile.dndEffectiveState === "off")
+                        return qsTr("Preference saved. The server reports that Do Not Disturb is off.")
+                    if (tile.dndOwnerPresent)
+                        return tile.dndManualActive
+                            ? qsTr("Preference saved. Check notification settings to verify Do Not Disturb.")
+                            : qsTr("This server cannot confirm Do Not Disturb. Check your notification settings.")
+                    return qsTr("Notification status is unknown. Check again later.")
+                }
+                readonly property string statusMarkIcon: (!tile.isDnd || !root.dndControl) ? ""
+                    : tile.dndAbsenceConfirmed ? "dialog-warning-symbolic"
+                    : tile.dndEffectiveState === "checking" ? "clock-symbolic"
+                    : tile.dndEffectiveState === "unknown" ? "help-contextual-symbolic"
+                    : (!tile.dndManualActive && tile.dndEffectiveState === "on") ? "dialog-information-symbolic"
+                    : ""
+                readonly property string statusMarkFallback:
+                    tile.statusMarkIcon === "dialog-warning-symbolic" ? "dialog-warning"
+                    : tile.statusMarkIcon === "dialog-information-symbolic" ? "dialog-information" : ""
                 readonly property bool inhibitActive: tile.isInhibit
                     && !!(root.energyControl && root.energyControl.manuallyInhibited === true)
                 readonly property bool airplaneActive: tile.isAirplane
                     && !!(root.airplaneControl && root.airplaneControl.active === true)
                 readonly property bool hotspotActive: tile.isHotspot
                     && !!(root.networkControl && root.networkControl.hotspotActive === true)
-                readonly property bool accentActive: tile.tileActive
+                readonly property bool accentActive: tile.isDnd
+                    ? (tile.dndManualActive && tile.dndEffectiveState === "on")
+                    : tile.tileActive
                 readonly property color accentColor: Kirigami.Theme.highlightColor
                 readonly property bool dndInteractive: !tile.isDnd
                     || !root.dndControl || root.dndControl.canToggle === true
@@ -281,13 +327,15 @@ ColumnLayout {
                             : root.networkControl.hotspotHasSavedConnection
                                 ? qsTr("Start Wi-Fi Hotspot · Right-click to configure")
                                 : qsTr("Configure Wi-Fi Hotspot"))
+                    : tile.isDnd && root.dndControl
+                        ? tile.dndStatusMessage
                     : tile.label
                 readonly property string glyph: tile.isApp
                     ? ((tile.appEntry && tile.appEntry.appIconName && tile.appEntry.appIconName.length > 0)
                         ? tile.appEntry.appIconName
                         : ((tile.appEntry && tile.appEntry.iconName && tile.appEntry.iconName.length > 0)
                             ? tile.appEntry.iconName : "application-x-executable"))
-                    : root.colorfulGlyph(modelData, dndActive, inhibitActive, airplaneActive)
+                    : root.colorfulGlyph(modelData, dndCrossed, inhibitActive, airplaneActive)
 
                 objectName: "controlCenterTile-" + (tile.isApp ? "app-" + tile.desktopId : modelData)
                 PunchiPointerCursor {}
@@ -315,7 +363,7 @@ ColumnLayout {
                 Accessible.name: label
                 Accessible.checkable: tile.isDnd || tile.isInhibit || tile.isStorage || tile.isDesktopPeek
                     || tile.isAirplane || tile.isHotspot
-                Accessible.checked: tile.tileActive
+                Accessible.checked: tile.isDnd ? tile.dndManualActive : tile.tileActive
                 Accessible.description: tile.isApp
                     ? qsTr("Quick launch app · Right-click or press Menu to remove")
                     : tile.isDisplay
@@ -330,12 +378,13 @@ ColumnLayout {
                     : tile.isInhibit
                         ? (tile.inhibitActive ? qsTr("Sleep and screen locking blocked")
                             : qsTr("Sleep and screen locking allowed"))
-                    : tile.isDnd ? (root.dndControl?.statusText || "") : ""
+                    : tile.isDnd ? tile.dndStatusMessage : ""
                 PunchiBalloonTooltip {
                     objectName: "controlCenterTileTooltip"
                     targetItem: tile
                     text: tile.tooltipLabel
-                    visible: tile.hovered && !tile.pressed && !viewport.animatingPage && tile.tooltipLabel.length > 0
+                    visible: (tile.hovered || (tile.isDnd && tile.visualFocus))
+                        && !tile.pressed && !viewport.animatingPage && tile.tooltipLabel.length > 0
                 }
                 TapHandler {
                     enabled: tile.isDnd || tile.isDisplay || tile.isApp || tile.isHotspot
@@ -418,6 +467,23 @@ ColumnLayout {
                         isMask: !tile.isApp
                         color: tile.accentActive ? tile.accentColor : Kirigami.Theme.textColor
                         opacity: tile.enabled ? 1.0 : 0.45
+                        Accessible.ignored: true
+                    }
+                    Kirigami.Icon {
+                        objectName: "controlCenterTileStatusMark"
+                        visible: tile.statusMarkIcon.length > 0
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.topMargin: Math.max(1, Math.round(Kirigami.Units.smallSpacing / 2))
+                        anchors.rightMargin: Math.max(1, Math.round(Kirigami.Units.smallSpacing / 2))
+                        width: Kirigami.Units.iconSizes.small
+                        height: Kirigami.Units.iconSizes.small
+                        smooth: true
+                        source: tile.statusMarkIcon
+                        fallback: tile.statusMarkFallback
+                        isMask: true
+                        color: Kirigami.Theme.textColor
+                        opacity: tile.enabled ? 0.85 : 0.45
                         Accessible.ignored: true
                     }
                     Rectangle {
