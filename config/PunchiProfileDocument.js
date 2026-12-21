@@ -47,7 +47,8 @@ function utf8ByteLength(text) {
 
 const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "recentApplicationsEnabled", "updateBadgeEnabled", "runningMarkersFollowDesktop",
-    "avoidInnerEdgeAutoHide", "topBarEnabled", "topBarFloatingAttachOnContact", "controlCenterCustom",
+    "avoidInnerEdgeAutoHide", "topBarEnabled", "notificationFallbackEnabled",
+    "notificationFallbackHistoryEnabled", "topBarFloatingAttachOnContact", "controlCenterCustom",
     "topBarMenuButtonShowText", "topBarClockShowCpuPill", "topBarClockShowMediaPill",
     "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor",
     "topBarClockShowWeatherPill", "topBarPowerProfileColorEnabled", "topBarThirdPartyTrayEnabled", "topBarShowBatteryPercentage",

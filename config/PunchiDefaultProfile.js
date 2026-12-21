@@ -69,6 +69,11 @@ const profile = {
     // The optional top panel. Off on a new install, in every profile written
     // before the field existed, and after Reset defaults.
     topBarEnabled: false,
+    // Optional fallback org.freedesktop.Notifications server (top panel only).
+    // Always off by default so Plasma or any third-party daemon keeps ownership.
+    notificationFallbackEnabled: false,
+    // Optional in-memory history for fallback-originated notifications only.
+    notificationFallbackHistoryEnabled: false,
     // The panel keeps the established behaviour for profiles that predate
     // these fields: always visible, opaque and floating with its popups.
     topBarVisibility: "reserve",
