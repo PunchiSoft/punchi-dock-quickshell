@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add an opt-in, default-off, top-panel-only fallback
+  `org.freedesktop.Notifications` server (`NotificationFallbackServer`,
+  `PunchiNotificationFallbackAdapter`, `PunchiNotificationFallbackService`,
+  `PunchiNotificationPopupStack`) that never replaces an existing owner
+  (`DontQueueService | AllowReplacement`), fails closed on screen lock or
+  unknown lock state, supports plain-text popups (max 3), actions, bounded
+  queues (32 live / 256 KiB), caller-scoped KDE `Inhibit`/`UnInhibit`/`Inhibited`,
+  and optional default-off in-memory session history (50 records / 512 KiB,
+  cleared on lock, handover, opt-out, and shutdown).
 - Observe `org.freedesktop.Notifications` passively and asynchronously in
   `NotificationStateControl` (`GetNameOwner` and `Properties.Get` targeting the
   confirmed unique owner with `setAutoStartService(false)`, generation guards,
