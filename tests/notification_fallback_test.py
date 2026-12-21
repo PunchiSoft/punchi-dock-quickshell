@@ -278,7 +278,77 @@ ShellRoot {
             time.sleep(0.15)
             assert not bus.name_has_owner(SERVICE), 'Fallback must release bus name on opt-out'
 
-            print('Notification fallback ownership, handover, bounds, lock privacy, KDE Inhibit, and history: passed')
+            # 10. Real wired regression: NotificationStateControl + NotificationFallbackServer
+            # sharing the same session bus must NOT self-release or unregister the object
+            # when the observer reports ownerState="present" for our own unique bus name.
+            wired_shell = work / 'wired.qml'
+            wired_shell.write_text('''import QtQuick
+import Quickshell
+import Quickshell.Io
+import Punchi.Kde as Native
+ShellRoot {
+    Native.NotificationStateControl {
+        id: observer
+        monitoring: true
+        absenceSettleMs: 150
+    }
+    Native.NotificationFallbackServer {
+        id: fallback
+        enabled: true
+        ownerState: observer.ownerState
+        absenceSettled: observer.absenceSettled
+        manualDndActive: observer.manualActive
+    }
+    IpcHandler {
+        target: "fb"
+        function state(): string {
+            return JSON.stringify({
+                owning: fallback.owning,
+                ownerState: observer.ownerState,
+                absenceSettled: observer.absenceSettled,
+                observerValid: observer.valid,
+                observerInhibited: observer.inhibited,
+                liveCount: fallback.liveCount,
+                attemptCount: fallback.attemptCount,
+                popups: fallback.activePopups
+            })
+        }
+        function disable(): bool { fallback.enabled = false; return true }
+    }
+}
+''')
+            wired_proc = subprocess.Popen(['qs', '-p', str(wired_shell), '--no-color'],
+                                          env=env, stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT, text=True)
+            try:
+                screensaver.ActiveChanged(False)
+                state = wait_for(wired_shell, lambda s: s['owning'] is True and s['ownerState'] == 'present')
+                time.sleep(0.3)
+                state = read_state(wired_shell)
+                assert state['owning'] is True, f'Fallback self-released on own owner event: {state!r}'
+                assert state['attemptCount'] == 1, state
+                w_proxy = bus.get_object(SERVICE, PATH)
+                w_iface = dbus.Interface(w_proxy, SERVICE)
+                wid = int(w_iface.Notify('WiredTest', 0, '', 'Hello', 'Live body', [], {}, 0))
+                assert wid > 0
+                state = wait_for(wired_shell, lambda s: s['liveCount'] == 1 and len(s['popups']) == 1)
+                assert state['popups'][0]['summary'] == 'Hello', state['popups']
+                assert state['observerValid'] is True, state
+                assert state['observerInhibited'] is False, state
+                w_iface.CloseNotification(wid)
+                ipc(wired_shell, 'disable')
+                wait_for(wired_shell, lambda s: s['owning'] is False)
+                time.sleep(0.15)
+                assert not bus.name_has_owner(SERVICE), 'Wired fallback must release bus name on disable'
+            finally:
+                wired_proc.terminate()
+                try:
+                    wired_proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    wired_proc.kill()
+                    wired_proc.wait()
+
+            print('Notification fallback ownership, handover, bounds, lock privacy, KDE Inhibit, history, and wired self-owner test: passed')
         finally:
             process.terminate()
             try:
