@@ -463,6 +463,21 @@ the KDE pairing wizard.
   on screen lock or unknown lock state, and releases immediately on handover,
   opt-out, panel disable, or shutdown. Disabling the setting reverts to
   passive observation without restarting Plasma.
+  and never registers as a second notification server. `NotificationStateControl`
+  observes owner changes passively via `QDBusServiceWatcher`, resolves the
+  unique owner asynchronously with `GetNameOwner` (`setAutoStartService(false)`),
+  reads `Inhibited` from that confirmed unique owner without auto-starting an
+  activatable service, and distinguishes a confirmed settled absence from a
+  pending read, a bus error, or an owner lacking `Inhibited` (using a single
+  cancellable settling timer per continuous absence episode). The Control
+  Centre tile keeps manual preference (`Accessible.checked` and click target)
+  separate from confirmed effective inhibition, highlights only when both agree
+  as active, shows a single static symbolic status mark for external inhibition,
+  pending checks, unknown status, or confirmed absence, and keeps matching
+  tooltip and accessible descriptions on hover and keyboard focus. Manual
+  toggling reads and writes only `[DoNotDisturb] Until` in `plasmanotifyrc`
+  (`KConfigWatcher` / `KConfig::Notify`) so external app or fullscreen
+  inhibitors remain untouched, and delegates full rules to `kcm_notifications`.
 - Standard WPA/PSK/SAE passphrase connections use NetworkManager's
   `AddAndActivateConnection` D-Bus flow via `WifiConnector` (honoring the
   card's **Auto-connect** toggle without claiming secret-agent ownership), while
