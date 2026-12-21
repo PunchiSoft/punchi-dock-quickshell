@@ -9,6 +9,20 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Observe `org.freedesktop.Notifications` passively and asynchronously in
+  `NotificationStateControl` (`GetNameOwner` and `Properties.Get` targeting the
+  confirmed unique owner with `setAutoStartService(false)`, generation guards,
+  and a single cancellable absence-settling deadline), separating `ownerState`
+  (`unknown`, `checking`, `present`, `absent`, `bus-error`) and
+  `absenceSettled` without polling or claiming notification ownership.
+- Separate manual Do Not Disturb preference from confirmed effective inhibition
+  on the Control Centre tile (`PunchiDoNotDisturbService`,
+  `PunchiControlCenterTiles`): `Accessible.checked` reflects the saved
+  preference, theme accent appears only when both match as active, a single
+  static status mark distinguishes external inhibition, checking, unknown
+  status, and confirmed absence, and hover/keyboard tooltips match the
+  accessible description.
+
 - Fix top-panel popups (Wi-Fi and the other indicators, tray menus, quick
   controls, calendar) reopening when their own trigger was clicked again: a
   press on the trigger no longer closes the card ahead of the click, so the

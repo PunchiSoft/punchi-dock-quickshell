@@ -18,6 +18,8 @@ QtObject {
     readonly property bool inhibited: root.control.inhibited
     readonly property bool manualActive: root.control.manualActive
     readonly property bool manualWritable: root.control.manualWritable
+    readonly property string ownerState: root.control.ownerState
+    readonly property bool absenceSettled: root.control.absenceSettled
     readonly property string lastError: root.control.lastError
     function refresh(): void { root.control.refresh() }
     function setManualEnabled(enabled: bool): bool {

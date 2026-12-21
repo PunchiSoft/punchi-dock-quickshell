@@ -20,11 +20,22 @@ QtObject {
         && root.provider.manualActive === true
     readonly property bool manualWritable: root.provider !== null
         && root.provider.manualWritable === true
+    readonly property string ownerState: root.provider !== null
+        && typeof root.provider.ownerState === "string"
+        ? root.provider.ownerState
+        : (root.available ? "present" : "unknown")
+    readonly property bool absenceSettled: root.provider !== null
+        && root.provider.absenceSettled === true
+    readonly property string effectiveState: root.ownerState === "checking" ? "checking"
+        : !root.available ? "unknown"
+        : root.reading && !root.valid ? "checking"
+        : !root.valid ? "unknown"
+        : root.active ? "on" : "off"
     readonly property bool canToggle: root.manualWritable
-    readonly property string statusText: !root.available ? qsTr("Unavailable")
-        : root.reading && !root.valid ? qsTr("Checking")
-        : !root.valid ? qsTr("Unavailable")
-        : root.active ? qsTr("On") : qsTr("Off")
+    readonly property string statusText: root.effectiveState === "checking" ? qsTr("Checking")
+        : root.effectiveState === "on" ? qsTr("On")
+        : root.effectiveState === "off" ? qsTr("Off")
+        : qsTr("Unavailable")
     function setManualEnabled(enabled: bool): bool {
         if (!root.canToggle || typeof root.provider.setManualEnabled !== "function")
             return false

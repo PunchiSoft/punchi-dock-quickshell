@@ -177,7 +177,7 @@ ShellRoot {
         probe.checkProperties(notificationHistory, "PunchiNotificationHistoryAdapter", ["available"])
         probe.checkMethods(notificationState, "PunchiNotificationStateAdapter", ["refresh", "setManualEnabled"])
         probe.checkProperties(notificationState, "PunchiNotificationStateAdapter",
-            ["available", "reading", "valid", "inhibited", "manualActive", "manualWritable", "lastError"])
+            ["available", "reading", "valid", "inhibited", "manualActive", "manualWritable", "ownerState", "absenceSettled", "lastError"])
         probe.checkMethods(brightness, "PunchiBrightnessAdapter", ["refresh", "setPercent"])
         probe.checkProperties(brightness, "PunchiBrightnessAdapter",
             ["available", "displays", "pending", "lastTarget", "lastPercent",
