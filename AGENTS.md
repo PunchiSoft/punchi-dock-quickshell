@@ -12,9 +12,19 @@ Rust is optional. Product scope and current capabilities live in README.md.
 
 ## Safe coexistence — current operating contract
 
-Keep Plasma running. Do not remove panels, claim notification/tray/polkit
-ownership, install autostart, or replace the session. `scripts-user/start.sh` runs
-this project's configuration in the foreground.
+Keep Plasma running. Do not remove panels, claim tray/polkit ownership, install
+autostart, or replace the session. `scripts-user/start.sh` runs this project's
+configuration in the foreground.
+
+By default Punchi Dock Quickshell does not claim `org.freedesktop.Notifications`.
+As a narrowly scoped opt-in exception, when the user explicitly enables
+`notificationFallbackEnabled` (default `false`) while the top panel is active
+and `org.freedesktop.Notifications` remains absent past its settling deadline, a
+single coordinator in `Punchi.Kde` may attempt one non-queued registration per
+absence episode (`DontQueueService | AllowReplacement`, never replacing an
+existing owner), fail closed on lock/unknown lock state, persist no history to
+disk, and release ownership immediately on loss, opt-out, panel disable, or
+shutdown.
 
 The global KWin minimize effect changes only after an explicit user selection and
 only within `exclusiveGroup=minimize`. Before the first write, capture the presence

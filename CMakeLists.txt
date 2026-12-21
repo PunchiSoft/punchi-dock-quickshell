@@ -101,6 +101,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/media/audiospectrumcontrol.h adapters/kde/native/media/audiospectrumcontrol.cpp
         adapters/kde/native/notifications/notificationhistorylauncher.h adapters/kde/native/notifications/notificationhistorylauncher.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
+        adapters/kde/native/notifications/notificationfallbackserver.h adapters/kde/native/notifications/notificationfallbackserver.cpp
         adapters/kde/native/power/energycontrol.h adapters/kde/native/power/energycontrol.cpp
         adapters/kde/native/power/energyparser.h adapters/kde/native/power/energyparser.cpp
         adapters/kde/native/power/inhibitionlease.h adapters/kde/native/power/inhibitionlease.cpp
@@ -544,6 +545,11 @@ if(BUILD_TESTING)
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/dnd_state_test.py)
     set_tests_properties(dnd_state PROPERTIES TIMEOUT 45)
+    add_test(NAME notification_fallback COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/notification_fallback_test.py)
+    set_tests_properties(notification_fallback PROPERTIES TIMEOUT 45)
     add_test(NAME energy_state COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py
@@ -775,6 +781,7 @@ if(BUILD_TESTING)
         wifi_connector
         runtime_memory_control
         dnd_state
+        notification_fallback
         energy_state
         clipboard_runtime
         audio_preferences_runtime
