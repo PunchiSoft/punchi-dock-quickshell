@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Reopen a folder kept in memory without listing it again: `FolderContents`
+  updates the kept rows in place (`keepRows`), so the popup keeps the entries
+  it already built and changes made while it was closed still arrive.
+
 - Create the moving copy of an entry label only from its first reveal, which
   halves the cost of building a folder, menu or fan entry.
 

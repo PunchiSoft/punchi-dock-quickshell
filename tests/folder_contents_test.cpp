@@ -298,6 +298,43 @@ private slots:
         QVERIFY(!contents.ready());
         contents.setActive(false);
     }
+    // A kept folder reopens with its rows in place: no reset or removal, so the
+    // views keep their delegates, and changes made while closed still arrive.
+    void keptRowsReopenWithoutResetAndCatchUp() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        write(owned.filePath("a.txt"));
+        write(owned.filePath("b.txt"));
+
+        FolderContents contents;
+        contents.setKeepRows(true);
+        contents.setLocation(QUrl::fromLocalFile(owned.path()));
+        contents.setActive(true);
+        QTRY_VERIFY(contents.ready());
+        QCOMPARE(contents.count(), 2);
+        contents.setActive(false);
+
+        write(owned.filePath("c.txt"));
+        QSignalSpy resets(&contents, &QAbstractItemModel::modelReset);
+        QSignalSpy removals(&contents, &QAbstractItemModel::rowsRemoved);
+        contents.setActive(true);
+        QVERIFY(contents.ready());
+        QCOMPARE(contents.count(), 2);
+        QTRY_COMPARE(contents.count(), 3);
+        QTRY_VERIFY(!contents.loading());
+        QVERIFY(contents.ready());
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(removals.count(), 0);
+        contents.setActive(false);
+
+        // Without keepRows a reopen lists the folder again from nothing.
+        contents.setKeepRows(false);
+        contents.setActive(true);
+        QVERIFY(!contents.ready());
+        QTRY_VERIFY(contents.ready());
+        QCOMPARE(contents.count(), 3);
+        contents.setActive(false);
+    }
 };
 QTEST_MAIN(FolderContentsTest)
 #include "folder_contents_test.moc"

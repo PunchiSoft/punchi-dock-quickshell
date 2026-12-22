@@ -122,6 +122,7 @@ FolderContents::FolderContents(QObject *parent) : QIdentityProxyModel(parent)
         m_loading = false;
         if (m_active && m_error.isEmpty())
             m_ready = true;
+        m_listed = m_ready;
         emit stateChanged();
     });
     connect(lister, qOverload<>(&KCoreDirLister::canceled), this, [this] {
@@ -132,6 +133,7 @@ FolderContents::FolderContents(QObject *parent) : QIdentityProxyModel(parent)
         m_error = job->errorString();
         m_loading = false;
         m_ready = false;
+        m_listed = false;
         emit stateChanged();
     });
     // Stop the source once it has produced one row past the ceiling. A huge
@@ -220,6 +222,7 @@ void FolderContents::setLocation(const QUrl &url)
 {
     if (!localUrl(url) || url == m_location) return;
     m_location = url;
+    m_listed = false;
     updateStandardDirFilter();
     emit locationChanged();
     if (m_active) refresh();
@@ -233,9 +236,24 @@ void FolderContents::setActive(bool value)
     else { m_directory.dirLister()->stop(); m_loading = false; m_ready = false; emit stateChanged(); }
     emit activeChanged();
 }
+void FolderContents::setKeepRows(bool value)
+{
+    if (m_keepRows == value) return;
+    m_keepRows = value;
+    emit keepRowsChanged();
+}
 void FolderContents::refresh()
 {
-    m_directory.dirLister()->stop();
+    auto *lister = m_directory.dirLister();
+    if (m_keepRows && m_listed && lister->url() == m_location) {
+        m_error.clear();
+        m_ready = true;
+        emit stateChanged();
+        lister->updateDirectory(m_location);
+        return;
+    }
+    m_listed = false;
+    lister->stop();
     m_error.clear();
     m_loading = true;
     m_ready = false;

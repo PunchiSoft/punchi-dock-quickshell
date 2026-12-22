@@ -86,6 +86,7 @@ Popup {
         // Home shows the standard KDE/XDG user folders at its root. Navigating
         // into one of them clears the filter through the changed location.
         standardUserDirsOnly: root.homeContainer
+        keepRows: !!root.container && ["afterOpen", "startup"].indexOf(root.container.memoryMode) >= 0
         // Entries the owner kept out of this container. An empty list shows the
         // folder as it is, so new files appear without another choice.
         hiddenEntries: root.container && Array.isArray(root.container.hiddenEntries)

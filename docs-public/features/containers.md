@@ -46,7 +46,8 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
   without polling, so opening the container shows KIO's in-memory rows at once
   while KIO re-reads the folder behind them. Keeping a folder costs about 1 kB
   per entry; a folder past the 5,000-entry ceiling, or one that cannot be
-  listed, is not kept.
+  listed, is not kept. Reopening a kept folder updates its rows in place
+  instead of listing it again, so the popup keeps the entries it already built.
 
 The listing is a native `KDirModel` provider with a sort proxy. Navigation history
 and file-opening intents belong to `PunchiFolderNavigationController`; the
