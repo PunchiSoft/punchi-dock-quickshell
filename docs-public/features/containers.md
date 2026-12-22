@@ -48,9 +48,9 @@ ready for the next opening. File contents are not copied.
 
 | Mode | When the background listing starts |
 | --- | --- |
-| **Never** (default) | The folder loads on demand. Choose this for the lowest idle memory use. |
-| **After first opening** | Once you open this shortcut in the current session. |
-| **From startup** | A few seconds after startup, or sooner if you open the folder. |
+| **Never (lowest RAM)** (default) | The folder loads on demand. Choose this for the lowest idle memory use. |
+| **After first opening (balanced)** | Once you open this shortcut in the current session. |
+| **From startup (more RAM)** | A few seconds after startup, or sooner if you open the folder. |
 
 The dock checks pinned folders in order, one at a time. Up to four root
 folders share a budget of **5,000 entries**, including hidden files. Hidden

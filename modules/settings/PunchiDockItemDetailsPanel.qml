@@ -162,7 +162,7 @@ Pane {
                     id: memoryModeSetting
                     objectName: "containerMemoryMode"
                     Layout.fillWidth: true
-                    model: [qsTr("Never"), qsTr("After first opening"), qsTr("From startup")]
+                    model: [qsTr("Never (lowest RAM)"), qsTr("After first opening (balanced)"), qsTr("From startup (more RAM)")]
                     currentIndex: Math.max(0, root.memoryModes.indexOf(root.memoryMode))
                     Accessible.name: qsTr("Keep folder in memory")
                     onActivated: {
