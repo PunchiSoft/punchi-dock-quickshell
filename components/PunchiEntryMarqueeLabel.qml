@@ -29,7 +29,11 @@ Item {
     readonly property bool revealFullText: overflowing && (hovered || focused)
     readonly property bool fullNameTooltipVisible: overflowing && !motionEnabled && (hovered || focused)
     readonly property real terminalOffset: Math.min(0, viewportWidth - naturalTextWidth)
-    readonly property real scrollOffset: movingText.x
+    readonly property real scrollOffset: movingLoader.item ? (movingLoader.item as Item).x : 0
+    // A listing builds many labels and few are ever read in full, so the
+    // moving copy exists only from the first reveal on.
+    property bool movingTextNeeded: false
+    onRevealFullTextChanged: if (revealFullText && motionEnabled) movingTextNeeded = true
     implicitHeight: Math.ceil(fontMetrics.height)
     Accessible.ignored: true
 
@@ -80,37 +84,49 @@ Item {
             }
         }
 
-        PunchiPopupShadowLabel {
-            id: movingText
-            objectName: "folderMarqueeMovingText"
-            x: root.revealFullText && root.motionEnabled ? root.terminalOffset : 0
-            width: root.naturalTextWidth
+        Loader {
+            id: movingLoader
+            active: root.movingTextNeeded
             height: parent.height
-            text: root.text
-            font: root.font
-            color: root.color
-            shadowEnabled: root.shadowEnabled
-            textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignLeft
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideNone
-            maximumLineCount: 1
-            opacity: root.revealFullText && root.motionEnabled ? 1 : 0
-            visible: opacity > 0.001
-            Accessible.ignored: true
-            Behavior on x {
-                enabled: root.motionEnabled
-                SmoothedAnimation {
-                    velocity: Math.max(1, Kirigami.Units.gridUnit * 0.65 * 1000
-                        / Math.max(1, Kirigami.Units.longDuration))
-                    easing.type: PunchiMotion.referenceInOutQuad
+            sourceComponent: Component {
+            PunchiPopupShadowLabel {
+                id: movingText
+                objectName: "folderMarqueeMovingText"
+                // Created at rest and bound after, so the first reveal animates too.
+                x: 0
+                width: root.naturalTextWidth
+                height: movingLoader.height
+                text: root.text
+                font: root.font
+                color: root.color
+                shadowEnabled: root.shadowEnabled
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignLeft
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideNone
+                maximumLineCount: 1
+                opacity: 0
+                visible: opacity > 0.001
+                Component.onCompleted: {
+                    x = Qt.binding(function() { return root.revealFullText && root.motionEnabled ? root.terminalOffset : 0 })
+                    opacity = Qt.binding(function() { return root.revealFullText && root.motionEnabled ? 1 : 0 })
                 }
-            }
-            Behavior on opacity {
-                enabled: root.motionEnabled
-                NumberAnimation {
-                    duration: Kirigami.Units.veryShortDuration
-                    easing.type: PunchiMotion.referenceOutQuad
+                Accessible.ignored: true
+                Behavior on x {
+                    enabled: root.motionEnabled
+                    SmoothedAnimation {
+                        velocity: Math.max(1, Kirigami.Units.gridUnit * 0.65 * 1000
+                            / Math.max(1, Kirigami.Units.longDuration))
+                        easing.type: PunchiMotion.referenceInOutQuad
+                    }
+                }
+                Behavior on opacity {
+                    enabled: root.motionEnabled
+                    NumberAnimation {
+                        duration: Kirigami.Units.veryShortDuration
+                        easing.type: PunchiMotion.referenceOutQuad
+                    }
+                }
                 }
             }
         }

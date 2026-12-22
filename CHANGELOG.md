@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Create the moving copy of an entry label only from its first reveal, which
+  halves the cost of building a folder, menu or fan entry.
+
 - Build rows only in the folder presentation on screen: a hidden grid or list
   keeps its model but no area, so opening in the fan or the list no longer
   creates the other views' entries.
