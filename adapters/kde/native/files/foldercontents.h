@@ -24,6 +24,9 @@ class FolderContents : public QIdentityProxyModel
         WRITE setStandardUserDirsOnly NOTIFY standardUserDirsOnlyChanged)
     Q_PROPERTY(QUrl location READ location WRITE setLocation NOTIFY locationChanged)
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+    // Reopening a folder kept in memory updates its rows in place instead of
+    // listing it again, so the views keep their delegates.
+    Q_PROPERTY(bool keepRows READ keepRows WRITE setKeepRows NOTIFY keepRowsChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY stateChanged)
     Q_PROPERTY(bool ready READ ready NOTIFY stateChanged)
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
@@ -48,6 +51,8 @@ public:
     void setLocation(const QUrl &url);
     bool active() const { return m_active; }
     void setActive(bool value);
+    bool keepRows() const { return m_keepRows; }
+    void setKeepRows(bool value);
     bool loading() const { return m_loading; }
     bool ready() const { return m_ready; }
     QString error() const { return m_error; }
@@ -71,6 +76,7 @@ Q_SIGNALS:
     void standardUserDirsOnlyChanged();
     void locationChanged();
     void activeChanged();
+    void keepRowsChanged();
     void stateChanged();
     void entriesChanged();
     void sortModeChanged();
@@ -88,6 +94,10 @@ private:
     QSet<QString> m_standardUserDirs;
     bool m_standardUserDirsOnly = false;
     bool m_active = false, m_loading = false, m_ready = false;
+    bool m_keepRows = false;
+    // Every row of m_location was listed, so an update can replace the listing.
+    bool m_listed = false;
+    bool m_reloadPending = false;
     QString m_error;
     int m_revision = 0;
 };

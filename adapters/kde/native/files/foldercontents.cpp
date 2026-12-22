@@ -122,16 +122,34 @@ FolderContents::FolderContents(QObject *parent) : QIdentityProxyModel(parent)
         m_loading = false;
         if (m_active && m_error.isEmpty())
             m_ready = true;
+        m_listed = m_ready;
         emit stateChanged();
     });
     connect(lister, qOverload<>(&KCoreDirLister::canceled), this, [this] {
         m_loading = false;
+        // A failed incremental update may only signal cancellation. Reload once
+        // outside KIO's callback to clear stale rows and obtain the native error.
+        if (m_active && m_listed) {
+            m_listed = false;
+            m_ready = false;
+            m_loading = true;
+            m_reloadPending = true;
+            QMetaObject::invokeMethod(this, [this] {
+                if (m_reloadPending && m_active) refresh();
+            }, Qt::QueuedConnection);
+        }
         emit stateChanged();
     });
+    // Root removal can race a reopen. KIO clears the directory without a
+    // completion signal in that case. Check its cached root after the clear.
+    connect(lister, &KCoreDirLister::clear, this, [this, lister] {
+        if (m_active && m_listed && lister->rootItem().isNull()) refresh();
+    }, Qt::QueuedConnection);
     connect(lister, &KCoreDirLister::jobError, this, [this](KIO::Job *job) {
         m_error = job->errorString();
         m_loading = false;
         m_ready = false;
+        m_listed = false;
         emit stateChanged();
     });
     // Stop the source once it has produced one row past the ceiling. A huge
@@ -140,6 +158,7 @@ FolderContents::FolderContents(QObject *parent) : QIdentityProxyModel(parent)
     connect(&m_directory, &QAbstractItemModel::rowsInserted, this, [this] {
         if (!m_loading || m_directory.rowCount() <= MaximumEntries) return;
         if (auto *source = m_directory.dirLister()) {
+            m_listed = false;
             source->stop();
             m_loading = false;
             if (m_active && m_error.isEmpty())
@@ -220,6 +239,7 @@ void FolderContents::setLocation(const QUrl &url)
 {
     if (!localUrl(url) || url == m_location) return;
     m_location = url;
+    m_listed = false;
     updateStandardDirFilter();
     emit locationChanged();
     if (m_active) refresh();
@@ -233,13 +253,33 @@ void FolderContents::setActive(bool value)
     else { m_directory.dirLister()->stop(); m_loading = false; m_ready = false; emit stateChanged(); }
     emit activeChanged();
 }
+void FolderContents::setKeepRows(bool value)
+{
+    if (m_keepRows == value) return;
+    m_keepRows = value;
+    emit keepRowsChanged();
+}
 void FolderContents::refresh()
 {
-    m_directory.dirLister()->stop();
+    m_reloadPending = false;
+    auto *lister = m_directory.dirLister();
+    // A watcher can drop the directory while leaving its URL on the lister.
+    if (m_keepRows && m_listed && lister->url() == m_location && !lister->rootItem().isNull()) {
+        m_error.clear();
+        m_ready = true;
+        emit stateChanged();
+        lister->updateDirectory(m_location);
+        return;
+    }
+    m_listed = false;
+    lister->stop();
     m_error.clear();
     m_loading = true;
     m_ready = false;
     emit stateChanged();
+    // Reload never shows a stale closed-folder cache. When FolderPrefetch holds
+    // this folder, KIO first emits the rows it already has and then re-reads
+    // the folder in the background, so the popup still fills at once.
     m_directory.openUrl(m_location, KDirModel::Reload);
 }
 void FolderContents::changed() { ++m_revision; emit entriesChanged(); }

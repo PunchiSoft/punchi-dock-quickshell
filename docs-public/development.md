@@ -122,7 +122,8 @@ Quickshell window syntax merely to silence a language server.
 ## Developer checks
 
 Folder validation adds `folder_contents` for the real KDirModel/sort/action-row
-pipeline, `folder_container` for Grid/List/Detail/Fan rendering, navigation,
+pipeline, `folder_prefetch` for the bounded background holding of container
+folders and its cold-versus-prefetched opening time, `folder_container` for Grid/List/Detail/Fan rendering, navigation,
 the Home standard-XDG filter with an owned localized home, rejected opening,
 keyboard/lateral placement and draft synchronization, and the
 `FolderFan` QML tests for the arc law, the height ceiling, edge orientation,

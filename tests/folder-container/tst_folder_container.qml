@@ -345,6 +345,23 @@ TestCase {
         compare(menuLayoutSpy.signalArguments[0][0], "detail")
         compare(findChild(menu, "openFolderAction").text, "Open “Owned folder”")
     }
+    function test_onlyRetainedRootsKeepRows(): void {
+        const window = openWindow("bottom")
+        const popup = window.popup
+        verify(window.settings.setContainerMemoryMode("item:downloads", "afterOpen"))
+        tryCompare(popup.contents, "keepRows", false)
+        popup.readyContainerIds = ["downloads"]
+        tryCompare(popup.contents, "keepRows", true)
+        const nested = popup.contents.indexOfUrl(popup.containerLocation.toString() + "/nested")
+        verify(nested >= 0)
+        popup.controller.activate(nested)
+        tryCompare(popup.contents, "keepRows", false)
+        popup.controller.begin()
+        tryCompare(popup.contents, "keepRows", true)
+        popup.readyContainerIds = []
+        tryCompare(popup.contents, "keepRows", false)
+        window.close()
+    }
     function test_popupShowsGridContent(): void {
         const window = openWindow("bottom")
         const popup = window.popup
@@ -554,9 +571,11 @@ TestCase {
             verify(window.settings.setContainerHiddenEntries("item:downloads", pass === 0 ? [hiddenName] : []))
             tryCompare(popup.contents, "loading", false)
         }
+        // A hidden view builds no rows, so the grid shows its cells once chosen.
+        chooseView(window, 0)
         const grid = findChild(popup.contentItem, "folderGrid")
         tryCompare(grid, "count", popup.contents.count + 1)
-        verify(findChild(grid, "folderOpenLocation") !== null)
+        tryVerify(function() { return findChild(grid, "folderOpenLocation") !== null })
         mouseClick(findChild(popup.contentItem, "folderClose"))
         tryCompare(popup, "visible", false)
         window.close()
@@ -665,6 +684,41 @@ TestCase {
         // The switch is untouched by the arc.
         compare(window.settings.containerBrowseSubfolders("item:downloads"), true)
         window.close()
+    }
+    function test_detailsPanelChoosesTheFolderMemoryMode(): void {
+        const fixture = createTemporaryObject(settingsFixture, test)
+        verify(waitForRendering(fixture))
+        mouseClick(findChild(fixture.view, "configuredItem-item:downloads"))
+        const memory = findChild(fixture.view, "containerMemoryMode")
+        verify(memory !== null)
+        verify(memory.visible)
+        compare(memory.currentIndex, 0)
+        compare(memory.currentText, "Never")
+        // The choice edits the draft; Apply stores it.
+        memory.currentIndex = 1
+        memory.activated(1)
+        compare(fixture.view.settings.containerMemoryMode("item:downloads"), "afterOpen")
+        compare(fixture.editor.settings.containerMemoryMode("item:downloads"), "none")
+        mouseClick(findChild(fixture.view, "applyDockSettings"))
+        compare(fixture.editor.settings.containerMemoryMode("item:downloads"), "afterOpen")
+        compare(memory.currentIndex, 1)
+        compare(memory.currentText, "After first opening")
+    }
+    // A folder's controls outgrow the pane: they scroll inside its card, and a
+    // pane stacked under the list leaves the list its rows.
+    function test_detailsPanelScrollsInsideItsCard(): void {
+        const fixture = createTemporaryObject(settingsFixture, test)
+        verify(waitForRendering(fixture))
+        mouseClick(findChild(fixture.view, "configuredItem-item:downloads"))
+        const panel = findChild(fixture.view, "dockItemDetails")
+        tryCompare(panel, "containerSelected", true)
+        const list = findChild(fixture.view, "settingsDockItems")
+        tryVerify(function() { return list.height >= Kirigami.Units.gridUnit * 4 })
+        const scroll = findChild(panel, "itemDetailsScroll")
+        tryVerify(function() { return scroll.contentHeight > scroll.height })
+        verify(scroll.height <= panel.availableHeight)
+        const bottom = panel.mapToItem(fixture.view, 0, panel.height).y
+        verify(bottom <= findChild(fixture.view, "applyDockSettings").mapToItem(fixture.view, 0, 0).y)
     }
     function test_detailsPanelOffersTheSwitchOnlyForFolders(): void {
         const fixture = createTemporaryObject(settingsFixture, test)
@@ -1008,9 +1062,13 @@ TestCase {
         verify(hoveredIndex >= 0 && currentIndex >= 0, "hovered=" + hoveredIndex
             + " current=" + currentIndex + " count=" + window.popup.contents.count
             + " entryCount=" + content.entryCount)
+        // The list builds its rows once it has its area, on the next layout.
+        tryVerify(function() {
+            return findChild(list, "folderListEntry-" + hoveredIndex) !== null
+                && findChild(list, "folderListEntry-" + currentIndex) !== null
+        })
         const hoveredRow = findChild(list, "folderListEntry-" + hoveredIndex)
         const currentRow = findChild(list, "folderListEntry-" + currentIndex)
-        verify(hoveredRow !== null && currentRow !== null)
         tryVerify(function() { return hoveredRow.visible })
         // Opening leaves the listing unbanded: the pointer owns the emphasis and
         // no row is hovered yet.

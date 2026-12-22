@@ -399,6 +399,7 @@ QtObject {
         const next = {id: entry.id, path: entry.path, title: entry.title, icon: entry.icon,
             layout: entry.layout || "grid", sortMode: entry.sortMode || "modified",
             browseSubfolders: entry.browseSubfolders !== false,
+            memoryMode: PunchiDockItemIds.validMemoryMode(entry.memoryMode) ? entry.memoryMode : "none",
             hiddenEntries: Array.isArray(entry.hiddenEntries) ? entry.hiddenEntries : []}
         if (patch) Object.assign(next, patch)
         return next
@@ -458,7 +459,7 @@ QtObject {
         while (containers.some(entry => entry.id === "folder-" + suffix)) ++suffix
         const id = "folder-" + suffix
         containers = containers.concat([{id, path, title, icon: icon.length > 0 ? icon : "folder", layout,
-            sortMode: "modified", browseSubfolders: true, hiddenEntries: []}])
+            sortMode: "modified", browseSubfolders: true, memoryMode: "none", hiddenEntries: []}])
         return "item:folder:" + id
     }
     function removeContainer(appId: string): bool {
@@ -503,6 +504,22 @@ QtObject {
             return containerRecord(entry, {browseSubfolders: enabled})
         })
         return changed
+    }
+
+    function setContainerMemoryMode(appId: string, mode: string): bool {
+        const id = containerIdOf(appId)
+        if (id.length === 0 || !PunchiDockItemIds.validMemoryMode(mode)) return false
+        let changed = false
+        containers = containers.map(entry => {
+            if (entry.id !== id || containerRecord(entry).memoryMode === mode) return entry
+            changed = true
+            return containerRecord(entry, {memoryMode: mode})
+        })
+        return changed
+    }
+    function containerMemoryMode(appId: string): string {
+        const entry = container(appId)
+        return entry && PunchiDockItemIds.validMemoryMode(entry.memoryMode) ? entry.memoryMode : "none"
     }
 
     // A container enters the subfolders it lists only while its owner keeps the
@@ -613,6 +630,7 @@ QtObject {
                     sortMode: data.version >= 6 && ["name", "size", "modified", "created", "kind"].indexOf(entry.sortMode) >= 0
                         ? entry.sortMode : "modified",
                     browseSubfolders: entry.browseSubfolders !== false,
+                    memoryMode: PunchiDockItemIds.validMemoryMode(entry.memoryMode) ? entry.memoryMode : "none",
                     hiddenEntries: data.version >= 9 && PunchiDockItemIds.validHiddenEntries(entry.hiddenEntries)
                         ? PunchiDockItemIds.normalizeHiddenEntries(entry.hiddenEntries) : []}))
             } else if (hasLegacyDownloadsView && legacyDownloadsView !== downloadsView) {

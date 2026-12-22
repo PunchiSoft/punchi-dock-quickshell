@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <KCoreDirLister>
 #include <KIO/DeleteJob>
 #include "adapters/kde/native/files/foldercontents.h"
 
@@ -296,6 +297,95 @@ private slots:
         QTRY_VERIFY(!contents.loading());
         QVERIFY(!contents.error().isEmpty());
         QVERIFY(!contents.ready());
+        contents.setActive(false);
+    }
+    void keptRowsRejectDeletedRoot_data() {
+        QTest::addColumn<bool>("watched");
+        QTest::addColumn<bool>("waitForRemoval");
+        QTest::newRow("unwatched") << false << false;
+        QTest::newRow("watcher-notified") << true << true;
+        QTest::newRow("watcher-pending") << true << false;
+    }
+    void keptRowsRejectDeletedRoot() {
+        QFETCH(bool, watched);
+        QFETCH(bool, waitForRemoval);
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        const auto root = owned.filePath("folder");
+        const auto url = QUrl::fromLocalFile(root);
+        QVERIFY(QDir().mkdir(root));
+        write(owned.filePath("folder/original.txt"));
+        FolderContents contents;
+        contents.setKeepRows(true);
+        contents.setLocation(url);
+        contents.setActive(true);
+        QTRY_VERIFY(contents.ready());
+        QCOMPARE(contents.count(), 1);
+
+        KCoreDirLister watcher;
+        if (watched) {
+            watcher.setAutoErrorHandlingEnabled(false);
+            QVERIFY(watcher.openUrl(url));
+            QTRY_VERIFY(watcher.isFinished());
+        }
+        contents.setActive(false);
+        QVERIFY(QFile::remove(owned.filePath("folder/original.txt")));
+        QVERIFY(QDir().rmdir(root));
+        if (waitForRemoval)
+            QTRY_VERIFY(watcher.rootItem().isNull());
+
+        contents.setActive(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!contents.error().isEmpty(), 2000);
+        QVERIFY(!contents.loading());
+        QVERIFY(!contents.ready());
+        QCOMPARE(contents.count(), 0);
+        contents.setActive(false);
+
+        // A new directory at the same URL must get a fresh listing.
+        QVERIFY(QDir().mkdir(root));
+        write(owned.filePath("folder/replacement.txt"));
+        contents.setActive(true);
+        QTRY_VERIFY(contents.ready());
+        QVERIFY(contents.error().isEmpty());
+        QCOMPARE(contents.count(), 1);
+        QCOMPARE(contents.get(0).value("entryName").toString(), "replacement.txt");
+        contents.setActive(false);
+    }
+    // A kept folder reopens with its rows in place: no reset or removal, so the
+    // views keep their delegates, and changes made while closed still arrive.
+    void keptRowsReopenWithoutResetAndCatchUp() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        write(owned.filePath("a.txt"));
+        write(owned.filePath("b.txt"));
+
+        FolderContents contents;
+        contents.setKeepRows(true);
+        contents.setLocation(QUrl::fromLocalFile(owned.path()));
+        contents.setActive(true);
+        QTRY_VERIFY(contents.ready());
+        QCOMPARE(contents.count(), 2);
+        contents.setActive(false);
+
+        write(owned.filePath("c.txt"));
+        QSignalSpy resets(&contents, &QAbstractItemModel::modelReset);
+        QSignalSpy removals(&contents, &QAbstractItemModel::rowsRemoved);
+        contents.setActive(true);
+        QVERIFY(contents.ready());
+        QCOMPARE(contents.count(), 2);
+        QTRY_COMPARE(contents.count(), 3);
+        QTRY_VERIFY(!contents.loading());
+        QVERIFY(contents.ready());
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(removals.count(), 0);
+        contents.setActive(false);
+
+        // Without keepRows a reopen lists the folder again from nothing.
+        contents.setKeepRows(false);
+        contents.setActive(true);
+        QVERIFY(!contents.ready());
+        QTRY_VERIFY(contents.ready());
+        QCOMPARE(contents.count(), 3);
         contents.setActive(false);
     }
 };

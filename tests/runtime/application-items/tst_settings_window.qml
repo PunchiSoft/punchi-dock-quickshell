@@ -448,6 +448,12 @@ TestCase {
             return photo !== null
         }, 5000, "the details pane lists the owned photo")
         compare(photo.checked, true)
+        // A short window scrolls the details pane; bring the row into view as
+        // the owner would before clicking it.
+        const detailsScroll = findChild(view, "itemDetailsScroll").contentItem
+        const photoTop = photo.mapToItem(detailsScroll.contentItem, 0, 0).y
+        detailsScroll.contentY = Math.max(0, Math.min(photoTop + photo.height - detailsScroll.height,
+            detailsScroll.contentHeight - detailsScroll.height))
         grabImage(view)
         mouseClick(photo)
         compare(view.settings.containerHiddenEntries(containerId),

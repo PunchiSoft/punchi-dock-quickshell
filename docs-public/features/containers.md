@@ -40,6 +40,32 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
 - Opening inside the balloon uses native KDE file opening and the preferred MIME
   application for the selected entry.
 
+### Keeping folders in memory
+
+In **Settings → Dock items**, select a folder and choose **Keep in memory**.
+Punchi Dock can keep the names and metadata of the folder's direct children
+ready for the next opening. File contents are not copied.
+
+| Mode | When the background listing starts |
+| --- | --- |
+| **Never** (default) | The folder loads on demand. Choose this for the lowest idle memory use. |
+| **After first opening** | Once you open this shortcut in the current session. |
+| **From startup** | A few seconds after startup, or sooner if you open the folder. |
+
+The dock checks pinned folders in order, one at a time. Up to four root
+folders share a budget of **5,000 entries**, including hidden files. Hidden
+files stay hidden in the popup. Two shortcuts to the same location can share
+a listing, but opening one does not count as opening the other.
+
+Folders over budget, network mounts recognized by KDE and standard removable
+media mounts under `/media` or `/run/media` load on demand. Subfolders also
+load on demand. The budget limits the entries kept for faster reopening.
+Actual memory usage varies with metadata, KIO caches and the displayed view.
+
+When a listing is ready, the popup can reuse its rows while KDE checks for
+changes. Removing a folder releases its slot. If an update fails, Punchi Dock
+tries a fresh listing so the popup can report an inaccessible folder.
+
 The listing is a native `KDirModel` provider with a sort proxy. Navigation history
 and file-opening intents belong to `PunchiFolderNavigationController`; the
 presentation components receive rows and emit intents. See

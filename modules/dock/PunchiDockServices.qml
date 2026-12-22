@@ -28,6 +28,7 @@ Scope {
     readonly property alias distribution: distributionInfo
     readonly property alias sessionActions: sessionActions
     readonly property alias runtimeMemory: runtimeMemory
+    readonly property alias folderPrefetch: folderPrefetch
 
     PunchiApplicationCatalog { id: availableApps }
     Native.DockItemCatalog {
@@ -39,6 +40,15 @@ Scope {
         trashIconName: root.trashState.hasItems ? "user-trash-full" : "user-trash"
     }
     Native.TrashState { id: trashState }
+    // Keeps in memory the pinned containers whose memory mode asks for it;
+    // the default mode holds nothing.
+    Native.FolderPrefetch {
+        id: folderPrefetch
+        active: true
+        containers: root.settings.pinnedIds
+            .map(appId => root.settings.container(appId))
+            .filter(entry => !!entry)
+    }
     PunchiRunningApplications { id: runningApps; catalog: availableApps }
     PunchiUpdateNotice { id: updateNotice; settings: root.settings; catalog: availableApps }
     PunchiPinnedApplications {

@@ -9,6 +9,29 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Scroll the dock item details inside their card: a folder's controls no
+  longer paint over the settings footer, and a pane stacked under the item
+  list no longer squeezes that list to nothing.
+
+- Reuse rows when reopening a folder whose background listing is ready.
+  If the folder disappears, discard the stale rows, report the error and
+  free its slot for the next eligible folder.
+
+- Create the moving copy of an entry label on its first animated reveal.
+  Long names stay readable when motion preferences change during focus.
+
+- Reduce the number of rows created by hidden folder views when opening a
+  folder in Grid, List, Detail or Fan mode.
+
+- Keep the folder grid without a current cell while its listing loads, so the
+  rows arriving before the location cell no longer carry the current index to
+  the last row and make the grid build every entry on each opening.
+
+- Let each pinned folder choose **Never** (default), **After first opening**
+  or **From startup** in Settings → Dock items. Background listings share
+  a limit of four roots and 5,000 entries including hidden files. Each
+  shortcut remembers its own opening even when two point to the same folder.
+
 - Style fallback notification popups with `PunchiBalloonSurface` (solid
   `Kirigami.Theme.Window` background, matching border contrast, negative border
   for critical urgency, and top speech tail on the leading popup aligned below

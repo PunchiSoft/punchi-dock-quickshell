@@ -16,6 +16,7 @@ Popup {
     // model for the standard location of its built-in id: Home or Downloads.
     property string appId: ""
     property var container: null
+    property list<string> readyContainerIds: []
     // Clipboard the entry menu writes to. The owner may inject one in tests.
     property var clipboardService: null
     readonly property bool homeContainer: !!container && String(container.id) === "home"
@@ -86,6 +87,9 @@ Popup {
         // Home shows the standard KDE/XDG user folders at its root. Navigating
         // into one of them clears the filter through the changed location.
         standardUserDirsOnly: root.homeContainer
+        // A configured mode is only a request. Subfolders and skipped roots reload.
+        keepRows: !!root.container && listing.location === root.containerLocation
+            && root.readyContainerIds.indexOf(root.container.id) >= 0
         // Entries the owner kept out of this container. An empty list shows the
         // folder as it is, so new files appear without another choice.
         hiddenEntries: root.container && Array.isArray(root.container.hiddenEntries)

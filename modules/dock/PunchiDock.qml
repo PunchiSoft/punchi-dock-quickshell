@@ -556,6 +556,8 @@ PanelWindow {
             PunchiFolderContainerPopup {
                 id: folderPopup
                 objectName: "downloadsPopup"
+                readyContainerIds: root.services.folderPrefetch.readyContainerIds
+                onOpened: if (container) root.services.folderPrefetch.noteOpened(container)
                 hostWindow: root
                 hostBaseHeight: root.dockAllocationHeight
                 settings: root.preferences
