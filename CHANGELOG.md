@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Evict retired window pixmap tokens before admitting replacements at the
+  128-icon cap by publishing the snapshot ahead of new `app-icon` payloads
+  and coalescing icon source refreshes (`RunningApplications`,
+  `punchi-window-state`), keeping all 128 active icons resolved across
+  rotations and shared-token closures without adding a second image cache.
+
 - Render bounded embedded window pixmap icons in the dock for third-party
   running applications that expose no theme icon name or matching `.desktop`
   entry (`encodeAppIconPng`, `punchi-app-icon` image provider reusing
