@@ -416,4 +416,37 @@ TestCase {
         compare(spy.signalArguments[2][0], expectedIndex)
         compare(state.currentIndex, expectedIndex)
     }
+
+    function test_keyboardArrowsAndEscapeWorkAfterFocusSettles() {
+        const viewport = createTemporaryObject(fixture, test)
+        verify(viewport !== null)
+        const context = viewport.context
+        verify(waitForRendering(viewport.contentItem))
+        context.canPin = true
+        context.canEditApplication = true
+        open(context, Qt.point(200, 200))
+        // Wait for Qt.callLater(openRow.forceActiveFocus) to run inside ScrollView.
+        tryVerify(function() {
+            return viewport.activeFocusItem
+                && viewport.activeFocusItem.objectName === "contextRowOpen"
+        })
+
+        keyClick(Qt.Key_Down)
+        tryVerify(function() {
+            return viewport.activeFocusItem
+                && viewport.activeFocusItem.objectName === "contextRowPin"
+        })
+        keyClick(Qt.Key_Down)
+        tryVerify(function() {
+            return viewport.activeFocusItem
+                && viewport.activeFocusItem.objectName === "contextRowEditApplication"
+        })
+        keyClick(Qt.Key_Up)
+        tryVerify(function() {
+            return viewport.activeFocusItem
+                && viewport.activeFocusItem.objectName === "contextRowPin"
+        })
+        keyClick(Qt.Key_Escape)
+        tryCompare(context, "visible", false)
+    }
 }

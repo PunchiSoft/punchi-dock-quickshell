@@ -294,6 +294,15 @@ TestCase {
         compare(parsed.profile.menuShortcut, "Ctrl+Alt+M")
     }
 
+    function test_accepts_menuIgnoreShortcutInFullscreenBoolean() {
+        const parsed = PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            menuIgnoreShortcutInFullscreen: true}))
+        verify(parsed.ok)
+        compare(parsed.profile.menuIgnoreShortcutInFullscreen, true)
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            menuIgnoreShortcutInFullscreen: "yes"})).reason, "invalid-field")
+    }
+
     function test_accepts_menuTextShadowBoolean() {
         const parsed = PunchiProfileDocument.parse(JSON.stringify({version: 16,
             menuTextShadow: true}))

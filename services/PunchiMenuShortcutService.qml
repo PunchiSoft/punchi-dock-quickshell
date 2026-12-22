@@ -17,6 +17,7 @@ QtObject {
     required property PunchiMenuController menuController
     required property PunchiScreenPolicy screenPolicy
     property var screenInfo: null
+    property var windowVisibility: null
     // The settings store writes only after it has loaded the profile. Waiting
     // for it keeps a normalized shortcut from being corrected only in memory.
     property bool settingsReady: false
@@ -67,6 +68,29 @@ QtObject {
             root.menuController ? root.menuController.lastScreenKey : "")
     }
 
+    function screenGeometryFor(screenKey: string): rect {
+        if (!root.screenPolicy || screenKey.length === 0) return Qt.rect(0, 0, 0, 0)
+        const screens = root.screenPolicy.connectedScreens || []
+        for (let index = 0; index < screens.length; ++index) {
+            const candidate = screens[index]
+            if (!candidate || candidate.name !== screenKey) continue
+            const x = Number.isFinite(candidate.x) ? candidate.x : 0
+            const y = Number.isFinite(candidate.y) ? candidate.y : 0
+            const width = Number.isFinite(candidate.width) ? candidate.width : 0
+            const height = Number.isFinite(candidate.height) ? candidate.height : 0
+            return width > 0 && height > 0 ? Qt.rect(x, y, width, height) : Qt.rect(0, 0, 0, 0)
+        }
+        return Qt.rect(0, 0, 0, 0)
+    }
+
+    function isFullscreenOn(screenKey: string): bool {
+        if (!root.settings || !root.settings.menuIgnoreShortcutInFullscreen) return false
+        if (!root.windowVisibility || !root.windowVisibility.available) return false
+        const region = root.screenGeometryFor(screenKey)
+        if (region.width <= 0 || region.height <= 0) return false
+        return root.windowVisibility.overlapsFullscreen(region)
+    }
+
     function toggleMenu(): bool {
         if (!root.menuController) return false
         if (root.menuController.openScreenKey.length > 0)
@@ -75,6 +99,8 @@ QtObject {
         // press opens once the compositor has unmapped it.
         if (root.menuController.mappedScreenKey.length > 0) return false
         const target = root.preferredScreenKey()
-        return target.length > 0 ? root.menuController.open(target) : false
+        if (target.length === 0) return false
+        if (root.isFullscreenOn(target)) return false
+        return root.menuController.open(target)
     }
 }

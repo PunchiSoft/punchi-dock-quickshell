@@ -212,6 +212,9 @@ const profile = {
     // Empty means no global shortcut is registered. The user opts in from
     // Settings -> Menu; the dock button remains available either way.
     menuShortcut: "",
+    // Opt-in guard: ignore only the menu open shortcut when a fullscreen window
+    // covers the target screen, without blocking Meta+<key> combinations.
+    menuIgnoreShortcutInFullscreen: false,
     // The pointer jumps the glyph by default: the owner's jump profile (a
     // pointer-only impulse with squash and stretch), the same on every cell so
     // the surface stays calm. Settings -> Menu changes it, and a profile that

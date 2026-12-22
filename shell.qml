@@ -40,9 +40,7 @@ ShellRoot {
         connectedScreens: Quickshell.screens
         primaryScreenName: nativeScreens.primaryName
     }
-    // The dock button and the global shortcut share the same menu owner. The
-    // shortcut resolves the pointer screen against this policy and falls back
-    // to the last used, selected or primary screen.
+    // The global shortcut shares the dock button's menu owner and screen policy.
     PunchiMenuShortcutService {
         id: menuShortcut
         settings: shellSettings
@@ -50,6 +48,7 @@ ShellRoot {
         menuController: menuCoordinator
         screenPolicy: dockScreenPolicy
         screenInfo: nativeScreens
+        windowVisibility: dockServices.runningApplications ? dockServices.runningApplications.visibilityState : null
     }
     PunchiVirtualDesktopPolicy {
         id: dockDesktopPolicy
@@ -74,6 +73,7 @@ ShellRoot {
                     distribution: dockServices.distribution
                     sessionActions: dockServices.sessionActions
                     memoryControl: dockServices.runtimeMemory
+                    runningApplications: dockServices.runningApplications
                 }
             }
         }

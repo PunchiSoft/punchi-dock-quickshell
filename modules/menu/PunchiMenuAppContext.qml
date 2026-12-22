@@ -201,6 +201,12 @@ Item {
             contentWidth: availableWidth
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
             ScrollBar.vertical: PunchiPopupScrollBar { motionEnabled: root.motionEnabled }
+            // Intercept arrows before ScrollView/Flickable consumes them so
+            // keyboard navigation moves between visible action rows.
+            Keys.priority: Keys.BeforeItem
+            Keys.onUpPressed: root.moveFocus(-1)
+            Keys.onDownPressed: root.moveFocus(1)
+            Keys.onEscapePressed: root.close()
             ColumnLayout {
                 id: column
                 width: root.cardWidth - root.contentPadding * 2 - root.scrollGutter

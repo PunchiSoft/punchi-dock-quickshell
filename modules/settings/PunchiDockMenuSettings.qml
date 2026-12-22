@@ -246,6 +246,20 @@ ColumnLayout {
             }
             PunchiSettingsRow {
                 Layout.fillWidth: true
+                text: qsTr("Ignore menu shortcut in fullscreen")
+                showSeparator: true
+                Switch {
+                    objectName: "menuIgnoreShortcutInFullscreen"
+                    Accessible.name: qsTr("Ignore menu shortcut in fullscreen")
+                    checked: root.settings.menuIgnoreShortcutInFullscreen
+                    onToggled: {
+                        root.settings.menuIgnoreShortcutInFullscreen = checked
+                        checked = Qt.binding(() => root.settings.menuIgnoreShortcutInFullscreen)
+                    }
+                }
+            }
+            PunchiSettingsRow {
+                Layout.fillWidth: true
                 text: qsTr("Show menu button")
                 showSeparator: true
                 Switch {
