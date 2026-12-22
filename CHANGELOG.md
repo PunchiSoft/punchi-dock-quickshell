@@ -9,11 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Evict retired window pixmap tokens before admitting replacements at the
-  128-icon cap by publishing the snapshot ahead of new `app-icon` payloads
-  and coalescing icon source refreshes (`RunningApplications`,
-  `punchi-window-state`), keeping all 128 active icons resolved across
-  rotations and shared-token closures without adding a second image cache.
+- Retry a transiently skipped `afterOpen` or `startup` folder once when the
+  user explicitly opens it again (`FolderPrefetch::noteOpened`), recovering
+  eligible restored paths without background polling or changing `Never` mode.
 
 - Release retained folder rows when closing a container whose `keepRows` is
   `false` (`Never` mode, subfolders, or skipped roots) and when switching

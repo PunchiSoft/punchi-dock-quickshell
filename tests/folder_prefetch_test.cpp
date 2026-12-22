@@ -271,6 +271,36 @@ private slots:
         QTRY_VERIFY(contents.indexOfUrl(QUrl::fromLocalFile(warm + "/added-while-closed.txt")) >= 0);
         contents.setActive(false);
     }
+    void explicitReopenRecoversTransientlySkippedRoot() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        const QString path = owned.filePath("transient");
+        const auto pin = QVariantMap{
+            {QStringLiteral("id"), QStringLiteral("transient")},
+            {QStringLiteral("path"), path},
+            {QStringLiteral("memoryMode"), QStringLiteral("afterOpen")},
+        };
+        FolderPrefetch prefetch;
+        prefetch.setDelay(0);
+        prefetch.setContainers({pin});
+        prefetch.setActive(true);
+
+        // First open while the directory does not exist skips it without crashing.
+        prefetch.noteOpened(pin);
+        QTRY_VERIFY(prefetch.heldLocations().isEmpty());
+        QVERIFY(prefetch.readyContainerIds().isEmpty());
+
+        // Creating the folder does not trigger background polling by itself.
+        QVERIFY(QDir().mkpath(path));
+        write(path + QStringLiteral("/entry.txt"));
+        QTest::qWait(150);
+        QVERIFY(prefetch.readyContainerIds().isEmpty());
+
+        // A second explicit open retries once and recovers into readyContainerIds.
+        prefetch.noteOpened(pin);
+        QTRY_COMPARE(prefetch.readyContainerIds(), QStringList({QStringLiteral("transient")}));
+        QCOMPARE(prefetch.heldLocations(), QList<QUrl>{QUrl::fromLocalFile(path)});
+    }
 };
 QTEST_MAIN(FolderPrefetchTest)
 #include "folder_prefetch_test.moc"
