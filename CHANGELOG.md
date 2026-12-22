@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Style fallback notification popups with `PunchiBalloonSurface` (solid
+  `Kirigami.Theme.Window` background, matching border contrast, negative border
+  for critical urgency, and top speech tail on the leading popup aligned below
+  the top panel).
 - Fix the fallback notification server releasing and unregistering
   `/org/freedesktop/Notifications` when `NotificationStateControl` reported
   `ownerState="present"` for our own D-Bus connection (`onServiceOwnerChanged`

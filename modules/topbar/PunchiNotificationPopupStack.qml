@@ -7,20 +7,22 @@ import Quickshell
 import Quickshell.Wayland
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../config"
 
 // Bounded lazy popup stack for the opt-in fallback notification server.
 // Mounted only while at least one un-suppressed notification popup exists.
-// Renders plain text only and never steals keyboard focus.
+// Renders plain text only inside a solid PunchiBalloonSurface matching the
+// rest of the top panel, and never steals keyboard focus.
 PanelWindow {
     id: root
     property var popups: []
     property bool reducedMotion: false
-    property int topMargin: Kirigami.Units.gridUnit * 3
+    property int topMargin: Kirigami.Units.gridUnit * 2
 
     signal dismissRequested(int id)
     signal actionRequested(int id, string actionKey)
 
-    readonly property bool isDarkTheme: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+    readonly property PunchiTooltipStyle balloonMetrics: PunchiTooltipStyle {}
     readonly property int cardWidth: Math.round(Kirigami.Units.gridUnit * 21)
 
     WlrLayershell.namespace: "punchi-dock-quickshell:notification-fallback"
@@ -36,6 +38,8 @@ PanelWindow {
 
     ColumnLayout {
         id: popupColumn
+        Kirigami.Theme.inherit: false
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
         objectName: "fallbackPopupColumn"
         anchors.top: parent.top
         anchors.right: parent.right
@@ -47,26 +51,68 @@ PanelWindow {
         Repeater {
             id: popupRepeater
             model: root.popups
-            delegate: Rectangle {
+            delegate: Item {
                 id: card
+                required property int index
                 required property var modelData
                 readonly property int notificationId: Number(modelData.id || 0)
+                readonly property bool hasTopTail: card.index === 0
+                readonly property int topTailHeight: card.hasTopTail ? root.balloonMetrics.tailHeight : 0
+                readonly property bool isCritical: Number(modelData.urgency) === 2
+                readonly property color strokeColor: card.isCritical
+                    ? Kirigami.Theme.negativeTextColor
+                    : Kirigami.ColorUtils.linearInterpolation(
+                        Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
                 readonly property var actionList: Array.isArray(modelData.actions) ? modelData.actions : []
 
+                Kirigami.Theme.inherit: false
+                Kirigami.Theme.colorSet: Kirigami.Theme.Window
                 objectName: "fallbackPopupCard-" + card.notificationId
                 Layout.fillWidth: true
-                implicitHeight: Math.ceil(cardLayout.implicitHeight) + Kirigami.Units.largeSpacing * 2
-                radius: Kirigami.Units.cornerRadius * 1.5
-                color: Qt.alpha(Kirigami.Theme.backgroundColor, root.isDarkTheme ? 0.94 : 0.96)
-                border.width: 1
-                border.color: Number(modelData.urgency) === 2
-                    ? Kirigami.Theme.negativeTextColor
-                    : Qt.alpha(Kirigami.Theme.textColor, 0.22)
+                implicitHeight: Math.ceil(cardLayout.implicitHeight)
+                    + card.topTailHeight + root.balloonMetrics.padding * 2
+
+                Loader {
+                    id: cardSurface
+                    anchors.fill: parent
+                    sourceComponent: card.hasTopTail ? balloonBackground : plainCardBackground
+                }
+
+                Component {
+                    id: balloonBackground
+                    PunchiBalloonSurface {
+                        Kirigami.Theme.inherit: false
+                        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                        fillColor: Kirigami.Theme.backgroundColor
+                        strokeColor: card.strokeColor
+                        borderWidth: root.balloonMetrics.borderWidth
+                        cornerRadius: root.balloonMetrics.cornerRadius
+                        tailHeight: root.balloonMetrics.tailHeight
+                        tailEdge: "top"
+                        pointerX: Math.max(root.balloonMetrics.cornerRadius + root.balloonMetrics.tailHeight,
+                            width - Kirigami.Units.gridUnit * 2)
+                    }
+                }
+
+                Component {
+                    id: plainCardBackground
+                    Rectangle {
+                        Kirigami.Theme.inherit: false
+                        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                        radius: root.balloonMetrics.cornerRadius
+                        color: Kirigami.Theme.backgroundColor
+                        border.width: root.balloonMetrics.borderWidth
+                        border.color: card.strokeColor
+                    }
+                }
 
                 ColumnLayout {
                     id: cardLayout
                     anchors.fill: parent
-                    anchors.margins: Kirigami.Units.largeSpacing
+                    anchors.topMargin: card.topTailHeight + root.balloonMetrics.padding
+                    anchors.bottomMargin: root.balloonMetrics.padding
+                    anchors.leftMargin: root.balloonMetrics.padding
+                    anchors.rightMargin: root.balloonMetrics.padding
                     spacing: Kirigami.Units.smallSpacing
 
                     RowLayout {

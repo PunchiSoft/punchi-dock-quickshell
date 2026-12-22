@@ -160,7 +160,7 @@ Item {
                             screen: runtime.osdScreen
                             popups: runtime.fallbackPopups
                             reducedMotion: root.settings.reducedMotion
-                            topMargin: root.settings.topBarHeight + root.settings.metrics.padding
+                            topMargin: root.settings.topBarHeight
                             onDismissRequested: id => {
                                 if (runtime.activeServices && runtime.activeServices.notificationFallback)
                                     runtime.activeServices.notificationFallback.dismissNotification(id)
