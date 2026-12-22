@@ -16,6 +16,9 @@ ItemDelegate {
     // The surface owns which signal paints the band; see PunchiDockContextContent.
     property bool pointerEmphasis: true
     property bool marked: false
+    // Built-in action rows opt into monochrome theme-tinted symbolic icons;
+    // user files, places, third-party actions and the dock menu stay full-color.
+    property bool iconIsMask: false
     property bool motionEnabled: true
     // A row whose label can be longer than its width reveals the full text with
     // PunchiEntryMarqueeLabel, the same carousel the menu labels use. Other
@@ -63,6 +66,12 @@ ItemDelegate {
                 Native.IconThemeRefresh.enabled: true
                 source: root.icon.name
                 selected: root.down
+                isMask: root.iconIsMask
+                color: root.iconIsMask
+                    ? (!root.enabled ? Kirigami.Theme.disabledTextColor
+                        : rowHighlight.marked ? Kirigami.Theme.highlightedTextColor
+                        : Kirigami.Theme.textColor)
+                    : "transparent"
                 anchors.centerIn: parent
                 width: Math.max(64, root.icon.width)
                 height: width
@@ -102,7 +111,11 @@ ItemDelegate {
         Kirigami.Icon {
             Native.IconThemeRefresh.enabled: true
             visible: root.submenu || root.marked
-            source: root.marked ? "dialog-ok" : "go-next"
+            source: root.marked ? "dialog-ok-symbolic" : "go-next-symbolic"
+            isMask: true
+            color: !root.enabled ? Kirigami.Theme.disabledTextColor
+                : rowHighlight.marked ? Kirigami.Theme.highlightedTextColor
+                : Kirigami.Theme.textColor
             Layout.preferredWidth: root.icon.width
             Layout.preferredHeight: root.icon.height
         }

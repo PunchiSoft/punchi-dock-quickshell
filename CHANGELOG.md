@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Use monochrome theme-tinted symbolic icons for built-in rows in the
+  Punchi Menu application context menu (`PunchiMenuAppContext`, opt-in
+  `iconIsMask` on `PunchiPopupActionRow`), keeping full-color icons for
+  recent files, places, `.desktop` actions and the bottom dock context
+  menu, and switch directly to another application's context menu on a
+  single right-click (`secondaryClickOutside`, `requestContextAt`).
+
 - Clarify the **Keep in memory** folder selector labels in **Settings → Dock
   items** (`Never (lowest RAM)`, `After first opening (balanced)`, `From startup
   (more RAM)`).

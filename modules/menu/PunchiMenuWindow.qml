@@ -302,7 +302,10 @@ PanelWindow {
                     const appId = String(application.appId || "")
                     if (appId.length === 0) return
                     contextService.select(appId)
-                    if (contextService.appId.length === 0) return
+                    if (contextService.appId.length === 0) {
+                        appContext.close()
+                        return
+                    }
                     appContext.openFor(sections,
                         String(application.name || application.title || ""), position)
                 }
@@ -381,6 +384,10 @@ PanelWindow {
         pinned: contextService.pinned
         canEditApplication: contextService.canEditApplication
         onClosed: content.forceActiveFocus(Qt.PopupFocusReason)
+        onSecondaryClickOutside: function(position) {
+            const local = sections.mapFromItem(appContext, position.x, position.y)
+            if (!sections.requestContextAt(local)) appContext.close()
+        }
         onLaunchRequested: {
             launcher.launch(contextService.appId)
             appContext.close(false)

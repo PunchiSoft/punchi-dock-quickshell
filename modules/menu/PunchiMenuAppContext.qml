@@ -96,6 +96,7 @@ Item {
     signal pinRequested()
     signal unpinRequested()
     signal editApplicationRequested()
+    signal secondaryClickOutside(point position)
     signal closed()
 
     anchors.fill: parent
@@ -149,12 +150,19 @@ Item {
     Keys.onUpPressed: root.moveFocus(-1)
     Keys.onDownPressed: root.moveFocus(1)
 
-    // A click outside the card closes only this menu, as the native launcher
-    // does; the application grid stays open underneath.
+    // A left click outside the card closes only this menu, as the native
+    // launcher does; a right click outside asks the host whether another tile
+    // sits underneath so switching apps takes one click instead of two.
     MouseArea {
+        objectName: "menuAppContextBackdrop"
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: root.close()
+        onClicked: function(mouse) {
+            if (mouse.button === Qt.RightButton)
+                root.secondaryClickOutside(Qt.point(mouse.x, mouse.y))
+            else
+                root.close()
+        }
     }
 
     Item {
@@ -204,7 +212,8 @@ Item {
                     motionEnabled: root.motionEnabled
                     textShadow: root.textShadow
                     text: qsTr("Open")
-                    icon.name: "application-x-executable"
+                    icon.name: "system-run-symbolic"
+                    iconIsMask: true
                     onClicked: root.launchRequested()
                 }
                 Repeater {
@@ -228,7 +237,8 @@ Item {
                     motionEnabled: root.motionEnabled
                     textShadow: root.textShadow
                     text: qsTr("Open New Window")
-                    icon.name: "window-new"
+                    icon.name: "window-new-symbolic"
+                    iconIsMask: true
                     onClicked: root.newWindowRequested()
                 }
                 PunchiPopupSeparator {
@@ -253,7 +263,8 @@ Item {
                     motionEnabled: root.motionEnabled
                     textShadow: root.textShadow
                     text: qsTr("Back to Places")
-                    icon.name: "go-previous"
+                    icon.name: "go-previous-symbolic"
+                    iconIsMask: true
                     onClicked: root.placesBackRequested()
                 }
                 Repeater {
@@ -288,6 +299,7 @@ Item {
                     textShadow: root.textShadow
                     text: qsTr("%1 more Places…").arg(root.remainingPlaceCount)
                     icon.name: "view-more-symbolic"
+                    iconIsMask: true
                     onClicked: root.morePlacesRequested()
                 }
                 PunchiPopupSectionHeader {
@@ -322,7 +334,8 @@ Item {
                     motionEnabled: root.motionEnabled
                     textShadow: root.textShadow
                     text: qsTr("Forget Recent Files")
-                    icon.name: "edit-clear-history"
+                    icon.name: "edit-clear-history-symbolic"
+                    iconIsMask: true
                     onClicked: root.forgetRecentRequested()
                 }
                 PunchiPopupActionRow {
@@ -333,7 +346,8 @@ Item {
                     motionEnabled: root.motionEnabled
                     textShadow: root.textShadow
                     text: qsTr("Pin to Dock")
-                    icon.name: "window-pin"
+                    icon.name: "window-pin-symbolic"
+                    iconIsMask: true
                     onClicked: root.pinRequested()
                 }
                 PunchiPopupActionRow {
@@ -344,7 +358,8 @@ Item {
                     motionEnabled: root.motionEnabled
                     textShadow: root.textShadow
                     text: qsTr("Unpin from Dock")
-                    icon.name: "window-unpin"
+                    icon.name: "window-unpin-symbolic"
+                    iconIsMask: true
                     onClicked: root.unpinRequested()
                 }
                 PunchiPopupActionRow {
@@ -354,7 +369,8 @@ Item {
                     motionEnabled: root.motionEnabled
                     textShadow: root.textShadow
                     text: qsTr("Edit Application…")
-                    icon.name: "kmenuedit"
+                    icon.name: "document-edit-symbolic"
+                    iconIsMask: true
                     onClicked: root.editApplicationRequested()
                 }
             }

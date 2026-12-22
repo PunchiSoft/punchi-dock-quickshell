@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import "../../modules/menu"
+import "../../components"
 import "../../services"
 
 TestCase {
@@ -13,6 +14,12 @@ TestCase {
     width: 700
     height: 480
 
+    Component {
+        id: defaultRowFixture
+        PunchiPopupActionRow {
+            text: "Default"
+        }
+    }
     Component {
         id: fixture
         Window {
@@ -275,5 +282,138 @@ TestCase {
         verify(point.y > 0)
         verify(point.x <= sections.width)
         verify(point.y <= sections.height)
+    }
+
+    function test_iconMaskDistinguishesBuiltInRows() {
+        const viewport = createTemporaryObject(fixture, test)
+        verify(viewport !== null)
+        const context = viewport.context
+        verify(waitForRendering(viewport.contentItem))
+        open(context, Qt.point(100, 100))
+
+        const defaultRow = createTemporaryObject(defaultRowFixture, test)
+        verify(defaultRow !== null)
+        compare(defaultRow.iconIsMask, false)
+
+        const builtIn = [
+            "contextRowOpen",
+            "contextRowNewWindow",
+            "contextRowPlacesBack",
+            "contextRowMorePlaces",
+            "contextRowForgetRecent",
+            "contextRowPin",
+            "contextRowUnpin",
+            "contextRowEditApplication"
+        ]
+        for (let i = 0; i < builtIn.length; ++i) {
+            const item = row(context, builtIn[i])
+            compare(item.iconIsMask, true, builtIn[i] + " uses symbolic mask")
+            verify(String(item.icon.name).endsWith("-symbolic"),
+                builtIn[i] + " uses a -symbolic icon: " + item.icon.name)
+        }
+
+        context.actions = [{actionId: "new-private", name: "New Private Window", icon: "window-new"}]
+        const documents = createTemporaryQmlObject('import QtQuick; ListModel {}', test)
+        documents.append({resource: "alpha", name: "Alpha document", iconName: "text-x-generic"})
+        context.recentDocuments = documents
+        const places = createTemporaryQmlObject(`import QtQuick; QtObject {
+            property var items: [
+                {resource: "file:///home", name: "Home", iconName: "folder-home",
+                    groupName: "", isGroup: false, available: true}]
+            property int count: 1
+            property int remainingCount: 0
+            property string groupName: ""
+        }`, test)
+        context.places = places
+        context.usesPlaces = true
+
+        compare(row(context, "contextRowAction-new-private").iconIsMask, false)
+        compare(row(context, "contextRowRecent-alpha").iconIsMask, false)
+        compare(row(context, "contextRowPlace-file:///home").iconIsMask, false)
+    }
+
+    function test_secondaryClickOutsideEmitsPosition() {
+        const viewport = createTemporaryObject(fixture, test)
+        verify(viewport !== null)
+        const context = viewport.context
+        verify(waitForRendering(viewport.contentItem))
+        const secondarySpy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "secondaryClickOutside" }', test)
+        secondarySpy.target = context
+        const closedSpy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "closed" }', test)
+        closedSpy.target = context
+
+        open(context, Qt.point(500, 350))
+        mouseClick(context, 40, 40, Qt.RightButton)
+        compare(secondarySpy.count, 1)
+        compare(closedSpy.count, 0)
+        const pt = secondarySpy.signalArguments[0][0]
+        verify(Math.abs(pt.x - 40) <= 1)
+        verify(Math.abs(pt.y - 40) <= 1)
+
+        mouseClick(context, 40, 40, Qt.LeftButton)
+        tryCompare(context, "visible", false)
+        compare(closedSpy.count, 1)
+        compare(secondarySpy.count, 1)
+    }
+
+    function test_requestContextAtHitsVisibleTilesOnly() {
+        const viewport = createTemporaryObject(sectionsFixture, test)
+        verify(viewport !== null)
+        verify(waitForRendering(viewport.contentItem))
+        const sections = viewport.sections
+        const state = viewport.state
+        tryCompare(sections, "measured", true)
+        const list = findChild(sections, "menuSectionsView")
+        verify(list !== null)
+        const spy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "contextRequested" }', test)
+        spy.target = sections
+
+        // Hit tile 0 and tile 1.
+        const firstPoint = Qt.point(list.x + sections.cellWidth * 0.5, list.y + sections.cellHeight * 0.5)
+        compare(sections.requestContextAt(firstPoint), true)
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0], 0)
+        compare(state.currentIndex, 0)
+
+        const secondPoint = Qt.point(list.x + sections.cellWidth * 1.5, list.y + sections.cellHeight * 0.5)
+        compare(sections.requestContextAt(secondPoint), true)
+        compare(spy.count, 2)
+        compare(spy.signalArguments[1][0], 1)
+        compare(state.currentIndex, 1)
+
+        // Empty slot in partial row (column 2 of 2-item row) and out-of-bounds return false.
+        compare(sections.requestContextAt(Qt.point(list.x + sections.cellWidth * 2.5, list.y + sections.cellHeight * 0.5)), false)
+        compare(sections.requestContextAt(Qt.point(-10, -10)), false)
+        compare(spy.count, 2)
+
+        // Category header row rejects right-click switch.
+        const catApps = []
+        for (let i = 0; i < 24; ++i) {
+            catApps.push({
+                appId: "desktop:app" + i + ".desktop",
+                desktopId: "app" + i + ".desktop",
+                name: "App " + i,
+                title: "App " + i,
+                iconName: "application-x-executable",
+                categories: [i < 2 ? "Network" : "Utility"],
+                installed: true
+            })
+        }
+        viewport.catalogue = catApps
+        state.applicationOrder = "categories"
+        tryVerify(function() { return state.displayRows.length > 5 && list.contentHeight > list.height })
+        compare(state.displayRows[0].kind, "header")
+        compare(sections.requestContextAt(Qt.point(list.x + sections.cellWidth * 0.5, list.y + sections.cellHeight * 0.5)), false)
+        compare(spy.count, 2)
+
+        // Scrolled viewport maps to the visible row under the pointer, not row 0.
+        list.contentY = sections.cellHeight
+        const expectedRow = state.displayRows[1]
+        verify(expectedRow.kind !== "header")
+        const expectedIndex = expectedRow.members[0].index
+        compare(sections.requestContextAt(Qt.point(list.x + sections.cellWidth * 0.5, list.y + sections.cellHeight * 0.5)), true)
+        compare(spy.count, 3)
+        compare(spy.signalArguments[2][0], expectedIndex)
+        compare(state.currentIndex, expectedIndex)
     }
 }
