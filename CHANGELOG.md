@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix the fallback notification server releasing and unregistering
+  `/org/freedesktop/Notifications` when `NotificationStateControl` reported
+  `ownerState="present"` for our own D-Bus connection (`onServiceOwnerChanged`
+  now distinguishes foreign owners via `m_bus.baseService()`, with a wired
+  regression test in `notification_fallback`).
 - Add an opt-in, default-off, top-panel-only fallback
   `org.freedesktop.Notifications` server (`NotificationFallbackServer`,
   `PunchiNotificationFallbackAdapter`, `PunchiNotificationFallbackService`,

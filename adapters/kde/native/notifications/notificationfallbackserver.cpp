@@ -192,13 +192,8 @@ void NotificationFallbackServer::setOwnerState(const QString &state)
     if (m_ownerState == state) return;
     m_ownerState = state;
     emit ownerStateChanged();
-    if (state != QStringLiteral("absent")) {
+    if (state != QStringLiteral("absent") && !m_owning && !m_requestInFlight)
         m_attemptedThisEpisode = false;
-        if (state == QStringLiteral("present") && m_owning) {
-            // An external owner now holds the name; step down without releasing theirs.
-            releaseInternal(false);
-        }
-    }
     maybeAcquire();
 }
 
@@ -273,6 +268,7 @@ void NotificationFallbackServer::maybeAcquire()
     const quint64 generation = ++m_ownershipGeneration;
     m_attemptedThisEpisode = true;
     m_requestInFlight = true;
+    m_foreignOwnerDuringRequest = false;
     ++m_attemptCount;
     emit attemptCountChanged();
 
@@ -285,8 +281,12 @@ void NotificationFallbackServer::maybeAcquire()
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
         [this, generation](QDBusPendingCallWatcher *call) {
             call->deleteLater();
+            // Do not compare against m_ownerState here: our own RequestName
+            // broadcasts NameOwnerChanged with our unique name before or right
+            // as this reply arrives. m_foreignOwnerDuringRequest tracks real
+            // competing owners using the unique D-Bus name.
             const bool stale = !m_enabled || generation != m_ownershipGeneration
-                || m_ownerState != QStringLiteral("absent");
+                || m_foreignOwnerDuringRequest;
             if (generation == m_ownershipGeneration) m_requestInFlight = false;
             if (call->isError() || call->reply().arguments().isEmpty()) {
                 if (!stale) {
@@ -486,11 +486,17 @@ void NotificationFallbackServer::onServiceOwnerChanged(
 {
     Q_UNUSED(service)
     Q_UNUSED(oldOwner)
-    if (!m_owning) return;
-    if (newOwner != m_bus.baseService()) {
-        // Ownership lost to another daemon or dropped; never release their registration.
-        releaseInternal(false);
+    // Ignore our own acquisition event; only foreign owners or drops matter.
+    if (newOwner == m_bus.baseService())
+        return;
+    if (m_requestInFlight && !newOwner.isEmpty()) {
+        m_foreignOwnerDuringRequest = true;
+        return;
     }
+    if (!m_owning) return;
+    // Ownership lost to another daemon or dropped; never release their registration.
+    m_attemptedThisEpisode = false;
+    releaseInternal(false);
 }
 
 void NotificationFallbackServer::onInhibitorOwnerChanged(

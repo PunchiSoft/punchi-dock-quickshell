@@ -211,6 +211,7 @@ private:
     bool m_owning = false;
     bool m_objectRegistered = false;
     bool m_requestInFlight = false;
+    bool m_foreignOwnerDuringRequest = false;
     bool m_attemptedThisEpisode = false;
     bool m_lastInhibited = false;
     // Fail closed until org.freedesktop.ScreenSaver confirms unlocked state.
