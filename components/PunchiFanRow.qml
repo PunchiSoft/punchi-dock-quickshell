@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
+import "PunchiFanGeometry.js" as PunchiFanGeometry
 
 
 // One row of the folder fan: a glyph on the arc and the pill that carries its
@@ -20,8 +21,9 @@ ItemDelegate {
     property real iconX: 0
     property int iconSize: 42
     property real rowLean: 0
-    // Travel from the anchor row to the row's own place, applied while opening.
-    property real curveSlide: 0
+    // Offset from the resting place along the arc, already at the current
+    // progress, and the travel from the anchor row, scaled by what remains.
+    property real arcSlide: 0
     property real travelSlide: 0
     property real progress: 1
     // Ceiling the view reserves for one name; the pill hugs the text below it.
@@ -77,11 +79,19 @@ ItemDelegate {
     }
     activeFocusOnTab: true
     focusPolicy: Qt.StrongFocus
-    opacity: root.motionEnabled ? 0.78 + 0.22 * root.safeProgress : 1
-    transform: Translate {
-        x: root.curveSlide * (1 - root.safeProgress)
-        y: root.travelSlide * (1 - root.safeProgress)
-    }
+    // The whole row turns about the centre of its glyph, hit area included, so
+    // a click lands on the row that is drawn there.
+    transform: [
+        Rotation {
+            origin.x: root.iconX + root.iconSize / 2
+            origin.y: root.height / 2
+            angle: root.rowLean
+        },
+        Translate {
+            x: root.arcSlide
+            y: root.travelSlide * (1 - root.safeProgress)
+        }
+    ]
 
     Accessible.name: root.label
     Accessible.description: root.locationAction
@@ -121,14 +131,6 @@ ItemDelegate {
         id: rowContent
         scale: fanHighlight.visualScale
 
-        // The row turns as one rigid group about the centre of its glyph, so the
-        // glyph stays on the arc and its pill travels with it.
-        transform: Rotation {
-            origin.x: root.iconX + root.iconSize / 2
-            origin.y: rowContent.height / 2
-            angle: root.rowLean
-        }
-
         PunchiPopupRowHighlight {
             id: fanHighlight
             objectName: "folderFanHighlight"
@@ -153,6 +155,8 @@ ItemDelegate {
             height: root.labelHeight
             anchors.verticalCenter: parent.verticalCenter
             visible: root.pillWidth > 0 && root.labelHeight > 0
+            opacity: root.motionEnabled
+                ? PunchiFanGeometry.labelOpacityForProgress(root.safeProgress) : 1
             radius: height / 2
             color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.88)
             border.width: 1
@@ -185,6 +189,8 @@ ItemDelegate {
             anchors.verticalCenter: parent.verticalCenter
             width: root.iconSize
             height: root.iconSize
+            scale: root.motionEnabled
+                ? PunchiFanGeometry.iconScaleForProgress(root.safeProgress) : 1
             source: root.iconSource.length > 0 ? root.iconSource
                 : "application-x-executable"
             color: "transparent"

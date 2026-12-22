@@ -32,8 +32,16 @@ Item {
     // it, so the arc never plays while the popup is hidden.
     property bool opened: true
     property bool hasLocationAction: true
-    property real revealSweepShare: 0.35
+    // Dock icon the rows come out of, in view coordinates; empty starts the
+    // arc at the anchor row.
+    property rect originIcon: Qt.rect(0, 0, 0, 0)
+    // A negative step mirrors the whole fan, names included, so the arc never
+    // crosses its own pills. A side panel ignores the sign.
     property real rowArcStepDegrees: PunchiFanGeometry.rowArcStepDegrees
+    readonly property bool mirrored: root.rowArcStepDegrees < 0
+        && PunchiFanGeometry.isHorizontal(root.dockEdge)
+    readonly property real signedArcStep: root.mirrored
+        ? root.rowArcStepDegrees : Math.abs(root.rowArcStepDegrees)
     // Exactly one row paints an emphasis band. Real pointer motion hands it to
     // the pointer; a keyboard focus move hands it back to the keyboard, so the
     // focused row and another hovered row never light up together.
@@ -150,7 +158,8 @@ Item {
         "labelWidth": root.desiredLabelWidth,
         "labelHeight": root.labelHeight,
         "rowHeight": root.rowHeight,
-        "iconsOnRight": PunchiFanGeometry.iconsOnRight(root.dockEdge)
+        "iconsOnRight": root.iconsOnRight,
+        "stepDegrees": root.signedArcStep
     })
     // The closing row is extra, not a stolen entry row: the container keeps the
     // entries its row limit allows and the action is added at the far end.
@@ -167,11 +176,13 @@ Item {
     readonly property int leadingOverhang: root.envelope.leading
     readonly property int trailingOverhang: root.envelope.trailing
     readonly property real requestedCurveAmplitude: PunchiFanGeometry.curveOffsetForDistance(
-        1, root.totalRowCount, root.rowHeight)
+        1, root.totalRowCount, root.rowHeight, root.rowArcStepDegrees)
     readonly property real curveAmplitude: Math.min(root.requestedCurveAmplitude,
         Math.max(0, root.width - root.iconSize - root.contentPadding * 2))
-    readonly property real curveDirection: PunchiFanGeometry.curveDirection(root.dockEdge)
-    readonly property bool iconsOnRight: PunchiFanGeometry.iconsOnRight(root.dockEdge)
+    readonly property real curveDirection: root.mirrored ? -1
+        : PunchiFanGeometry.curveDirection(root.dockEdge)
+    readonly property bool iconsOnRight: !root.mirrored
+        && PunchiFanGeometry.iconsOnRight(root.dockEdge)
     // The closing row sits at the far end of the arc, away from the panel.
     readonly property bool actionAtStart: root.hasLocationAction
         && (root.dockEdge === "bottom" || root.dockEdge === "left")
@@ -180,7 +191,7 @@ Item {
     readonly property real baseIconX: PunchiFanGeometry.isHorizontal(root.dockEdge)
         ? (root.iconsOnRight
             ? root.width - root.contentPadding - root.iconSize - root.curveAmplitude
-            : root.contentPadding)
+            : root.contentPadding + root.curveAmplitude)
         : (root.iconsOnRight
             ? root.width - root.contentPadding - root.iconSize
             : root.contentPadding)
@@ -193,11 +204,24 @@ Item {
     implicitHeight: root.leadingOverhang + root.totalRowCount * root.rowHeight
         + root.trailingOverhang
 
-    // One opening progress owns the whole arc: every row derives its reveal from
-    // it, and the Behavior retargets from the current value, so an interruption
-    // continues instead of restarting.
-    property real revealProgress: root.opened ? 1 : 0
+    // One progress drives the whole arc. It is assigned after the flags the
+    // Behavior reads: bindings on `opened` may still hold the previous state.
+    property real revealProgress: 0
+    property bool revealAnimates: false
+    property bool revealOpens: false
+    // The fold is shorter than the opening, as every closing in the shell is.
+    readonly property int foldDuration: root.motionEnabled ? root.paced(Kirigami.Units.veryLongDuration) : 0
+    // Longer than any theme duration, so the stretch is seen travelling.
+    readonly property int stretchDuration: root.paced(Kirigami.Units.veryLongDuration * 1.5)
+    property int speedPercent: 100
+    function paced(duration: real): int {
+        return Math.round(duration * 100 / Math.max(1, root.speedPercent))
+    }
+    Component.onCompleted: root.revealProgress = root.opened ? 1 : 0
     onOpenedChanged: {
+        // A visible arc folds back into its icon; a hidden one just resets.
+        root.revealAnimates = root.opened || root.visible
+        root.revealOpens = root.opened
         root.revealProgress = root.opened ? 1 : 0
         root.focusedOrder = -1
         if (root.opened) {
@@ -205,15 +229,31 @@ Item {
         }
     }
     Behavior on revealProgress {
-        enabled: root.motionEnabled && root.opened
+        enabled: root.motionEnabled && root.revealAnimates
         NumberAnimation {
-            duration: Kirigami.Units.longDuration
+            duration: root.revealOpens ? root.stretchDuration : root.foldDuration
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: PunchiMotion.enter
+            easing.bezierCurve: root.revealOpens ? PunchiMotion.drawer : PunchiMotion.exit
         }
     }
     readonly property real safeRevealProgress: root.motionEnabled
         ? PunchiFanGeometry.clamp(root.revealProgress, 0, 1) : 1
+
+    readonly property bool leavesIcon: root.dockEdge === "bottom" && root.originIcon.height > 0
+    readonly property bool inFlight: root.safeRevealProgress < 1
+    // Front edge of the open folder: rows in flight paint only above it.
+    readonly property real mouthY: root.originIcon.y
+        + root.originIcon.height * PunchiFanGeometry.iconMouthShare
+    // From the anchor row's glyph to a glyph hidden right behind the mouth.
+    readonly property point originSlide: root.leavesIcon
+        ? Qt.point(root.originIcon.x + root.originIcon.width / 2 - root.baseIconX - root.iconSize / 2,
+            Math.max(0, root.mouthY + root.iconSize * PunchiFanGeometry.iconRevealScale / 2
+                - root.leadingOverhang - (root.totalRowCount - 0.5) * root.rowHeight))
+        : Qt.point(0, 0)
+    // A popup held at a screen edge sits off its icon's axis, so rows in flight
+    // cross its side; only the mouth of the icon may cut them.
+    readonly property real flightMargin: root.leavesIcon
+        ? Math.abs(root.originSlide.x) + root.iconSize : 0
 
     function distanceFor(visualIndex: int): real {
         return PunchiFanGeometry.normalizedDistance(visualIndex, root.totalRowCount,
@@ -221,28 +261,30 @@ Item {
     }
     function leanFor(visualIndex: int): real {
         return PunchiFanGeometry.leanForIndex(visualIndex, root.totalRowCount,
-            root.dockEdge, root.rowArcStepDegrees)
+            root.dockEdge, root.signedArcStep)
     }
     function curveFor(visualIndex: int): real {
         return PunchiFanGeometry.curveOffsetForIndex(visualIndex, root.totalRowCount,
-            root.dockEdge, root.rowHeight)
+            root.dockEdge, root.rowHeight, root.rowArcStepDegrees)
     }
-    function progressFor(visualIndex: int): real {
-        return PunchiFanGeometry.revealProgressForDistance(root.distanceFor(visualIndex),
-            root.safeRevealProgress, root.revealSweepShare)
+    function arcShareFor(visualIndex: int): real {
+        return PunchiFanGeometry.arcShareFromOrigin(root.distanceFor(visualIndex),
+            root.safeRevealProgress, root.totalRowCount,
+            root.originSlide.y / root.rowHeight)
     }
-    // Travel from the anchor row to the row's own place, in row pitches. The
-    // anchor is the dock icon: the row nearest the panel on a horizontal one and
-    // the middle row on a vertical one.
+    // Travel from the start of the arc to the row's own place.
     function travelSlideFor(visualIndex: int): real {
         return (PunchiFanGeometry.anchorIndex(root.totalRowCount, root.dockEdge)
-            - visualIndex) * root.rowHeight
+            - visualIndex) * root.rowHeight + root.originSlide.y
     }
     function iconXFor(visualIndex: int): real {
         return root.baseIconX + root.curveDirection * root.curveFor(visualIndex)
     }
-    function curveSlideFor(visualIndex: int): real {
-        return -root.curveDirection * root.curveFor(visualIndex)
+    function arcSlideFor(visualIndex: int): real {
+        return root.curveDirection * PunchiFanGeometry.arcSlideForProgress(
+            root.distanceFor(visualIndex), root.arcShareFor(visualIndex),
+            root.totalRowCount, root.rowHeight, root.rowArcStepDegrees)
+            + root.originSlide.x * (1 - root.safeRevealProgress)
     }
 
     TextMetrics {
@@ -280,47 +322,115 @@ Item {
         font.weight: Font.DemiBold
     }
 
-    ListView {
-        id: fanList
-        objectName: "folderFanList"
-        x: 0
-        y: root.bandTop
-        width: root.width
-        height: root.displayedItemCount * root.rowHeight
-        visible: root.displayedItemCount > 0
-        enabled: visible
-        clip: true
-        interactive: false
-        boundsBehavior: Flickable.StopAtBounds
-        cacheBuffer: 0
-        model: root.contents
-        keyNavigationEnabled: false
-        activeFocusOnTab: false
-        currentIndex: -1
+    Item {
+        objectName: "folderFanStage"
+        x: -root.flightMargin
+        width: root.width + root.flightMargin * 2
+        height: root.leavesIcon && root.inFlight ? root.mouthY : root.height
+        clip: root.leavesIcon && root.inFlight
 
-        delegate: PunchiFanRow {
-            id: entryRow
+        Item {
+            id: fanBand
+            objectName: "folderFanList"
+            property alias count: fanList.count
+            x: root.flightMargin
+            y: root.bandTop
+            width: root.width
+            height: root.displayedItemCount * root.rowHeight
+            visible: root.displayedItemCount > 0
+            enabled: visible
+
+            // Leaned pills and rows in flight leave the band, so nothing clips
+            // here; the rows over the limit hide themselves. A ListView drops
+            // presses outside its bounds, so it spans the whole fan.
+            ListView {
+                id: fanList
+                y: -topMargin
+                width: parent.width
+                height: root.height
+                topMargin: root.bandTop
+                bottomMargin: Math.max(0, height - topMargin - fanBand.height)
+                readonly property real restingY: originY - topMargin
+                onRestingYChanged: contentY = restingY
+                onContentYChanged: if (contentY !== restingY) contentY = restingY
+                interactive: false
+                boundsBehavior: Flickable.StopAtBounds
+                cacheBuffer: 0
+                model: root.contents
+                keyNavigationEnabled: false
+                activeFocusOnTab: false
+                currentIndex: -1
+
+                delegate: PunchiFanRow {
+                    id: entryRow
+                    pointerEmphasis: root.pointerEmphasis
+
+                    required property int index
+                    required property string entryName
+                    required property string entryIcon
+
+                    readonly property int visualIndex: entryRow.index
+                        + (root.actionAtStart ? 1 : 0)
+
+                    objectName: "folderFanEntry-" + entryRow.index
+                    visible: entryRow.index < root.displayedItemCount
+                    width: fanList.width
+                    height: root.rowHeight
+                    label: entryRow.entryName
+                    iconSource: entryRow.entryIcon
+                    iconX: root.iconXFor(entryRow.visualIndex)
+                    iconSize: root.iconSize
+                    rowLean: root.leanFor(entryRow.visualIndex)
+                        * root.arcShareFor(entryRow.visualIndex)
+                    arcSlide: root.arcSlideFor(entryRow.visualIndex)
+                    travelSlide: root.travelSlideFor(entryRow.visualIndex)
+                    progress: root.safeRevealProgress
+                    labelWidthCap: root.desiredLabelWidth
+                    labelHeight: root.labelHeight
+                    showLabels: root.showLabels
+                    iconsOnRight: root.iconsOnRight
+                    motionEnabled: root.motionEnabled
+                    contentPadding: root.contentPadding
+                    labelSpacing: root.iconSpacing
+                    itemIndex: entryRow.index
+                    itemCount: root.displayedItemCount
+
+                    // A folding row slides under the pointer, so it no longer acts.
+                    onActivated: if (root.opened) root.activateRequested(entryRow.index)
+                    PunchiEntryDragHandler {
+                        enabled: root.entryDragEnabled
+                        onDragStarted: root.dragRequested(entryRow.index)
+                    }
+                    onStepRequested: function(step) {
+                        root.stepFocus(entryRow.visualIndex, step)
+                    }
+                    onCloseRequested: root.closeRequested()
+                    onFocusReceived: root.focusedOrder = entryRow.visualIndex
+                }
+            }
+        }
+
+        PunchiFanRow {
+            id: actionRow
+            objectName: "folderFanOpenLocation"
             pointerEmphasis: root.pointerEmphasis
-
-            required property int index
-            required property string entryName
-            required property string entryIcon
-
-            readonly property int visualIndex: entryRow.index
-                + (root.actionAtStart ? 1 : 0)
-
-            objectName: "folderFanEntry-" + entryRow.index
-            width: fanList.width
+            visible: root.hasLocationAction
+            enabled: visible
+            x: root.flightMargin
+            width: root.width
             height: root.rowHeight
-            label: entryRow.entryName
-            iconSource: entryRow.entryIcon
-            iconX: root.iconXFor(entryRow.visualIndex)
+            y: root.leadingOverhang
+                + (root.actionAtStart ? 0 : root.displayedItemCount * root.rowHeight)
+            label: root.openActionLabelText
+            iconSource: "folder-open"
+            locationAction: true
+            iconX: root.iconXFor(root.actionVisualIndex)
             iconSize: root.iconSize
-            rowLean: root.leanFor(entryRow.visualIndex)
-                * root.progressFor(entryRow.visualIndex)
-            curveSlide: root.curveSlideFor(entryRow.visualIndex)
-            travelSlide: root.travelSlideFor(entryRow.visualIndex)
-            progress: root.progressFor(entryRow.visualIndex)
+            rowLean: root.leanFor(root.actionVisualIndex)
+                * root.arcShareFor(root.actionVisualIndex)
+            arcSlide: root.arcSlideFor(root.actionVisualIndex)
+            travelSlide: root.travelSlideFor(root.actionVisualIndex)
+            progress: root.safeRevealProgress
             labelWidthCap: root.desiredLabelWidth
             labelHeight: root.labelHeight
             showLabels: root.showLabels
@@ -328,56 +438,25 @@ Item {
             motionEnabled: root.motionEnabled
             contentPadding: root.contentPadding
             labelSpacing: root.iconSpacing
-            itemIndex: entryRow.index
-            itemCount: root.displayedItemCount
 
-            onActivated: root.activateRequested(entryRow.index)
-            PunchiEntryDragHandler {
-                enabled: root.entryDragEnabled
-                onDragStarted: root.dragRequested(entryRow.index)
-            }
+            onActivated: if (root.opened) root.openLocationRequested()
             onStepRequested: function(step) {
-                root.stepFocus(entryRow.visualIndex, step)
+                root.stepFocus(root.actionVisualIndex, step)
             }
             onCloseRequested: root.closeRequested()
-            onFocusReceived: root.focusedOrder = entryRow.visualIndex
+            onFocusReceived: root.focusedOrder = root.actionVisualIndex
         }
     }
 
-    PunchiFanRow {
-        id: actionRow
-        objectName: "folderFanOpenLocation"
-        pointerEmphasis: root.pointerEmphasis
-        visible: root.hasLocationAction
-        enabled: visible
-        width: root.width
-        height: root.rowHeight
-        y: root.leadingOverhang
-            + (root.actionAtStart ? 0 : root.displayedItemCount * root.rowHeight)
-        label: root.openActionLabelText
-        iconSource: "folder-open"
-        locationAction: true
-        iconX: root.iconXFor(root.actionVisualIndex)
-        iconSize: root.iconSize
-        rowLean: root.leanFor(root.actionVisualIndex)
-            * root.progressFor(root.actionVisualIndex)
-        curveSlide: root.curveSlideFor(root.actionVisualIndex)
-        travelSlide: root.travelSlideFor(root.actionVisualIndex)
-        progress: root.progressFor(root.actionVisualIndex)
-        labelWidthCap: root.desiredLabelWidth
-        labelHeight: root.labelHeight
-        showLabels: root.showLabels
-        iconsOnRight: root.iconsOnRight
-        motionEnabled: root.motionEnabled
-        contentPadding: root.contentPadding
-        labelSpacing: root.iconSpacing
-
-        onActivated: root.openLocationRequested()
-        onStepRequested: function(step) {
-            root.stepFocus(root.actionVisualIndex, step)
-        }
-        onCloseRequested: root.closeRequested()
-        onFocusReceived: root.focusedOrder = root.actionVisualIndex
+    // Rows in flight cross the dock icon; a click there is meant for the icon.
+    MouseArea {
+        objectName: "folderFanIconGuard"
+        visible: root.leavesIcon && root.inFlight
+        x: -root.flightMargin
+        y: root.height
+        width: root.width + root.flightMargin * 2
+        height: Math.max(0, root.mouthY - root.height)
+        onPressed: root.closeRequested()
     }
 
     // Keyboard runs through the rows in the order they appear on screen, so the

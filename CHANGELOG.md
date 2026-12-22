@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Stretch the Fan out of its dock icon when it opens and fold it back when it
+  closes. Folder rows leave and enter the icon itself, which shows an open folder
+  while its container is open. The old opening could not be seen: it ran before
+  the folder was listed.
+- Add a **Fan** card to **Settings → Popups**: maximum items (3 to 12), curve
+  angle (−3° to 3° per item, negative to the left) and animation speed (50 % to
+  200 %). They apply to every fan; `popupFanRowLimit`, `popupFanRowAngle` and
+  `popupFanSpeedPercent` are optional profile fields whose defaults keep the
+  previous arc.
 - Redesign Control centre Design **B · Notifications** (replacing the beta
   side-by-side **B · Split** Media demo): keep one unified vertical card with
   the shared `PunchiNotificationHistoryContent` list embedded below the sliders,
@@ -219,7 +228,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   `ThumbnailImageProvider`, `RunningApplications.iconSource`, and
   `PunchiDockTile` `Image` fallback), preserving user overrides, theme icons
   and the `application-x-executable` fallback.
-
 - Keep Punchi Menu on the Wayland Top layer (`PunchiPanelLayers.menuUsesTop`)
   so Overlay surfaces such as Spectacle capture controls, notification popups
   and the key-lock OSD render above it, close Punchi Menu automatically when a

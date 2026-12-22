@@ -13,6 +13,11 @@ const limits = {
     popupIconSize: {minimum: 24, maximum: 96},
     popupListIconSize: {minimum: 24, maximum: 64},
     popupFanIconSize: {minimum: 24, maximum: 56},
+    popupFanRowLimit: {minimum: 3, maximum: 12},
+    // Degrees each fan row leans past the previous one: negative to the left,
+    // positive to the right, zero for a straight column.
+    popupFanRowAngle: {minimum: -3, maximum: 3},
+    popupFanSpeedPercent: {minimum: 50, maximum: 200},
     popupHeightPercent: {minimum: 40, maximum: 90},
     recentApplicationsCount: {minimum: 1, maximum: 20},
     // The menu keeps the original floor of 0.50, so the desktop never shows
@@ -176,6 +181,9 @@ const profile = {
     popupIconSize: 0,
     popupListIconSize: 0,
     popupFanIconSize: 0,
+    popupFanRowLimit: 6,
+    popupFanRowAngle: 1.3,
+    popupFanSpeedPercent: 100,
     popupHeightPercent: 80,
     // Fullscreen menu presentation. The backdrop keeps the original floor of
     // 0.50 opacity, the distribution title is optional, the listing is

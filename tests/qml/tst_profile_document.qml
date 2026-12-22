@@ -460,4 +460,13 @@ TestCase {
             controlCenterPinnedApps: eleven
         })).reason, "invalid-field")
     }
+    function test_fanShapeFields(): void {
+        const parse = fields => PunchiProfileDocument.parse(JSON.stringify(
+            Object.assign({version: 24}, fields)))
+        verify(parse({popupFanRowLimit: 12, popupFanRowAngle: -3, popupFanSpeedPercent: 200}).ok)
+        for (const fields of [{popupFanRowLimit: 2}, {popupFanRowLimit: 4.5},
+                {popupFanRowAngle: 3.1}, {popupFanRowAngle: -3.1}, {popupFanRowAngle: "1"},
+                {popupFanSpeedPercent: 0}, {popupFanSpeedPercent: 201}])
+            verify(!parse(fields).ok, JSON.stringify(fields))
+    }
 }

@@ -144,6 +144,15 @@ function validate(profile) {
     if (own(profile, "popupFanIconSize")
             && !validOptionalIconSize(profile.popupFanIconSize, PunchiDefaultProfile.limits.popupFanIconSize))
         return "invalid-field"
+    if (own(profile, "popupFanRowLimit")
+            && !inRange(profile.popupFanRowLimit, PunchiDefaultProfile.limits.popupFanRowLimit, true))
+        return "invalid-field"
+    if (own(profile, "popupFanRowAngle")
+            && !inRange(profile.popupFanRowAngle, PunchiDefaultProfile.limits.popupFanRowAngle, false))
+        return "invalid-field"
+    if (own(profile, "popupFanSpeedPercent")
+            && !inRange(profile.popupFanSpeedPercent, PunchiDefaultProfile.limits.popupFanSpeedPercent, true))
+        return "invalid-field"
     if (own(profile, "popupHeightPercent")
             && !inRange(profile.popupHeightPercent, PunchiDefaultProfile.limits.popupHeightPercent, true))
         return "invalid-field"

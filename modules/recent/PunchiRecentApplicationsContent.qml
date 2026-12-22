@@ -25,11 +25,17 @@ Item {
     property int popupIconSize: 0
     property int popupListIconSize: 0
     property int popupFanIconSize: 0
+    property alias fanRowLimit: fan.rowLimit
+    property alias fanRowAngle: fan.rowArcStepDegrees
+    property alias fanSpeedPercent: fan.speedPercent
     property string tailEdge: "bottom"
     property string dockEdge: "bottom"
     // Whether the popup that hosts this content is on screen, so the fan can
     // unfold only when it is going to be seen.
     property bool surfaceVisible: true
+    // The popup is playing its exit: the fan folds while the surface still shows.
+    property bool surfaceClosing: false
+    readonly property int fanFoldDuration: fan.foldDuration
     property real pointerX: width / 2
     property real pointerY: height / 2
     property bool blurAvailable: false
@@ -325,13 +331,12 @@ Item {
                 contents: root.selection
                 dockEdge: root.dockEdge
                 iconSize: Math.round(root.metrics.fanIconSize)
-                rowLimit: 6
                 maximumContentHeight: root.fanMaximumContentHeight
                 showLabels: true
                 fontFamily: Kirigami.Theme.defaultFont.family
                 fontSize: Kirigami.Theme.defaultFont.pointSize
                 motionEnabled: root.motionEnabled
-                opened: root.surfaceVisible
+                opened: root.surfaceVisible && !root.surfaceClosing
                 // Every row launches an application, so the arc ends in its last
                 // entry instead of a way back to a folder.
                 hasLocationAction: false

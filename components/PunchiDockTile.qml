@@ -21,6 +21,11 @@ ToolButton {
     readonly property real inwardDirection: dockEdge === "left" ? 1 : -1
     property real axisOffset: 0
     property bool running: false
+    // A container whose popup is showing. Only folder glyphs have an open form;
+    // an icon the owner chose from elsewhere stays as it is.
+    property bool containerOpen: false
+    readonly property string shownIconName: containerOpen
+        && /^(folder|user-home)(-|$)/.test(iconName) ? "folder-open" : iconName
     property int updateCount: 0
     property int updateSecurityCount: 0
     property bool updateApplying: false
@@ -165,7 +170,7 @@ ToolButton {
             anchors.centerIn: parent
             width: root.highQualityIconSize
             height: width
-            source: root.iconName
+            source: root.shownIconName
             visible: !bitmapIcon.visible
             roundToIconSize: false
             smooth: true

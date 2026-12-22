@@ -358,6 +358,15 @@ QtObject {
     // means the theme's token for that presentation.
     property int popupListIconSize: defaultProfile.popupListIconSize
     property int popupFanIconSize: defaultProfile.popupFanIconSize
+    // Shape shared by every fan: the most items it shows while the screen has
+    // room, and the degrees each row adds to the arc, negative to the left.
+    property int popupFanRowLimit: defaultProfile.popupFanRowLimit
+    property real popupFanRowAngle: defaultProfile.popupFanRowAngle
+    // Speed of the fan's opening and closing, on top of the global KDE speed.
+    property int popupFanSpeedPercent: defaultProfile.popupFanSpeedPercent
+    readonly property var popupFanRowLimits: PunchiDefaultProfile.limits.popupFanRowLimit
+    readonly property var popupFanRowAngles: PunchiDefaultProfile.limits.popupFanRowAngle
+    readonly property var popupFanSpeeds: PunchiDefaultProfile.limits.popupFanSpeedPercent
     // One range per presentation, shared by the settings sliders and the record
     // validation so a stored value can never be one a slider cannot show.
     readonly property int popupIconSizeMinimum: PunchiDefaultProfile.limits.popupIconSize.minimum
@@ -604,6 +613,7 @@ QtObject {
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
+            popupFanRowLimit, popupFanRowAngle, popupFanSpeedPercent,
             popupHeightPercent, menuBackgroundOpacity, menuBackgroundBlurEnabled,
             menuShowDistributionName, menuPresentation, menuApplicationOrder, menuShowScrollBar,
             menuShowLabels, menuShowDock, menuShowDockButton, menuIconScale,
@@ -788,6 +798,12 @@ QtObject {
                 popupListIconSize = data.popupListIconSize
             if (validPopupIconSize(data.popupFanIconSize, popupFanIconSizeMaximum))
                 popupFanIconSize = data.popupFanIconSize
+            if (inRange(data.popupFanRowLimit, popupFanRowLimits, true))
+                popupFanRowLimit = data.popupFanRowLimit
+            if (inRange(data.popupFanRowAngle, popupFanRowAngles, false))
+                popupFanRowAngle = data.popupFanRowAngle
+            if (inRange(data.popupFanSpeedPercent, popupFanSpeeds, true))
+                popupFanSpeedPercent = data.popupFanSpeedPercent
             if (inRange(data.popupHeightPercent, PunchiDefaultProfile.limits.popupHeightPercent, true))
                 popupHeightPercent = data.popupHeightPercent
             if (inRange(data.menuBackgroundOpacity,

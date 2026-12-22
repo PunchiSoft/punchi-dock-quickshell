@@ -225,6 +225,10 @@ migration:
 | 23 | Keep open preference for the control centre, default off for older profiles |
 | 24 | Panel entry placement independent of centre content, with legacy section-mode migration |
 
+Version 24 also accepts three optional fields for every Fan: `popupFanRowLimit`
+(3 to 12, default 6), `popupFanRowAngle` (−3 to 3, default 1.3) and
+`popupFanSpeedPercent` (50 to 200, default 100).
+
 Schemas 1 to 6 remain readable, with one-time Trash/Downloads migrations when
 capacity permits. Missing fields in older profiles default to enabled, five
 applications, the container presentation with the List view, the application icon,

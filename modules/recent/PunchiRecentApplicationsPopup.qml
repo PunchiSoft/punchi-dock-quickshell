@@ -94,6 +94,13 @@ Popup {
     }
     function dismiss(): void { ++openSerial; preparingToShow = false; close() }
     onSourceItemChanged: if (!sourceItem && (visible || preparingToShow)) dismiss()
+    exit: PunchiFanExitTransition {
+        folds: content.viewMode === "fan" && content.motionEnabled
+        foldDuration: content.fanFoldDuration
+    }
+    property bool closing: false
+    onAboutToShow: root.closing = false
+    onAboutToHide: root.closing = true
     onOpened: content.requestInitialFocus(root.openFocusReason)
     onClosed: {
         if (sourceItem && sourceItem.visible && sourceItem.enabled)
@@ -109,8 +116,12 @@ Popup {
         popupIconSize: root.settings.popupIconSize
         popupListIconSize: root.settings.popupListIconSize
         popupFanIconSize: root.settings.popupFanIconSize
+        fanRowLimit: root.settings.popupFanRowLimit
+        fanRowAngle: root.settings.popupFanRowAngle
+        fanSpeedPercent: root.settings.popupFanSpeedPercent
         dockEdge: root.dockEdge
         surfaceVisible: root.visible
+        surfaceClosing: root.closing
         reducedMotion: root.settings.effectiveReducedMotion
         textShadow: true
         maximumWidth: Math.max(1, (root.parent ? root.parent.width : Kirigami.Units.gridUnit * 36)
