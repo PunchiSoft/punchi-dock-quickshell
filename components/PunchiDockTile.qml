@@ -12,6 +12,9 @@ ToolButton {
 
     required property string title
     required property string iconName
+    // Optional bitmap fallback (e.g. image://punchi-app-icon/...) used when
+    // no theme or desktop icon exists; falls back to Kirigami.Icon on error.
+    property string iconSource: ""
     property string appId: ""
     property string dockEdge: "bottom"
     readonly property bool vertical: dockEdge === "left" || dockEdge === "right"
@@ -135,6 +138,22 @@ ToolButton {
     contentItem: Item {
         opacity: 1 - root.previewFade
         scale: 1 - root.previewFade * 0.12
+        Image {
+            id: bitmapIcon
+            objectName: "launcher-bitmap-icon"
+            anchors.centerIn: parent
+            width: root.highQualityIconSize
+            height: width
+            source: root.iconSource
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            cache: true
+            asynchronous: false
+            scale: root.iconSize / root.highQualityIconSize
+            visible: root.iconSource.length > 0
+                && status !== Image.Error && status !== Image.Null
+            Accessible.ignored: true
+        }
         Kirigami.Icon {
             Native.IconThemeRefresh.enabled: true
             objectName: "launcher-theme-icon"
@@ -142,6 +161,7 @@ ToolButton {
             width: root.highQualityIconSize
             height: width
             source: root.iconName
+            visible: !bitmapIcon.visible
             roundToIconSize: false
             smooth: true
             scale: root.iconSize / root.highQualityIconSize

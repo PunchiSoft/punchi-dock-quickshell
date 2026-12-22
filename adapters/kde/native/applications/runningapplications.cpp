@@ -53,6 +53,12 @@ void RunningApplications::componentComplete()
             m_thumbnailProvider = new ThumbnailImageProvider;
             engine->addImageProvider(QStringLiteral("punchi-thumbnail"), m_thumbnailProvider);
         }
+        if (auto *existingIcons = engine->imageProvider(QStringLiteral("punchi-app-icon")))
+            m_appIconProvider = qobject_cast<ThumbnailImageProvider *>(existingIcons);
+        if (!m_appIconProvider) {
+            m_appIconProvider = new ThumbnailImageProvider;
+            engine->addImageProvider(QStringLiteral("punchi-app-icon"), m_appIconProvider);
+        }
     }
     restart();
 }
@@ -86,6 +92,36 @@ int RunningApplications::windowCount(const QString &desktopId) const
         return count >= 0 && count <= 4096 ? count : -1;
     }
     return 0;
+}
+QString RunningApplications::iconSource(const QString &desktopId) const
+{
+    if (!m_available) return {};
+    const QString id = normalized(desktopId);
+    if (id.isEmpty()) return {};
+    for (const auto &value : m_applicationEntries) {
+        const auto entry = value.toMap();
+        if (entry.value(QStringLiteral("desktopId")).toString() != id) continue;
+        return entry.value(QStringLiteral("iconSource")).toString();
+    }
+    return {};
+}
+bool RunningApplications::acceptAppIcon(const QJsonObject &object)
+{
+    static const QRegularExpression tokenPattern(QStringLiteral("^icon-[0-9a-f]{16}$"));
+    const QString token = object.value(QStringLiteral("token")).toString();
+    const QString mime = object.value(QStringLiteral("mime")).toString();
+    const QString data = object.value(QStringLiteral("data")).toString();
+    if (!tokenPattern.match(token).hasMatch() || mime != QLatin1String("image/png")
+        || data.isEmpty() || data.size() > 90000) return false;
+    const QByteArray png = QByteArray::fromBase64(data.toLatin1());
+    if (png.isEmpty() || png.size() > 65536) return false;
+    const QImage image = QImage::fromData(png, "PNG");
+    if (image.isNull() || image.width() <= 0 || image.height() <= 0
+        || image.width() > 128 || image.height() > 128) return false;
+    if (!m_appIconTokens.contains(token) && m_appIconTokens.size() >= 128) return false;
+    if (m_appIconProvider) m_appIconProvider->insert(token, image);
+    m_appIconTokens.insert(token);
+    return true;
 }
 
 QVariantMap RunningApplications::windowActions(const QString &desktopId) const
@@ -247,6 +283,8 @@ void RunningApplications::stop()
     for (int requestId : thumbnailRequests)
         completeThumbnail(requestId, QStringLiteral("unavailable"));
     if (m_thumbnailProvider) m_thumbnailProvider->clear();
+    if (m_appIconProvider) m_appIconProvider->clear();
+    m_appIconTokens.clear();
     if (m_process.state() != QProcess::NotRunning) {
         m_process.closeWriteChannel();
         if (!m_process.waitForFinished(500)) {
@@ -340,6 +378,12 @@ void RunningApplications::consume()
             continue;
         }
         if (error.error == QJsonParseError::NoError && document.isObject()
+            && object.value(QStringLiteral("type")).toString() == QLatin1String("app-icon")) {
+            // Skip invalid icon payloads instead of dropping running-window state.
+            acceptAppIcon(object);
+            continue;
+        }
+        if (error.error == QJsonParseError::NoError && document.isObject()
             && object.value(QStringLiteral("type")).toString() == QLatin1String("preview-activation-result")) {
             continue;
         }
@@ -372,13 +416,16 @@ void RunningApplications::consume()
         const auto applicationArray = object.value(QStringLiteral("applications")).toArray();
         if (applicationArray.size() > 256) { stop(); return; }
         QMap<QString, QVariantMap> uniqueApplications;
+        QSet<QString> nextIconTokens;
         static const QRegularExpression iconNamePattern(QStringLiteral("^[A-Za-z0-9_.-]{1,128}$"));
+        static const QRegularExpression iconTokenPattern(QStringLiteral("^icon-[0-9a-f]{16}$"));
         for (const auto value : applicationArray) {
             if (!value.isObject()) { stop(); return; }
             const auto entry = value.toObject();
             const QString id = normalized(entry.value(QStringLiteral("desktopId")).toString());
             const QString name = entry.value(QStringLiteral("name")).toString().trimmed();
             QString iconName = entry.value(QStringLiteral("iconName")).toString();
+            const QString iconToken = entry.value(QStringLiteral("iconToken")).toString();
             const auto minimizedValue = entry.value(QStringLiteral("minimizedCount"));
             const int minimizedCount = minimizedValue.isUndefined() ? 0 : minimizedValue.toInt(-1);
             const auto windowCountValue = entry.value(QStringLiteral("windowCount"));
@@ -386,14 +433,30 @@ void RunningApplications::consume()
             if (id.isEmpty() || name.isEmpty() || name.size() > 128
                 || iconName.size() > 128
                 || (!iconName.isEmpty() && !iconNamePattern.match(iconName).hasMatch())
+                || (!iconToken.isEmpty() && !iconTokenPattern.match(iconToken).hasMatch())
                 || minimizedCount < 0 || minimizedCount > 4096
                 || windowCount < 0 || windowCount > 4096) { stop(); return; }
             if (!ids.contains(id)) { stop(); return; }
             iconName = iconName.isEmpty() ? QStringLiteral("application-x-executable") : iconName;
+            QString iconSource;
+            if (!iconToken.isEmpty()) {
+                nextIconTokens.insert(iconToken);
+                if (m_appIconTokens.contains(iconToken))
+                    iconSource = QStringLiteral("image://punchi-app-icon/") + iconToken;
+            }
             uniqueApplications.insert(id, {{QStringLiteral("desktopId"), id},
                 {QStringLiteral("name"), name}, {QStringLiteral("iconName"), iconName},
+                {QStringLiteral("iconSource"), iconSource},
                 {QStringLiteral("minimizedCount"), minimizedCount},
                 {QStringLiteral("windowCount"), windowCount}});
+        }
+        for (auto it = m_appIconTokens.begin(); it != m_appIconTokens.end();) {
+            if (!nextIconTokens.contains(*it)) {
+                if (m_appIconProvider) m_appIconProvider->remove(*it);
+                it = m_appIconTokens.erase(it);
+            } else {
+                ++it;
+            }
         }
         for (auto it = uniqueApplications.cbegin(); it != uniqueApplications.cend(); ++it)
             applications.append(it.value());

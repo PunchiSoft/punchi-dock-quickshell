@@ -7,8 +7,11 @@
 #include <QSet>
 #include <QUrl>
 #include <QRect>
+#include <QBuffer>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QIcon>
+#include <QImage>
 #include <QMap>
 #include <QVariantMap>
 #include "taskidentity.h"
@@ -34,7 +37,47 @@ inline QStringList runningDesktopIds(const QAbstractItemModel &model)
 // desktop entry for a window (for example, an applet configuration dialog).
 // Window titles and per-window identifiers intentionally stay out of this
 // app-level snapshot.
-inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model)
+inline QByteArray encodeAppIconPng(const QIcon &icon)
+{
+    if (icon.isNull()) return {};
+    QSize chosen(128, 128);
+    const auto sizes = icon.availableSizes();
+    if (!sizes.isEmpty()) {
+        // Prefer the smallest size >= 128 (clean downscale), otherwise the
+        // largest available size (never miss a 256px/512px window icon).
+        QSize bestLarge;
+        QSize bestFallback;
+        for (const QSize &candidate : sizes) {
+            if (candidate.width() <= 0 || candidate.height() <= 0) continue;
+            const int maxSide = qMax(candidate.width(), candidate.height());
+            if (maxSide >= 128) {
+                if (!bestLarge.isValid() || maxSide < qMax(bestLarge.width(), bestLarge.height()))
+                    bestLarge = candidate;
+            } else if (!bestFallback.isValid()
+                    || maxSide > qMax(bestFallback.width(), bestFallback.height())) {
+                bestFallback = candidate;
+            }
+        }
+        chosen = bestLarge.isValid() ? bestLarge
+            : (bestFallback.isValid() ? bestFallback : QSize(128, 128));
+    }
+    QImage image = icon.pixmap(chosen).toImage();
+    if (image.isNull() || image.width() <= 0 || image.height() <= 0) return {};
+    if (image.width() > 128 || image.height() > 128)
+        image = image.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QByteArray png;
+    QBuffer buffer(&png);
+    if (!buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, "PNG")) return {};
+    if (png.size() <= 65536) return png;
+    QImage smaller = image.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    png.clear();
+    buffer.close();
+    if (!buffer.open(QIODevice::WriteOnly) || !smaller.save(&buffer, "PNG")) return {};
+    return png.size() <= 65536 ? png : QByteArray();
+}
+
+inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model,
+    QMap<QString, QByteArray> *iconPayloads = nullptr)
 {
     QMap<QString, QJsonObject> applications;
     QMap<QString, int> minimizedCounts;
@@ -51,7 +94,23 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model)
         QString name = appName >= 0 ? model.data(index, appName).toString().trimmed() : QString();
         name = name.left(128);
         QString iconName;
-        if (decoration >= 0) iconName = model.data(index, decoration).value<QIcon>().name().left(128);
+        QString iconToken;
+        if (decoration >= 0) {
+            const QIcon icon = model.data(index, decoration).value<QIcon>();
+            iconName = icon.name().left(128);
+            if (iconName.isEmpty() && iconPayloads && !icon.isNull()) {
+                const QByteArray png = encodeAppIconPng(icon);
+                if (!png.isEmpty()) {
+                    const QString token = QStringLiteral("icon-")
+                        + QString::fromLatin1(QCryptographicHash::hash(png,
+                            QCryptographicHash::Sha256).toHex().left(16));
+                    if (iconPayloads->contains(token) || iconPayloads->size() < 128) {
+                        iconPayloads->insert(token, png);
+                        iconToken = token;
+                    }
+                }
+            }
+        }
         const bool minimized = isMinimized >= 0 && model.data(index, isMinimized).toBool();
         for (const auto &id : taskApplicationIds(model, index, roles)) {
             if (applications.size() >= 256 && !applications.contains(id)) continue;
@@ -61,6 +120,8 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model)
                 entry.insert(QStringLiteral("name"), name);
             if (entry.value(QStringLiteral("iconName")).toString().isEmpty() && !iconName.isEmpty())
                 entry.insert(QStringLiteral("iconName"), iconName);
+            if (entry.value(QStringLiteral("iconToken")).toString().isEmpty() && !iconToken.isEmpty())
+                entry.insert(QStringLiteral("iconToken"), iconToken);
             applications.insert(id, entry);
             if (windowCounts.value(id) < 4096) ++windowCounts[id];
             if (minimized && minimizedCounts.value(id) < 4096) ++minimizedCounts[id];

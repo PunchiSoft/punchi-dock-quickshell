@@ -96,6 +96,11 @@ QtObject {
         const id = desktopIdFor(appId)
         return id.length > 0 ? backend.windowCount(id) : 0
     }
+    function iconSource(appId: string): string {
+        if (!backend.available || typeof backend.iconSource !== "function") return ""
+        const id = desktopIdFor(appId)
+        return id.length > 0 ? backend.iconSource(id) : ""
+    }
     function requestThumbnail(desktopId: string, maxWidth: int, maxHeight: int): int {
         if (!root.configured || !backend.available) return 0
         return backend.requestThumbnail(desktopId, maxWidth, maxHeight)

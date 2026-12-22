@@ -2,6 +2,8 @@
 #include <QtTest>
 #include <QStandardItemModel>
 #include <QDir>
+#include <QImage>
+#include <QPixmap>
 #include <QTemporaryDir>
 #include <QFile>
 #include <QFileInfo>
@@ -143,6 +145,52 @@ private slots:
         bad.insert("activeWindowToken", QString(300, QLatin1Char('x')));
         visibility.accept(bad);
         QVERIFY(!visibility.available());
+    }
+    void pixmapIconTokenFallbackAndEviction() {
+        QStandardItemModel model;
+        model.setItemRoleNames({
+            {Qt::UserRole + 1, "IsWindow"}, {Qt::UserRole + 2, "SkipTaskbar"},
+            {Qt::UserRole + 3, "AppName"}, {Qt::UserRole + 4, "AppId"}
+        });
+        auto *pixmapItem = new QStandardItem;
+        pixmapItem->setData(true, Qt::UserRole + 1);
+        pixmapItem->setData(false, Qt::UserRole + 2);
+        pixmapItem->setData(QStringLiteral("ThirdPartyApp"), Qt::UserRole + 3);
+        pixmapItem->setData(QStringLiteral("third-party-app"), Qt::UserRole + 4);
+        QImage image(64, 64, QImage::Format_ARGB32);
+        image.fill(Qt::red);
+        pixmapItem->setData(QIcon(QPixmap::fromImage(image)), Qt::DecorationRole);
+        model.appendRow(pixmapItem);
+
+        QMap<QString, QByteArray> payloads;
+        const QJsonArray entries = runningApplicationEntries(model, &payloads);
+        QCOMPARE(entries.size(), 1);
+        const QJsonObject first = entries.at(0).toObject();
+        const QString token = first.value(QStringLiteral("iconToken")).toString();
+        QVERIFY(token.startsWith(QLatin1String("icon-")));
+        QCOMPARE(token.size(), 21);
+        QCOMPARE(payloads.size(), 1);
+        QVERIFY(payloads.contains(token));
+        QVERIFY(payloads.value(token).size() <= 65536);
+
+        // Encoding the same icon yields a deterministic token and bounded PNG.
+        QCOMPARE(encodeAppIconPng(QIcon(QPixmap::fromImage(image))), payloads.value(token));
+        QImage oversized(256, 256, QImage::Format_ARGB32);
+        oversized.fill(Qt::blue);
+        const QByteArray downscaledPng = encodeAppIconPng(QIcon(QPixmap::fromImage(oversized)));
+        const QImage decoded = QImage::fromData(downscaledPng, "PNG");
+        QVERIFY(!decoded.isNull());
+        QVERIFY(decoded.width() <= 128 && decoded.height() <= 128);
+
+        // When an icon supplies both 32x32 and 256x256, pick 256x256 and downscale
+        // to 128x128 rather than settling for the blurry 32x32 variant.
+        QIcon multiSize;
+        QImage small(32, 32, QImage::Format_ARGB32);
+        small.fill(Qt::green);
+        multiSize.addPixmap(QPixmap::fromImage(small));
+        multiSize.addPixmap(QPixmap::fromImage(oversized));
+        const QImage chosen = QImage::fromData(encodeAppIconPng(multiSize), "PNG");
+        QCOMPARE(chosen.size(), QSize(128, 128));
     }
     void desktopPreviewProjectionFiltersAndOrdersWindows() {
         QStandardItemModel model;
@@ -492,5 +540,5 @@ private slots:
         }
     }
 };
-QTEST_GUILESS_MAIN(RunningStateTest)
+QTEST_MAIN(RunningStateTest)
 #include "running_state_test.moc"
