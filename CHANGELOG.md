@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Scroll the dock item details inside their card: a folder's controls no
+  longer paint over the settings footer, and a pane stacked under the item
+  list no longer squeezes that list to nothing.
+
 - Reopen a folder kept in memory without listing it again: `FolderContents`
   updates the kept rows in place (`keepRows`), so the popup keeps the entries
   it already built and changes made while it was closed still arrive.

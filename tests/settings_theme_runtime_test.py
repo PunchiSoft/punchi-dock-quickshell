@@ -30,6 +30,7 @@ ShellRoot {
     property int lastFrames: 0
     property int frames: 0
     property int ticks: 0
+    property bool passed: false
     function find(item: var, name: string): var {
         if (item.objectName === name) return item
         const children = item.data || item.children
@@ -57,8 +58,10 @@ ShellRoot {
                         || view.settings.magnificationEnabled || view.settings.bounceEnabled) {
                         console.error("PUNCHI_THEME_FAILED cancelled edits survived reopen"); Qt.quit(); return
                     }
-                    console.warn("PUNCHI_THEME_PASSED")
-                    Qt.quit()
+                    // Quit one tick later so the reopened page finishes creating its rows.
+                    if (probe.passed) { console.warn("PUNCHI_THEME_PASSED"); Qt.quit() }
+                    probe.passed = true
+                    return
                 }
                 if (++probe.ticks > 30) { console.error("PUNCHI_THEME_FAILED editor did not settle"); Qt.quit() }
                 return

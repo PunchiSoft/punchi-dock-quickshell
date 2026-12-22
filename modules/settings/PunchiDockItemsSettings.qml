@@ -218,7 +218,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumWidth: 0
-                    Layout.minimumHeight: 0
+                    Layout.minimumHeight: root.wide ? 0 : Kirigami.Units.gridUnit * 8
                     // Keep the list compact in the side-by-side layout so the
                     // contextual pane gets the remaining width. When the pane
                     // stacks below, the list may use the full page width.
@@ -273,7 +273,10 @@ ColumnLayout {
                 PunchiDockItemDetailsPanel {
                     id: detailsPanel
                     Layout.fillWidth: true
-                    Layout.fillHeight: root.wide
+                    // The pane scrolls its controls, so stacked under the list it
+                    // shares the height instead of pushing the list to nothing.
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: Kirigami.Units.gridUnit * 8
                     Layout.minimumWidth: 0
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 17
                     itemId: editor.selectedAppId

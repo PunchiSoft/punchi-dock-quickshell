@@ -53,137 +53,148 @@ Pane {
     Accessible.name: qsTr("Item details")
     background: PunchiSettingsCardFrame {}
 
-    ColumnLayout {
+    // A short pane scrolls its controls inside the card instead of painting them
+    // past its frame.
+    ScrollView {
+        id: detailsScroll
+        objectName: "itemDetailsScroll"
         anchors.fill: parent
-        spacing: Kirigami.Units.mediumSpacing
-
-        RowLayout {
-            Layout.fillWidth: true
-            visible: root.hasSelection
+        clip: true
+        contentWidth: availableWidth
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ColumnLayout {
+            width: detailsScroll.availableWidth
+            height: Math.max(implicitHeight, detailsScroll.availableHeight)
             spacing: Kirigami.Units.mediumSpacing
-            Kirigami.Icon {
-                source: root.itemIconName || "application-x-executable"
-                Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                Accessible.ignored: true
+
+            RowLayout {
+                Layout.fillWidth: true
+                visible: root.hasSelection
+                spacing: Kirigami.Units.mediumSpacing
+                Kirigami.Icon {
+                    source: root.itemIconName || "application-x-executable"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    Accessible.ignored: true
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Label {
+                        objectName: "itemDetailsTitle"
+                        Layout.fillWidth: true
+                        text: root.itemTitle
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.weight: Font.DemiBold
+                    }
+                    Label {
+                        objectName: "itemDetailsType"
+                        Layout.fillWidth: true
+                        text: root.itemTypeText
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        opacity: 0.7
+                    }
+                }
             }
+
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 0
+                visible: root.containerSelected
+                spacing: Kirigami.Units.smallSpacing
                 Label {
-                    objectName: "itemDetailsTitle"
                     Layout.fillWidth: true
-                    text: root.itemTitle
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    objectName: "itemDetailsType"
-                    Layout.fillWidth: true
-                    text: root.itemTypeText
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
+                    text: qsTr("Folder")
                     opacity: 0.7
                 }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: root.containerSelected
-            spacing: Kirigami.Units.smallSpacing
-            Label {
-                Layout.fillWidth: true
-                text: qsTr("Folder")
-                opacity: 0.7
-            }
-            Label {
-                objectName: "containerFolderPath"
-                Layout.fillWidth: true
-                text: root.pathText
-                textFormat: Text.PlainText
-                elide: Text.ElideMiddle
-            }
-            Button {
-                objectName: "containerChooseFolder"
-                Layout.fillWidth: true
-                text: qsTr("Choose folder…")
-                icon.name: "folder-open"
-                onClicked: root.chooseFolderRequested()
-            }
-            Label {
-                Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.mediumSpacing
-                text: qsTr("View")
-                opacity: 0.7
-            }
-            ComboBox {
-                id: folderViewSetting
-                objectName: "folderViewSetting"
-                Layout.fillWidth: true
-                model: root.layoutLabels
-                currentIndex: root.layoutModes.indexOf(root.containerLayout)
-                Accessible.name: qsTr("Folder view")
-                onActivated: root.layoutSelected(root.layoutModes[currentIndex])
-            }
-            Switch {
-                id: browseSubfoldersSwitch
-                objectName: "containerBrowseSubfolders"
-                Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                text: qsTr("Browse subfolders")
-                Accessible.name: qsTr("Browse subfolders")
-                checked: root.browseSubfolders
-                onToggled: {
-                    root.browseSubfoldersSelected(checked)
-                    // The gesture breaks the declarative binding; the stored
-                    // container stays the source of truth.
-                    checked = Qt.binding(function() { return root.browseSubfolders })
+                Label {
+                    objectName: "containerFolderPath"
+                    Layout.fillWidth: true
+                    text: root.pathText
+                    textFormat: Text.PlainText
+                    elide: Text.ElideMiddle
+                }
+                Button {
+                    objectName: "containerChooseFolder"
+                    Layout.fillWidth: true
+                    text: qsTr("Choose folder…")
+                    icon.name: "folder-open"
+                    onClicked: root.chooseFolderRequested()
+                }
+                Label {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.mediumSpacing
+                    text: qsTr("View")
+                    opacity: 0.7
+                }
+                ComboBox {
+                    id: folderViewSetting
+                    objectName: "folderViewSetting"
+                    Layout.fillWidth: true
+                    model: root.layoutLabels
+                    currentIndex: root.layoutModes.indexOf(root.containerLayout)
+                    Accessible.name: qsTr("Folder view")
+                    onActivated: root.layoutSelected(root.layoutModes[currentIndex])
+                }
+                Switch {
+                    id: browseSubfoldersSwitch
+                    objectName: "containerBrowseSubfolders"
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    text: qsTr("Browse subfolders")
+                    Accessible.name: qsTr("Browse subfolders")
+                    checked: root.browseSubfolders
+                    onToggled: {
+                        root.browseSubfoldersSelected(checked)
+                        // The gesture breaks the declarative binding; the stored
+                        // container stays the source of truth.
+                        checked = Qt.binding(function() { return root.browseSubfolders })
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    text: qsTr("Keep in memory")
+                    opacity: 0.7
+                }
+                ComboBox {
+                    id: memoryModeSetting
+                    objectName: "containerMemoryMode"
+                    Layout.fillWidth: true
+                    model: [qsTr("Never"), qsTr("After first opening"), qsTr("From startup")]
+                    currentIndex: Math.max(0, root.memoryModes.indexOf(root.memoryMode))
+                    Accessible.name: qsTr("Keep folder in memory")
+                    onActivated: {
+                        root.memoryModeSelected(root.memoryModes[currentIndex])
+                        currentIndex = Qt.binding(function() {
+                            return Math.max(0, root.memoryModes.indexOf(root.memoryMode))
+                        })
+                    }
+                }
+                PunchiFolderEntrySelection {
+                    objectName: "detailsEntrySelection"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.topMargin: Kirigami.Units.mediumSpacing
+                    Layout.minimumHeight: Kirigami.Units.gridUnit * 8
+                    folderPath: root.containerPath
+                    homeFolder: root.homeContainer
+                    hiddenEntries: root.hiddenEntries
+                    onEntriesChosen: function(names) { root.hiddenEntriesSelected(names) }
                 }
             }
+
             Label {
+                objectName: "itemDetailsNote"
                 Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                text: qsTr("Keep in memory")
-                opacity: 0.7
+                visible: !root.hasSelection
+                textFormat: Text.StyledText
+                wrapMode: Text.WordWrap
+                text: qsTr("<b>Note:</b> Choose what the dock shows and in what order. <b>Add Item</b> places an element; selecting it lets you configure, reorder, or remove it.")
             }
-            ComboBox {
-                id: memoryModeSetting
-                objectName: "containerMemoryMode"
-                Layout.fillWidth: true
-                model: [qsTr("Never"), qsTr("After first opening"), qsTr("From startup")]
-                currentIndex: Math.max(0, root.memoryModes.indexOf(root.memoryMode))
-                Accessible.name: qsTr("Keep folder in memory")
-                onActivated: {
-                    root.memoryModeSelected(root.memoryModes[currentIndex])
-                    currentIndex = Qt.binding(function() {
-                        return Math.max(0, root.memoryModes.indexOf(root.memoryMode))
-                    })
-                }
-            }
-            PunchiFolderEntrySelection {
-                objectName: "detailsEntrySelection"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.topMargin: Kirigami.Units.mediumSpacing
-                Layout.minimumHeight: Kirigami.Units.gridUnit * 8
-                folderPath: root.containerPath
-                homeFolder: root.homeContainer
-                hiddenEntries: root.hiddenEntries
-                onEntriesChosen: function(names) { root.hiddenEntriesSelected(names) }
-            }
-        }
 
-        Label {
-            objectName: "itemDetailsNote"
-            Layout.fillWidth: true
-            visible: !root.hasSelection
-            textFormat: Text.StyledText
-            wrapMode: Text.WordWrap
-            text: qsTr("<b>Note:</b> Choose what the dock shows and in what order. <b>Add Item</b> places an element; selecting it lets you configure, reorder, or remove it.")
+            Item { Layout.fillHeight: true }
         }
-
-        Item { Layout.fillHeight: true }
     }
 }

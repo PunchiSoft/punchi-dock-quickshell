@@ -687,6 +687,22 @@ TestCase {
         compare(memory.currentIndex, 1)
         compare(memory.currentText, "After first opening")
     }
+    // A folder's controls outgrow the pane: they scroll inside its card, and a
+    // pane stacked under the list leaves the list its rows.
+    function test_detailsPanelScrollsInsideItsCard(): void {
+        const fixture = createTemporaryObject(settingsFixture, test)
+        verify(waitForRendering(fixture))
+        mouseClick(findChild(fixture.view, "configuredItem-item:downloads"))
+        const panel = findChild(fixture.view, "dockItemDetails")
+        tryCompare(panel, "containerSelected", true)
+        const list = findChild(fixture.view, "settingsDockItems")
+        tryVerify(function() { return list.height >= Kirigami.Units.gridUnit * 4 })
+        const scroll = findChild(panel, "itemDetailsScroll")
+        tryVerify(function() { return scroll.contentHeight > scroll.height })
+        verify(scroll.height <= panel.availableHeight)
+        const bottom = panel.mapToItem(fixture.view, 0, panel.height).y
+        verify(bottom <= findChild(fixture.view, "applyDockSettings").mapToItem(fixture.view, 0, 0).y)
+    }
     function test_detailsPanelOffersTheSwitchOnlyForFolders(): void {
         const fixture = createTemporaryObject(settingsFixture, test)
         verify(waitForRendering(fixture))
