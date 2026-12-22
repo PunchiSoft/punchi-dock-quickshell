@@ -197,8 +197,12 @@ Item {
     }
     function syncCurrentIndex(): void {
         if (!gridView || !list) return
-        const gridIndex = root.gridActionSelected || root.entryCount === 0
-            ? root.entryCount : root.controller.selectedIndex
+        // While the listing loads, the grid holds only the location cell. If it
+        // stayed current, the rows inserted before it would carry the current
+        // index to the last row and make the grid build every row on its way.
+        const gridIndex = root.gridActionSelected ? root.entryCount
+            : root.entryCount === 0 ? (root.waitingForListing ? -1 : root.entryCount)
+            : root.controller.selectedIndex
         const listIndex = root.listActionSelected ? root.entryCount
             : root.controller.selectedIndex
         if (gridView.currentIndex !== gridIndex) gridView.currentIndex = gridIndex
@@ -264,6 +268,7 @@ Item {
         function onCountChanged() { root.requestCurrentIndexSync() }
     }
     onGridActionSelectedChanged: root.requestCurrentIndexSync()
+    onWaitingForListingChanged: root.requestCurrentIndexSync()
     onListActionSelectedChanged: root.requestCurrentIndexSync()
     // Rows of a reparenting flickable never see a secondary click, so the gesture
     // belongs to the container. A handler is used instead of a MouseArea because

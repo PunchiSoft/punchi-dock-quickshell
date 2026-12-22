@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep the folder grid without a current cell while its listing loads, so the
+  rows arriving before the location cell no longer carry the current index to
+  the last row and make the grid build every entry on each opening.
+
 - Let each folder container keep its root folder listed in memory
   (`FolderPrefetch`, at most four), chosen in Settings → Dock items: Never (the
   default), After first opening, or From startup. A kept folder stays current
