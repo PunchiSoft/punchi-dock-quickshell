@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/icons/punchi-dock-quickshell.svg" width="120" alt="Punchi Dock Quickshell logo"></p>
 
-<p align="center"><strong>An animated, configurable dock for KDE Plasma, built with Quickshell and native Qt/KDE integration.</strong></p>
+<p align="center"><strong>An animated dock, app menu, and optional top panel for KDE Plasma.</strong></p>
 
 [English](README.md) · [Español](README.es.md)
 
