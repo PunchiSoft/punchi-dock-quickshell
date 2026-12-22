@@ -53,6 +53,7 @@ public:
     void setDesktopPreviewsRequested(bool requested);
     Q_INVOKABLE bool isRunning(const QString &desktopId) const;
     Q_INVOKABLE int windowCount(const QString &desktopId) const;
+    Q_INVOKABLE QString iconSource(const QString &desktopId) const;
     Q_INVOKABLE QVariantMap windowActions(const QString &desktopId) const;
     Q_INVOKABLE bool activatePreviewWindow(const QString &winId, const QString &desktopId);
     Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries);
@@ -76,6 +77,7 @@ private:
     void stop();
     void consume();
     bool acceptThumbnailResult(const QJsonObject &object);
+    bool acceptAppIcon(const QJsonObject &object);
     void completeThumbnail(int requestId, const QString &status,
         const QString &source = {}, int width = 0, int height = 0);
     void update(bool available, const QSet<QString> &ids = {}, const QVariantList &applicationEntries = {},
@@ -95,6 +97,8 @@ private:
     struct PendingThumbnail { QString desktopId; QTimer *timer = nullptr; };
     QHash<int, PendingThumbnail> m_pendingThumbnails;
     QPointer<ThumbnailImageProvider> m_thumbnailProvider;
+    QPointer<ThumbnailImageProvider> m_appIconProvider;
+    QSet<QString> m_appIconTokens;
     int m_nextThumbnailId = 0;
     bool m_desktopPreviewsRequested = false;
     int m_previewGeneration = 0;

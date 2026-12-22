@@ -217,7 +217,24 @@ private:
             m_previewTimer.start();
         const bool ready = m_available && m_model && m_model->rowCount() <= 4096;
         const QStringList ids = ready ? runningDesktopIds(*m_model) : QStringList();
-        const QJsonArray applications = ready ? runningApplicationEntries(*m_model) : QJsonArray();
+        QMap<QString, QByteArray> iconPayloads;
+        const QJsonArray applications = ready
+            ? runningApplicationEntries(*m_model, &iconPayloads) : QJsonArray();
+        for (auto it = iconPayloads.cbegin(); it != iconPayloads.cend(); ++it) {
+            if (m_sentIconTokens.contains(it.key())) continue;
+            const QJsonObject iconMessage{
+                {QStringLiteral("type"), QStringLiteral("app-icon")},
+                {QStringLiteral("token"), it.key()},
+                {QStringLiteral("mime"), QStringLiteral("image/png")},
+                {QStringLiteral("data"), QString::fromLatin1(it.value().toBase64())},
+            };
+            send(QJsonDocument(iconMessage).toJson(QJsonDocument::Compact) + '\n');
+            m_sentIconTokens.insert(it.key());
+        }
+        for (auto it = m_sentIconTokens.begin(); it != m_sentIconTokens.end();) {
+            if (!iconPayloads.contains(*it)) it = m_sentIconTokens.erase(it);
+            else ++it;
+        }
         const QStringList currentIds = ready && m_currentModel
             && m_currentModel->rowCount() <= 4096 ? runningDesktopIds(*m_currentModel) : QStringList();
         const QJsonArray activities = activitiesSnapshot(m_activityInfo, ready);
@@ -257,6 +274,7 @@ private:
     MinimizeGeometryPublisher *m_minimizeGeometry = nullptr;
     QThreadPool m_thumbnailPool;
     int m_activeThumbnails = 0;
+    QSet<QString> m_sentIconTokens;
 };
 
 int main(int argc, char **argv)

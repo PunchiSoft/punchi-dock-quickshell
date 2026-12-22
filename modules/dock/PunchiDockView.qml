@@ -830,6 +830,13 @@ Control {
                 const revision = root.applicationState.revision
                 return root.applicationState.isRunning(tile.appId)
             }
+            iconSource: {
+                if (tile.iconName !== "application-x-executable") return ""
+                if (!root.applicationState || typeof root.applicationState.iconSource !== "function")
+                    return ""
+                const revision = root.applicationState.revision
+                return root.applicationState.iconSource(tile.appId)
+            }
             updateCount: {
                 if (!root.updateState) return 0
                 const revision = root.updateState.revision

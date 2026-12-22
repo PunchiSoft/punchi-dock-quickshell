@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Render bounded embedded window pixmap icons in the dock for third-party
+  running applications that expose no theme icon name or matching `.desktop`
+  entry (`encodeAppIconPng`, `punchi-app-icon` image provider reusing
+  `ThumbnailImageProvider`, `RunningApplications.iconSource`, and
+  `PunchiDockTile` `Image` fallback), preserving user overrides, theme icons
+  and the `application-x-executable` fallback.
+
 - Keep Punchi Menu on the Wayland Top layer (`PunchiPanelLayers.menuUsesTop`)
   so Overlay surfaces such as Spectacle capture controls, notification popups
   and the key-lock OSD render above it, close Punchi Menu automatically when a
