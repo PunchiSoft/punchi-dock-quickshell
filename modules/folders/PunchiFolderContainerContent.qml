@@ -187,6 +187,18 @@ Item {
             if (restoreFocus || !header.activeFocus) root.focusFirst(focusReason)
         })
     }
+    // A hidden view keeps its model but no area, so it builds no rows; the one
+    // that appears takes the area and builds its visible rows at once.
+    function fitView(view: Item): void {
+        if (!view.visible) {
+            view.width = 0
+            view.height = 0
+            return
+        }
+        view.width = Qt.binding(function() { return view.parent ? view.parent.width : 0 })
+        view.height = Qt.binding(function() { return view.parent ? view.parent.height : 0 })
+        view.forceLayout()
+    }
     // The views write their own current index while they load and scroll, so the
     // container re-applies the selected row instead of binding it once. Writing
     // it inside a model signal would force a synchronous layout while the
@@ -366,7 +378,8 @@ Item {
             GridView {
                 id: gridView
                 objectName: "folderGrid"
-                anchors.fill: parent
+                onVisibleChanged: root.fitView(this)
+                Component.onCompleted: root.fitView(this)
                 visible: root.viewMode === "grid" && !root.listingBlocked
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 cellWidth: (width - root.scrollGutter) / root.columns
@@ -420,7 +433,8 @@ Item {
             ListView {
                 id: list
                 objectName: "folderList"
-                anchors.fill: parent
+                onVisibleChanged: root.fitView(this)
+                Component.onCompleted: root.fitView(this)
                 visible: (root.viewMode === "list" || root.viewMode === "detail")
                     && !root.listingBlocked
                 clip: true; boundsBehavior: Flickable.StopAtBounds

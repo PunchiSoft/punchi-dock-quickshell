@@ -554,9 +554,11 @@ TestCase {
             verify(window.settings.setContainerHiddenEntries("item:downloads", pass === 0 ? [hiddenName] : []))
             tryCompare(popup.contents, "loading", false)
         }
+        // A hidden view builds no rows, so the grid shows its cells once chosen.
+        chooseView(window, 0)
         const grid = findChild(popup.contentItem, "folderGrid")
         tryCompare(grid, "count", popup.contents.count + 1)
-        verify(findChild(grid, "folderOpenLocation") !== null)
+        tryVerify(function() { return findChild(grid, "folderOpenLocation") !== null })
         mouseClick(findChild(popup.contentItem, "folderClose"))
         tryCompare(popup, "visible", false)
         window.close()
@@ -1027,9 +1029,13 @@ TestCase {
         verify(hoveredIndex >= 0 && currentIndex >= 0, "hovered=" + hoveredIndex
             + " current=" + currentIndex + " count=" + window.popup.contents.count
             + " entryCount=" + content.entryCount)
+        // The list builds its rows once it has its area, on the next layout.
+        tryVerify(function() {
+            return findChild(list, "folderListEntry-" + hoveredIndex) !== null
+                && findChild(list, "folderListEntry-" + currentIndex) !== null
+        })
         const hoveredRow = findChild(list, "folderListEntry-" + hoveredIndex)
         const currentRow = findChild(list, "folderListEntry-" + currentIndex)
-        verify(hoveredRow !== null && currentRow !== null)
         tryVerify(function() { return hoveredRow.visible })
         // Opening leaves the listing unbanded: the pointer owns the emphasis and
         // no row is hovered yet.

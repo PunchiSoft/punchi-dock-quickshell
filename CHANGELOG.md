@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Build rows only in the folder presentation on screen: a hidden grid or list
+  keeps its model but no area, so opening in the fan or the list no longer
+  creates the other views' entries.
+
 - Keep the folder grid without a current cell while its listing loads, so the
   rows arriving before the location cell no longer carry the current index to
   the last row and make the grid build every entry on each opening.
