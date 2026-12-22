@@ -1405,4 +1405,21 @@ TestCase {
         compare(message.visible, true)
         window.close()
     }
+
+    function test_gridAndFanSkipListWidthMeasurements(): void {
+        const window = openWindow("bottom")
+        const view = window.popup.contentItem
+        compare(view.viewMode, "grid")
+        compare(view.listNaturalWidth, 0)
+        verify(window.settings.setContainerLayout("item:downloads", "fan"))
+        tryCompare(view, "viewMode", "fan")
+        compare(view.listNaturalWidth, 0)
+        chooseView(window, 1)
+        compare(view.viewMode, "list")
+        verify(view.listNaturalWidth > 0)
+        chooseView(window, 2)
+        compare(view.viewMode, "detail")
+        verify(view.listNaturalWidth > 0)
+        window.close()
+    }
 }

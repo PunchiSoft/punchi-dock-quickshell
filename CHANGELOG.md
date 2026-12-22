@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Skip measuring `listNaturalWidth` when a folder container is in Grid or Fan
+  view and stop early once the resting label cap and chevron visibility are
+  settled (`PunchiFolderContainerContent`), cutting synthetic 1,001-entry Grid
+  opening from ~11.8 s to ~1.5 s in headless tests.
+
 - Render bounded embedded window pixmap icons in the dock for third-party
   running applications that expose no theme icon name or matching `.desktop`
   entry (`encodeAppIconPng`, `punchi-app-icon` image provider reusing

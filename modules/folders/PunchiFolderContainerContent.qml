@@ -124,6 +124,9 @@ Item {
     // reserved only when a navigable directory will show it, so the surface never
     // grows past what its rows can use.
     readonly property real listNaturalWidth: {
+        // Only List and Detail use listNaturalWidth; skipping Grid and Fan
+        // avoids calling contents.get() (icon/MIME maps) for every row.
+        if (root.viewMode !== "list" && root.viewMode !== "detail") return 0
         const revision = root.controller.contents.revision
         if (revision < 0) return 0
         let widest = 0
@@ -132,6 +135,9 @@ Item {
             const entry = root.controller.contents.get(index)
             widest = Math.max(widest, nameMetrics.advanceWidth(String(entry.entryName || "")))
             if (entry.directory && !entry.locationAction) navigable = true
+            if (widest >= root.metrics.maximumRestingNameWidth
+                    && (navigable || !root.browseSubfolders))
+                break
         }
         const chevron = navigable && root.browseSubfolders
             ? Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing : 0
