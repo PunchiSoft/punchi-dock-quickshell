@@ -9,6 +9,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Evict retired window pixmap tokens before admitting replacements at the
+  128-icon cap by publishing the snapshot ahead of new `app-icon` payloads
+  and coalescing icon source refreshes (`RunningApplications`,
+  `punchi-window-state`), keeping all 128 active icons resolved across
+  rotations and shared-token closures without adding a second image cache.
+
+- Release retained folder rows when closing a container whose `keepRows` is
+  `false` (`Never` mode, subfolders, or skipped roots) and when switching
+  `keepRows` off while closed (`FolderContents`), leaving `afterOpen` and
+  `startup` reuse intact.
+
 - Skip measuring `listNaturalWidth` when a folder container is in Grid or Fan
   view and stop early once the resting label cap and chevron visibility are
   settled (`PunchiFolderContainerContent`), cutting synthetic 1,001-entry Grid

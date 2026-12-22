@@ -390,7 +390,7 @@ Item {
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 cellWidth: (width - root.scrollGutter) / root.columns
                 cellHeight: root.cellHeight
-                model: entries
+                model: root.surfaceVisible && root.viewMode === "grid" ? entries : null
 
                 onContentYChanged: if (moving) root.controller.scrollPosition = contentY
                 ScrollBar.vertical: PunchiPopupScrollBar {
@@ -444,7 +444,8 @@ Item {
                 visible: (root.viewMode === "list" || root.viewMode === "detail")
                     && !root.listingBlocked
                 clip: true; boundsBehavior: Flickable.StopAtBounds
-                model: entries
+                model: root.surfaceVisible
+                    && (root.viewMode === "list" || root.viewMode === "detail") ? entries : null
 
                 onContentYChanged: if (moving) root.controller.scrollPosition = contentY
                 ScrollBar.vertical: PunchiPopupScrollBar {

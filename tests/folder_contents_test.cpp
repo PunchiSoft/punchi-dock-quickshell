@@ -351,6 +351,36 @@ private slots:
         QCOMPARE(contents.get(0).value("entryName").toString(), "replacement.txt");
         contents.setActive(false);
     }
+    void closedUnretainedFolderClearsRowsAndReopens() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        write(owned.filePath("a.txt"));
+        write(owned.filePath("b.txt"));
+
+        FolderContents contents;
+        contents.setKeepRows(false);
+        contents.setLocation(QUrl::fromLocalFile(owned.path()));
+        contents.setActive(true);
+        QTRY_VERIFY(contents.ready());
+        QCOMPARE(contents.count(), 2);
+
+        // Closing in Never mode releases rows after the event loop turns.
+        contents.setActive(false);
+        QTRY_COMPARE(contents.count(), 0);
+        QVERIFY(!contents.ready());
+
+        // Immediate reopen cancels a queued clear and lists cleanly again.
+        contents.setActive(true);
+        QTRY_VERIFY(contents.ready());
+        QCOMPARE(contents.count(), 2);
+
+        // Switching from kept to unretained while closed drops the retained rows.
+        contents.setKeepRows(true);
+        contents.setActive(false);
+        QCOMPARE(contents.count(), 2);
+        contents.setKeepRows(false);
+        QTRY_COMPARE(contents.count(), 0);
+    }
     // A kept folder reopens with its rows in place: no reset or removal, so the
     // views keep their delegates, and changes made while closed still arrive.
     void keptRowsReopenWithoutResetAndCatchUp() {
