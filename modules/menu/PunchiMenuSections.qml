@@ -143,6 +143,42 @@ FocusScope {
             + root.cellHeight / 2
         root.contextRequested(state.currentIndex, Qt.point(x, y))
     }
+    // Hit-test a surface point against the visible, unclipped grid cells so a
+    // secondary click made while another app's context menu is open can switch
+    // directly to the tile underneath.
+    function requestContextAt(position: point): bool {
+        const state = root.menuState
+        if (!root.active || !state) return false
+        const listX = position.x - sectionList.x
+        const listY = position.y - sectionList.y
+        if (listX < 0 || listX >= sectionList.width
+                || listY < 0 || listY >= sectionList.height)
+            return false
+        const contentPosY = listY + sectionList.contentY
+        if (contentPosY < 0) return false
+        const rows = state.displayRows
+        if (!rows || rows.length === 0) return false
+        let top = 0
+        let targetRow = null
+        for (let r = 0; r < rows.length; ++r) {
+            const h = root.rowHeight(rows[r])
+            if (contentPosY < top + h) {
+                targetRow = rows[r]
+                break
+            }
+            top += h
+        }
+        if (!targetRow || targetRow.kind === "header") return false
+        const members = targetRow.members
+        if (!members || members.length === 0) return false
+        const columnIndex = Math.floor(listX / root.cellWidth)
+        if (columnIndex < 0 || columnIndex >= members.length) return false
+        const member = members[columnIndex]
+        if (!member || member.index === undefined) return false
+        state.currentIndex = member.index
+        root.contextRequested(member.index, position)
+        return true
+    }
     // The view knows the display row of the current cell, so revealing a
     // keyboard selection is one indexed call instead of measuring the content.
     function revealCurrent(): void {
