@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Clarify the **Keep in memory** folder selector labels in **Settings → Dock
+  items** (`Never (lowest RAM)`, `After first opening (balanced)`, `From startup
+  (more RAM)`).
+
 - Scroll the dock item details inside their card: a folder's controls no
   longer paint over the settings footer, and a pane stacked under the item
   list no longer squeezes that list to nothing.

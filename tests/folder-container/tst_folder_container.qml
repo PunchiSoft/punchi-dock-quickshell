@@ -693,7 +693,7 @@ TestCase {
         verify(memory !== null)
         verify(memory.visible)
         compare(memory.currentIndex, 0)
-        compare(memory.currentText, "Never")
+        compare(memory.currentText, "Never (lowest RAM)")
         // The choice edits the draft; Apply stores it.
         memory.currentIndex = 1
         memory.activated(1)
@@ -702,7 +702,7 @@ TestCase {
         mouseClick(findChild(fixture.view, "applyDockSettings"))
         compare(fixture.editor.settings.containerMemoryMode("item:downloads"), "afterOpen")
         compare(memory.currentIndex, 1)
-        compare(memory.currentText, "After first opening")
+        compare(memory.currentText, "After first opening (balanced)")
     }
     // A folder's controls outgrow the pane: they scroll inside its card, and a
     // pane stacked under the list leaves the list its rows.
