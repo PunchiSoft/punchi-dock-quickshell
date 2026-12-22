@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QtTest>
+#include <KCoreDirLister>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QTemporaryDir>
@@ -138,6 +139,105 @@ private slots:
         prefetch.setActive(true);
         QTRY_COMPARE_WITH_TIMEOUT(prefetch.heldLocations(), QList<QUrl>{QUrl::fromLocalFile(small)}, 30000);
     }
+    void openingOneContainerDoesNotOptInAnotherAtTheSamePath() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        const auto never = container("first", owned.path(), "none");
+        const auto onOpen = container("second", owned.path(), "afterOpen");
+        FolderPrefetch prefetch;
+        prefetch.setContainers({never, onOpen});
+        prefetch.setActive(true);
+        prefetch.noteOpened(never);
+        QVERIFY(prefetch.heldLocations().isEmpty());
+        prefetch.noteOpened(onOpen);
+        QCOMPARE(prefetch.heldLocations().size(), 1);
+        prefetch.setContainers({never});
+        prefetch.setContainers({never, onOpen});
+        QVERIFY(prefetch.heldLocations().isEmpty());
+        prefetch.noteOpened(onOpen);
+        prefetch.setContainers({container("second", owned.filePath("other"), "afterOpen")});
+        prefetch.setContainers({onOpen});
+        QVERIFY(prefetch.heldLocations().isEmpty());
+    }
+    void anObsoleteCheckCannotRetainAnUnpinnedRoot() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        const auto first = container("first", owned.path(), "afterOpen");
+        const auto secondPath = owned.filePath("next");
+        QVERIFY(QDir().mkpath(secondPath));
+        const auto second = container("second", secondPath, "afterOpen");
+        FolderPrefetch prefetch;
+        prefetch.setActive(true);
+        prefetch.setContainers({first});
+        prefetch.noteOpened(first);
+        prefetch.setContainers({second});
+        prefetch.noteOpened(second);
+        QTRY_COMPARE(prefetch.readyContainerIds(), QStringList({"second"}));
+        QCOMPARE(prefetch.heldLocations(), QList<QUrl>{QUrl::fromLocalFile(secondPath)});
+        prefetch.setActive(false);
+        QVERIFY(prefetch.readyContainerIds().isEmpty());
+        prefetch.setActive(true);
+        QVERIFY(prefetch.heldLocations().isEmpty());
+    }
+    void hiddenEntriesCountTowardsTheLimit() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        write(owned.filePath("visible"));
+        for (int i = 0; i < FolderContents::MaximumEntries; ++i)
+            write(owned.filePath(QStringLiteral(".hidden-%1").arg(i)));
+        FolderPrefetch prefetch;
+        prefetch.setDelay(0);
+        prefetch.setContainers({container("hidden", owned.path())});
+        QSignalSpy changes(&prefetch, &FolderPrefetch::heldLocationsChanged);
+        prefetch.setActive(true);
+        QTRY_VERIFY(changes.count() >= 2 && prefetch.heldLocations().isEmpty());
+    }
+    void sharedBudgetIncludesGrowthWhileClosed() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        const auto first = owned.filePath("first");
+        const auto second = owned.filePath("second");
+        const auto last = owned.filePath("last");
+        for (const auto &path : {first, second, last}) QVERIFY(QDir().mkpath(path));
+        for (int i = 0; i < FolderContents::MaximumEntries - 1; ++i)
+            write(first + QStringLiteral("/entry-%1").arg(i));
+        write(second + "/visible");
+        write(last + "/extra");
+
+        FolderPrefetch prefetch;
+        prefetch.setDelay(0);
+        prefetch.setContainers({container("first", first), container("second", second),
+                                container("last", last)});
+        prefetch.setActive(true);
+        QTRY_COMPARE(prefetch.readyContainerIds(), QStringList({"first", "second"}));
+        QTRY_COMPARE(prefetch.heldLocations().size(), 2);
+        QVERIFY(!prefetch.heldLocations().contains(QUrl::fromLocalFile(last)));
+        write(second + "/.hidden");
+        QTRY_COMPARE(prefetch.readyContainerIds(), QStringList({"first"}));
+        QCOMPARE(prefetch.heldLocations(), QList<QUrl>{QUrl::fromLocalFile(first)});
+    }
+    void deletedRootMakesRoomForTheNextFolder() {
+        QTemporaryDir owned;
+        QVERIFY(owned.isValid());
+        QVariantList folders;
+        for (int i = 0; i <= FolderPrefetch::MaximumLocations; ++i) {
+            const QString name = QStringLiteral("dir-%1").arg(i);
+            QVERIFY(QDir().mkpath(owned.filePath(name)));
+            folders.append(container(name, owned.filePath(name)));
+        }
+        write(owned.filePath("dir-0/entry"));
+        FolderPrefetch prefetch;
+        prefetch.setDelay(0);
+        prefetch.setContainers(folders);
+        prefetch.setActive(true);
+        const auto file = QUrl::fromLocalFile(owned.filePath("dir-0/entry"));
+        QTRY_VERIFY(!KCoreDirLister::cachedItemForUrl(file).isNull());
+        QVERIFY(QFile::remove(file.toLocalFile()));
+        QVERIFY(QDir().rmdir(owned.filePath("dir-0")));
+        QTRY_VERIFY(prefetch.readyContainerIds().contains("dir-4"));
+        QVERIFY(prefetch.heldLocations().contains(QUrl::fromLocalFile(owned.filePath("dir-4"))));
+        QVERIFY(!prefetch.heldLocations().contains(QUrl::fromLocalFile(owned.filePath("dir-0"))));
+    }
     void prefetchedFolderOpensFromMemoryAndStaysCurrent() {
         QTemporaryDir owned;
         QVERIFY(owned.isValid());
@@ -153,17 +253,17 @@ private slots:
         prefetch.setDelay(0);
         prefetch.setContainers({container("folder-1", warm)});
         prefetch.setActive(true);
-        // Let the background listing finish before the user "opens" the folder.
-        QTest::qWait(1500);
+        QTRY_COMPARE(prefetch.readyContainerIds(), QStringList({"folder-1"}));
         const qint64 coldMs = openUntilReady(QUrl::fromLocalFile(cold), files);
         const qint64 warmMs = openUntilReady(QUrl::fromLocalFile(warm), files);
         QVERIFY(coldMs >= 0);
         QVERIFY(warmMs >= 0);
         qInfo("open %d entries: cold %lld ms, prefetched %lld ms", files, coldMs, warmMs);
 
-        // A change while the popup is closed reaches the held folder through
-        // KDirWatch, so the next opening shows it without a full re-read.
-        write(warm + QStringLiteral("/added-while-closed.txt"));
+        // Observe the update before a reopen could mask a broken watch.
+        const auto added = QUrl::fromLocalFile(warm + QStringLiteral("/added-while-closed.txt"));
+        write(added.toLocalFile());
+        QTRY_VERIFY(!KCoreDirLister::cachedItemForUrl(added).isNull());
         FolderContents contents;
         contents.setLocation(QUrl::fromLocalFile(warm));
         contents.setActive(true);

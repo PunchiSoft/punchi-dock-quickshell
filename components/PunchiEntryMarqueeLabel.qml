@@ -27,13 +27,14 @@ Item {
     readonly property real viewportWidth: Math.max(0, Math.min(width, maximumRestingWidth))
     readonly property bool overflowing: naturalTextWidth > viewportWidth + 0.5
     readonly property bool revealFullText: overflowing && (hovered || focused)
-    readonly property bool fullNameTooltipVisible: overflowing && !motionEnabled && (hovered || focused)
+    readonly property bool fullNameTooltipVisible: revealFullText && !motionEnabled
+    readonly property bool movingTextActive: revealFullText && motionEnabled
     readonly property real terminalOffset: Math.min(0, viewportWidth - naturalTextWidth)
     readonly property real scrollOffset: movingLoader.item ? (movingLoader.item as Item).x : 0
     // A listing builds many labels and few are ever read in full, so the
     // moving copy exists only from the first reveal on.
     property bool movingTextNeeded: false
-    onRevealFullTextChanged: if (revealFullText && motionEnabled) movingTextNeeded = true
+    onMovingTextActiveChanged: if (movingTextActive) movingTextNeeded = true
     implicitHeight: Math.ceil(fontMetrics.height)
     Accessible.ignored: true
 
@@ -73,7 +74,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             maximumLineCount: 1
-            opacity: root.revealFullText && root.motionEnabled ? 0 : 1
+            opacity: root.movingTextActive ? 0 : 1
             Accessible.ignored: true
             Behavior on opacity {
                 enabled: root.motionEnabled
@@ -108,8 +109,8 @@ Item {
                 opacity: 0
                 visible: opacity > 0.001
                 Component.onCompleted: {
-                    x = Qt.binding(function() { return root.revealFullText && root.motionEnabled ? root.terminalOffset : 0 })
-                    opacity = Qt.binding(function() { return root.revealFullText && root.motionEnabled ? 1 : 0 })
+                    x = Qt.binding(function() { return root.movingTextActive ? root.terminalOffset : 0 })
+                    opacity = Qt.binding(function() { return root.movingTextActive ? 1 : 0 })
                 }
                 Accessible.ignored: true
                 Behavior on x {

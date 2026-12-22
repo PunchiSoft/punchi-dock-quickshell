@@ -223,7 +223,7 @@ if(BUILD_TESTING)
     add_executable(folder_prefetch_test tests/folder_prefetch_test.cpp
         adapters/kde/native/files/folderprefetch.cpp adapters/kde/native/files/foldercontents.cpp)
     target_include_directories(folder_prefetch_test PRIVATE ${CMAKE_SOURCE_DIR})
-    target_link_libraries(folder_prefetch_test PRIVATE Qt6::Test Qt6::Widgets Qt6::Qml KF6::KIOFileWidgets)
+    target_link_libraries(folder_prefetch_test PRIVATE Qt6::Concurrent Qt6::Test Qt6::Widgets Qt6::Qml KF6::KIOFileWidgets)
     add_test(NAME folder_prefetch COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:folder_prefetch_test>)

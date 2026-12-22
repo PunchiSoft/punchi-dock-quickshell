@@ -345,6 +345,23 @@ TestCase {
         compare(menuLayoutSpy.signalArguments[0][0], "detail")
         compare(findChild(menu, "openFolderAction").text, "Open “Owned folder”")
     }
+    function test_onlyRetainedRootsKeepRows(): void {
+        const window = openWindow("bottom")
+        const popup = window.popup
+        verify(window.settings.setContainerMemoryMode("item:downloads", "afterOpen"))
+        tryCompare(popup.contents, "keepRows", false)
+        popup.readyContainerIds = ["downloads"]
+        tryCompare(popup.contents, "keepRows", true)
+        const nested = popup.contents.indexOfUrl(popup.containerLocation.toString() + "/nested")
+        verify(nested >= 0)
+        popup.controller.activate(nested)
+        tryCompare(popup.contents, "keepRows", false)
+        popup.controller.begin()
+        tryCompare(popup.contents, "keepRows", true)
+        popup.readyContainerIds = []
+        tryCompare(popup.contents, "keepRows", false)
+        window.close()
+    }
     function test_popupShowsGridContent(): void {
         const window = openWindow("bottom")
         const popup = window.popup

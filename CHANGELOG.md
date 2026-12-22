@@ -13,27 +13,24 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   longer paint over the settings footer, and a pane stacked under the item
   list no longer squeezes that list to nothing.
 
-- Reopen a folder kept in memory without listing it again: `FolderContents`
-  updates the kept rows in place (`keepRows`), so the popup keeps the entries
-  it already built and changes made while it was closed still arrive.
+- Reuse rows when reopening a folder whose background listing is ready.
+  If the folder disappears, discard the stale rows, report the error and
+  free its slot for the next eligible folder.
 
-- Create the moving copy of an entry label only from its first reveal, which
-  halves the cost of building a folder, menu or fan entry.
+- Create the moving copy of an entry label on its first animated reveal.
+  Long names stay readable when motion preferences change during focus.
 
-- Build rows only in the folder presentation on screen: a hidden grid or list
-  keeps its model but no area, so opening in the fan or the list no longer
-  creates the other views' entries.
+- Reduce the number of rows created by hidden folder views when opening a
+  folder in Grid, List, Detail or Fan mode.
 
 - Keep the folder grid without a current cell while its listing loads, so the
   rows arriving before the location cell no longer carry the current index to
   the last row and make the grid build every entry on each opening.
 
-- Let each folder container keep its root folder listed in memory
-  (`FolderPrefetch`, at most four), chosen in Settings → Dock items: Never (the
-  default), After first opening, or From startup. A kept folder stays current
-  through KDirWatch, so opening Downloads or Home fills from KIO's in-memory
-  rows while KIO re-reads the folder behind them; folders past the 5,000-entry
-  ceiling or that fail to list are not kept.
+- Let each pinned folder choose **Never** (default), **After first opening**
+  or **From startup** in Settings → Dock items. Background listings share
+  a limit of four roots and 5,000 entries including hidden files. Each
+  shortcut remembers its own opening even when two point to the same folder.
 
 - Style fallback notification popups with `PunchiBalloonSurface` (solid
   `Kirigami.Theme.Window` background, matching border contrast, negative border

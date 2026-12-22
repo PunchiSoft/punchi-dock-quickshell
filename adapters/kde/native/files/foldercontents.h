@@ -97,6 +97,7 @@ private:
     bool m_keepRows = false;
     // Every row of m_location was listed, so an update can replace the listing.
     bool m_listed = false;
+    bool m_reloadPending = false;
     QString m_error;
     int m_revision = 0;
 };

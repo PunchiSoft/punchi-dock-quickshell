@@ -156,6 +156,31 @@ TestCase {
         tryCompare(moving, "opacity", 1)
     }
 
+    function test_longLabelSurvivesMotionChangesWhileFocused() {
+        const tile = createTemporaryObject(longFixture, test, { motionEnabled: false })
+        verify(tile !== null)
+        const marquee = findChild(tile, "folderMarqueeLabel")
+        const resting = findChild(tile, "folderMarqueeRestingText")
+        verify(marquee !== null && resting !== null)
+        tile.pointerEmphasis = false
+        tile.selected = true
+        tryCompare(marquee, "fullNameTooltipVisible", true)
+        compare(resting.opacity, 1)
+        compare(findChild(tile, "folderMarqueeMovingText"), null)
+
+        // Re-enable motion without changing focus or moving the pointer.
+        tile.motionEnabled = true
+        tryCompare(marquee, "fullNameTooltipVisible", false)
+        const moving = findChild(tile, "folderMarqueeMovingText")
+        verify(moving !== null)
+        tryCompare(moving, "opacity", 1)
+        tryCompare(resting, "opacity", 0)
+        tile.motionEnabled = false
+        tryCompare(resting, "opacity", 1)
+        tryCompare(moving, "opacity", 0)
+        compare(marquee.fullNameTooltipVisible, true)
+    }
+
     function test_parentClampBeforeLayoutDoesNotRequestADegenerateRaster() {
         const tile = createTemporaryObject(fixture, test)
         verify(tile !== null)

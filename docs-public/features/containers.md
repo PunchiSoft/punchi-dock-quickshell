@@ -39,15 +39,32 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
   indicator.
 - Opening inside the balloon uses native KDE file opening and the preferred MIME
   application for the selected entry.
-- Each folder container chooses in Settings → Dock items whether its root
-  folder stays listed in memory: **Never** (the default, so an unused folder
-  costs nothing), **After first opening**, or **From startup** (a few seconds
-  after launch). A kept folder (at most four) stays current through KDirWatch,
-  without polling, so opening the container shows KIO's in-memory rows at once
-  while KIO re-reads the folder behind them. Keeping a folder costs about 1 kB
-  per entry; a folder past the 5,000-entry ceiling, or one that cannot be
-  listed, is not kept. Reopening a kept folder updates its rows in place
-  instead of listing it again, so the popup keeps the entries it already built.
+
+### Keeping folders in memory
+
+In **Settings → Dock items**, select a folder and choose **Keep in memory**.
+Punchi Dock can keep the names and metadata of the folder's direct children
+ready for the next opening. File contents are not copied.
+
+| Mode | When the background listing starts |
+| --- | --- |
+| **Never** (default) | The folder loads on demand. Choose this for the lowest idle memory use. |
+| **After first opening** | Once you open this shortcut in the current session. |
+| **From startup** | A few seconds after startup, or sooner if you open the folder. |
+
+The dock checks pinned folders in order, one at a time. Up to four root
+folders share a budget of **5,000 entries**, including hidden files. Hidden
+files stay hidden in the popup. Two shortcuts to the same location can share
+a listing, but opening one does not count as opening the other.
+
+Folders over budget, network mounts recognized by KDE and standard removable
+media mounts under `/media` or `/run/media` load on demand. Subfolders also
+load on demand. The budget limits the entries kept for faster reopening.
+Actual memory usage varies with metadata, KIO caches and the displayed view.
+
+When a listing is ready, the popup can reuse its rows while KDE checks for
+changes. Removing a folder releases its slot. If an update fails, Punchi Dock
+tries a fresh listing so the popup can report an inaccessible folder.
 
 The listing is a native `KDirModel` provider with a sort proxy. Navigation history
 and file-opening intents belong to `PunchiFolderNavigationController`; the
