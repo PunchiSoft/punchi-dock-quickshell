@@ -8,8 +8,11 @@ function topBarUsesOverlay(menuMapped, topBarOverMenu) {
     return menuMapped === true && topBarOverMenu === true
 }
 
+// Keep Punchi Menu on the Top layer so Overlay surfaces (Spectacle capture
+// controls, notification popups, and the key-lock OSD) remain above it. The
+// dock and top bar keep their own Overlay / hide policies independently.
 function menuUsesTop(topBarOverMenu, topBarEnabled, dockOverMenu) {
-    return dockOverMenu === true || (topBarOverMenu === true && topBarEnabled === true)
+    return true
 }
 
 function dockHiddenByMenu(menuMapped, dockOverMenu) {

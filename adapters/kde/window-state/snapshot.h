@@ -7,6 +7,7 @@
 #include <QSet>
 #include <QUrl>
 #include <QRect>
+#include <QDateTime>
 #include <QIcon>
 #include <QMap>
 #include <QVariantMap>
@@ -84,11 +85,15 @@ inline QJsonObject windowVisibilitySnapshot(const QAbstractItemModel *model, boo
 {
     QJsonArray rectangles;
     QJsonArray fullscreenRectangles;
+    QString activeWindowToken;
     bool ready = available && model && model->rowCount() <= 512;
     if (ready) {
         const auto roles = model->roleNames();
         const int geometry = roles.key("Geometry", -1);
         const int isWindow = roles.key("IsWindow", -1);
+        const int isActive = roles.key("IsActive", -1);
+        const int lastActivated = roles.key("LastActivated", -1);
+        const int winIdList = roles.key("WinIdList", -1);
         ready = geometry >= 0 && isWindow >= 0;
         for (int row = 0; ready && row < model->rowCount(); ++row) {
             const auto index = model->index(row, 0);
@@ -103,13 +108,27 @@ inline QJsonObject windowVisibilitySnapshot(const QAbstractItemModel *model, boo
             const int fullscreen = roles.key("IsFullScreen", -1);
             if (fullscreen >= 0 && model->data(index, fullscreen).toBool())
                 fullscreenRectangles.append(rectangle);
+            if (activeWindowToken.isEmpty() && isActive >= 0 && model->data(index, isActive).toBool()) {
+                QStringList parts = taskApplicationIds(*model, index, roles);
+                if (winIdList >= 0) {
+                    const QStringList ids = model->data(index, winIdList).toStringList();
+                    if (!ids.isEmpty()) parts.append(ids.first());
+                }
+                if (lastActivated >= 0) {
+                    const auto stamp = model->data(index, lastActivated).toDateTime();
+                    if (stamp.isValid()) parts.append(QString::number(stamp.toMSecsSinceEpoch()));
+                }
+                if (parts.isEmpty()) parts.append(QStringLiteral("row:%1").arg(row));
+                activeWindowToken = parts.join(QLatin1Char('|')).left(256);
+            }
         }
     }
     return {{QStringLiteral("available"), ready},
         {QStringLiteral("showingDesktop"), ready && showingDesktop},
         {QStringLiteral("rectangles"), ready ? rectangles : QJsonArray()},
         {QStringLiteral("fullscreenRectangles"),
-            ready ? fullscreenRectangles : QJsonArray()}};
+            ready ? fullscreenRectangles : QJsonArray()},
+        {QStringLiteral("activeWindowToken"), ready ? activeWindowToken : QString()}};
 }
 
 inline QByteArray windowStateSnapshot(bool available, const QStringList &ids = {},

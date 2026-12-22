@@ -470,6 +470,19 @@ TestCase {
         verify(settings.restore({version: 18, menuShowDock: "no"}))
         compare(settings.menuShowDock, true)
     }
+    function test_menuIgnoreShortcutInFullscreenDefaultsOffAndPersists() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        compare(settings.menuIgnoreShortcutInFullscreen, false)
+        verify(settings.restore({version: 24, menuIgnoreShortcutInFullscreen: true}))
+        compare(settings.menuIgnoreShortcutInFullscreen, true)
+        const data = JSON.parse(JSON.stringify(settings.snapshot()))
+        compare(data.menuIgnoreShortcutInFullscreen, true)
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(data))
+        compare(restored.menuIgnoreShortcutInFullscreen, true)
+        verify(restored.restore({version: 24, menuIgnoreShortcutInFullscreen: "yes"}))
+        compare(restored.menuIgnoreShortcutInFullscreen, true)
+    }
     function test_menuShowDockButtonPersistence() {
         const settings = createTemporaryObject(settingsFixture, test)
         compare(settings.menuShowDockButton, true)

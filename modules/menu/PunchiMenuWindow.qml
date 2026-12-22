@@ -48,6 +48,20 @@ PanelWindow {
     // capability state and never create a second KDE adapter.
     property var sessionActions: null
     property var memoryControl: null
+    property var runningApplications: null
+    readonly property var windowVisibility: root.runningApplications
+        ? root.runningApplications.visibilityState : null
+    readonly property string activeWindowToken: root.windowVisibility
+        && root.windowVisibility.available
+        ? String(root.windowVisibility.activeWindowToken || "") : ""
+    readonly property bool showingDesktop: !!(root.windowVisibility
+        && root.windowVisibility.available && root.windowVisibility.showingDesktop)
+    readonly property string currentDesktopKey: root.runningApplications
+        && root.runningApplications.available
+        ? (root.runningApplications.currentDesktopIds || []).join(",") : ""
+    property bool dismissalArmed: false
+    property string openedActiveWindowToken: ""
+    property string openedDesktopKey: ""
     // The Menu settings presentation. A profile without the field keeps the
     // reference header.
     readonly property bool compactPresentation: root.settings
@@ -94,6 +108,32 @@ PanelWindow {
         if (!root.visible && root.memoryControl)
             root.memoryControl.scheduleTrim(2500)
     }
+    function armDismissal(): void {
+        root.openedActiveWindowToken = root.activeWindowToken
+        root.openedDesktopKey = root.currentDesktopKey
+        root.dismissalArmed = root.open
+    }
+    onOpenChanged: {
+        if (root.open) root.armDismissal()
+        else root.dismissalArmed = false
+    }
+    onShowingDesktopChanged: {
+        if (root.open && root.dismissalArmed && root.showingDesktop && root.menuController)
+            root.menuController.close()
+    }
+    onCurrentDesktopKeyChanged: {
+        if (root.open && root.dismissalArmed
+                && root.currentDesktopKey !== root.openedDesktopKey
+                && root.menuController)
+            root.menuController.close()
+    }
+    onActiveWindowTokenChanged: {
+        if (!root.open || !root.dismissalArmed || !root.menuController) return
+        if (root.activeWindowToken.length > 0
+                && root.activeWindowToken !== root.openedActiveWindowToken)
+            root.menuController.close()
+    }
+    Component.onCompleted: if (root.open) root.armDismissal()
     Component.onDestruction: if (root.menuController)
         root.menuController.setMapped(root.screenKey, false)
 

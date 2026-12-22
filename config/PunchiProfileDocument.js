@@ -55,7 +55,7 @@ const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "menuBackgroundBlurEnabled",
     "menuShowDistributionName",
     "menuShowScrollBar", "menuShowLabels", "menuShowDock", "menuShowDockButton",
-    "menuTextShadow",
+    "menuTextShadow", "menuIgnoreShortcutInFullscreen",
     // Version 15 profiles stored the paging arrows under this key; it stays
     // accepted so an older export still migrates to the scroll bar.
     "menuShowPageArrows"]

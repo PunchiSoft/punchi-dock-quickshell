@@ -92,7 +92,8 @@ TestCase {
         second.destroy()
     }
     function test_independentSwitchCombinations(): void {
-        compare(PunchiPanelLayers.menuUsesTop(false, true, false), false)
+        compare(PunchiPanelLayers.menuUsesTop(false, false, false), true)
+        compare(PunchiPanelLayers.menuUsesTop(false, true, false), true)
         compare(PunchiPanelLayers.menuUsesTop(false, true, true), true)
         compare(PunchiPanelLayers.menuUsesTop(true, true, false), true)
         compare(PunchiPanelLayers.menuUsesTop(true, true, true), true)

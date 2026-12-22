@@ -9,6 +9,18 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep Punchi Menu on the Wayland Top layer (`PunchiPanelLayers.menuUsesTop`)
+  so Overlay surfaces such as Spectacle capture controls, notification popups
+  and the key-lock OSD render above it, close Punchi Menu automatically when a
+  normal managed window activates (`activeWindowToken`, covering `Alt+Tab` and
+  Spectacle's editor window), when showing the desktop (`Meta+D`) or when
+  switching virtual desktops, fix `Up`/`Down` arrow navigation inside the
+  application context menu (`ScrollView` `Keys.BeforeItem`), and add an opt-in
+  **Ignore menu shortcut in fullscreen** switch in **Settings → Menu**
+  (`menuIgnoreShortcutInFullscreen`, default `false`) that suppresses only
+  opening Punchi Menu via its shortcut when a fullscreen window covers the
+  target screen (`PunchiMenuShortcutService`).
+
 - Use monochrome theme-tinted symbolic icons for built-in rows in the
   Punchi Menu application context menu (`PunchiMenuAppContext`, opt-in
   `iconIsMask` on `PunchiPopupActionRow`), keeping full-color icons for

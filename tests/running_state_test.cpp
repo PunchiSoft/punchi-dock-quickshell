@@ -88,6 +88,62 @@ private slots:
         visibility.accept(windowVisibilitySnapshot(&model, true, false));
         QVERIFY(!visibility.available());
     }
+    void activeWindowTokenTracksNormalWindows() {
+        QStandardItemModel model;
+        model.setItemRoleNames({
+            {Qt::UserRole + 1, "IsWindow"}, {Qt::UserRole + 2, "Geometry"},
+            {Qt::UserRole + 3, "IsHidden"}, {Qt::UserRole + 4, "IsMinimized"},
+            {Qt::UserRole + 5, "SkipTaskbar"}, {Qt::UserRole + 6, "IsActive"},
+            {Qt::UserRole + 7, "LastActivated"}, {Qt::UserRole + 8, "AppId"},
+            {Qt::UserRole + 9, "WinIdList"}
+        });
+        auto append = [&](bool isWindow, bool skip, bool active, const QString &appId,
+                const QStringList &winIds, qint64 msecs) {
+            auto item = new QStandardItem;
+            item->setData(isWindow, Qt::UserRole + 1);
+            item->setData(QRect(0, 0, 800, 600), Qt::UserRole + 2);
+            item->setData(false, Qt::UserRole + 3);
+            item->setData(false, Qt::UserRole + 4);
+            item->setData(skip, Qt::UserRole + 5);
+            item->setData(active, Qt::UserRole + 6);
+            item->setData(QDateTime::fromMSecsSinceEpoch(msecs), Qt::UserRole + 7);
+            item->setData(appId, Qt::UserRole + 8);
+            item->setData(winIds, Qt::UserRole + 9);
+            model.appendRow(item);
+        };
+        // Non-normal active rows (helper / skip-taskbar) must not produce a token.
+        append(false, false, true, "overlay.desktop", {"ov-1"}, 1000);
+        append(true, true, true, "helper.desktop", {"hlp-1"}, 2000);
+        WindowVisibilityState visibility;
+        visibility.accept(windowVisibilitySnapshot(&model, true, false));
+        QVERIFY(visibility.available());
+        QCOMPARE(visibility.activeWindowToken(), QString());
+
+        // Normal active window produces a stable token.
+        append(true, false, true, "org.kde.dolphin.desktop", {"win-1"}, 3000);
+        visibility.accept(windowVisibilitySnapshot(&model, true, false));
+        const QString firstToken = visibility.activeWindowToken();
+        QVERIFY(!firstToken.isEmpty());
+
+        // Re-activating the same window updates LastActivated and changes the token.
+        model.item(2)->setData(QDateTime::fromMSecsSinceEpoch(4000), Qt::UserRole + 7);
+        visibility.accept(windowVisibilitySnapshot(&model, true, false));
+        const QString secondToken = visibility.activeWindowToken();
+        QVERIFY(!secondToken.isEmpty());
+        QVERIFY(secondToken != firstToken);
+
+        // Snapshots without activeWindowToken stay accepted as empty; oversized clears.
+        QJsonObject legacy = windowVisibilitySnapshot(&model, true, false);
+        legacy.remove("activeWindowToken");
+        visibility.accept(legacy);
+        QVERIFY(visibility.available());
+        QCOMPARE(visibility.activeWindowToken(), QString());
+
+        QJsonObject bad = legacy;
+        bad.insert("activeWindowToken", QString(300, QLatin1Char('x')));
+        visibility.accept(bad);
+        QVERIFY(!visibility.available());
+    }
     void desktopPreviewProjectionFiltersAndOrdersWindows() {
         QStandardItemModel model;
         model.setItemRoleNames({{Qt::UserRole + 1, "IsWindow"}, {Qt::UserRole + 2, "Geometry"},

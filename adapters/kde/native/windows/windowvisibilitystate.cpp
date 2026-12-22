@@ -50,15 +50,25 @@ void WindowVisibilityState::accept(const QJsonObject &snapshot) {
             fullscreenWindows.append(rect);
         }
     }
-    update(true, snapshot.value("showingDesktop").toBool(), windows, fullscreenWindows);
+    QString activeWindowToken;
+    if (snapshot.contains(QStringLiteral("activeWindowToken"))) {
+        const auto tokenValue = snapshot.value(QStringLiteral("activeWindowToken"));
+        if (!tokenValue.isString() || tokenValue.toString().size() > 256) { clear(); return; }
+        activeWindowToken = tokenValue.toString();
+    }
+    update(true, snapshot.value("showingDesktop").toBool(), windows, fullscreenWindows,
+        activeWindowToken);
 }
 void WindowVisibilityState::clear() { update(false, false); }
 void WindowVisibilityState::update(bool available, bool showingDesktop,
-    const QVector<QRectF> &windows, const QVector<QRectF> &fullscreenWindows) {
+    const QVector<QRectF> &windows, const QVector<QRectF> &fullscreenWindows,
+    const QString &activeWindowToken) {
     if (m_available == available && m_showingDesktop == showingDesktop
-            && m_windows == windows && m_fullscreenWindows == fullscreenWindows) return;
+            && m_windows == windows && m_fullscreenWindows == fullscreenWindows
+            && m_activeWindowToken == activeWindowToken) return;
     m_available = available; m_showingDesktop = showingDesktop; m_windows = windows;
     m_fullscreenWindows = fullscreenWindows;
+    m_activeWindowToken = activeWindowToken;
     m_revision = m_revision == INT_MAX ? 0 : m_revision + 1;
     emit changed();
 }

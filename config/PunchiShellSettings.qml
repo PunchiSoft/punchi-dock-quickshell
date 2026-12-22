@@ -323,6 +323,7 @@ QtObject {
     // bound leaves room for every modifier combination without accepting
     // control characters from an imported profile.
     property string menuShortcut: defaultProfile.menuShortcut
+    property bool menuIgnoreShortcutInFullscreen: defaultProfile.menuIgnoreShortcutInFullscreen
     onMenuShortcutChanged: {
         if (typeof menuShortcut !== "string" || menuShortcut.length > 256
                 || /[\u0000-\u001f\u007f]/.test(menuShortcut))
@@ -605,7 +606,7 @@ QtObject {
             popupHeightPercent, menuBackgroundOpacity, menuBackgroundBlurEnabled,
             menuShowDistributionName, menuPresentation, menuApplicationOrder, menuShowScrollBar,
             menuShowLabels, menuShowDock, menuShowDockButton, menuIconScale,
-            menuCloseButtonPosition, menuShortcut, menuHoverAnimation, menuTextShadow}
+            menuCloseButtonPosition, menuShortcut, menuIgnoreShortcutInFullscreen, menuHoverAnimation, menuTextShadow}
     }
     function validPopupIconSize(value, maximum): bool {
         return value === 0 || (Number.isInteger(value) && value >= popupIconSizeMinimum
@@ -811,7 +812,8 @@ QtObject {
             for (const key of ["magnificationEnabled", "reducedMotion", "bounceEnabled",
                     "recentApplicationsEnabled", "updateBadgeEnabled",
                     "menuBackgroundBlurEnabled", "menuShowDistributionName",
-                    "menuShowLabels", "menuShowDock", "menuShowDockButton", "menuTextShadow"])
+                    "menuShowLabels", "menuShowDock", "menuShowDockButton", "menuTextShadow",
+                    "menuIgnoreShortcutInFullscreen"])
                 if (typeof data[key] === "boolean") this[key] = data[key]
             if (["none", "slowBounce", "lateralRipple"].indexOf(data.windowMinimizeReaction) >= 0)
                 windowMinimizeReaction = data.windowMinimizeReaction
