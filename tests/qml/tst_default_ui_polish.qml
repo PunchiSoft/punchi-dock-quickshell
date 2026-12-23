@@ -175,4 +175,34 @@ TestCase {
         settings.menuShortcut = "Alt+Space"
         compare(toggle.Accessible.name, "Disable Alt+Space in fullscreen apps")
     }
+
+    Component {
+        id: popupIconFixture
+        PunchiSettingsIconSizeControl {
+            width: 360
+            title: "Grid"
+            controlName: "popupIconSize"
+            from: 24
+            to: 96
+            recommendedValue: 48
+            value: 48
+        }
+    }
+
+    function test_popupIconSizeSliderSharesRecommendedMarkers() {
+        const control = createTemporaryObject(popupIconFixture, test)
+        verify(control !== null)
+        waitForRendering(control)
+        const minMarker = findChild(control, "popupIconSizeMinimumMarker")
+        const recMarker = findChild(control, "popupIconSizeRecommendedMarker")
+        const maxMarker = findChild(control, "popupIconSizeMaximumMarker")
+        const recLabel = findChild(control, "popupIconSizeNearMinimumLabel")
+        verify(minMarker !== null && recMarker !== null && maxMarker !== null && recLabel !== null)
+        verify(minMarker.visible && recMarker.visible && maxMarker.visible && recLabel.visible)
+        compare(recLabel.text, "Recommended")
+        compare(recMarker.atRecommended, true)
+        control.value = 64
+        waitForRendering(control)
+        compare(recMarker.atRecommended, false)
+    }
 }

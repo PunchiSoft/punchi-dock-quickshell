@@ -95,6 +95,9 @@ PunchiSettingsCard {
         showValue: true
         valueUnit: "px"
         minimumText: qsTr("0 px")
+        nearMinimumText: qsTr("Recommended")
+        nearMinimumPosition: 4 / 48
+        showNearMinimumMarker: true
         maximumText: qsTr("48 px")
         controlName: "dockEdgeMargin"
         from: 0

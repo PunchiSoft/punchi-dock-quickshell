@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add guide ticks and `Recommended` markers uniformly across all Settings
+  sliders (`PunchiSettingsScaleControl` and `PunchiSettingsIconSizeControl`
+  now sharing one component for **Size**, **Edge distance**, **Popup size**,
+  **Popup height**, **Grid**, **List and detail**, **Fan**, **Background
+  opacity**, **Menu icon size**, **Panel height**, **Top panel icon size**, and
+  **Control centre custom width**; **Magnification** retains `No / Small / Large`
+  ticks).
+
 - Add a subtle vertical recommended marker to **Panel height** and **Icon size**
   sliders (`PunchiSettingsScaleControl`, keeping the plain `Recommended`
   label), stack unconfigured Weather card actions into two non-clipping rows

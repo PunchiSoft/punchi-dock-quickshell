@@ -77,6 +77,7 @@ ColumnLayout {
                 controlName: "popupIconSize"
                 from: root.settings.popupIconSizeMinimum
                 to: root.settings.popupGridIconSizeMaximum
+                recommendedValue: Kirigami.Units.iconSizes.large
                 value: root.settings.popupIconSize > 0
                     ? root.settings.popupIconSize : Kirigami.Units.iconSizes.large
                 onMoved: function(value) { root.settings.popupIconSize = Math.round(value) }
@@ -88,6 +89,7 @@ ColumnLayout {
                 controlName: "popupListIconSize"
                 from: root.settings.popupIconSizeMinimum
                 to: root.settings.popupListIconSizeMaximum
+                recommendedValue: Kirigami.Units.iconSizes.medium
                 value: root.settings.popupListIconSize > 0
                     ? root.settings.popupListIconSize : Kirigami.Units.iconSizes.medium
                 onMoved: function(value) { root.settings.popupListIconSize = Math.round(value) }
@@ -99,6 +101,7 @@ ColumnLayout {
                 controlName: "popupFanIconSize"
                 from: root.settings.popupIconSizeMinimum
                 to: root.settings.popupFanIconSizeMaximum
+                recommendedValue: Kirigami.Units.iconSizes.large
                 value: root.settings.popupFanIconSize > 0
                     ? root.settings.popupFanIconSize : Kirigami.Units.iconSizes.large
                 onMoved: function(value) { root.settings.popupFanIconSize = Math.round(value) }
