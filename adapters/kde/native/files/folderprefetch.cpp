@@ -76,12 +76,21 @@ void FolderPrefetch::noteOpened(const QVariantMap &container)
     const QUrl url = locationFor(container);
     if (!m_active || !FolderContents::localUrl(url)) return;
     const QString id = container.value(QStringLiteral("id")).toString();
-    if (id.isEmpty() || m_opened.value(id) == url) return;
+    if (id.isEmpty()) return;
     for (const auto &value : std::as_const(m_containers)) {
         const auto pin = value.toMap();
         if (pin.value(QStringLiteral("id")).toString() != id || locationFor(pin) != url) continue;
         const auto mode = pin.value(QStringLiteral("memoryMode")).toString();
         if (mode != QLatin1String("afterOpen") && mode != QLatin1String("startup")) return;
+        const bool alreadyOpened = (m_opened.value(id) == url);
+        // Allow one explicit retry when a previously skipped root is opened
+        // again (with no active check/listing already running for it).
+        if (alreadyOpened && !m_skipped.contains(url)) return;
+        if (m_checking == url || m_listing == url) return;
+        if (m_skipped.contains(url)) {
+            if (m_listers.contains(url)) return;
+            m_skipped.remove(url);
+        }
         m_opened.insert(id, url);
         sync();
         return;

@@ -244,13 +244,29 @@ void FolderContents::setLocation(const QUrl &url)
     emit locationChanged();
     if (m_active) refresh();
 }
+void FolderContents::scheduleClear()
+{
+    m_listed = false;
+    const quint64 generation = ++m_clearGeneration;
+    QMetaObject::invokeMethod(this, [this, generation] {
+        if (generation != m_clearGeneration || m_active || m_keepRows) return;
+        m_directory.dirLister()->clear();
+        changed();
+    }, Qt::QueuedConnection);
+}
 void FolderContents::setActive(bool value)
 {
     if (m_active == value) return;
     m_active = value;
     m_directory.dirLister()->setAutoUpdate(value);
     if (value) refresh();
-    else { m_directory.dirLister()->stop(); m_loading = false; m_ready = false; emit stateChanged(); }
+    else {
+        m_directory.dirLister()->stop();
+        m_loading = false;
+        m_ready = false;
+        if (!m_keepRows) scheduleClear();
+        emit stateChanged();
+    }
     emit activeChanged();
 }
 void FolderContents::setKeepRows(bool value)
@@ -258,9 +274,11 @@ void FolderContents::setKeepRows(bool value)
     if (m_keepRows == value) return;
     m_keepRows = value;
     emit keepRowsChanged();
+    if (!m_keepRows && !m_active && m_listed) scheduleClear();
 }
 void FolderContents::refresh()
 {
+    ++m_clearGeneration;
     m_reloadPending = false;
     auto *lister = m_directory.dirLister();
     // A watcher can drop the directory while leaving its URL on the lister.

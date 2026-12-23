@@ -83,8 +83,10 @@ Q_SIGNALS:
     void hiddenEntriesChanged();
 private:
     void refresh();
+    void scheduleClear();
     void changed();
     void updateStandardDirFilter();
+    quint64 m_clearGeneration = 0;
     KDirModel m_directory;
     class FolderSortModel;
     FolderSortModel *m_sorted = nullptr;

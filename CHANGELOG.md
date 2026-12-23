@@ -9,6 +9,19 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Retry a transiently skipped `afterOpen` or `startup` folder once when the
+  user explicitly opens it again (`FolderPrefetch::noteOpened`), recovering
+  eligible restored paths without background polling or changing `Never` mode.
+
+- Release retained folder rows when closing a container whose `keepRows` is
+  `false` (`Never` mode, subfolders, or skipped roots) and when switching
+  `keepRows` off while closed (`FolderContents`), leaving `afterOpen` and
+  `startup` reuse intact.
+
+- Skip measuring `listNaturalWidth` when a folder container is in Grid or Fan
+  view and stop early once the resting label cap and chevron visibility are
+  settled (`PunchiFolderContainerContent`), cutting synthetic 1,001-entry Grid
+  opening from ~11.8 s to ~1.5 s in headless tests.
 - Evict retired window pixmap tokens before admitting replacements at the
   128-icon cap by publishing the snapshot ahead of new `app-icon` payloads
   and coalescing icon source refreshes (`RunningApplications`,
