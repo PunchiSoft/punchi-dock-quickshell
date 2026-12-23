@@ -205,4 +205,54 @@ TestCase {
         waitForRendering(control)
         compare(recMarker.atRecommended, false)
     }
+
+    Component {
+        id: dndControlFixture
+        PunchiTopBarDoNotDisturbControl {
+            width: 300
+        }
+    }
+
+    function test_dndWarningBannerActionsWhenServiceAbsent() {
+        const absentControl = createTemporaryObject(dndControlFixture, test, {
+            control: {
+                active: false,
+                manualActive: false,
+                canToggle: true,
+                ownerState: "absent",
+                absenceSettled: true,
+                statusText: "Unavailable",
+                setManualEnabled: function(value) {}
+            }
+        })
+        verify(absentControl !== null)
+        waitForRendering(absentControl)
+        const banner = findChild(absentControl, "topBarDoNotDisturbUnavailableBanner")
+        verify(banner !== null && banner.visible)
+        const panelSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "panelSettingsRequested" }', test)
+        panelSpy.target = absentControl
+        const kdeSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "settingsRequested" }', test)
+        kdeSpy.target = absentControl
+
+        findChild(absentControl, "topBarDoNotDisturbPanelSettings").clicked()
+        compare(panelSpy.count, 1)
+        findChild(absentControl, "topBarDoNotDisturbKdeSettings").clicked()
+        compare(kdeSpy.count, 1)
+
+        // Hidden when a notification service owner is present.
+        const presentControl = createTemporaryObject(dndControlFixture, test, {
+            control: {
+                active: false,
+                manualActive: false,
+                canToggle: true,
+                ownerState: "present",
+                absenceSettled: false,
+                statusText: "Off",
+                setManualEnabled: function(value) {}
+            }
+        })
+        compare(findChild(presentControl, "topBarDoNotDisturbUnavailableBanner").visible, false)
+    }
 }

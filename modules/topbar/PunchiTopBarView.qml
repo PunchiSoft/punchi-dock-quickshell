@@ -1204,6 +1204,10 @@ Item {
                 root.closePopups()
                 root.settingsModuleRequested(module)
             }
+            onPanelSettingsRequested: {
+                root.closePopups()
+                root.dockSettingsRequested()
+            }
         }
     }
     PunchiTopBarPopup {
