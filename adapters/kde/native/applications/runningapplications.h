@@ -30,6 +30,8 @@ class RunningApplications : public QObject, public QQmlParserStatus
     Q_PROPERTY(QVariantList activities READ activities NOTIFY changed)
     Q_PROPERTY(bool desktopPreviewsRequested READ desktopPreviewsRequested WRITE setDesktopPreviewsRequested NOTIFY desktopPreviewChanged)
     Q_PROPERTY(QVariantList desktopPreviewWindows READ desktopPreviewWindows NOTIFY desktopPreviewChanged)
+    Q_PROPERTY(QString previewGroupDesktopId READ previewGroupDesktopId NOTIFY previewGroupChanged)
+    Q_PROPERTY(QVariantList previewGroupWindows READ previewGroupWindows NOTIFY previewGroupChanged)
     Q_PROPERTY(WindowVisibilityState *visibilityState READ visibilityState CONSTANT)
     Q_PROPERTY(WindowActivation *windowActivation READ windowActivation CONSTANT)
 public:
@@ -51,21 +53,30 @@ public:
     bool desktopPreviewsRequested() const { return m_desktopPreviewsRequested; }
     QVariantList desktopPreviewWindows() const { return m_desktopPreviewWindows; }
     void setDesktopPreviewsRequested(bool requested);
+    QString previewGroupDesktopId() const { return m_previewGroupDesktopId; }
+    QVariantList previewGroupWindows() const { return m_previewGroupWindows; }
+    Q_INVOKABLE bool requestWindowGroup(const QString &desktopId);
+    Q_INVOKABLE void clearWindowGroup();
     Q_INVOKABLE bool isRunning(const QString &desktopId) const;
     Q_INVOKABLE int windowCount(const QString &desktopId) const;
     Q_INVOKABLE QString iconSource(const QString &desktopId) const;
     Q_INVOKABLE QVariantMap windowActions(const QString &desktopId) const;
     Q_INVOKABLE bool activatePreviewWindow(const QString &winId, const QString &desktopId);
+    Q_INVOKABLE int activateExactWindow(const QString &desktopId, const QString &winId);
+    Q_INVOKABLE int closeExactWindow(const QString &desktopId, const QString &winId);
     Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries);
     // One bounded static capture request. The reply is asynchronous and carries
     // an opaque image token, never a window handle, title or PID.
     Q_INVOKABLE int requestThumbnail(const QString &desktopId, int maxWidth, int maxHeight);
+    Q_INVOKABLE int requestWindowThumbnail(const QString &desktopId, const QString &winId,
+        int maxWidth, int maxHeight);
     Q_INVOKABLE void releaseThumbnail(int requestId);
     void classBegin() override {}
     void componentComplete() override;
 signals:
     void changed();
     void desktopPreviewChanged();
+    void previewGroupChanged();
     void thumbnailReady(int requestId, const QString &desktopId, const QString &status,
         const QString &source, int width, int height);
     void executableChanged();
@@ -96,7 +107,7 @@ private:
     QVariantList m_activities;
     WindowVisibilityState m_visibility;
     WindowActivation m_activation;
-    struct PendingThumbnail { QString desktopId; QTimer *timer = nullptr; };
+    struct PendingThumbnail { QString desktopId; QString winId; QTimer *timer = nullptr; };
     QHash<int, PendingThumbnail> m_pendingThumbnails;
     QPointer<ThumbnailImageProvider> m_thumbnailProvider;
     QPointer<ThumbnailImageProvider> m_appIconProvider;
@@ -108,6 +119,9 @@ private:
     bool m_desktopPreviewsRequested = false;
     int m_previewGeneration = 0;
     QVariantList m_desktopPreviewWindows;
+    int m_groupGeneration = 0;
+    QString m_previewGroupDesktopId;
+    QVariantList m_previewGroupWindows;
     bool m_enabled = false;
     bool m_available = false;
     bool m_complete = false;

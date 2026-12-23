@@ -27,16 +27,17 @@ function boundedAspect(value) {
 // `start`; `start` is the rendered icon rectangle at the moment the morph
 // begins. Returns null when the usable frame would be smaller than the theme
 // minimum, so the caller keeps the normal icon.
-function targetRect(start, sourceAspect, available, edge, geometry, metrics) {
+function targetRect(start, sourceAspect, available, edge, geometry, metrics, reserveBottom) {
     if (!start || !available || !metrics || !validGeometry(geometry) || geometry === "off") return null
     if (!(start.width > 0) || !(start.height > 0)
             || !(available.width > 0) || !(available.height > 0)) return null
+    const extraBottom = Number.isFinite(reserveBottom) && reserveBottom > 0 ? reserveBottom : 0
     const aspect = boundedAspect(sourceAspect)
     const maximumWidth = Math.min(metrics.preferredWidth,
         metrics.maximumWidth, available.width)
-    const verticalLimit = edge === "top"
+    const verticalLimit = (edge === "top"
         ? available.y + available.height - start.y
-        : start.y + start.height - available.y
+        : start.y + start.height - available.y) - extraBottom
     if (!(maximumWidth > 0) || !(verticalLimit > 0)) return null
 
     let width = maximumWidth
@@ -51,22 +52,23 @@ function targetRect(start, sourceAspect, available, edge, geometry, metrics) {
         // Freeze the icon's magnified visual height and let the frame follow the
         // captured aspect. The frame is narrower than the default, but the whole
         // window remains visible without a letterboxed strip.
-        height = start.height
+        height = Math.max(0, start.height - extraBottom)
         width = Math.min(maximumWidth, Math.max(start.width, height * aspect))
-        if (width < start.width) return null
+        if (width < start.width || (extraBottom > 0 && height < 24)) return null
     }
     if (geometry === "both"
             && (width < metrics.minimumWidth || height < metrics.minimumHeight)) return null
 
     const center = start.x + start.width / 2
+    const totalHeight = height + extraBottom
     const x = clamp(center - width / 2,
         available.x, available.x + available.width - width)
-    const y = edge === "top" ? start.y : start.y + start.height - height
+    const y = edge === "top" ? start.y : start.y + start.height - totalHeight
     return {
         x: x,
-        y: clamp(y, available.y, available.y + available.height - height),
+        y: clamp(y, available.y, available.y + available.height - totalHeight),
         width: width,
-        height: height
+        height: totalHeight
     }
 }
 

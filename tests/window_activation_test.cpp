@@ -83,6 +83,15 @@ public:
     }
 };
 
+class ExactDispatchModel : public QStandardItemModel {
+    Q_OBJECT
+public:
+    int activatedRow = -1;
+    int closedRow = -1;
+    Q_INVOKABLE void requestActivate(const QModelIndex &i) { activatedRow = i.row(); }
+    Q_INVOKABLE void requestClose(const QModelIndex &i) { closedRow = i.row(); }
+};
+
 class WindowActivationTest : public QObject {
     Q_OBJECT
     static QJsonObject command(QString id, int request = 1) {
@@ -342,6 +351,114 @@ private slots:
         QVERIFY(missingPlan.valid);
         QCOMPARE(missingPlan.immediateReply.value(QStringLiteral("status")).toString(),
             QStringLiteral("not-found"));
+    }
+
+    void exactWindowIdentityPreventsFallbackToSiblings() {
+        QStandardItemModel model;
+        enum Role { Window = Qt::UserRole + 1, App, Skip, Group, Active, Last, Minimized,
+            Closable, Excluded, WinIds, VirtualDesktops, OnAll };
+        model.setItemRoleNames({{Window, "IsWindow"}, {App, "AppId"}, {Skip, "SkipTaskbar"},
+            {Group, "IsGroupParent"}, {Active, "IsActive"}, {Last, "LastActivated"},
+            {Minimized, "IsMinimized"}, {Closable, "IsClosable"},
+            {Excluded, "IsExcludedFromCapture"}, {WinIds, "WinIdList"},
+            {VirtualDesktops, "VirtualDesktops"}, {OnAll, "IsOnAllVirtualDesktops"}});
+        ExactDispatchModel dispatch;
+        dispatch.setItemRoleNames(model.roleNames());
+        auto append = [&](const QString &app, const QString &winId, bool active, qint64 stamp,
+            bool closable = true, bool excluded = false) {
+            auto *item = new QStandardItem;
+            item->setData(true, Window);
+            item->setData(app, App);
+            item->setData(false, Skip);
+            item->setData(false, Group);
+            item->setData(active, Active);
+            item->setData(QDateTime::fromMSecsSinceEpoch(stamp), Last);
+            item->setData(false, Minimized);
+            item->setData(closable, Closable);
+            item->setData(excluded, Excluded);
+            item->setData(QStringList{winId}, WinIds);
+            item->setData(QVariantList{"desk-1"}, VirtualDesktops);
+            item->setData(false, OnAll);
+            dispatch.appendRow(item);
+        };
+        const QString winA = QStringLiteral("{11111111-1111-1111-1111-111111111111}");
+        const QString winB = QStringLiteral("{22222222-2222-2222-2222-222222222222}");
+        const QString winC = QStringLiteral("{33333333-3333-3333-3333-333333333333}");
+        const QString winSecret = QStringLiteral("{44444444-4444-4444-4444-444444444444}");
+        const QString winOther = QStringLiteral("{55555555-5555-5555-5555-555555555555}");
+        append(QStringLiteral("org.kde.dolphin"), winA, true, 100);
+        append(QStringLiteral("org.kde.dolphin"), winB, false, 200);
+        append(QStringLiteral("org.kde.dolphin"), winC, false, 300);
+        append(QStringLiteral("org.kde.dolphin"), winSecret, false, 400, true, true);
+        append(QStringLiteral("org.kde.kate"), winOther, false, 500);
+
+        // Group snapshot omits excluded window and other apps.
+        const QJsonArray group = windowGroupSnapshot(&dispatch, QStringLiteral("org.kde.dolphin"));
+        QCOMPARE(group.size(), 3);
+
+        // Cross-app handle rejected on close, activate, and thumbnail.
+        const QVariantList desks{"desk-1"};
+        const QJsonObject crossClose = windowActionRequest(&dispatch, true, desks,
+            {{"version", 1}, {"type", "window-action"}, {"requestId", 10},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winOther}, {"action", "close"}});
+        QCOMPARE(crossClose.value("status").toString(), QStringLiteral("not-found"));
+        QCOMPARE(dispatch.closedRow, -1);
+
+        const QJsonObject crossActivate = activateWindowRequest(&dispatch, true,
+            {{"version", 1}, {"type", "activate-window"}, {"strict", true}, {"requestId", 11},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winOther}});
+        QCOMPARE(crossActivate.value("status").toString(), QStringLiteral("not-found"));
+        QCOMPARE(dispatch.activatedRow, -1);
+
+        const ThumbnailCapturePlan crossThumb = prepareThumbnailRequest(&dispatch, true,
+            {{"version", 1}, {"type", "thumbnail"}, {"requestId", 12},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winOther},
+             {"maxWidth", 640}, {"maxHeight", 400}});
+        QVERIFY(crossThumb.valid);
+        QCOMPARE(crossThumb.immediateReply.value("status").toString(), QStringLiteral("not-found"));
+
+        // Exact thumbnail for excluded window reports protected.
+        const ThumbnailCapturePlan protThumb = prepareThumbnailRequest(&dispatch, true,
+            {{"version", 1}, {"type", "thumbnail"}, {"requestId", 13},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winSecret},
+             {"maxWidth", 640}, {"maxHeight", 400}});
+        QVERIFY(protThumb.valid);
+        QCOMPARE(protThumb.immediateReply.value("status").toString(), QStringLiteral("protected"));
+
+        // Exact activate and close hit B specifically, never active A or newest C.
+        const QJsonObject actB = activateWindowRequest(&dispatch, true,
+            {{"version", 1}, {"type", "activate-window"}, {"strict", true}, {"requestId", 14},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winB}});
+        QCOMPARE(actB.value("status").toString(), QStringLiteral("activated"));
+        QCOMPARE(actB.value("winId").toString(), winB);
+        QCOMPARE(dispatch.activatedRow, 1);
+
+        const QJsonObject closeB = windowActionRequest(&dispatch, true, desks,
+            {{"version", 1}, {"type", "window-action"}, {"requestId", 15},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winB}, {"action", "close"}});
+        QCOMPARE(closeB.value("status").toString(), QStringLiteral("requested"));
+        QCOMPARE(closeB.value("winId").toString(), winB);
+        QCOMPARE(dispatch.closedRow, 1);
+
+        // Once B disappears, A and C remain untouched.
+        dispatch.activatedRow = -1;
+        dispatch.closedRow = -1;
+        dispatch.removeRow(1);
+        QCOMPARE(activateWindowRequest(&dispatch, true,
+            {{"version", 1}, {"type", "activate-window"}, {"strict", true}, {"requestId", 16},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winB}}).value("status").toString(),
+            QStringLiteral("not-found"));
+        QCOMPARE(dispatch.activatedRow, -1);
+        QCOMPARE(windowActionRequest(&dispatch, true, desks,
+            {{"version", 1}, {"type", "window-action"}, {"requestId", 17},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winB}, {"action", "close"}}).value("status").toString(),
+            QStringLiteral("not-found"));
+        QCOMPARE(dispatch.closedRow, -1);
+        const ThumbnailCapturePlan goneThumb = prepareThumbnailRequest(&dispatch, true,
+            {{"version", 1}, {"type", "thumbnail"}, {"requestId", 18},
+             {"desktopId", "org.kde.dolphin"}, {"winId", winB},
+             {"maxWidth", 640}, {"maxHeight", 400}});
+        QCOMPARE(goneThumb.immediateReply.value("status").toString(), QStringLiteral("not-found"));
     }
 };
 QTEST_GUILESS_MAIN(WindowActivationTest)

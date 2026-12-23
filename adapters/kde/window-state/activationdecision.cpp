@@ -59,18 +59,63 @@ QModelIndex applicationWindow(const QAbstractItemModel &model, const QString &de
     return best;
 }
 
+QModelIndex exactApplicationWindow(const QAbstractItemModel &model, const QString &desktopId,
+    const QString &winId, const QString &activity)
+{
+    const QString id = normalizedApplicationId(desktopId);
+    const QString handle = winId.trimmed();
+    if (id.isEmpty() || !isValidWindowHandle(handle) || model.rowCount() > 4096) return {};
+    const auto roles = model.roleNames();
+    const int windowRole = roles.key("IsWindow", -1);
+    const int skipRole = roles.key("SkipTaskbar", -1);
+    const int groupRole = roles.key("IsGroupParent", -1);
+    const int winIdsRole = roles.key("WinIdList", -1);
+    const int activitiesRole = roles.key("Activities", -1);
+    if (windowRole < 0 || winIdsRole < 0) return {};
+    if (!activity.isEmpty() && activitiesRole < 0) return {};
+    for (int row = 0; row < model.rowCount(); ++row) {
+        const auto index = model.index(row, 0);
+        if (!model.data(index, windowRole).toBool()
+            || (skipRole >= 0 && model.data(index, skipRole).toBool())
+            || (groupRole >= 0 && model.data(index, groupRole).toBool())
+            || !taskApplicationIds(model, index, roles).contains(id)) continue;
+        if (!activity.isEmpty()) {
+            const QStringList assigned = model.data(index, activitiesRole).toStringList();
+            if (!assigned.isEmpty() && !assigned.contains(activity)) continue;
+        }
+        const QVariantList handles = model.data(index, winIdsRole).toList();
+        for (const QVariant &candidate : handles) {
+            if (candidate.toString().trimmed() == handle) return index;
+        }
+    }
+    return {};
+}
+
 QJsonObject activateWindowRequest(QAbstractItemModel *model, bool available, const QJsonObject &request)
 {
     const double number = request.value(QStringLiteral("requestId")).toDouble();
     if (!request.value(QStringLiteral("requestId")).isDouble() || !std::isfinite(number)
         || number < 1 || number > INT_MAX || std::floor(number) != number) return {};
     const QString id = normalizedApplicationId(request.value(QStringLiteral("desktopId")).toString());
-    const QString winId = request.value(QStringLiteral("winId")).toString();
+    const QString winId = request.value(QStringLiteral("winId")).toString().trimmed();
     const QString type = request.value(QStringLiteral("type")).toString();
     const bool newInstance = type == QLatin1String("new-instance");
     const bool activateSpecific = type == QLatin1String("activate-window");
+    const bool strict = request.value(QStringLiteral("strict")).toBool();
     QString status = QStringLiteral("rejected");
-    if (request.value(QStringLiteral("version")).toInt() == 1 && activateSpecific && (!winId.isEmpty() || !id.isEmpty())) {
+    if (request.value(QStringLiteral("version")).toInt() == 1 && activateSpecific && strict) {
+        if (id.isEmpty() || !isValidWindowHandle(winId)) status = QStringLiteral("rejected");
+        else if (!available || !supportsWindowActivation(model)) status = QStringLiteral("unavailable");
+        else {
+            const QModelIndex index = exactApplicationWindow(*model, id, winId);
+            if (!index.isValid()) status = QStringLiteral("not-found");
+            else {
+                status = model->metaObject()->indexOfMethod("requestActivate(QModelIndex)") >= 0
+                    && QMetaObject::invokeMethod(model, "requestActivate", Qt::DirectConnection, Q_ARG(QModelIndex, index))
+                    ? QStringLiteral("activated") : QStringLiteral("unavailable");
+            }
+        }
+    } else if (request.value(QStringLiteral("version")).toInt() == 1 && activateSpecific && (!winId.isEmpty() || !id.isEmpty())) {
         if (!available || !supportsWindowActivation(model)) status = QStringLiteral("unavailable");
         else {
             QModelIndex index;
@@ -128,9 +173,14 @@ QJsonObject activateWindowRequest(QAbstractItemModel *model, bool available, con
             }
         }
     }
-    return {{QStringLiteral("version"), 1},
+    QJsonObject reply{{QStringLiteral("version"), 1},
         {QStringLiteral("type"), activateSpecific
             ? QStringLiteral("preview-activation-result")
             : QStringLiteral("activation-result")},
         {QStringLiteral("requestId"), int(number)}, {QStringLiteral("desktopId"), id}, {QStringLiteral("status"), status}};
+    if (activateSpecific && strict) {
+        reply.insert(QStringLiteral("strict"), true);
+        if (!winId.isEmpty()) reply.insert(QStringLiteral("winId"), winId);
+    }
+    return reply;
 }

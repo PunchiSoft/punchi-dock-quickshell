@@ -26,24 +26,20 @@ constexpr int maximumRawBytes = 64 * 1024 * 1024;
 
 QJsonObject failed(const QJsonObject &request, const QString &status)
 {
-    return {{QStringLiteral("version"), 1},
+    QJsonObject reply{{QStringLiteral("version"), 1},
         {QStringLiteral("type"), QStringLiteral("thumbnail-result")},
         {QStringLiteral("requestId"), request.value(QStringLiteral("requestId")).toInt()},
         {QStringLiteral("desktopId"), request.value(QStringLiteral("desktopId")).toString()},
         {QStringLiteral("status"), status}};
+    if (request.contains(QStringLiteral("winId")))
+        reply.insert(QStringLiteral("winId"), request.value(QStringLiteral("winId")).toString().trimmed());
+    return reply;
 }
 
 QString windowHandle(const QAbstractItemModel &model, const QModelIndex &index,
     const QHash<int, QByteArray> &roles)
 {
-    const QVariant value = model.data(index, roles.key("WinIdList", -1));
-    const QStringList ids = value.toStringList();
-    if (ids.isEmpty()) return {};
-    const QString handle = ids.first().trimmed();
-    if (handle.size() < 8 || handle.size() > 128
-        || !QRegularExpression(QStringLiteral("^[A-Za-z0-9_{}-]+$")).match(handle).hasMatch())
-        return {};
-    return handle;
+    return primaryWindowHandle(model, index, roles);
 }
 
 QByteArray encodeBounded(QImage image, const QByteArray &format, int quality)
@@ -65,6 +61,8 @@ ThumbnailCapturePlan prepareThumbnailRequest(QAbstractItemModel *model, bool ava
     const double number = numberValue.toDouble();
     const QString desktopId = normalizedApplicationId(
         request.value(QStringLiteral("desktopId")).toString());
+    const bool hasWinId = request.contains(QStringLiteral("winId"));
+    const QString winId = hasWinId ? request.value(QStringLiteral("winId")).toString().trimmed() : QString();
     const int maximumWidth = request.value(QStringLiteral("maxWidth")).toInt(640);
     const int maximumHeight = request.value(QStringLiteral("maxHeight")).toInt(400);
     if (request.value(QStringLiteral("type")).toString() != QLatin1String("thumbnail")
@@ -72,7 +70,8 @@ ThumbnailCapturePlan prepareThumbnailRequest(QAbstractItemModel *model, bool ava
         || !numberValue.isDouble() || !std::isfinite(number)
         || number < 1 || number > INT_MAX || std::floor(number) != number
         || desktopId.isEmpty() || maximumWidth < 64 || maximumWidth > 1024
-        || maximumHeight < 64 || maximumHeight > 1024)
+        || maximumHeight < 64 || maximumHeight > 1024
+        || (hasWinId && !isValidWindowHandle(winId)))
         return plan;
 
     plan.valid = true;
@@ -85,7 +84,11 @@ ThumbnailCapturePlan prepareThumbnailRequest(QAbstractItemModel *model, bool ava
     const auto roles = model->roleNames();
     if (!roles.values().contains("WinIdList")) { plan.immediateReply = reply; return plan; }
 
-    const QModelIndex index = applicationWindow(*model, desktopId);
+    // Per-window carousel captures must match the exact handle and owning app;
+    // never substitute another window when the selected one disappears.
+    const QModelIndex index = hasWinId
+        ? exactApplicationWindow(*model, desktopId, winId)
+        : applicationWindow(*model, desktopId);
     if (!index.isValid()) {
         reply.insert(QStringLiteral("status"), QStringLiteral("not-found"));
         plan.immediateReply = reply;
@@ -98,7 +101,7 @@ ThumbnailCapturePlan prepareThumbnailRequest(QAbstractItemModel *model, bool ava
         return plan;
     }
 
-    const QString handle = windowHandle(*model, index, roles);
+    const QString handle = hasWinId ? winId : windowHandle(*model, index, roles);
     if (handle.isEmpty()) {
         reply.insert(QStringLiteral("status"), QStringLiteral("not-found"));
         plan.immediateReply = reply;

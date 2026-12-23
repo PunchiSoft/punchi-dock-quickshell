@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiControlCenterItems.js" as LegacyItems
 import "../../config/PunchiMotion.js" as PunchiMotion
+import "../../config/PunchiPaging.js" as PunchiPaging
 
 ColumnLayout {
     id: root
@@ -31,9 +32,7 @@ ColumnLayout {
     property int currentPage: 0
     property bool reducedMotion: false
     property real wheelAccumulator: 0
-    property int wheelAxis: 0
-    property bool wheelUseAngle: true
-    property int wheelDeviceType: 0
+    property var wheelState: PunchiPaging.createWheelState()
     signal entryRequested(string id, Item anchor)
     signal storageDrawerRequested()
     signal screenCaptureRequested(bool recording)
@@ -99,49 +98,21 @@ ColumnLayout {
     onVisibleChanged: if (!visible) resetWheelState()
 
     function resetWheelState(): void {
+        PunchiPaging.resetWheelState(root.wheelState)
         root.wheelAccumulator = 0
-        root.wheelAxis = 0
     }
 
     function handleWheelEvent(handlerAxis: int, event): bool {
         if (root.pageCount <= 1) return false
-        const hasAngle = event.angleDelta.x !== 0 || event.angleDelta.y !== 0
-        const hasPixel = event.pixelDelta.x !== 0 || event.pixelDelta.y !== 0
-        if (!hasAngle && !hasPixel) return false
-
-        const useAngle = hasAngle
-        const dx = useAngle ? event.angleDelta.x : event.pixelDelta.x
-        const dy = useAngle ? event.angleDelta.y : event.pixelDelta.y
-        const dominantAxis = Math.abs(dx) > Math.abs(dy) ? 1 : 2
-        if (dominantAxis !== handlerAxis) return false
-
-        const rawDelta = dominantAxis === 1 ? dx : dy
-        if (rawDelta === 0) return false
-
-        const deviceType = event.device ? event.device.type : 0
-        if (root.wheelAxis !== dominantAxis
-            || root.wheelUseAngle !== useAngle
-            || root.wheelDeviceType !== deviceType
-            || (root.wheelAccumulator !== 0 && ((rawDelta > 0) !== (root.wheelAccumulator > 0)))) {
-            root.wheelAccumulator = 0
-        }
-        root.wheelAxis = dominantAxis
-        root.wheelUseAngle = useAngle
-        root.wheelDeviceType = deviceType
-
-        const threshold = useAngle ? 120 : 40
-        root.wheelAccumulator += rawDelta
-        if (Math.abs(root.wheelAccumulator) >= threshold) {
-            const step = root.wheelAccumulator < 0 ? 1 : -1
-            root.wheelAccumulator = 0
-            root.stepPage(step)
-        }
-        return true
+        const result = PunchiPaging.consumeWheelEvent(root.wheelState, handlerAxis, event)
+        root.wheelAccumulator = root.wheelState.accumulator
+        if (result.step !== 0) root.stepPage(result.step)
+        return result.accepted
     }
 
     function stepPage(delta: int): bool {
         if (root.pageCount <= 1 || delta === 0) return false
-        const next = Math.max(0, Math.min(root.pageCount - 1, root.currentPage + delta))
+        const next = PunchiPaging.nextIndex(root.currentPage, root.pageCount, delta, false)
         if (next === root.currentPage) return false
         root.currentPage = next
         return true

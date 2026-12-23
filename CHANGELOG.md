@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a bottom-dock multi-window preview carousel (`A16`) backed by exact
+  window handles for group listing, capture, strict activation, and closing
+  without falling back to sibling windows, extract shared wheel paging and
+  indicator dots (`PunchiPaging.js`, `PunchiPageDots`), and preserve single-window
+  previews and the ungrouped icon fallback (`PunchiDockView`,
+  `PunchiDockWindowPreview`, `PunchiControlCenterTiles`, `RunningApplications`,
+  `WindowActivation`, `punchi-window-state`).
+
 - Align the power-profile selector thumb to the active button's rendered
   geometry in LTR and RTL, prioritize the active profile name in compact narrow
   headers with tooltips, fix RTL caption clamping and add a second-row fallback

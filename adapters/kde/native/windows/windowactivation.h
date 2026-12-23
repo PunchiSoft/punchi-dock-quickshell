@@ -20,14 +20,16 @@ public:
     void setAvailable(bool value);
     bool acceptResult(const QJsonObject &object);
     Q_INVOKABLE int requestActivate(const QString &desktopId);
+    Q_INVOKABLE int requestActivateExact(const QString &desktopId, const QString &winId);
     Q_INVOKABLE int requestNewInstance(const QString &desktopId);
     Q_INVOKABLE int requestWindowAction(const QString &desktopId, const QString &action,
         const QVariant &virtualDesktop = {});
+    Q_INVOKABLE int requestCloseWindow(const QString &desktopId, const QString &winId);
 signals:
     void changed();
     void finished(int requestId, const QString &desktopId, const QString &status);
 private:
-    struct Pending { QString desktopId; QString action; QTimer *timer; };
+    struct Pending { QString desktopId; QString action; QString winId; bool strict = false; QTimer *timer = nullptr; };
     void complete(int requestId, const QString &status);
     int request(const QString &desktopId, const QString &type);
     QProcess *m_process;

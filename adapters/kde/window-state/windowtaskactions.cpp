@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "windowtaskactions.h"
+#include "activationdecision.h"
 #include "snapshot.h"
 #include <QDateTime>
 #include <QMetaObject>
@@ -129,6 +130,66 @@ QJsonObject windowActionsSnapshot(const QAbstractItemModel *model, bool availabl
     return {{"desktops", desktops}, {"applications", applications}};
 }
 
+QJsonArray windowGroupSnapshot(const QAbstractItemModel *model, const QString &desktopId,
+    const QString &activity)
+{
+    constexpr int maxGroupWindows = 32;
+    const QString id = normalizedApplicationId(desktopId);
+    if (!model || id.isEmpty() || model->rowCount() > 4096) return {};
+    const auto roles = model->roleNames();
+    const int isWindow = roles.key("IsWindow", -1);
+    const int skipRole = roles.key("SkipTaskbar", -1);
+    const int groupRole = roles.key("IsGroupParent", -1);
+    const int excludedRole = roles.key("IsExcludedFromCapture", -1);
+    const int activitiesRole = roles.key("Activities", -1);
+    const int activeRole = roles.key("IsActive", -1);
+    const int minimizedRole = roles.key("IsMinimized", -1);
+    const int closableRole = roles.key("IsClosable", -1);
+    const int desktopsRole = roles.key("VirtualDesktops", -1);
+    const int onAllRole = roles.key("IsOnAllVirtualDesktops", -1);
+    const int lastRole = roles.key("LastActivated", -1);
+    if (isWindow < 0 || (!activity.isEmpty() && activitiesRole < 0)) return {};
+
+    QJsonArray windows;
+    for (int row = 0; row < model->rowCount() && windows.size() < maxGroupWindows; ++row) {
+        const auto index = model->index(row, 0);
+        if (!model->data(index, isWindow).toBool()
+            || (skipRole >= 0 && model->data(index, skipRole).toBool())
+            || (groupRole >= 0 && model->data(index, groupRole).toBool())
+            || (excludedRole >= 0 && model->data(index, excludedRole).toBool())
+            || !taskApplicationIds(*model, index, roles).contains(id)) continue;
+        if (!activity.isEmpty()) {
+            const QStringList assigned = model->data(index, activitiesRole).toStringList();
+            if (!assigned.isEmpty() && !assigned.contains(activity)) continue;
+        }
+        const QString handle = primaryWindowHandle(*model, index, roles);
+        if (handle.isEmpty()) continue;
+        QJsonArray assignedDesktops;
+        if (desktopsRole >= 0) {
+            const QVariantList list = model->data(index, desktopsRole).toList();
+            if (list.size() <= 128) {
+                for (const QVariant &v : list) {
+                    const QJsonValue jv = jsonValue(v);
+                    if (!jv.isUndefined() && (!jv.isString() || jv.toString().size() <= 128))
+                        assignedDesktops.append(jv);
+                }
+            }
+        }
+        const QDateTime stamp = lastRole >= 0 ? model->data(index, lastRole).toDateTime() : QDateTime();
+        windows.append(QJsonObject{
+            {QStringLiteral("winId"), handle},
+            {QStringLiteral("title"), model->data(index, Qt::DisplayRole).toString().trimmed().left(160)},
+            {QStringLiteral("active"), activeRole >= 0 && model->data(index, activeRole).toBool()},
+            {QStringLiteral("minimized"), minimizedRole >= 0 && model->data(index, minimizedRole).toBool()},
+            {QStringLiteral("closable"), closableRole >= 0 && model->data(index, closableRole).toBool()},
+            {QStringLiteral("onAllDesktops"), onAllRole >= 0 && model->data(index, onAllRole).toBool()},
+            {QStringLiteral("virtualDesktops"), assignedDesktops},
+            {QStringLiteral("lastActivatedMs"), stamp.isValid() ? double(stamp.toMSecsSinceEpoch()) : 0.0}
+        });
+    }
+    return windows;
+}
+
 QJsonObject windowActionRequest(QAbstractItemModel *model, bool available,
     const QVariantList &desktopIds, const QJsonObject &request)
 {
@@ -136,14 +197,20 @@ QJsonObject windowActionRequest(QAbstractItemModel *model, bool available,
     const double numericId = requestId.toDouble();
     const QString desktopId = normalizedApplicationId(request.value("desktopId").toString());
     const QString action = request.value("action").toString();
+    const bool hasWinId = request.contains(QStringLiteral("winId"));
+    const QString winId = hasWinId ? request.value(QStringLiteral("winId")).toString().trimmed() : QString();
     if (request.value("version").toInt() != 1 || request.value("type").toString() != QLatin1String("window-action")
         || !requestId.isDouble() || !std::isfinite(numericId) || numericId < 1 || numericId > INT_MAX
         || std::floor(numericId) != numericId || desktopId.isEmpty() || action.isEmpty()) return {};
     const int safeRequestId = int(numericId);
     QString status = "rejected";
-    if (!available || !model || model->rowCount() > 4096) status = "unavailable";
+    if (hasWinId && !isValidWindowHandle(winId)) status = "rejected";
+    else if (!available || !model || model->rowCount() > 4096) status = "unavailable";
         else {
-            const auto index = selectedWindow(model, desktopId);
+            // Exact-handle requests never fall back to another window of the same app.
+            const auto index = hasWinId
+                ? exactApplicationWindow(*model, desktopId, winId)
+                : selectedWindow(model, desktopId);
             if (!index.isValid()) status = "not-found";
             else {
                 const auto roles = model->roleNames();
@@ -192,8 +259,10 @@ QJsonObject windowActionRequest(QAbstractItemModel *model, bool available,
                 }
             }
         }
-    return {{"version", 1}, {"type", "window-action-result"}, {"requestId", safeRequestId},
+    QJsonObject reply{{"version", 1}, {"type", "window-action-result"}, {"requestId", safeRequestId},
         {"desktopId", desktopId}, {"action", action}, {"status", status}};
+    if (hasWinId) reply.insert(QStringLiteral("winId"), winId);
+    return reply;
 }
 
 QJsonArray activitiesSnapshot(const QObject *activityInfo, bool available)
