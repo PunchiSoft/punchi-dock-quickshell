@@ -220,6 +220,13 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:folder_contents_test>)
     set_tests_properties(folder_contents PROPERTIES TIMEOUT 45)
+    add_executable(desktop_launcher_drop_test tests/desktop_launcher_drop_test.cpp)
+    target_include_directories(desktop_launcher_drop_test PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(desktop_launcher_drop_test PRIVATE punchikde Qt6::Test Qt6::Quick Qt6::DBus KF6::KIOFileWidgets KF6::Service)
+    add_test(NAME desktop_launcher_drop COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:desktop_launcher_drop_test>)
+    set_tests_properties(desktop_launcher_drop PROPERTIES TIMEOUT 45)
     add_executable(folder_prefetch_test tests/folder_prefetch_test.cpp
         adapters/kde/native/files/folderprefetch.cpp adapters/kde/native/files/foldercontents.cpp)
     target_include_directories(folder_prefetch_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -769,6 +776,7 @@ if(BUILD_TESTING)
         flaky_quarantine
         folder_contents
         folder_prefetch
+        desktop_launcher_drop
         trash_state
         update_state
         task_identity

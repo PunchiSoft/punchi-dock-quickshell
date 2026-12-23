@@ -53,9 +53,9 @@ private:
     KService::Ptr resolve(const QString &desktopId) const;
     bool openStandardLocation(QStandardPaths::StandardLocation location);
     bool enqueue(const KService::Ptr &service, const QString &desktopId, const KServiceAction &action = {},
-        const QList<QUrl> &urls = {});
+        const QList<QUrl> &urls = {}, bool highlight = false);
     void startJob(const KService::Ptr &service, const QString &desktopId, const QByteArray &token,
-        const KServiceAction &action, const QList<QUrl> &urls);
+        const KServiceAction &action, const QList<QUrl> &urls, bool highlight);
     QPointer<QQuickItem> m_activationItem;
     int m_pending = 0;
 };

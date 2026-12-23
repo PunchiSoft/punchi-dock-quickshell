@@ -7,10 +7,13 @@
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/CommandLauncherJob>
 #include <KIO/CopyJob>
+#include <KIO/OpenFileManagerWindowJob>
+#include <KProtocolManager>
 #include <QMimeDatabase>
 #include <QStorageInfo>
 #include <KWaylandExtras>
 #include <kwindowsystem_version.h>
+#include <algorithm>
 #include <memory>
 #include <QFutureWatcher>
 #include <QGuiApplication>
@@ -176,7 +179,7 @@ bool DesktopLauncher::launchAction(const QString &desktopId, const QString &acti
 }
 
 bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &desktopId, const KServiceAction &action,
-    const QList<QUrl> &urls)
+    const QList<QUrl> &urls, bool highlight)
 {
     if (!service || m_pending >= 16) return false;
 
@@ -185,7 +188,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
     if (wayland && (!window || !window->isVisible())) return false;
     ++m_pending;
     if (!wayland) {
-        startJob(service, desktopId, {}, action, urls);
+        startJob(service, desktopId, {}, action, urls, highlight);
         return true;
     }
 
@@ -201,7 +204,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
         --m_pending;
         emit launchFinished(desktopId, false, QStringLiteral("Wayland activation request timed out"));
     });
-    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, timeout, service, desktopId, action, urls] {
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, timeout, service, desktopId, action, urls, highlight] {
         timeout->stop();
         const QString token = !watcher->future().isCanceled() && watcher->future().resultCount() > 0
             ? watcher->result() : QString();
@@ -211,7 +214,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
             emit launchFinished(desktopId, false, QStringLiteral("Wayland activation token was unavailable"));
             return;
         }
-        startJob(service, desktopId, token.toUtf8(), action, urls);
+        startJob(service, desktopId, token.toUtf8(), action, urls, highlight);
     });
     timeout->start(2000);
     watcher->setFuture(KWaylandExtras::xdgActivationToken(window, serial, service->desktopEntryName()));
@@ -225,7 +228,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
         QObject::disconnect(*connection);
     };
     *connection = connect(KWaylandExtras::self(), &KWaylandExtras::xdgActivationTokenArrived, this,
-        [this, cleanup, service, desktopId, action, urls, serial](int arrivedSerial, const QString &token) {
+        [this, cleanup, service, desktopId, action, urls, highlight, serial](int arrivedSerial, const QString &token) {
             if (serial != 0 && static_cast<quint32>(arrivedSerial) != serial) return;
             cleanup();
             if (token.isEmpty()) {
@@ -233,7 +236,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
                 emit launchFinished(desktopId, false, QStringLiteral("Wayland activation token was unavailable"));
                 return;
             }
-            startJob(service, desktopId, token.toUtf8(), action, urls);
+            startJob(service, desktopId, token.toUtf8(), action, urls, highlight);
         });
     connect(timeout, &QTimer::timeout, this, [this, cleanup, desktopId] {
         cleanup();
@@ -247,17 +250,26 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
 }
 
 void DesktopLauncher::startJob(const KService::Ptr &service, const QString &desktopId,
-    const QByteArray &token, const KServiceAction &action, const QList<QUrl> &urls)
+    const QByteArray &token, const KServiceAction &action, const QList<QUrl> &urls, bool highlight)
 {
+    const auto finish = [this, desktopId](KJob *finished) {
+        --m_pending;
+        emit launchFinished(desktopId, finished->error() == 0, finished->errorString());
+    };
+    if (highlight) {
+        auto *job = new KIO::OpenFileManagerWindowJob(this);
+        job->setHighlightUrls(urls);
+        job->setStartupId(token);
+        connect(job, &KJob::result, this, finish);
+        job->start();
+        return;
+    }
     auto *job = action.name().isEmpty() ? new KIO::ApplicationLauncherJob(service, this)
         : new KIO::ApplicationLauncherJob(action, this);
     job->setUiDelegate(nullptr);
     if (!urls.isEmpty()) job->setUrls(urls);
     if (!token.isEmpty()) job->setStartupId(token);
-    connect(job, &KJob::result, this, [this, desktopId](KJob *finished) {
-        --m_pending;
-        emit launchFinished(desktopId, finished->error() == 0, finished->errorString());
-    });
+    connect(job, &KJob::result, this, finish);
     job->start();
 }
 
@@ -294,6 +306,11 @@ static void warnOnFailure(KJob *job, const char *operation)
     });
 }
 
+static bool isFileManager(const KService::Ptr &service)
+{
+    return service->categories().contains(QStringLiteral("FileManager"));
+}
+
 bool DesktopLauncher::canOpenUrls(const QString &desktopId, const QVariantList &values) const
 {
     const auto urls = toUrls(values);
@@ -302,8 +319,9 @@ bool DesktopLauncher::canOpenUrls(const QString &desktopId, const QVariantList &
     // Without %f/%F/%u/%U the application would ignore the files.
     static const QRegularExpression fileArgument(QStringLiteral("%[fFuU]"));
     if (!service->exec().contains(fileArgument)) return false;
-    // A file manager opens any path (it shows the containing folder).
-    if (service->categories().contains(QStringLiteral("FileManager"))) return true;
+    // A file manager takes anything that lives in a folder it can list.
+    if (isFileManager(service))
+        return std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &url) { return KProtocolManager::supportsListing(url); });
     const auto accepted = service->mimeTypes();
     if (accepted.isEmpty()) return false;
     // Decide once per MIME type: a drag of many files usually carries a few types,
@@ -342,7 +360,22 @@ bool DesktopLauncher::canOpenUrls(const QString &desktopId, const QVariantList &
 bool DesktopLauncher::openUrls(const QString &desktopId, const QVariantList &values)
 {
     if (!canOpenUrls(desktopId, values)) return false;
-    return enqueue(resolve(desktopId), desktopId, {}, toUrls(values));
+    const auto service = resolve(desktopId);
+    auto urls = toUrls(values);
+    const auto isFolder = [](const QUrl &url) { return url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir(); };
+    if (!isFileManager(service) || std::all_of(urls.cbegin(), urls.cend(), isFolder))
+        return enqueue(service, desktopId, {}, urls);
+    // A file manager would try to open a file as a folder. KIO's highlight job
+    // only talks to the default one; any other gets the containing folders.
+    const auto preferred = KApplicationTrader::preferredService(QStringLiteral("inode/directory"));
+    if (preferred && preferred->storageId() == service->storageId())
+        return enqueue(service, desktopId, {}, urls, true);
+    QList<QUrl> folders;
+    for (const auto &url : std::as_const(urls)) {
+        const QUrl folder = isFolder(url) ? url : url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+        if (!folders.contains(folder)) folders.append(folder);
+    }
+    return enqueue(service, desktopId, {}, folders);
 }
 
 bool DesktopLauncher::canTrashUrls(const QVariantList &values) const

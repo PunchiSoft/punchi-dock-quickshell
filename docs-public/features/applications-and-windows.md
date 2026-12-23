@@ -141,7 +141,7 @@ To place a window in a tile, drag its title bar with the left mouse button, hold
 Drag files from a file manager or another application onto the dock:
 
 - An **application** opens them when its desktop entry declares their file
-  types; a file manager accepts any path.
+  types. A file manager shows a file selected in its folder and opens a folder.
 - **Trash** moves local files to the trash.
 - A **folder container** moves the files when they come from the same
   filesystem and copies them otherwise. An existing name gets a new one, so
