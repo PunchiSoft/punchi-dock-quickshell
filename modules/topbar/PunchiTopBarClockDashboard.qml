@@ -283,6 +283,7 @@ ColumnLayout {
 
             PunchiTopBarPowerProfileCard {
                 Layout.fillWidth: true
+                compactIconsOnly: true
                 energy: root.energy
                 shortcutText: root.powerProfileShortcut
                 colorEnabled: root.powerProfileColorEnabled

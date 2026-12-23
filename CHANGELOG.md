@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a subtle vertical recommended marker to **Panel height** and **Icon size**
+  sliders (`PunchiSettingsScaleControl`, keeping the plain `Recommended`
+  label), stack unconfigured Weather card actions into two non-clipping rows
+  (`PunchiTopBarWeatherCard`), switch the Dashboard **Power profile** card to
+  icon-only segments with the active mode in the header and
+  `battery-profile-balanced-symbolic` (keeping full labels in **Performance**),
+  and show the configured menu shortcut dynamically in **Settings → Menu →
+  Menu behaviour** (disabled when unset while preserving the saved toggle).
+
 - Add a lazy-loaded, `workArea`-clamped notification history balloon under the
   existing top-panel bell when the opt-in fallback server owns
   `org.freedesktop.Notifications` and in-memory history is enabled
