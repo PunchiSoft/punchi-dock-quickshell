@@ -480,21 +480,25 @@ void NotificationFallbackServer::unsubscribeScreenSaver()
     m_screenSaverSubscribed = false;
 }
 
-void NotificationFallbackServer::queryScreenSaverState()
+void NotificationFallbackServer::queryScreenSaverState(const QString &owner)
 {
+    // Fail closed immediately while confirming lock state with the current owner.
+    setScreenLocked(true);
     if (!m_enabled || !m_bus.isConnected()) {
-        setScreenLocked(true);
+        ++m_lockGeneration;
         return;
     }
     const quint64 lockGen = ++m_lockGeneration;
-    QDBusMessage msg = QDBusMessage::createMethodCall(kScreenSaverService,
+    const QString target = owner.isEmpty() ? kScreenSaverService : owner;
+    QDBusMessage msg = QDBusMessage::createMethodCall(target,
         kScreenSaverPath, kScreenSaverInterface, QStringLiteral("GetActive"));
     msg.setAutoStartService(false);
     auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(msg, 1500), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-        [this, lockGen](QDBusPendingCallWatcher *call) {
+        [this, lockGen, owner](QDBusPendingCallWatcher *call) {
             call->deleteLater();
             if (!m_enabled || lockGen != m_lockGeneration) return;
+            if (!owner.isEmpty() && owner != m_screenSaverOwner) return;
             if (call->isError() || call->reply().arguments().isEmpty()) {
                 // Fail closed when lock state cannot be confirmed.
                 setScreenLocked(true);
@@ -515,11 +519,12 @@ void NotificationFallbackServer::onScreenSaverOwnerChanged(
     Q_UNUSED(service)
     Q_UNUSED(oldOwner)
     if (!m_enabled) return;
-    if (newOwner.isEmpty()) {
-        setScreenLocked(true);
-        return;
-    }
-    queryScreenSaverState();
+    ++m_lockGeneration;
+    m_screenSaverOwner = newOwner;
+    // Fail closed on both loss and handover until the new owner confirms state.
+    setScreenLocked(true);
+    if (newOwner.isEmpty()) return;
+    queryScreenSaverState(newOwner);
 }
 
 void NotificationFallbackServer::onScreenSaverActiveChanged(bool locked)
@@ -751,6 +756,7 @@ uint NotificationFallbackServer::handleInhibit(const QString &desktopEntry,
     Q_UNUSED(hints)
     if (!m_owning) return 0;
     const QString caller = calledFromDBus() ? message().service() : QString();
+    if (calledFromDBus() && caller.isEmpty()) return 0;
     const bool prevInhibited = inhibited();
     const uint cookie = m_nextCookie++;
     if (m_nextCookie == 0) m_nextCookie = 1;
@@ -770,6 +776,12 @@ void NotificationFallbackServer::handleUnInhibit(uint cookie)
     const auto it = m_inhibitors.find(cookie);
     if (it == m_inhibitors.end()) return;
     const QString caller = it.value().caller;
+    if (calledFromDBus()) {
+        const QString sender = message().service();
+        if (sender.isEmpty() || caller != sender) return;
+    } else if (!caller.isEmpty()) {
+        return;
+    }
     const bool prevInhibited = inhibited();
     m_inhibitors.erase(it);
     if (!caller.isEmpty() && m_inhibitorWatcher != nullptr) {

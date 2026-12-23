@@ -9,6 +9,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fail closed on `org.freedesktop.ScreenSaver` handover and owner loss (with
+  generation guards and owner-targeted `GetActive` calls) so fallback popups,
+  history, and unread counts stay hidden during lock-service transitions, and
+  enforce D-Bus caller ownership on `UnInhibit` (`NotificationFallbackServer`).
+
 - Use a compact height with breathing room above non-first category headings
   in **Punchi Menu** instead of reserving a full application row height, and
   fix `openContextForCurrent()` row-index lookup (`PunchiMenuSections`).

@@ -21,13 +21,21 @@ SCREENSAVER_PATH = '/ScreenSaver'
 
 
 class FakeScreenSaver(dbus.service.Object):
-    def __init__(self, bus, locked=False):
+    def __init__(self, bus, locked=False, replace_existing=False, delay_event=None):
         self.locked = locked
-        self.owner = dbus.service.BusName(SCREENSAVER_SERVICE, bus)
+        self.delay_event = delay_event
+        self.owner = dbus.service.BusName(
+            SCREENSAVER_SERVICE, bus,
+            allow_replacement=True,
+            replace_existing=replace_existing,
+            do_not_queue=True)
         super().__init__(self.owner, SCREENSAVER_PATH)
 
     @dbus.service.method(SCREENSAVER_SERVICE, in_signature='', out_signature='b')
     def GetActive(self):
+        event = self.delay_event
+        if event is not None:
+            event.wait(timeout=2.0)
         return dbus.Boolean(self.locked)
 
     @dbus.service.signal(SCREENSAVER_SERVICE, signature='b')
@@ -87,6 +95,7 @@ def main():
     loop_thread = threading.Thread(target=loop.run, daemon=True)
     loop_thread.start()
     screensaver = FakeScreenSaver(bus, locked=True)
+    ss_bus_3 = None
     external = None
 
     with tempfile.TemporaryDirectory(prefix='punchi-notif-fallback-') as directory:
@@ -248,24 +257,51 @@ ShellRoot {
             iface.CloseNotification(nid)
             state = wait_for(shell, lambda s: s['liveCount'] == 31)
 
-            # 6. KDE Inhibit/UnInhibit suppresses popups and drops cookie on caller disconnect.
-            cookie_bus = dbus.SessionBus(private=True)
-            cookie_bus.set_exit_on_disconnect(False)
+            # 6. KDE Inhibit/UnInhibit enforces caller ownership (A03) and drops
+            # only the disconnected caller's cookies.
+            client_a = dbus.SessionBus(private=True)
+            client_b = dbus.SessionBus(private=True)
+            client_a.set_exit_on_disconnect(False)
+            client_b.set_exit_on_disconnect(False)
             try:
-                c_iface = dbus.Interface(cookie_bus.get_object(SERVICE, PATH), SERVICE)
-                cookie = int(c_iface.Inhibit('test.app', 'meeting', {}))
-                assert cookie > 0
+                a_iface = dbus.Interface(client_a.get_object(SERVICE, PATH), SERVICE)
+                b_iface = dbus.Interface(client_b.get_object(SERVICE, PATH), SERVICE)
+                cookie_a = int(a_iface.Inhibit('app.a', 'meeting', {}))
+                assert cookie_a > 0
                 state = wait_for(shell, lambda s: s['inhibited'] is True and s['popups'] == [])
                 assert bool(props.Get(SERVICE, 'Inhibited')) is True
-                c_iface.UnInhibit(cookie)
+                # Another caller cannot clear client A's cookie.
+                b_iface.UnInhibit(cookie_a)
+                time.sleep(0.1)
+                assert read_state(shell)['inhibited'] is True
+                # Unknown cookie is ignored.
+                a_iface.UnInhibit(999999)
+                time.sleep(0.05)
+                assert read_state(shell)['inhibited'] is True
+                # Two cookies from the same caller stay inhibited until both clear.
+                cookie_a2 = int(a_iface.Inhibit('app.a', 'recording', {}))
+                a_iface.UnInhibit(cookie_a)
+                time.sleep(0.05)
+                assert read_state(shell)['inhibited'] is True
+                # Repeating an already-released cookie is ignored.
+                a_iface.UnInhibit(cookie_a)
+                time.sleep(0.05)
+                assert read_state(shell)['inhibited'] is True
+                # Disconnecting client A leaves client B's cookie intact.
+                cookie_b = int(b_iface.Inhibit('app.b', 'present', {}))
+                assert cookie_b > 0
+                client_a.close()
+                client_a = None
+                time.sleep(0.1)
+                assert read_state(shell)['inhibited'] is True
+                # Releasing client B's cookie restores popups.
+                b_iface.UnInhibit(cookie_b)
                 state = wait_for(shell, lambda s: s['inhibited'] is False and len(s['popups']) == 3)
                 assert bool(props.Get(SERVICE, 'Inhibited')) is False
-                # Cookie held while caller disconnects must clear automatically.
-                c_iface.Inhibit('test.app', 'disconnect-test', {})
-                wait_for(shell, lambda s: s['inhibited'] is True)
             finally:
-                cookie_bus.close()
-            state = wait_for(shell, lambda s: s['inhibited'] is False)
+                if client_a is not None:
+                    client_a.close()
+                client_b.close()
 
             # 7. Optional in-memory history capped at 50, replacesId deduplication,
             # single removal preserving live items, unreadCount semantics, and clear on lock.
@@ -309,6 +345,48 @@ ShellRoot {
             screensaver.ActiveChanged(True)
             state = wait_for(shell, lambda s: s['screenLocked'] is True and s['historyCount'] == 0)
             assert state['unreadCount'] == 0 and state['popups'] == [], state
+
+            # 7b. A01: ScreenSaver handover with delayed GetActive must fail closed
+            # immediately (0 popups, 0 history, 0 unread) before the reply arrives.
+            screensaver.ActiveChanged(False)
+            state = wait_for(shell, lambda s: s['screenLocked'] is False)
+            # Make room under the 32-live-item cap left from step 5.
+            for popup in state['popups'][:2]:
+                iface.CloseNotification(popup['id'])
+            wait_for(shell, lambda s: s['liveCount'] <= 30)
+            h_id = int(iface.Notify('LockApp', 0, '', 'Visible A', 'Body A', [], {}, 0))
+            h_id2 = int(iface.Notify('LockApp', 0, '', 'Visible B', 'Body B', [], {}, 0))
+            state = wait_for(shell, lambda s: s['historyCount'] == 2 and s['unreadCount'] == 2 and len(s['popups']) >= 2)
+
+            ss_bus_2 = dbus.SessionBus(private=True)
+            ss_bus_2.set_exit_on_disconnect(False)
+            ss_2 = None
+            gate = threading.Event()
+            try:
+                ss_2 = FakeScreenSaver(ss_bus_2, locked=False, replace_existing=True, delay_event=gate)
+                # While GetActive is blocked, fallback must be locked with history cleared.
+                state = wait_for(shell, lambda s: s['screenLocked'] is True)
+                assert state['popups'] == [] and state['historyCount'] == 0 and state['unreadCount'] == 0, state
+                # Releasing the new owner's unlocked confirmation unlocks cleanly.
+                gate.set()
+                state = wait_for(shell, lambda s: s['screenLocked'] is False)
+                # Direct owner loss without substitute locks immediately.
+                ss_2.retire()
+                ss_2 = None
+                state = wait_for(shell, lambda s: s['screenLocked'] is True and s['popups'] == [])
+            finally:
+                gate.set()
+                if ss_2 is not None:
+                    ss_2.retire()
+                ss_bus_2.close()
+            iface.CloseNotification(h_id)
+            iface.CloseNotification(h_id2)
+            # Re-register a clean ScreenSaver on a fresh private bus for subsequent steps.
+            screensaver.retire()
+            ss_bus_3 = dbus.SessionBus(private=True)
+            ss_bus_3.set_exit_on_disconnect(False)
+            screensaver = FakeScreenSaver(ss_bus_3, locked=True, replace_existing=True)
+            wait_for(shell, lambda s: s['screenLocked'] is True)
 
             # 8. Handover to another daemon releases ownership without reclaiming.
             external_bus = dbus.SessionBus(private=True)
@@ -361,6 +439,7 @@ ShellRoot {
         function state(): string {
             return JSON.stringify({
                 owning: fallback.owning,
+                screenLocked: fallback.screenLocked,
                 ownerState: observer.ownerState,
                 absenceSettled: observer.absenceSettled,
                 observerValid: observer.valid,
@@ -380,6 +459,7 @@ ShellRoot {
             try:
                 screensaver.ActiveChanged(False)
                 state = wait_for(wired_shell, lambda s: s['owning'] is True and s['ownerState'] == 'present')
+                screensaver.ActiveChanged(False)
                 time.sleep(0.3)
                 state = read_state(wired_shell)
                 assert state['owning'] is True, f'Fallback self-released on own owner event: {state!r}'
@@ -416,6 +496,8 @@ ShellRoot {
             if external is not None:
                 external.retire()
             screensaver.retire()
+            if ss_bus_3 is not None:
+                ss_bus_3.close()
             loop.quit()
             loop_thread.join(3)
     return 0

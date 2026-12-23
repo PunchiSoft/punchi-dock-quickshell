@@ -186,7 +186,7 @@ private:
     void notifyPropertiesChangedInhibited();
     void setLastError(const QString &error);
     void setScreenLocked(bool locked);
-    void queryScreenSaverState();
+    void queryScreenSaverState(const QString &owner = QString());
     void subscribeScreenSaver();
     void unsubscribeScreenSaver();
     void rescheduleExpiry();
@@ -228,5 +228,6 @@ private:
     // Fail closed until org.freedesktop.ScreenSaver confirms unlocked state.
     bool m_screenLocked = true;
     bool m_screenSaverSubscribed = false;
+    QString m_screenSaverOwner;
     QString m_lastError;
 };
