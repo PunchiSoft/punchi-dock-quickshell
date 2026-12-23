@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Exclude nested external Git checkouts from local `foundation_test.py` link
+  checks while continuing to check repository-owned documents, and align the
+  documented `session` test list (including `energy_runtime`) and localization
+  extraction note (`docs-public/development.md`, `scripts-dev/ci-headless.sh`,
+  `.agents/skills/localization/SKILL.md`).
+
 - Emit only app-icon payloads referenced by the final application snapshot so
   closing a window with a distinct pixmap never leaves its sibling's token
   unsent (`snapshot.h`), and replace the periodic `sleep 0.2` instance-lock
