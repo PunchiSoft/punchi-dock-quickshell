@@ -1180,7 +1180,7 @@ Control {
                 }
             }
             Keys.onDownPressed: if (root.vertical) root.focusItem((tile.index + 1) % tiles.count)
-            Keys.onReturnPressed: {
+            Keys.onReturnPressed: function(event) {
                 if (root.previewIsGroup && root.previewIndex === tile.index) {
                     const desk = root.previewGroupDesktopId
                     const win = root.previewSelectedWinId
@@ -1190,10 +1190,12 @@ Control {
                             root.applicationState.activateExactWindow(desk, win)
                         root.exactWindowActivated(desk, win)
                     }
+                    event.accepted = true
                     return
                 }
-                root.currentIndex = tile.index
-                root.itemActivated(tile.appId)
+                // Leave normal Return activation to PunchiDockTile so it fires
+                // once with its click feedback intact.
+                event.accepted = false
             }
             Keys.onEscapePressed: {
                 if (root.previewIndex >= 0) {
