@@ -236,6 +236,8 @@ PanelWindow {
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""
         controlCenterKeepOpen: root.settings ? root.settings.controlCenterKeepOpen : false
+        notificationFallbackHistoryEnabled: root.settings
+            ? root.settings.notificationFallbackHistoryEnabled : false
         onControlCenterKeepOpenRequested: function(value) {
             if (root.settings) root.settings.controlCenterKeepOpen = value
         }
@@ -262,6 +264,9 @@ PanelWindow {
             return 0
         }
         onDockSettingsRequested: root.settingsRequested()
+        onEnableNotificationFallbackRequested: {
+            if (root.settings) root.settings.notificationFallbackEnabled = true
+        }
         onMemoryReleaseRequested: if (root.memoryControl) root.memoryControl.scheduleTrim(2500)
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()

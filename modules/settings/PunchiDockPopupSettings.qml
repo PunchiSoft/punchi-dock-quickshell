@@ -33,6 +33,9 @@ ColumnLayout {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                     title: qsTr("Popup size")
                     minimumText: qsTr("Small")
+                    nearMinimumText: qsTr("Recommended")
+                    nearMinimumPosition: (100 - 80) / (130 - 80)
+                    showNearMinimumMarker: true
                     maximumText: qsTr("Large")
                     controlName: "popupScale"
                     from: 80; to: 130; stepSize: 5
@@ -45,6 +48,9 @@ ColumnLayout {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                     title: qsTr("Popup height")
                     minimumText: qsTr("Short")
+                    nearMinimumText: qsTr("Recommended")
+                    nearMinimumPosition: (80 - 40) / (90 - 40)
+                    showNearMinimumMarker: true
                     maximumText: qsTr("Tall")
                     controlName: "popupHeight"
                     from: 40; to: 90; stepSize: 5
@@ -71,6 +77,7 @@ ColumnLayout {
                 controlName: "popupIconSize"
                 from: root.settings.popupIconSizeMinimum
                 to: root.settings.popupGridIconSizeMaximum
+                recommendedValue: Kirigami.Units.iconSizes.large
                 value: root.settings.popupIconSize > 0
                     ? root.settings.popupIconSize : Kirigami.Units.iconSizes.large
                 onMoved: function(value) { root.settings.popupIconSize = Math.round(value) }
@@ -82,6 +89,7 @@ ColumnLayout {
                 controlName: "popupListIconSize"
                 from: root.settings.popupIconSizeMinimum
                 to: root.settings.popupListIconSizeMaximum
+                recommendedValue: Kirigami.Units.iconSizes.medium
                 value: root.settings.popupListIconSize > 0
                     ? root.settings.popupListIconSize : Kirigami.Units.iconSizes.medium
                 onMoved: function(value) { root.settings.popupListIconSize = Math.round(value) }
@@ -93,6 +101,7 @@ ColumnLayout {
                 controlName: "popupFanIconSize"
                 from: root.settings.popupIconSizeMinimum
                 to: root.settings.popupFanIconSizeMaximum
+                recommendedValue: Kirigami.Units.iconSizes.large
                 value: root.settings.popupFanIconSize > 0
                     ? root.settings.popupFanIconSize : Kirigami.Units.iconSizes.large
                 onMoved: function(value) { root.settings.popupFanIconSize = Math.round(value) }

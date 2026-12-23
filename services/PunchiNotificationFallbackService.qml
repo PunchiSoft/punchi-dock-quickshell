@@ -13,6 +13,7 @@ QtObject {
     readonly property bool screenLocked: root.provider === null || root.provider.screenLocked === true
     readonly property int liveCount: root.provider !== null ? root.provider.liveCount : 0
     readonly property int historyCount: root.provider !== null ? root.provider.historyCount : 0
+    readonly property int unreadCount: root.provider !== null ? root.provider.unreadCount : 0
     readonly property string lastError: root.provider !== null ? String(root.provider.lastError || "") : ""
     readonly property var activePopups: root.provider !== null ? root.provider.activePopups : []
     readonly property var history: root.provider !== null ? root.provider.history : []
@@ -28,6 +29,14 @@ QtObject {
     function invokeAction(id: int, actionKey: string): void {
         if (root.provider && typeof root.provider.invokeAction === "function")
             root.provider.invokeAction(id, actionKey)
+    }
+    function removeHistoryItem(id: int): void {
+        if (root.provider && typeof root.provider.removeHistoryItem === "function")
+            root.provider.removeHistoryItem(id)
+    }
+    function markHistoryRead(): void {
+        if (root.provider && typeof root.provider.markHistoryRead === "function")
+            root.provider.markHistoryRead()
     }
     function clearHistory(): void {
         if (root.provider && typeof root.provider.clearHistory === "function")

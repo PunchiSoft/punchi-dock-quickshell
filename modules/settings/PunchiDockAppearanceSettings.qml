@@ -31,6 +31,9 @@ PunchiSettingsCard {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                 title: qsTr("Size")
                 minimumText: qsTr("Small")
+                nearMinimumText: qsTr("Recommended")
+                nearMinimumPosition: (100 - 50) / (150 - 50)
+                showNearMinimumMarker: true
                 maximumText: qsTr("Large")
                 controlName: "iconSize"
                 from: 50; to: 150; stepSize: 5
@@ -92,6 +95,9 @@ PunchiSettingsCard {
         showValue: true
         valueUnit: "px"
         minimumText: qsTr("0 px")
+        nearMinimumText: qsTr("Recommended")
+        nearMinimumPosition: 4 / 48
+        showNearMinimumMarker: true
         maximumText: qsTr("48 px")
         controlName: "dockEdgeMargin"
         from: 0

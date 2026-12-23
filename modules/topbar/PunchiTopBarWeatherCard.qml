@@ -535,7 +535,7 @@ PunchiTopBarSection {
             }
         }
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
@@ -551,46 +551,58 @@ PunchiTopBarSection {
                 onClicked: root.pickerToggleRequested(configureBtn)
             }
 
-            Button {
-                id: kdeWeatherBtn
-                objectName: "clockDashboardWeatherOpenKdeWidget"
-                visible: root.plasmaWeatherAvailable
-                PunchiPointerCursor {}
-                icon.name: "weather-few-clouds-symbolic"
-                text: qsTr("KDE Weather")
-                Accessible.name: text
-                onClicked: root.plasmaWeatherRequested()
-            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
 
-            ToolButton {
-                id: regionalBtn
-                objectName: "clockDashboardWeatherRegionalButton"
-                PunchiPointerCursor {}
-                icon.name: "globe-symbolic"
-                Accessible.name: qsTr("KDE Regional Settings")
-                PunchiBalloonTooltip {
-                    objectName: "clockDashboardWeatherRegionalTooltip"
-                    targetItem: regionalBtn
-                    text: qsTr("KDE Regional Settings")
-                    visible: regionalBtn.hovered
+                Button {
+                    id: kdeWeatherBtn
+                    objectName: "clockDashboardWeatherOpenKdeWidget"
+                    visible: root.plasmaWeatherAvailable
+                    PunchiPointerCursor {}
+                    icon.name: "weather-few-clouds-symbolic"
+                    text: qsTr("KDE Weather")
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Accessible.name: text
+                    onClicked: root.plasmaWeatherRequested()
                 }
-                onClicked: root.regionalSettingsRequested()
-            }
 
-            ToolButton {
-                id: kweatherBtn
-                objectName: "clockDashboardWeatherOpenKWeather"
-                visible: root.kweatherAvailable
-                PunchiPointerCursor {}
-                icon.name: "kweather"
-                Accessible.name: qsTr("Open KWeather")
-                PunchiBalloonTooltip {
-                    objectName: "clockDashboardWeatherKWeatherTooltip"
-                    targetItem: kweatherBtn
-                    text: qsTr("Open KWeather")
-                    visible: kweatherBtn.hovered
+                Item {
+                    visible: !kdeWeatherBtn.visible
+                    Layout.fillWidth: true
                 }
-                onClicked: root.kweatherRequested()
+
+                ToolButton {
+                    id: kweatherBtn
+                    objectName: "clockDashboardWeatherOpenKWeather"
+                    visible: root.kweatherAvailable
+                    PunchiPointerCursor {}
+                    icon.name: "kweather"
+                    Accessible.name: qsTr("Open KWeather")
+                    PunchiBalloonTooltip {
+                        objectName: "clockDashboardWeatherKWeatherTooltip"
+                        targetItem: kweatherBtn
+                        text: qsTr("Open KWeather")
+                        visible: kweatherBtn.hovered
+                    }
+                    onClicked: root.kweatherRequested()
+                }
+
+                ToolButton {
+                    id: regionalBtn
+                    objectName: "clockDashboardWeatherRegionalButton"
+                    PunchiPointerCursor {}
+                    icon.name: "globe-symbolic"
+                    Accessible.name: qsTr("KDE Regional Settings")
+                    PunchiBalloonTooltip {
+                        objectName: "clockDashboardWeatherRegionalTooltip"
+                        targetItem: regionalBtn
+                        text: qsTr("KDE Regional Settings")
+                        visible: regionalBtn.hovered
+                    }
+                    onClicked: root.regionalSettingsRequested()
+                }
             }
         }
     }

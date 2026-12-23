@@ -101,6 +101,7 @@ PunchiSettingsCard {
         minimumText: qsTr("Minimum")
         nearMinimumText: qsTr("Recommended")
         nearMinimumPosition: (PunchiDefaultProfile.profile.topBarHeight - 36) / (96 - 36)
+        showNearMinimumMarker: true
         maximumText: qsTr("Maximum")
         controlName: "topBarHeight"
         from: 36
@@ -122,6 +123,7 @@ PunchiSettingsCard {
         minimumText: qsTr("Minimum")
         nearMinimumText: qsTr("Recommended")
         nearMinimumPosition: (PunchiDefaultProfile.profile.topBarIconSize - 16) / (40 - 16)
+        showNearMinimumMarker: true
         maximumText: qsTr("Maximum")
         controlName: "topBarIconSize"
         from: 16

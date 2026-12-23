@@ -12,6 +12,7 @@ ColumnLayout {
     property string nearMinimumText: ""
     // A descriptive low-range label, independent of the numeric input step.
     property real nearMinimumPosition: 0.15
+    property bool showNearMinimumMarker: false
     property string maximumText: ""
     property string controlName: ""
     property bool showValue: false
@@ -59,6 +60,65 @@ ColumnLayout {
             }
         }
     }
+    readonly property real handleHalfWidth: slider.handle ? slider.handle.width / 2 : 0
+    readonly property real trackSpan: Math.max(0,
+        slider.availableWidth - (slider.handle ? slider.handle.width : 0))
+    readonly property real startMarkerCenterX: slider.leftPadding + root.handleHalfWidth
+    readonly property real endMarkerCenterX: root.startMarkerCenterX + root.trackSpan
+    readonly property real clampedNearMinimumPosition: Math.max(0, Math.min(1, root.nearMinimumPosition))
+    readonly property real effectiveNearMinimumPosition: slider.mirrored
+        ? 1 - root.clampedNearMinimumPosition : root.clampedNearMinimumPosition
+    readonly property real nearMinimumCenterX: root.startMarkerCenterX
+        + root.trackSpan * root.effectiveNearMinimumPosition
+    Item {
+        id: markerRow
+        objectName: root.controlName + "MarkerRow"
+        Layout.fillWidth: true
+        Layout.topMargin: -Math.round(Kirigami.Units.smallSpacing / 2)
+        Layout.bottomMargin: -Math.round(Kirigami.Units.smallSpacing / 2)
+        implicitHeight: 7
+        readonly property color mutedTickColor: Kirigami.ColorUtils.linearInterpolation(
+            Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.35)
+        Accessible.ignored: true
+
+        Rectangle {
+            objectName: root.controlName + "MinimumMarker"
+            x: Math.round(root.startMarkerCenterX - width / 2)
+            y: 1
+            width: 1
+            height: 5
+            color: markerRow.mutedTickColor
+            visible: root.minimumText.length > 0
+            Accessible.ignored: true
+        }
+
+        Rectangle {
+            objectName: root.controlName + "RecommendedMarker"
+            readonly property bool atRecommended: Math.abs(
+                slider.visualPosition - root.effectiveNearMinimumPosition) < 0.005
+            x: Math.round(root.nearMinimumCenterX - width / 2)
+            y: 0
+            width: 2
+            height: 7
+            radius: 1
+            visible: root.nearMinimumText.length > 0
+            color: (root.showNearMinimumMarker && atRecommended)
+                ? Kirigami.Theme.highlightColor
+                : markerRow.mutedTickColor
+            Accessible.ignored: true
+        }
+
+        Rectangle {
+            objectName: root.controlName + "MaximumMarker"
+            x: Math.round(root.endMarkerCenterX - width / 2)
+            y: 1
+            width: 1
+            height: 5
+            color: markerRow.mutedTickColor
+            visible: root.maximumText.length > 0
+            Accessible.ignored: true
+        }
+    }
     Item {
         id: captions
         Layout.fillWidth: true
@@ -67,10 +127,7 @@ ColumnLayout {
         readonly property real nearMinimumX: Math.max(
             minimumLabel.width + Kirigami.Units.largeSpacing,
             Math.min(width - maximumLabel.width - Kirigami.Units.largeSpacing - nearMinimumLabel.width,
-                     slider.leftPadding + (slider.handle ? slider.handle.width / 2 : 0)
-                     + Math.max(0, slider.availableWidth - (slider.handle ? slider.handle.width : 0))
-                       * Math.max(0, Math.min(1, root.nearMinimumPosition))
-                     - nearMinimumLabel.width / 2))
+                     root.nearMinimumCenterX - nearMinimumLabel.width / 2))
         Label {
             id: minimumLabel
             objectName: root.controlName + "MinimumLabel"
@@ -81,7 +138,7 @@ ColumnLayout {
         Label {
             id: nearMinimumLabel
             objectName: root.controlName + "NearMinimumLabel"
-            x: slider.mirrored ? captions.width - captions.nearMinimumX - width : captions.nearMinimumX
+            x: captions.nearMinimumX
             text: root.nearMinimumText
             visible: text.length > 0
             font: Kirigami.Theme.smallFont

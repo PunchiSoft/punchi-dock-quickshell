@@ -482,9 +482,28 @@ ColumnLayout {
                         source: tile.statusMarkIcon
                         fallback: tile.statusMarkFallback
                         isMask: true
-                        color: Kirigami.Theme.textColor
-                        opacity: tile.enabled ? 0.85 : 0.45
+                        color: tile.dndAbsenceConfirmed
+                            ? Kirigami.Theme.negativeTextColor
+                            : Kirigami.Theme.textColor
+                        opacity: tile.enabled ? (tile.dndAbsenceConfirmed ? 1.0 : 0.85) : 0.45
                         Accessible.ignored: true
+                    }
+                    MouseArea {
+                        objectName: "controlCenterTileStatusMarkAction"
+                        z: 3
+                        visible: tile.dndAbsenceConfirmed
+                        enabled: tile.dndAbsenceConfirmed
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        width: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
+                        height: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton
+                        preventStealing: true
+                        onClicked: function(mouse) {
+                            mouse.accepted = true
+                            root.entryRequested("dnd", tile)
+                        }
                     }
                     Rectangle {
                         objectName: "controlCenterTileBadge"

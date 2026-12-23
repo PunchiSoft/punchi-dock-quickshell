@@ -20,6 +20,12 @@ ColumnLayout {
     // until this page is the one being shown.
     property bool pageActive: false
     property bool updatingShortcut: false
+    readonly property string configuredMenuShortcut: (root.settings && root.settings.menuShortcut
+        ? String(root.settings.menuShortcut).trim() : "")
+    readonly property bool hasMenuShortcut: root.configuredMenuShortcut.length > 0
+    readonly property string fullscreenShortcutLabel: root.hasMenuShortcut
+        ? qsTr("Disable %1 in fullscreen apps").arg(root.configuredMenuShortcut)
+        : qsTr("Disable menu shortcut in fullscreen apps (none set)")
 
     readonly property var hoverAnimationOptions: [
         {text: qsTr("None"), value: "none"},
@@ -126,6 +132,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 title: qsTr("Background opacity")
                 minimumText: qsTr("Translucent")
+                nearMinimumText: qsTr("Recommended")
+                nearMinimumPosition: (60 - 50) / (100 - 50)
+                showNearMinimumMarker: true
                 maximumText: qsTr("Solid")
                 controlName: "menuBackgroundOpacity"
                 from: 50; to: 100; stepSize: 5
@@ -138,6 +147,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 title: qsTr("Icon size")
                 minimumText: qsTr("Small")
+                nearMinimumText: qsTr("Recommended")
+                nearMinimumPosition: (100 - 75) / (150 - 75)
+                showNearMinimumMarker: true
                 maximumText: qsTr("Large")
                 controlName: "menuIconScale"
                 from: 75; to: 150; stepSize: 5
@@ -246,11 +258,12 @@ ColumnLayout {
             }
             PunchiSettingsRow {
                 Layout.fillWidth: true
-                text: qsTr("Ignore menu shortcut in fullscreen")
+                text: root.fullscreenShortcutLabel
                 showSeparator: true
                 Switch {
                     objectName: "menuIgnoreShortcutInFullscreen"
-                    Accessible.name: qsTr("Ignore menu shortcut in fullscreen")
+                    Accessible.name: root.fullscreenShortcutLabel
+                    enabled: root.hasMenuShortcut
                     checked: root.settings.menuIgnoreShortcutInFullscreen
                     onToggled: {
                         root.settings.menuIgnoreShortcutInFullscreen = checked

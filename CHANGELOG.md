@@ -9,6 +9,44 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Highlight the Control Centre Do Not Disturb absence warning triangle in
+  theme `negativeTextColor` and make it open the DND detail balloon without
+  changing the bell toggle, displaying plain-language copy with direct
+  **Turn on here** (explicitly enabling `notificationFallbackEnabled`) and
+  **KDE settings** buttons (`PunchiControlCenterTiles`,
+  `PunchiTopBarDoNotDisturbControl`).
+
+- Add guide ticks and `Recommended` markers uniformly across all Settings
+  sliders (`PunchiSettingsScaleControl` and `PunchiSettingsIconSizeControl`
+  now sharing one component for **Size**, **Edge distance**, **Popup size**,
+  **Popup height**, **Grid**, **List and detail**, **Fan**, **Background
+  opacity**, **Menu icon size**, **Panel height**, **Top panel icon size**, and
+  **Control centre custom width**; **Magnification** retains `No / Small / Large`
+  ticks).
+
+- Add a subtle vertical recommended marker to **Panel height** and **Icon size**
+  sliders (`PunchiSettingsScaleControl`, keeping the plain `Recommended`
+  label), stack unconfigured Weather card actions into two non-clipping rows
+  (`PunchiTopBarWeatherCard`), switch the Dashboard **Power profile** card to
+  icon-only segments with the active mode in the header and
+  `battery-profile-balanced-symbolic` (keeping full labels in **Performance**),
+  and show the configured menu shortcut dynamically in **Settings → Menu →
+  Menu behaviour** (disabled when unset while preserving the saved toggle).
+
+- Add a lazy-loaded, `workArea`-clamped notification history balloon under the
+  existing top-panel bell when the opt-in fallback server owns
+  `org.freedesktop.Notifications` and in-memory history is enabled
+  (`PunchiNotificationHistoryContent`, `NotificationFallbackServer`), adding
+  in-place `replacesId` updates, per-item `removeHistoryItem`, an `unreadCount`
+  badge cleared on open/clear/lock, plain-text rendering with safe allowlisted
+  icons, and a single 60-second timestamp timer that runs only while open.
+
+- Show fallback notification action buttons cleanly from nested
+  `QVariantList` entries, trigger `"default"` on clicking the popup body
+  without duplicating named buttons (e.g. `Show`), and validate/normalize
+  allowlisted local `appIcon` paths to `file://` URLs with full-color
+  rendering (`NotificationFallbackServer`, `PunchiNotificationPopupStack`).
+
 - Retry a transiently skipped `afterOpen` or `startup` folder once when the
   user explicitly opens it again (`FolderPrefetch::noteOpened`), recovering
   eligible restored paths without background polling or changing `Never` mode.

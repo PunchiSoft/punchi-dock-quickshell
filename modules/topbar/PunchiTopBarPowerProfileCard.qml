@@ -18,6 +18,7 @@ PunchiTopBarSection {
     property string powerSaverColor: "blue"
     property string balancedColor: "normal"
     property string performanceColor: "red"
+    property bool compactIconsOnly: false
     property bool reducedMotion: false
 
     signal settingsRequested()
@@ -44,6 +45,9 @@ PunchiTopBarSection {
         }
         return -1
     }
+    readonly property string activeProfileLabel: root.activeIndex >= 0
+        && root.profiles[root.activeIndex] && root.profiles[root.activeIndex].label
+        ? String(root.profiles[root.activeIndex].label) : ""
     readonly property string activeColorId: PowerProfileColors.colorIdForProfile(
         root.activeProfile, root.colorEnabled,
         root.powerSaverColor, root.balancedColor, root.performanceColor)
@@ -57,7 +61,7 @@ PunchiTopBarSection {
             return "battery-profile-powersave-symbolic"
         if (profileId === "performance")
             return "battery-profile-performance-symbolic"
-        return "speedometer"
+        return "battery-profile-balanced-symbolic"
     }
 
     onActiveProfileChanged: {
@@ -70,8 +74,10 @@ PunchiTopBarSection {
         spacing: Kirigami.Units.smallSpacing
 
         Kirigami.Icon {
+            objectName: "clockDashboardPowerHeaderIcon"
             source: root.iconForProfile(root.activeProfile)
-            isMask: root.activeTinted
+            fallback: root.activeProfile === "balanced" || root.activeIndex < 0 ? "speedometer" : ""
+            isMask: true
             color: root.activeIndex >= 0
                 ? (root.activeTinted ? root.activeAccentColor : Kirigami.Theme.textColor)
                 : Kirigami.Theme.disabledTextColor
@@ -82,7 +88,10 @@ PunchiTopBarSection {
         }
 
         Label {
-            text: qsTr("Power profile")
+            objectName: "clockDashboardPowerHeaderLabel"
+            text: root.compactIconsOnly && root.activeProfileLabel.length > 0
+                ? qsTr("Power profile · %1").arg(root.activeProfileLabel)
+                : qsTr("Power profile")
             font.family: Kirigami.Theme.smallFont.family
             font.pointSize: Kirigami.Theme.smallFont.pointSize
             font.weight: Font.DemiBold
@@ -208,8 +217,13 @@ PunchiTopBarSection {
                         spacing: 3
                         Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
                         Kirigami.Icon {
+                            objectName: "clockDashboardPowerProfileIcon-" + segmentBtn.modelData.id
                             source: segmentBtn.icon.name
-                            implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.85)
+                            fallback: segmentBtn.modelData.id === "balanced" ? "speedometer" : ""
+                            isMask: true
+                            implicitWidth: root.compactIconsOnly
+                                ? Kirigami.Units.iconSizes.small
+                                : Math.round(Kirigami.Units.iconSizes.small * 0.85)
                             implicitHeight: implicitWidth
                             color: segmentBtn.isCurrent
                                 ? root.activeAccentColor
@@ -219,6 +233,8 @@ PunchiTopBarSection {
                             Accessible.ignored: true
                         }
                         Label {
+                            objectName: "clockDashboardPowerProfileLabel-" + segmentBtn.modelData.id
+                            visible: !root.compactIconsOnly
                             text: segmentBtn.text
                             font.family: Kirigami.Theme.smallFont.family
                             font.pointSize: Kirigami.Theme.smallFont.pointSize

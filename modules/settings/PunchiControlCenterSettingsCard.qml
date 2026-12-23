@@ -98,6 +98,10 @@ PunchiSettingsCard {
         title: qsTr("Custom width")
         showValue: true
         minimumText: qsTr("%1 %").arg(root.controlCenterScaleRange.minimum)
+        nearMinimumText: qsTr("Recommended")
+        nearMinimumPosition: (100 - root.controlCenterScaleRange.minimum)
+            / (root.controlCenterScaleRange.maximum - root.controlCenterScaleRange.minimum)
+        showNearMinimumMarker: true
         maximumText: qsTr("%1 %").arg(root.controlCenterScaleRange.maximum)
         controlName: "controlCenterScale"
         from: root.controlCenterScaleRange.minimum
