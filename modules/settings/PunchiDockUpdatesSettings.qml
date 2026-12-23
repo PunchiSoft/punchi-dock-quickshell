@@ -32,14 +32,18 @@ PunchiSettingsCard {
 
     objectName: "dockUpdatesCard"
     Layout.fillWidth: true
-    title: qsTr("Updates")
+    title: qsTr("System updates")
+    function focusFirst(): void {
+        updateSwitch.forceActiveFocus(Qt.TabFocusReason)
+    }
     PunchiSettingsRow {
         Layout.fillWidth: true
-        text: qsTr("Show available updates")
+        text: qsTr("Show available system updates")
         showSeparator: false
         Switch {
+            id: updateSwitch
             objectName: "updateBadgeEnabled"
-            Accessible.name: qsTr("Show available updates")
+            Accessible.name: qsTr("Show available system updates")
             checked: root.settings.updateBadgeEnabled
             onToggled: root.settings.updateBadgeEnabled = checked
         }

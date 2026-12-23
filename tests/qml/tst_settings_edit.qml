@@ -263,8 +263,8 @@ TestCase {
         tryCompare(window, "visible", true)
         verify(waitForRendering(window.contentItem))
         const view = control(window, "dockSettingsView")
-        view.currentPage = 1
-        const page = control(window, "settingsDockGeneral")
+        view.currentPage = 8
+        const page = control(window, "settingsDockPage")
         const initialWidth = window.width
         const initialHeight = window.height
         const initialContentHeight = page.implicitHeight
@@ -299,8 +299,8 @@ TestCase {
         tryCompare(window, "visible", true)
         verify(waitForRendering(window.contentItem))
         const view = control(window, "dockSettingsView")
-        view.currentPage = 1
-        const page = control(window, "settingsDockGeneral")
+        view.currentPage = 8
+        const page = control(window, "settingsDockPage")
         const row = control(window, "screenPlacementRow")
         const selection = control(window, "screenSelection")
         const separator = control(window, "screenPlacementSeparator")
@@ -325,12 +325,12 @@ TestCase {
     function test_pageContentReservesScrollBarGutter(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
-        view.currentPage = 1
+        view.currentPage = 8
         window.height = window.minimumHeight
-        const scroll = control(window, "settingsGeneralScroll")
-        const viewport = control(window, "settingsGeneralViewport")
-        const page = control(window, "settingsDockGeneral")
-        const bar = control(window, "settingsGeneralScrollBar")
+        const scroll = control(window, "settingsDockScroll")
+        const viewport = control(window, "settingsDockViewport")
+        const page = control(window, "settingsDockPage")
+        const bar = control(window, "settingsDockScrollBar")
         tryVerify(function() { return scroll.rightPadding > 0 })
         compare(scroll.rightPadding,
             bar.width + Kirigami.Units.smallSpacing * 2)
@@ -1243,6 +1243,7 @@ TestCase {
     function test_recentApplicationsSettings(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
+        view.currentPage = 8
         const toggle = control(window, "recentApplicationsEnabled")
         const count = control(window, "recentApplicationsCount")
         verify(toggle.checked)
@@ -1264,6 +1265,7 @@ TestCase {
     function test_recentApplicationsPresentationSettings(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
+        view.currentPage = 8
         const presentation = control(window, "recentApplicationsPresentation")
         const containerView = control(window, "recentApplicationsContainerLayout")
         const toggle = control(window, "recentApplicationsEnabled")
@@ -1307,6 +1309,7 @@ TestCase {
         tryCompare(window, "visible", true)
         verify(waitForRendering(window.contentItem))
         const view = control(window, "dockSettingsView")
+        view.currentPage = 8
         const containerView = control(window, "recentApplicationsContainerLayout")
         tryCompare(containerView, "count", 3)
         compare(containerView.currentIndex, 0)
@@ -1319,6 +1322,7 @@ TestCase {
         tryCompare(window, "visible", true)
         verify(waitForRendering(window.contentItem))
         const view = control(window, "dockSettingsView")
+        view.currentPage = 8
         const toggle = control(window, "recentApplicationsEnabled")
         const count = control(window, "recentApplicationsCount")
         const note = control(window, "recentApplicationsUnavailableNote")
@@ -1343,6 +1347,8 @@ TestCase {
         window.open()
         tryCompare(window, "visible", true)
         verify(waitForRendering(window.contentItem))
+        const view = control(window, "dockSettingsView")
+        view.currentPage = 8
         const toggle = control(window, "recentApplicationsEnabled")
         const count = control(window, "recentApplicationsCount")
         const note = control(window, "recentApplicationsUnavailableNote")
@@ -1367,6 +1373,7 @@ TestCase {
         window.open()
         tryCompare(window, "visible", true)
         verify(waitForRendering(window.contentItem))
+        control(window, "dockSettingsView").currentPage = 8
         const toggle = control(window, "recentApplicationsEnabled")
         const count = control(window, "recentApplicationsCount")
         const note = control(window, "recentApplicationsUnavailableNote")
@@ -1418,8 +1425,8 @@ TestCase {
         window.width = window.minimumWidth
         verify(waitForRendering(window.contentItem))
         verify(close.mapToItem(view, close.width, 0).x <= view.width)
-        mouseClick(control(window, "generalSettingsPage"))
-        compare(view.currentPage, 1)
+        mouseClick(control(window, "dockSettingsPage"))
+        compare(view.currentPage, 8)
         tryCompare(control(window, "visibilityMode"), "activeFocus", true)
         window.close()
     }
@@ -1602,7 +1609,7 @@ TestCase {
     }
     function test_sidebarCategoriesPlaceIconBeforeLabel(): void {
         const window = openWindow()
-        for (const name of ["itemsSettingsPage", "generalSettingsPage", "popupSettingsPage", "panelSettingsPage", "aboutSettingsPage"]) {
+        for (const name of ["itemsSettingsPage", "generalSettingsPage", "dockSettingsPage", "popupSettingsPage", "panelSettingsPage", "aboutSettingsPage"]) {
             const button = control(window, name)
             const icon = findChild(button, "categoryIcon")
             const label = findChild(button, "categoryLabel")
@@ -1697,14 +1704,19 @@ TestCase {
         const view = control(window, "dockSettingsView")
         mouseClick(control(window, "generalSettingsPage"))
         compare(view.currentPage, 1)
+        const generalFrames = []
+        collect(control(window, "settingsDockGeneral"), "settingsCardFrame", generalFrames)
+        verify(generalFrames.length >= 3, "General owns Startup, System updates, and Animations cards")
+        mouseClick(control(window, "dockSettingsPage"))
+        compare(view.currentPage, 8)
         const frames = []
-        collect(view, "settingsCardFrame", frames)
+        collect(control(window, "settingsDockPage"), "settingsCardFrame", frames)
         const rows = []
-        collect(view, "settingsRow", rows)
+        collect(control(window, "settingsDockPage"), "settingsRow", rows)
         const blockSeparators = []
-        collect(view, "settingsSeparator", blockSeparators)
-        verify(frames.length >= 4, "every group owns one card frame")
-        verify(rows.length >= 6, "every preference row is a settings row")
+        collect(control(window, "settingsDockPage"), "settingsSeparator", blockSeparators)
+        verify(frames.length >= 3, "every dock group owns one card frame")
+        verify(rows.length >= 4, "every dock preference row is a settings row")
         verify(blockSeparators.length >= 1)
         for (const frame of frames) {
             verify(frame.radius > 0)

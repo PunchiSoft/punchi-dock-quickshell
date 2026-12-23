@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Split dock-only controls (appearance, recent applications, and screen/desktop
+  placement) into a new **Dock** category in Settings while keeping **Startup**,
+  **System updates** (`Show available system updates`, preserving the existing
+  sources subtitle), and **Animations** under **General**, and rename the
+  window title to **Punchi Dock Quickshell — Settings** (`PunchiSettingsView`,
+  `PunchiDockSettingsPage`, `PunchiDockUpdatesSettings`).
+
 - Highlight the Control Centre Do Not Disturb absence warning triangle in
   theme `negativeTextColor` and make it open the DND detail balloon without
   changing the bell toggle, displaying plain-language copy with direct

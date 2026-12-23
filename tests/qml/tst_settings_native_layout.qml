@@ -110,10 +110,12 @@ TestCase {
     function test_responsiveSlidersAndFixedSidebarFooter(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "dockSettingsPage"))
+        compare(view.currentPage, 8)
         const layout = control(window, "settingsScaleLayout")
         const size = control(window, "iconSize")
         const zoom = control(window, "zoomScale")
-        compare(layout.columns, 2)
+        tryCompare(layout, "columns", 2)
         fuzzyCompare(size.mapToItem(view, 0, 0).y, zoom.mapToItem(view, 0, 0).y, 1)
         verify(size.mapToItem(view, size.width, 0).x < zoom.mapToItem(view, 0, 0).x)
         window.width = window.minimumWidth
@@ -127,7 +129,7 @@ TestCase {
         const close = control(window, "closeDockSettings")
         const headerY = header.mapToItem(view, 0, 0).y
         const footerY = apply.mapToItem(view, 0, 0).y
-        const scroll = control(window, "settingsGeneralScroll")
+        const scroll = control(window, "settingsDockScroll")
         verify(scroll.contentItem.contentHeight > scroll.contentItem.height)
         mouseWheel(scroll, scroll.width / 2, scroll.height / 2, 0, -480)
         tryVerify(function() { return scroll.contentItem.contentY > 0 })
@@ -135,11 +137,11 @@ TestCase {
         compare(apply.mapToItem(view, 0, 0).y, footerY)
         verify(close.mapToItem(view, close.width, close.height).x <= view.width)
         verify(close.mapToItem(view, close.width, close.height).y <= view.height)
-        const motion = control(window, "reducedMotion")
-        motion.forceActiveFocus(Qt.TabFocusReason)
+        const avoidInnerEdge = control(window, "avoidInnerEdgeAutoHide")
+        avoidInnerEdge.forceActiveFocus(Qt.TabFocusReason)
         tryVerify(function() {
-            const point = motion.mapToItem(scroll, 0, 0)
-            return point.y >= 0 && point.y + motion.height <= scroll.height
+            const point = avoidInnerEdge.mapToItem(scroll, 0, 0)
+            return point.y >= 0 && point.y + avoidInnerEdge.height <= scroll.height
         })
         size.forceActiveFocus(Qt.TabFocusReason)
         tryVerify(function() { return size.mapToItem(scroll, 0, 0).y >= 0 })
