@@ -70,10 +70,30 @@ PunchiTopBarSection {
     }
 
     RowLayout {
+        id: headerRow
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
+        readonly property real availableHeaderWidth: Math.max(0,
+            headerRow.width
+            - headerIcon.Layout.preferredWidth
+            - (shortcutBadgeWrap.visible ? shortcutBadgeWrap.implicitWidth + headerRow.spacing : 0)
+            - powerSettingsBtn.implicitWidth
+            - headerRow.spacing * 2)
+        readonly property string fullCompactHeaderText: qsTr("Power profile · %1").arg(root.activeProfileLabel)
+        readonly property bool fullCompactHeaderFits: !root.compactIconsOnly
+            || root.activeProfileLabel.length === 0
+            || headerMetrics.advanceWidth(headerRow.fullCompactHeaderText) <= headerRow.availableHeaderWidth
+
+        FontMetrics {
+            id: headerMetrics
+            font.family: Kirigami.Theme.smallFont.family
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+            font.weight: Font.DemiBold
+        }
+
         Kirigami.Icon {
+            id: headerIcon
             objectName: "clockDashboardPowerHeaderIcon"
             source: root.iconForProfile(root.activeProfile)
             fallback: root.activeProfile === "balanced" || root.activeIndex < 0 ? "speedometer" : ""
@@ -88,17 +108,41 @@ PunchiTopBarSection {
         }
 
         Label {
+            id: powerHeaderLabel
             objectName: "clockDashboardPowerHeaderLabel"
             text: root.compactIconsOnly && root.activeProfileLabel.length > 0
-                ? qsTr("Power profile · %1").arg(root.activeProfileLabel)
+                ? (headerRow.fullCompactHeaderFits
+                    ? headerRow.fullCompactHeaderText
+                    : root.activeProfileLabel)
                 : qsTr("Power profile")
             font.family: Kirigami.Theme.smallFont.family
             font.pointSize: Kirigami.Theme.smallFont.pointSize
             font.weight: Font.DemiBold
             color: Kirigami.Theme.disabledTextColor
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             elide: Text.ElideRight
             textFormat: Text.PlainText
+            Accessible.name: root.compactIconsOnly && root.activeProfileLabel.length > 0
+                ? qsTr("Power profile: %1").arg(root.activeProfileLabel)
+                : text
+
+            HoverHandler {
+                id: headerLabelHover
+            }
+
+            PunchiBalloonTooltip {
+                objectName: "clockDashboardPowerHeaderTooltip"
+                targetItem: powerHeaderLabel
+                text: root.compactIconsOnly && root.activeProfileLabel.length > 0
+                    ? qsTr("Power profile: %1").arg(root.activeProfileLabel)
+                    : powerHeaderLabel.text
+                textFormat: Text.PlainText
+                visible: headerLabelHover.hovered
+                    && root.compactIconsOnly
+                    && root.activeProfileLabel.length > 0
+                    && (!headerRow.fullCompactHeaderFits || powerHeaderLabel.truncated)
+            }
         }
 
         Item {
@@ -156,15 +200,27 @@ PunchiTopBarSection {
 
         readonly property real segmentWidth: root.profiles.length > 0
             ? Math.max(0, (selectorShell.width - 4) / root.profiles.length) : 0
+        readonly property Item activeButton: {
+            void(root.profiles)
+            void(selectorRow.width)
+            void(segmentRepeater.count)
+            return root.activeIndex >= 0 && root.activeIndex < segmentRepeater.count
+                ? segmentRepeater.itemAt(root.activeIndex) : null
+        }
 
         Rectangle {
             id: selectorThumb
             objectName: "clockDashboardPowerThumb"
-            visible: root.activeIndex >= 0 && selectorShell.segmentWidth > 0
-            y: 2
-            x: 2 + Math.max(0, root.activeIndex) * selectorShell.segmentWidth
-            width: selectorShell.segmentWidth
-            height: Math.max(0, selectorShell.height - 4)
+            visible: root.activeIndex >= 0 && width > 0
+            y: selectorShell.activeButton
+                ? selectorRow.y + selectorShell.activeButton.y : 2
+            x: selectorShell.activeButton
+                ? selectorRow.x + selectorShell.activeButton.x
+                : 2 + Math.max(0, root.activeIndex) * selectorShell.segmentWidth
+            width: selectorShell.activeButton && selectorShell.activeButton.width > 0
+                ? selectorShell.activeButton.width : selectorShell.segmentWidth
+            height: selectorShell.activeButton && selectorShell.activeButton.height > 0
+                ? selectorShell.activeButton.height : Math.max(0, selectorShell.height - 4)
             radius: Math.max(2, Kirigami.Units.cornerRadius)
             color: Qt.alpha(root.activeAccentColor, root.activeTinted ? 0.20 : 0.12)
             border.width: 1
@@ -187,6 +243,7 @@ PunchiTopBarSection {
             spacing: 0
 
             Repeater {
+                id: segmentRepeater
                 model: root.profiles
                 delegate: ToolButton {
                     id: segmentBtn
@@ -205,7 +262,7 @@ PunchiTopBarSection {
                     checked: isCurrent
                     enabled: !!(root.energy && !root.energy.profilePending
                         && modelData.known && !modelData.inhibited)
-                    hoverEnabled: !isCurrent
+                    hoverEnabled: true
                     text: modelData.label
                     icon.name: root.iconForProfile(modelData.id)
                     Accessible.role: Accessible.RadioButton
