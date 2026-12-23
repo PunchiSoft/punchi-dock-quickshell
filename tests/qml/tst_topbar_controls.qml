@@ -4032,4 +4032,74 @@ TestCase {
         mouseClick(tile)
         compare(bluetoothProvider.lastRequest, false)
     }
+
+    function test_controlCenterTilesHorizontalAndVerticalPaging(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            screenCaptureAvailable: true,
+            controlCenterShowAll: true,
+            controlCenterLayout: "compact",
+            controlCenterPinnedApps: ["org.test.a", "org.test.b", "org.test.c"],
+            controlCenterKeepOpen: true
+        })
+        verify(view !== null)
+        openControls(view)
+        const strip = findItem(view, "controlCenterTiles")
+        const viewport = findItem(view, "controlCenterTileViewport")
+        verify(strip !== null && viewport !== null)
+        tryVerify(() => strip.pageCount >= 3, 2000,
+            "Need at least 3 pages to detect double steps, got " + strip.pageCount)
+
+        // Start on middle page (1).
+        strip.currentPage = 1
+        compare(strip.currentPage, 1)
+
+        // Pure horizontal right-to-left (-120) advances exactly one page (1 -> 2), never 1 -> 3.
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, -120, 0)
+        compare(strip.currentPage, 2)
+        // Pure horizontal left-to-right (+120) steps back exactly one page (2 -> 1).
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 120, 0)
+        compare(strip.currentPage, 1)
+
+        // Vertical wheel still works identically (1 -> 0 -> 1).
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, 120)
+        compare(strip.currentPage, 0)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -120)
+        compare(strip.currentPage, 1)
+
+        // Diagonal events count once along the dominant axis.
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, -120, 12)
+        compare(strip.currentPage, 2)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 60, 60)
+        compare(strip.currentPage, 2)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 60, 60)
+        compare(strip.currentPage, 1)
+
+        // Switching axis clears partial residue.
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, -60, 0)
+        compare(strip.currentPage, 1)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 0, -60)
+        compare(strip.currentPage, 1)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, -60, 0)
+        compare(strip.currentPage, 1)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, -60, 0)
+        compare(strip.currentPage, 2)
+
+        // Two rapid notches back from page 2 reach page 0 cleanly.
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 120, 0)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 120, 0)
+        compare(strip.currentPage, 0)
+        // Edge clamp + immediate reverse on first valid notch.
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, 120, 0)
+        compare(strip.currentPage, 0)
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, -120, 0)
+        compare(strip.currentPage, 1)
+
+        // Hiding resets partial accumulator residue.
+        mouseWheel(viewport, viewport.width / 2, viewport.height / 2, -60, 0)
+        strip.visible = false
+        strip.visible = true
+        compare(strip.wheelAccumulator, 0)
+    }
 }

@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Align the power-profile selector thumb to the active button's rendered
+  geometry in LTR and RTL, prioritize the active profile name in compact narrow
+  headers with tooltips, fix RTL caption clamping and add a second-row fallback
+  for narrow sliders, clean up teardown order in `tst_default_ui_polish.qml`,
+  and support coordinated horizontal and vertical wheel/touchpad paging on the
+  Control Centre quick-action tile row (`PunchiTopBarPowerProfileCard`,
+  `PunchiSettingsScaleControl`, `PunchiControlCenterTiles`).
+
 - Keep replaced fallback notifications at their existing position and unread
   state in history, preserve scroll position across edits and deletions via an
   incremental `ListModel`, derive popup body visibility from data instead of

@@ -121,17 +121,32 @@ ColumnLayout {
     }
     Item {
         id: captions
+        objectName: root.controlName + "Captions"
         Layout.fillWidth: true
-        implicitHeight: Math.max(minimumLabel.implicitHeight, nearMinimumLabel.implicitHeight,
-                                 maximumLabel.implicitHeight)
-        readonly property real nearMinimumX: Math.max(
-            minimumLabel.width + Kirigami.Units.largeSpacing,
-            Math.min(width - maximumLabel.width - Kirigami.Units.largeSpacing - nearMinimumLabel.width,
-                     root.nearMinimumCenterX - nearMinimumLabel.width / 2))
+        readonly property real leftLabelWidth: slider.mirrored ? maximumLabel.width : minimumLabel.width
+        readonly property real rightLabelWidth: slider.mirrored ? minimumLabel.width : maximumLabel.width
+        readonly property real minNearX: captions.leftLabelWidth + Kirigami.Units.largeSpacing
+        readonly property real maxNearX: captions.width - captions.rightLabelWidth
+            - Kirigami.Units.largeSpacing - nearMinimumLabel.width
+        readonly property bool nearMinimumFitsInline: nearMinimumLabel.visible
+            && captions.maxNearX >= captions.minNearX
+        readonly property real edgeRowHeight: Math.max(minimumLabel.implicitHeight, maximumLabel.implicitHeight)
+        implicitHeight: !nearMinimumLabel.visible
+            ? captions.edgeRowHeight
+            : (captions.nearMinimumFitsInline
+                ? Math.max(captions.edgeRowHeight, nearMinimumLabel.implicitHeight)
+                : captions.edgeRowHeight + Math.round(Kirigami.Units.smallSpacing / 2)
+                    + nearMinimumLabel.implicitHeight)
+        readonly property real nearMinimumX: captions.nearMinimumFitsInline
+            ? Math.max(captions.minNearX,
+                Math.min(captions.maxNearX, root.nearMinimumCenterX - nearMinimumLabel.width / 2))
+            : Math.max(0, Math.min(Math.max(0, captions.width - nearMinimumLabel.width),
+                root.nearMinimumCenterX - nearMinimumLabel.width / 2))
         Label {
             id: minimumLabel
             objectName: root.controlName + "MinimumLabel"
             x: slider.mirrored ? captions.width - width : 0
+            y: 0
             text: root.minimumText
             font: Kirigami.Theme.smallFont
         }
@@ -139,6 +154,9 @@ ColumnLayout {
             id: nearMinimumLabel
             objectName: root.controlName + "NearMinimumLabel"
             x: captions.nearMinimumX
+            y: captions.nearMinimumFitsInline
+                ? 0
+                : captions.edgeRowHeight + Math.round(Kirigami.Units.smallSpacing / 2)
             text: root.nearMinimumText
             visible: text.length > 0
             font: Kirigami.Theme.smallFont
@@ -147,6 +165,7 @@ ColumnLayout {
             id: maximumLabel
             objectName: root.controlName + "MaximumLabel"
             x: slider.mirrored ? 0 : captions.width - width
+            y: 0
             text: root.maximumText
             font: Kirigami.Theme.smallFont
         }

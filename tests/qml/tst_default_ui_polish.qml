@@ -159,21 +159,117 @@ TestCase {
         const page = createTemporaryObject(menuSettingsFixture, test, {
             settings: settings
         })
-        verify(page !== null)
-        waitForRendering(page)
-        const toggle = findChild(page, "menuIgnoreShortcutInFullscreen")
-        verify(toggle !== null)
-        compare(toggle.enabled, false)
-        compare(toggle.checked, true)
-        compare(toggle.Accessible.name, "Disable menu shortcut in fullscreen apps (none set)")
+        try {
+            verify(page !== null)
+            waitForRendering(page)
+            const toggle = findChild(page, "menuIgnoreShortcutInFullscreen")
+            verify(toggle !== null)
+            compare(toggle.enabled, false)
+            compare(toggle.checked, true)
+            compare(toggle.Accessible.name, "Disable menu shortcut in fullscreen apps (none set)")
 
-        settings.menuShortcut = "Meta"
-        compare(toggle.enabled, true)
-        compare(toggle.checked, true)
-        compare(toggle.Accessible.name, "Disable Meta in fullscreen apps")
+            settings.menuShortcut = "Meta"
+            compare(toggle.enabled, true)
+            compare(toggle.checked, true)
+            compare(toggle.Accessible.name, "Disable Meta in fullscreen apps")
 
-        settings.menuShortcut = "Alt+Space"
-        compare(toggle.Accessible.name, "Disable Alt+Space in fullscreen apps")
+            settings.menuShortcut = "Alt+Space"
+            compare(toggle.Accessible.name, "Disable Alt+Space in fullscreen apps")
+        } finally {
+            // A12: destroy page before settings so bindings never read a null settings object.
+            if (page && Qt.isQtObject(page)) {
+                page.destroy()
+                tryVerify(() => !Qt.isQtObject(page))
+            }
+        }
+    }
+
+    function test_powerProfileThumbFollowsButtonInLtrAndRtl() {
+        for (const rtl of [false, true]) {
+            const card = createTemporaryObject(powerFixture, test, {
+                width: 240,
+                reducedMotion: true,
+                "LayoutMirroring.enabled": rtl,
+                "LayoutMirroring.childrenInherit": true
+            })
+            verify(card !== null)
+            waitForRendering(card)
+            const shell = findChild(card, "clockDashboardPowerSelector")
+            const thumb = findChild(card, "clockDashboardPowerThumb")
+            const balBtn = findChild(card, "clockDashboardPowerProfile-balanced")
+            verify(shell !== null && thumb !== null && balBtn !== null)
+            const balOrigin = balBtn.mapToItem(shell, 0, 0)
+            verify(Math.abs(thumb.x - balOrigin.x) <= 1,
+                "RTL=" + rtl + " thumb.x=" + thumb.x + " expected=" + balOrigin.x)
+            verify(Math.abs(thumb.width - balBtn.width) <= 1,
+                "RTL=" + rtl + " thumb.width=" + thumb.width + " expected=" + balBtn.width)
+        }
+    }
+
+    function test_powerProfileCompactHeaderPrioritizesActiveName() {
+        for (const widthValue of [240, 360]) {
+            const card = createTemporaryObject(powerFixture, test, {
+                width: widthValue,
+                compactIconsOnly: true,
+                shortcutText: "Meta+B"
+            })
+            verify(card !== null)
+            waitForRendering(card)
+            const headerLabel = findChild(card, "clockDashboardPowerHeaderLabel")
+            verify(headerLabel !== null)
+            verify(headerLabel.text.indexOf("Balanced") >= 0,
+                "Width " + widthValue + " dropped active name: " + headerLabel.text)
+            compare(headerLabel.Accessible.name, "Power profile: Balanced")
+            if (widthValue === 240) {
+                verify(!headerLabel.truncated,
+                    "Compact 240px header truncated active profile name: " + headerLabel.text)
+            }
+        }
+    }
+
+    function test_scaleControlCaptionsNeverOverlapInLtrAndRtl() {
+        const cases = [
+            {min: "Translucent", mid: "Recommended", max: "Solid", pos: 0.25},
+            {min: "0 px", mid: "Recommended", max: "48 px", pos: 4/48},
+            {min: "Minimum", mid: "Recommended", max: "Maximum", pos: 0.2}
+        ]
+        for (const c of cases) {
+            for (const rtl of [false, true]) {
+                for (const w of [240, 320, 360, 520]) {
+                    const control = createTemporaryObject(scaleFixture, test, {
+                        width: w,
+                        minimumText: c.min,
+                        nearMinimumText: c.mid,
+                        maximumText: c.max,
+                        nearMinimumPosition: c.pos,
+                        "LayoutMirroring.enabled": rtl,
+                        "LayoutMirroring.childrenInherit": true
+                    })
+                    verify(control !== null)
+                    waitForRendering(control)
+                    const captions = findChild(control, "testHeightCaptions")
+                    const minLbl = findChild(control, "testHeightMinimumLabel")
+                    const midLbl = findChild(control, "testHeightNearMinimumLabel")
+                    const maxLbl = findChild(control, "testHeightMaximumLabel")
+                    verify(captions !== null && minLbl !== null && midLbl !== null && maxLbl !== null)
+                    const labels = [minLbl, midLbl, maxLbl]
+                    for (let i = 0; i < labels.length; ++i) {
+                        const a = labels[i]
+                        verify(a.x >= -0.5 && a.x + a.width <= captions.width + 0.5,
+                            "Caption out of bounds (rtl=" + rtl + ", w=" + w + ", " + a.text + ")")
+                        for (let j = i + 1; j < labels.length; ++j) {
+                            const b = labels[j]
+                            const overlapX = a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5
+                            const overlapY = a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5
+                            verify(!(overlapX && overlapY),
+                                "Captions overlapped (rtl=" + rtl + ", w=" + w + "): "
+                                + a.text + " [" + a.x + "," + (a.x + a.width) + "] vs "
+                                + b.text + " [" + b.x + "," + (b.x + b.width) + "]")
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Component {
