@@ -148,6 +148,12 @@ bool NotificationFallbackServer::inhibited() const
     return m_manualDndActive || !m_inhibitors.isEmpty();
 }
 
+int NotificationFallbackServer::unreadCount() const
+{
+    if (!m_owning || !m_historyEnabled || m_screenLocked) return 0;
+    return m_unreadCount;
+}
+
 QVariantList NotificationFallbackServer::activePopups() const
 {
     QVariantList result;
@@ -349,6 +355,7 @@ void NotificationFallbackServer::maybeAcquire()
                 emit owningChanged();
                 emit liveChanged();
                 emit historyChanged();
+                emit unreadCountChanged();
                 return;
             }
             if (!stale) {
@@ -397,9 +404,13 @@ void NotificationFallbackServer::clearRuntimeData()
 void NotificationFallbackServer::clearHistoryInternal()
 {
     const bool hadHistory = !m_history.isEmpty();
+    const bool hadUnread = m_unreadCount != 0;
     m_history.clear();
+    m_history.squeeze();
     m_historyBytes = 0;
+    m_unreadCount = 0;
     if (hadHistory) emit historyChanged();
+    if (hadUnread) emit unreadCountChanged();
 }
 
 void NotificationFallbackServer::dropAllInhibitors()
@@ -449,6 +460,7 @@ void NotificationFallbackServer::setScreenLocked(bool locked)
     emit screenLockedChanged();
     emit liveChanged();
     emit historyChanged();
+    emit unreadCountChanged();
 }
 
 void NotificationFallbackServer::subscribeScreenSaver()
@@ -715,7 +727,7 @@ uint NotificationFallbackServer::handleNotify(const QString &appName, uint repla
         m_live.append(item);
     }
 
-    if (m_historyEnabled && !m_screenLocked) appendHistory(item);
+    if (m_historyEnabled && !m_screenLocked) appendHistory(item, existingIndex >= 0);
     rescheduleExpiry();
     emit liveChanged();
     return item.id;
@@ -798,6 +810,32 @@ void NotificationFallbackServer::invokeAction(uint id, const QString &actionKey)
     }
 }
 
+void NotificationFallbackServer::removeHistoryItem(uint id)
+{
+    for (int i = m_history.size() - 1; i >= 0; --i) {
+        if (m_history.at(i).id != id) continue;
+        const HistoryItem removed = m_history.takeAt(i);
+        m_historyBytes = std::max(0, m_historyBytes - removed.byteSize);
+        bool unreadChanged = false;
+        if (removed.unread && m_unreadCount > 0) {
+            --m_unreadCount;
+            unreadChanged = true;
+        }
+        emit historyChanged();
+        if (unreadChanged) emit unreadCountChanged();
+        return;
+    }
+}
+
+void NotificationFallbackServer::markHistoryRead()
+{
+    if (m_unreadCount == 0) return;
+    for (auto &entry : m_history)
+        entry.unread = false;
+    m_unreadCount = 0;
+    emit unreadCountChanged();
+}
+
 void NotificationFallbackServer::clearHistory()
 {
     clearHistoryInternal();
@@ -812,21 +850,42 @@ void NotificationFallbackServer::removeLiveAt(int index, uint closeReason)
     emit liveChanged();
 }
 
-void NotificationFallbackServer::appendHistory(const LiveItem &item)
+void NotificationFallbackServer::appendHistory(const LiveItem &item, bool isReplacement)
 {
     const int entryBytes = (item.appName.size() + item.appIcon.size()
         + item.summary.size() + item.body.size()) * 2;
     if (entryBytes > kMaxHistoryBytes) return;
+
+    const int prevUnread = m_unreadCount;
+    bool entryUnread = !isReplacement;
+    if (isReplacement) {
+        for (int i = m_history.size() - 1; i >= 0; --i) {
+            if (m_history.at(i).id == item.id) {
+                const HistoryItem existing = m_history.takeAt(i);
+                m_historyBytes = std::max(0, m_historyBytes - existing.byteSize);
+                entryUnread = existing.unread;
+                if (existing.unread && m_unreadCount > 0) --m_unreadCount;
+                break;
+            }
+        }
+    }
+
     while (m_history.size() >= kMaxHistoryItems
         || (m_historyBytes + entryBytes > kMaxHistoryBytes && !m_history.isEmpty())) {
-        m_historyBytes = std::max(0, m_historyBytes - m_history.takeFirst().byteSize);
+        const HistoryItem evicted = m_history.takeFirst();
+        m_historyBytes = std::max(0, m_historyBytes - evicted.byteSize);
+        if (evicted.unread && m_unreadCount > 0) --m_unreadCount;
     }
+
     m_history.append(HistoryItem{
         item.id, item.appName, item.appIcon, item.appIconIsFile,
-        item.summary, item.body, item.createdMs, entryBytes
+        item.summary, item.body, item.createdMs, entryBytes, entryUnread
     });
     m_historyBytes += entryBytes;
+    if (entryUnread)
+        m_unreadCount = std::min(static_cast<int>(m_history.size()), m_unreadCount + 1);
     emit historyChanged();
+    if (m_unreadCount != prevUnread) emit unreadCountChanged();
 }
 
 void NotificationFallbackServer::rescheduleExpiry()

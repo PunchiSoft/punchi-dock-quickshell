@@ -64,6 +64,7 @@ class NotificationFallbackServer : public QObject, protected QDBusContext
     Q_PROPERTY(bool screenLocked READ screenLocked NOTIFY screenLockedChanged)
     Q_PROPERTY(int liveCount READ liveCount NOTIFY liveChanged)
     Q_PROPERTY(int historyCount READ historyCount NOTIFY historyChanged)
+    Q_PROPERTY(int unreadCount READ unreadCount NOTIFY unreadCountChanged)
     Q_PROPERTY(int attemptCount READ attemptCount NOTIFY attemptCountChanged)
     Q_PROPERTY(int rejectedCount READ rejectedCount NOTIFY rejectedCountChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
@@ -88,6 +89,7 @@ public:
     bool screenLocked() const { return m_screenLocked; }
     int liveCount() const { return m_live.size(); }
     int historyCount() const { return m_history.size(); }
+    int unreadCount() const;
     int attemptCount() const { return m_attemptCount; }
     int rejectedCount() const { return m_rejectedCount; }
     QString lastError() const { return m_lastError; }
@@ -97,6 +99,8 @@ public:
     Q_INVOKABLE void release();
     Q_INVOKABLE void dismissNotification(uint id);
     Q_INVOKABLE void invokeAction(uint id, const QString &actionKey);
+    Q_INVOKABLE void removeHistoryItem(uint id);
+    Q_INVOKABLE void markHistoryRead();
     Q_INVOKABLE void clearHistory();
     Q_INVOKABLE static QString sanitizeAppIcon(const QString &raw, bool *isFile = nullptr);
 
@@ -121,6 +125,7 @@ signals:
     void screenLockedChanged();
     void liveChanged();
     void historyChanged();
+    void unreadCountChanged();
     void attemptCountChanged();
     void rejectedCountChanged();
     void lastErrorChanged();
@@ -164,6 +169,7 @@ private:
         QString body;
         qint64 createdMs = 0;
         int byteSize = 0;
+        bool unread = true;
     };
     struct InhibitorEntry {
         QString caller;
@@ -184,7 +190,7 @@ private:
     void subscribeScreenSaver();
     void unsubscribeScreenSaver();
     void rescheduleExpiry();
-    void appendHistory(const LiveItem &item);
+    void appendHistory(const LiveItem &item, bool isReplacement);
     void removeLiveAt(int index, uint closeReason);
     static QString clampPlainText(const QString &value, int maxChars);
     static int measureLiveBytes(const LiveItem &item);
@@ -205,6 +211,7 @@ private:
     uint m_nextCookie = 1;
     int m_liveBytes = 0;
     int m_historyBytes = 0;
+    int m_unreadCount = 0;
     int m_attemptCount = 0;
     int m_rejectedCount = 0;
     bool m_enabled = false;

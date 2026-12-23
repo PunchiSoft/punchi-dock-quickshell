@@ -49,6 +49,7 @@ Item {
     readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
     readonly property var menuButton: punchiButton
     property bool controlCenterKeepOpen: false
+    property bool notificationFallbackHistoryEnabled: false
     signal controlCenterKeepOpenRequested(bool value)
     property string controlCenterLayout: "compact"
     property var panelItemModes: ({})
@@ -140,6 +141,19 @@ Item {
     // whether the full date, its brief form or only the time fits.
     readonly property var desktopPeek: root.controls && root.controls.desktopPeek ? root.controls.desktopPeek : null
     readonly property var notificationHistory: root.controls?.notificationHistory ?? null
+    readonly property var notificationFallback: root.controls?.notificationFallback ?? null
+    readonly property bool fallbackHistoryActive: !!(root.notificationFallback
+        && root.notificationFallback.owning
+        && root.notificationFallbackHistoryEnabled
+        && !root.notificationFallback.screenLocked)
+    readonly property int fallbackUnreadCount: root.fallbackHistoryActive
+        ? Math.max(0, Number(root.notificationFallback.unreadCount || 0)) : 0
+    onFallbackHistoryActiveChanged: {
+        if (!root.fallbackHistoryActive && notificationHistoryPopup.openRequested) {
+            notificationHistoryPopup.suppressFocusRestore = true
+            notificationHistoryPopup.close()
+        }
+    }
     readonly property real notificationBellReservation: notificationBell.visible
         ? notificationBell.implicitWidth + barRow.spacing : 0
     readonly property real desktopPeekReservation: desktopPeekButton.visible
@@ -169,12 +183,14 @@ Item {
     readonly property string canonicalClockText: root.clockText.replace(/[0-9]/g, "0")
     readonly property string clockAccessibleName: root.now.toLocaleString(Qt.locale(),
         Locale.LongFormat)
-    readonly property var visiblePopup: trayMenuPopup.visible ? trayMenuPopup
+    readonly property var visiblePopup: notificationHistoryPopup.visible ? notificationHistoryPopup
+        : trayMenuPopup.visible ? trayMenuPopup
         : trayOverflowPopup.visible ? trayOverflowPopup
         : entryPopup.visible ? entryPopup : quickControlsPopup.visible ? quickControlsPopup
         : calendarPopup.visible ? calendarPopup
         : menuPopup.visible ? menuPopup : null
-    readonly property var activePopup: trayMenuPopup.openRequested ? trayMenuPopup
+    readonly property var activePopup: notificationHistoryPopup.openRequested ? notificationHistoryPopup
+        : trayMenuPopup.openRequested ? trayMenuPopup
         : trayOverflowPopup.openRequested ? trayOverflowPopup
         : entryPopup.openRequested ? entryPopup : quickControlsPopup.openRequested ? quickControlsPopup
         : calendarPopup.openRequested ? calendarPopup
@@ -285,6 +301,8 @@ Item {
     }
     function closePopups(): void {
         root.cancelPendingTrayMenu()
+        notificationHistoryPopup.suppressFocusRestore = true
+        notificationHistoryPopup.close()
         trayMenuPopup.suppressFocusRestore = true
         trayMenuPopup.close()
         trayOverflowPopup.suppressFocusRestore = true
@@ -298,7 +316,7 @@ Item {
     function preparePopupSwitch(next: var): void {
         if (next !== trayMenuPopup) root.cancelPendingTrayMenu()
         // A fading card stays mapped but must not take back the new card's focus.
-        for (const popup of [menuPopup, quickControlsPopup, calendarPopup, entryPopup, trayMenuPopup, trayOverflowPopup]) {
+        for (const popup of [menuPopup, quickControlsPopup, calendarPopup, entryPopup, trayMenuPopup, trayOverflowPopup, notificationHistoryPopup]) {
             if (popup === next || !popup.visible) continue
             popup.suppressFocusRestore = true
             popup.close()
@@ -754,21 +772,64 @@ Item {
             PunchiTopBarButton {
                 id: notificationBell
                 objectName: "topBarNotifications"
-                visible: !!root.notificationHistory?.available
+                visible: (!!root.notificationHistory?.available || root.fallbackHistoryActive)
                     && PanelItems.inPanel(root.panelItemModes, root.panelShowAll, "notifications", true)
                 pointerHovered: root.pointerOver(notificationBell)
+                selected: notificationHistoryPopup.openRequested
                 selectionActive: root.popupOpen
                 tooltipAnchorFloorY: root.popupAnchorFloorY
                 iconName: "notification-inactive-symbolic"
                 fallbackIconName: "notifications"
                 text: qsTr("Notifications")
-                toolTipText: text
+                accessibleName: root.fallbackUnreadCount > 0
+                    ? qsTr("Notifications (%n unread)", "", root.fallbackUnreadCount)
+                    : qsTr("Notifications")
+                toolTipText: accessibleName
                 showLabel: false
                 iconSize: root.effectiveIconSize
                 motionEnabled: !root.reducedMotion
                 onClicked: {
+                    if (root.fallbackHistoryActive) {
+                        if (notificationHistoryPopup.openRequested) {
+                            notificationHistoryPopup.close()
+                        } else {
+                            root.preparePopupSwitch(notificationHistoryPopup)
+                            if (root.notificationFallback)
+                                root.notificationFallback.markHistoryRead()
+                            notificationHistoryPopup.open()
+                        }
+                        return
+                    }
                     if (root.notificationHistory?.open())
                         root.preparePopupSwitch(null)
+                }
+
+                Rectangle {
+                    id: notificationUnreadBadge
+                    objectName: "topBarNotificationsBadge"
+                    visible: root.fallbackUnreadCount > 0
+                    z: 2
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: Math.max(0, Math.round(Kirigami.Units.smallSpacing * 0.5))
+                    anchors.rightMargin: Math.max(0, Math.round(Kirigami.Units.smallSpacing * 0.5))
+                    height: Math.max(14, unreadBadgeLabel.implicitHeight)
+                    width: Math.max(height, unreadBadgeLabel.implicitWidth + 6)
+                    radius: height / 2
+                    color: Kirigami.Theme.highlightColor
+                    Accessible.ignored: true
+
+                    Label {
+                        id: unreadBadgeLabel
+                        anchors.centerIn: parent
+                        text: root.fallbackUnreadCount > 99 ? "99+" : String(root.fallbackUnreadCount)
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pixelSize: Math.max(9, Kirigami.Units.smallSpacing * 2 + 1)
+                        font.weight: Font.Bold
+                        color: Kirigami.Theme.highlightedTextColor
+                        textFormat: Text.PlainText
+                        Accessible.ignored: true
+                    }
                 }
             }
             PunchiTopBarButton {
@@ -1442,6 +1503,59 @@ Item {
                     onMenuRequested: key => root.requestTrayMenu(key)
                     onItemModeRequested: (appKey, mode) => root.trayItemModeRequested(appKey, mode)
                     onCloseRequested: trayOverflowPopup.close()
+                }
+            }
+        }
+    }
+    PunchiTopBarPopup {
+        id: notificationHistoryPopup
+        objectName: "topBarNotificationHistoryPopup"
+        parent: root
+        anchorItem: notificationBell
+        minimumAnchorBottomY: root.popupAnchorFloorY
+        alignment: "center"
+        keepBelowAnchor: true
+        availableBottom: root.workArea.height > 0
+            ? root.workArea.y + root.workArea.height - notificationHistoryPopup.screenMargin
+            : notificationHistoryPopup.windowHeight - notificationHistoryPopup.screenMargin
+        preferredWidth: Math.min(Math.round(Kirigami.Units.gridUnit * 21),
+            Math.max(Kirigami.Units.gridUnit * 14, notificationHistoryPopup.boundsWidth))
+        revealOnOpen: true
+        reducedMotion: root.reducedMotion
+        readonly property real usableHeight: Math.max(0,
+            notificationHistoryPopup.availableBottom
+            - (notificationHistoryPopup.anchorBottomY + notificationHistoryPopup.anchorGap)
+            - notificationHistoryPopup.tailHeight - notificationHistoryPopup.inset * 2)
+        readonly property real chromeReserve: notificationHistoryLoader.item
+            ? (notificationHistoryLoader.item as PunchiNotificationHistoryContent).chromeHeight
+            : Kirigami.Units.gridUnit * 4.5
+        readonly property real maxHistoryListHeight: Math.max(Kirigami.Units.gridUnit * 6,
+            Math.min(Kirigami.Units.gridUnit * 22,
+                Math.round((notificationHistoryPopup.usableHeight
+                    - notificationHistoryPopup.chromeReserve) * 0.72)))
+        Loader {
+            id: notificationHistoryLoader
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            active: notificationHistoryPopup.visible || notificationHistoryPopup.openRequested
+            function focusFirst(): void {
+                if (item && typeof item.focusFirst === "function") item.focusFirst()
+            }
+            sourceComponent: Component {
+                PunchiNotificationHistoryContent {
+                    entries: root.fallbackHistoryActive && root.notificationFallback
+                        ? root.notificationFallback.history : []
+                    maxListHeight: notificationHistoryPopup.maxHistoryListHeight
+                    active: notificationHistoryPopup.visible && notificationHistoryPopup.openRequested
+                    reducedMotion: root.reducedMotion
+                    onRemoveRequested: id => {
+                        if (root.notificationFallback)
+                            root.notificationFallback.removeHistoryItem(id)
+                    }
+                    onClearAllRequested: {
+                        if (root.notificationFallback)
+                            root.notificationFallback.clearHistory()
+                    }
                 }
             }
         }

@@ -236,6 +236,8 @@ PanelWindow {
         menuButtonShowText: root.settings ? root.settings.topBarMenuButtonShowText : true
         menuButtonText: root.settings ? root.settings.topBarMenuButtonText : ""
         controlCenterKeepOpen: root.settings ? root.settings.controlCenterKeepOpen : false
+        notificationFallbackHistoryEnabled: root.settings
+            ? root.settings.notificationFallbackHistoryEnabled : false
         onControlCenterKeepOpenRequested: function(value) {
             if (root.settings) root.settings.controlCenterKeepOpen = value
         }

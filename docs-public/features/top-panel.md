@@ -461,7 +461,13 @@ the KDE pairing wizard.
   / 512 KiB, no retained images, no disk persistence), honors KDE
   `Inhibit`/`UnInhibit`/`Inhibited` with caller-scoped cookies, fails closed
   on screen lock or unknown lock state, and releases immediately on handover,
-  opt-out, panel disable, or shutdown. Disabling the setting reverts to
+  opt-out, panel disable, or shutdown. When both fallback ownership and
+  **In-memory notification history** are active and unlocked, the existing
+  top-panel bell exposes a lazy-loaded `PunchiBalloonSurface` history list
+  (`PunchiNotificationHistoryContent`) sized dynamically to `workArea` with
+  per-item dismissal, **Clear all**, in-place `replacesId` updates, an unread
+  count badge cleared on open/clear/lock, and a single 60-second timestamp
+  timer active only while the balloon is open. Disabling the setting reverts to
   passive observation without restarting Plasma.
 - Standard WPA/PSK/SAE passphrase connections use NetworkManager's
   `AddAndActivateConnection` D-Bus flow via `WifiConnector` (honoring the

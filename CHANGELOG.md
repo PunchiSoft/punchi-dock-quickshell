@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add a lazy-loaded, `workArea`-clamped notification history balloon under the
+  existing top-panel bell when the opt-in fallback server owns
+  `org.freedesktop.Notifications` and in-memory history is enabled
+  (`PunchiNotificationHistoryContent`, `NotificationFallbackServer`), adding
+  in-place `replacesId` updates, per-item `removeHistoryItem`, an `unreadCount`
+  badge cleared on open/clear/lock, plain-text rendering with safe allowlisted
+  icons, and a single 60-second timestamp timer that runs only while open.
+
 - Show fallback notification action buttons cleanly from nested
   `QVariantList` entries, trigger `"default"` on clicking the popup body
   without duplicating named buttons (e.g. `Show`), and validate/normalize

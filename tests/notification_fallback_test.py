@@ -118,6 +118,7 @@ ShellRoot {
                 screenLocked: server.screenLocked,
                 liveCount: server.liveCount,
                 historyCount: server.historyCount,
+                unreadCount: server.unreadCount,
                 attemptCount: server.attemptCount,
                 rejectedCount: server.rejectedCount,
                 lastError: server.lastError,
@@ -135,6 +136,8 @@ ShellRoot {
         function setManualDnd(active: bool): bool { server.manualDndActive = active; return true }
         function dismiss(id: int): bool { server.dismissNotification(id); return true }
         function action(id: int, key: string): bool { server.invokeAction(id, key); return true }
+        function removeHistory(id: int): bool { server.removeHistoryItem(id); return true }
+        function markRead(): bool { server.markHistoryRead(); return true }
         function clearHistory(): bool { server.clearHistory(); return true }
         function release(): bool { server.release(); return true }
     }
@@ -264,19 +267,48 @@ ShellRoot {
                 cookie_bus.close()
             state = wait_for(shell, lambda s: s['inhibited'] is False)
 
-            # 7. Optional in-memory history capped at 50, cleared on lock & clearHistory.
+            # 7. Optional in-memory history capped at 50, replacesId deduplication,
+            # single removal preserving live items, unreadCount semantics, and clear on lock.
             ipc(shell, 'configure', 'true', 'true', 'absent', 'true')
             state = wait_for(shell, lambda s: s['historyEnabled'] is True)
             caps = [str(c) for c in iface.GetCapabilities()]
             assert 'persistence' in caps, caps
+            # Atomic replacement updates history in place without duplicating or double-counting unread.
+            rep_id = int(iface.Notify('RepApp', 0, '', 'Step 1', 'First', [], {}, 0))
+            state = wait_for(shell, lambda s: s['historyCount'] == 1 and s['unreadCount'] == 1)
+            rep_id2 = int(iface.Notify('RepApp', rep_id, '', 'Step 2', 'Second', [], {}, 0))
+            assert rep_id2 == rep_id
+            state = wait_for(shell, lambda s: s['history'][0]['summary'] == 'Step 2')
+            assert state['historyCount'] == 1 and state['unreadCount'] == 1, state
+            # Removing one history item keeps the live popup intact and decrements unread.
+            ipc(shell, 'removeHistory', str(rep_id))
+            state = wait_for(shell, lambda s: s['historyCount'] == 0 and s['unreadCount'] == 0)
+            assert state['liveCount'] >= 1, state
+            iface.CloseNotification(rep_id)
+            # Filling beyond 50 caps history and unreadCount at 50, newest first.
             for i in range(60):
                 hid = int(iface.Notify('HistApp', 0, '', f'Hist {i}', 'b', [], {}, 0))
                 iface.CloseNotification(hid)
             state = wait_for(shell, lambda s: s['historyCount'] == 50)
             assert state['history'][0]['summary'] == 'Hist 59', state['history'][0]
+            assert state['unreadCount'] == 50, state
+            # markHistoryRead resets unreadCount without clearing history.
+            ipc(shell, 'markRead')
+            state = wait_for(shell, lambda s: s['unreadCount'] == 0)
+            assert state['historyCount'] == 50, state
+            # Replacing a read entry does not re-increment unreadCount.
+            live_read = int(iface.Notify('ReadApp', 0, '', 'Initial', 'b', [], {}, 0))
+            wait_for(shell, lambda s: s['unreadCount'] == 1)
+            ipc(shell, 'markRead')
+            wait_for(shell, lambda s: s['unreadCount'] == 0)
+            iface.Notify('ReadApp', live_read, '', 'Edited', 'b2', [], {}, 0)
+            state = wait_for(shell, lambda s: s['history'][0]['summary'] == 'Edited')
+            assert state['unreadCount'] == 0, state
+            iface.CloseNotification(live_read)
+            # Lock clears both history and unreadCount.
             screensaver.ActiveChanged(True)
             state = wait_for(shell, lambda s: s['screenLocked'] is True and s['historyCount'] == 0)
-            assert state['popups'] == []
+            assert state['unreadCount'] == 0 and state['popups'] == [], state
 
             # 8. Handover to another daemon releases ownership without reclaiming.
             external_bus = dbus.SessionBus(private=True)
