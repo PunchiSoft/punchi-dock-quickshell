@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Emit only app-icon payloads referenced by the final application snapshot so
+  closing a window with a distinct pixmap never leaves its sibling's token
+  unsent (`snapshot.h`), and replace the periodic `sleep 0.2` instance-lock
+  watcher in `scripts-user/start.sh` with blocking `os.pidfd_open` polling
+  keeping the Bash fallback when unavailable.
+
 - Add a bottom-dock multi-window preview carousel (`A16`) backed by exact
   window handles for group listing, capture, strict activation, and closing
   without falling back to sibling windows, extract shared wheel paging and

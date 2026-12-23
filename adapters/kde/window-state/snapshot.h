@@ -80,6 +80,7 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model,
     QMap<QString, QByteArray> *iconPayloads = nullptr)
 {
     QMap<QString, QJsonObject> applications;
+    QMap<QString, QByteArray> candidatePayloads;
     QMap<QString, int> minimizedCounts;
     QMap<QString, int> windowCounts;
     const auto roles = model.roleNames();
@@ -104,10 +105,10 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model,
                     const QString token = QStringLiteral("icon-")
                         + QString::fromLatin1(QCryptographicHash::hash(png,
                             QCryptographicHash::Sha256).toHex().left(16));
-                    if (iconPayloads->contains(token) || iconPayloads->size() < 128) {
-                        iconPayloads->insert(token, png);
+                    if (!candidatePayloads.contains(token) && candidatePayloads.size() < 256)
+                        candidatePayloads.insert(token, png);
+                    if (candidatePayloads.contains(token))
                         iconToken = token;
-                    }
                 }
             }
         }
@@ -127,9 +128,20 @@ inline QJsonArray runningApplicationEntries(const QAbstractItemModel &model,
             if (minimized && minimizedCounts.value(id) < 4096) ++minimizedCounts[id];
         }
     }
+    // Emit only tokens actually referenced by the final application entries so
+    // the sender never marks an unreferenced sibling window's icon as sent (A10).
     for (auto it = applications.begin(); it != applications.end(); ++it) {
         it.value().insert(QStringLiteral("minimizedCount"), minimizedCounts.value(it.key()));
         it.value().insert(QStringLiteral("windowCount"), windowCounts.value(it.key()));
+        if (!iconPayloads) continue;
+        const QString chosenToken = it.value().value(QStringLiteral("iconToken")).toString();
+        if (chosenToken.isEmpty()) continue;
+        if (iconPayloads->contains(chosenToken)) continue;
+        if (iconPayloads->size() < 128 && candidatePayloads.contains(chosenToken)) {
+            iconPayloads->insert(chosenToken, candidatePayloads.value(chosenToken));
+        } else {
+            it.value().remove(QStringLiteral("iconToken"));
+        }
     }
     QJsonArray result;
     for (auto entry : applications) {

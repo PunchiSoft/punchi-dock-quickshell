@@ -193,6 +193,36 @@ private slots:
         multiSize.addPixmap(QPixmap::fromImage(oversized));
         const QImage chosen = QImage::fromData(encodeAppIconPng(multiSize), "PNG");
         QCOMPARE(chosen.size(), QSize(128, 128));
+
+        // A10: Two windows sharing one desktopId with distinct pixmaps must emit
+        // only the token referenced by the snapshot, and switch cleanly when the
+        // first window closes.
+        auto *secondItem = new QStandardItem;
+        secondItem->setData(true, Qt::UserRole + 1);
+        secondItem->setData(false, Qt::UserRole + 2);
+        secondItem->setData(QStringLiteral("ThirdPartyApp"), Qt::UserRole + 3);
+        secondItem->setData(QStringLiteral("third-party-app"), Qt::UserRole + 4);
+        QImage imageB(64, 64, QImage::Format_ARGB32);
+        imageB.fill(Qt::yellow);
+        secondItem->setData(QIcon(QPixmap::fromImage(imageB)), Qt::DecorationRole);
+        model.appendRow(secondItem);
+
+        QMap<QString, QByteArray> dualPayloads;
+        const QJsonArray dualEntries = runningApplicationEntries(model, &dualPayloads);
+        QCOMPARE(dualEntries.size(), 1);
+        const QString tokenA = dualEntries.at(0).toObject().value(QStringLiteral("iconToken")).toString();
+        QCOMPARE(tokenA, token);
+        QCOMPARE(dualPayloads.size(), 1);
+        QVERIFY(dualPayloads.contains(tokenA));
+
+        model.removeRow(0);
+        QMap<QString, QByteArray> afterClosePayloads;
+        const QJsonArray afterClose = runningApplicationEntries(model, &afterClosePayloads);
+        QCOMPARE(afterClose.size(), 1);
+        const QString tokenB = afterClose.at(0).toObject().value(QStringLiteral("iconToken")).toString();
+        QVERIFY(!tokenB.isEmpty() && tokenB != tokenA);
+        QCOMPARE(afterClosePayloads.size(), 1);
+        QVERIFY(afterClosePayloads.contains(tokenB));
     }
     void appIconRotationReproducesAndPreserves128AndSharedTokens() {
         auto makePngBase64 = [](int idx) -> QString {
