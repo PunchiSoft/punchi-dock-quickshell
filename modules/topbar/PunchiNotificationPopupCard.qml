@@ -15,6 +15,7 @@ Item {
     property var entryData: ({})
     property bool hasTopTail: false
     property PunchiTooltipStyle balloonMetrics: PunchiTooltipStyle {}
+    property real maxActionsHeight: Kirigami.Units.gridUnit * 6
 
     signal dismissRequested(int id)
     signal actionRequested(int id, string actionKey)
@@ -34,6 +35,11 @@ Item {
         && String(card.entryData.appIcon).length > 0)
     readonly property bool appIconIsFile: card.entryData.appIconIsFile === true
     readonly property bool hasDefaultAction: card.entryData.hasDefaultAction === true
+    readonly property string summaryText: String(card.entryData.summary || "")
+    readonly property string bodyText: String(card.entryData.body || "")
+    readonly property bool hasSummary: card.summaryText.length > 0
+    readonly property bool hasBody: card.bodyText.length > 0
+    readonly property bool hasTextContent: card.hasSummary || card.hasBody
 
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
@@ -119,23 +125,24 @@ Item {
         }
 
         Item {
+            objectName: "fallbackPopupTextContainer-" + card.notificationId
             Layout.fillWidth: true
-            implicitHeight: textColumn.implicitHeight
-            visible: textColumn.visible
+            implicitHeight: card.hasTextContent ? textColumn.implicitHeight : 0
+            visible: card.hasTextContent
 
             ColumnLayout {
                 id: textColumn
                 anchors.left: parent.left
                 anchors.right: parent.right
                 spacing: Kirigami.Units.smallSpacing
-                visible: summaryLabel.visible || bodyLabel.visible
+                visible: card.hasTextContent
 
                 Label {
                     id: summaryLabel
                     objectName: "fallbackPopupSummary-" + card.notificationId
                     Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: String(card.entryData.summary || "")
+                    visible: card.hasSummary
+                    text: card.summaryText
                     font.family: Kirigami.Theme.defaultFont.family
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize
                     font.weight: Font.DemiBold
@@ -150,8 +157,8 @@ Item {
                     id: bodyLabel
                     objectName: "fallbackPopupBody-" + card.notificationId
                     Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: String(card.entryData.body || "")
+                    visible: card.hasBody
+                    text: card.bodyText
                     color: Kirigami.Theme.textColor
                     wrapMode: Text.WordWrap
                     maximumLineCount: 4
@@ -163,25 +170,80 @@ Item {
             MouseArea {
                 objectName: "fallbackPopupBodyClick-" + card.notificationId
                 anchors.fill: parent
-                enabled: card.hasDefaultAction
-                cursorShape: card.hasDefaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor
+                enabled: card.hasDefaultAction && card.hasTextContent
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: card.actionRequested(card.notificationId, "default")
             }
         }
 
-        Flow {
+        Flickable {
+            id: actionsFlick
+            objectName: "fallbackPopupActionsFlick-" + card.notificationId
             Layout.fillWidth: true
+            Layout.preferredHeight: card.actionList.length === 0
+                ? 0
+                : Math.min(Math.ceil(actionsFlow.implicitHeight),
+                    Math.max(Kirigami.Units.gridUnit * 2, card.maxActionsHeight))
             visible: card.actionList.length > 0
-            spacing: Kirigami.Units.smallSpacing
+            clip: true
+            interactive: actionsFlick.contentHeight > actionsFlick.height + 1
+            contentWidth: actionsFlick.width
+            contentHeight: Math.ceil(actionsFlow.implicitHeight)
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
+            ScrollBar.vertical: PunchiVerticalScrollBar {
+                id: actionsScrollBar
+                objectName: "fallbackPopupActionsScrollBar-" + card.notificationId
+            }
 
-            Repeater {
-                model: card.actionList
-                delegate: Button {
-                    required property var modelData
-                    objectName: "fallbackPopupAction-" + card.notificationId + "-" + String(modelData.key || "")
-                    PunchiPointerCursor {}
-                    text: String(modelData.label || modelData.key || "")
-                    onClicked: card.actionRequested(card.notificationId, String(modelData.key || ""))
+            Flow {
+                id: actionsFlow
+                objectName: "fallbackPopupActionsFlow-" + card.notificationId
+                width: Math.max(0, actionsFlick.width - actionsScrollBar.clearance)
+                spacing: Kirigami.Units.smallSpacing
+
+                Repeater {
+                    model: card.actionList
+                    delegate: Button {
+                        id: actionButton
+                        required property var modelData
+                        readonly property string actionKey: String(actionButton.modelData.key || "")
+                        readonly property string actionLabel: String(
+                            actionButton.modelData.label || actionButton.modelData.key || "")
+                        readonly property real availableButtonWidth: Math.max(0, actionsFlow.width)
+                        readonly property bool labelTruncated: actionLabelItem.truncated
+
+                        objectName: "fallbackPopupAction-" + card.notificationId + "-" + actionButton.actionKey
+                        PunchiPointerCursor {}
+                        text: actionButton.actionLabel
+                        width: actionButton.availableButtonWidth > 0
+                            ? Math.min(Math.ceil(actionButton.implicitWidth), actionButton.availableButtonWidth)
+                            : Math.ceil(actionButton.implicitWidth)
+                        focusPolicy: Qt.NoFocus
+                        Accessible.name: actionButton.actionLabel
+                        onClicked: card.actionRequested(card.notificationId, actionButton.actionKey)
+
+                        contentItem: Label {
+                            id: actionLabelItem
+                            text: actionButton.text
+                            font: actionButton.font
+                            color: actionButton.enabled
+                                ? Kirigami.Theme.textColor
+                                : Kirigami.Theme.disabledTextColor
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+
+                        PunchiBalloonTooltip {
+                            objectName: "fallbackPopupActionTooltip-" + card.notificationId + "-" + actionButton.actionKey
+                            targetItem: actionButton
+                            text: actionButton.actionLabel
+                            textFormat: Text.PlainText
+                            visible: actionButton.hovered && actionButton.labelTruncated
+                        }
+                    }
                 }
             }
         }

@@ -153,4 +153,72 @@ TestCase {
         verify(view.listHeight > 160)
         verify(view.listHeight <= 360 + 1, "Expected listHeight <= 360: " + view.listHeight)
     }
+
+    function test_scrollAnchorPreservedOnEditAndDeletion() {
+        const now = 1700000000000
+        let entries = makeEntries(50, now)
+        const view = createTemporaryObject(historyFixture, test, {
+            active: true,
+            nowMs: now,
+            maxListHeight: 240,
+            entries: entries
+        })
+        verify(view !== null)
+        waitForRendering(view)
+
+        const list = findChild(view, "notificationHistoryList")
+        verify(list !== null)
+        list.forceLayout()
+        verify(list.contentHeight > 1000, "Expected tall list, got " + list.contentHeight)
+        list.contentY = 800
+        waitForRendering(view)
+        const beforeY = list.contentY
+        verify(Math.abs(beforeY - 800) <= 1, "Expected contentY near 800, got " + beforeY)
+
+        const anchorIdx = list.indexAt(Math.max(1, list.width * 0.5), list.contentY + list.spacing + 1)
+        verify(anchorIdx > 1, "Expected scrolled anchor index > 1, got " + anchorIdx)
+        const anchorId = entries[anchorIdx].id
+        const anchorItemBefore = list.itemAtIndex(anchorIdx)
+        verify(anchorItemBefore !== null)
+        const anchorOffsetBefore = anchorItemBefore.y - list.contentY
+
+        // 1. Editing an entry below keeps contentY unchanged.
+        const edited = entries.slice()
+        const editIndex = Math.min(edited.length - 1, Math.max(34, anchorIdx + 5))
+        edited[editIndex] = Object.assign({}, edited[editIndex], {
+            body: "Updated body line"
+        })
+        view.entries = edited
+        waitForRendering(view)
+        verify(Math.abs(list.contentY - beforeY) <= 1,
+            "Edit moved contentY from " + beforeY + " to " + list.contentY)
+
+        // 2. Deleting a row above keeps the anchor item at the same viewport offset.
+        const removedAbove = edited.slice(1)
+        const expectedNeighborId = removedAbove[anchorIdx - 1].id
+        compare(expectedNeighborId, anchorId)
+        view.entries = removedAbove
+        waitForRendering(view)
+        list.forceLayout()
+        const anchorItemAfter = list.itemAtIndex(anchorIdx - 1)
+        verify(anchorItemAfter !== null)
+        const anchorOffsetAfter = anchorItemAfter.y - list.contentY
+        verify(Math.abs(anchorOffsetAfter - anchorOffsetBefore) <= 2,
+            "Anchor shifted from " + anchorOffsetBefore + " to " + anchorOffsetAfter)
+
+        // 3. Deleting the anchor row selects its neighbor cleanly without jumping to top.
+        const neighborId = removedAbove[anchorIdx].id
+        const withoutAnchor = removedAbove.filter(row => row.id !== anchorId)
+        view.entries = withoutAnchor
+        waitForRendering(view)
+        list.forceLayout()
+        verify(list.contentY > 100, "Deleting anchor reset scroll to " + list.contentY)
+        const newTopIdx = list.indexAt(Math.max(1, list.width * 0.5), list.contentY + list.spacing + 1)
+        verify(newTopIdx >= 0)
+        compare(withoutAnchor[newTopIdx].id, neighborId)
+
+        // 4. Closing stops the relative timestamp timer.
+        view.active = false
+        compare(view.timerRunning, false)
+    }
 }

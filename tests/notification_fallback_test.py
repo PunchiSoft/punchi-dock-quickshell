@@ -341,6 +341,31 @@ ShellRoot {
             state = wait_for(shell, lambda s: s['history'][0]['summary'] == 'Edited')
             assert state['unreadCount'] == 0, state
             iface.CloseNotification(live_read)
+            # A07a: Replacing an older entry updates in place without jumping to the top
+            # and preserves its unread/read state.
+            state = read_state(shell)
+            for popup in state['popups'][:2]:
+                iface.CloseNotification(popup['id'])
+            wait_for(shell, lambda s: s['liveCount'] <= 30)
+            ipc(shell, 'clearHistory')
+            wait_for(shell, lambda s: s['historyCount'] == 0)
+            ord_a = int(iface.Notify('OrdApp', 0, '', 'Order A', 'body a', [], {}, 0))
+            ord_b = int(iface.Notify('OrdApp', 0, '', 'Order B', 'body b', [], {}, 0))
+            state = wait_for(shell, lambda s: s['historyCount'] == 2)
+            assert [h['summary'] for h in state['history']] == ['Order B', 'Order A'], state['history']
+            assert state['unreadCount'] == 2, state
+            iface.Notify('OrdApp', ord_a, '', 'Order A2', 'body a2', [], {}, 0)
+            state = wait_for(shell, lambda s: any(h['summary'] == 'Order A2' for h in s['history']))
+            assert [h['summary'] for h in state['history']] == ['Order B', 'Order A2'], state['history']
+            assert state['unreadCount'] == 2, state
+            ipc(shell, 'markRead')
+            wait_for(shell, lambda s: s['unreadCount'] == 0)
+            iface.Notify('OrdApp', ord_a, '', 'Order A3', 'body a3', [], {}, 0)
+            state = wait_for(shell, lambda s: any(h['summary'] == 'Order A3' for h in s['history']))
+            assert [h['summary'] for h in state['history']] == ['Order B', 'Order A3'], state['history']
+            assert state['unreadCount'] == 0, state
+            iface.CloseNotification(ord_a)
+            iface.CloseNotification(ord_b)
             # Lock clears both history and unreadCount.
             screensaver.ActiveChanged(True)
             state = wait_for(shell, lambda s: s['screenLocked'] is True and s['historyCount'] == 0)

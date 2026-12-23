@@ -47,11 +47,165 @@ ColumnLayout {
         }
     }
 
+    ListModel {
+        id: historyModel
+    }
+
+    function normalizedEntries(raw: var): var {
+        if (!raw || typeof raw.length !== "number") return []
+        const out = []
+        const seen = {}
+        for (let i = 0; i < raw.length; ++i) {
+            const entry = raw[i]
+            if (!entry) continue
+            const nid = Number(entry.id || 0)
+            if (seen[nid]) continue
+            seen[nid] = true
+            out.push({
+                notificationId: nid,
+                appName: String(entry.appName || ""),
+                appIcon: entry.appIcon ? String(entry.appIcon) : "",
+                appIconIsFile: entry.appIconIsFile === true,
+                summary: String(entry.summary || ""),
+                body: String(entry.body || ""),
+                createdMs: Number(entry.createdMs || 0)
+            })
+        }
+        return out
+    }
+
+    function firstVisibleAnchorIndex(): int {
+        if (historyList.count === 0) return -1
+        const probeX = Math.max(1, historyList.width * 0.5)
+        const probeY = Math.max(0, historyList.contentY)
+        let idx = historyList.indexAt(probeX, probeY)
+        if (idx < 0 && historyList.spacing > 0) {
+            idx = historyList.indexAt(probeX, probeY + historyList.spacing + 1)
+        }
+        return idx
+    }
+
+    function findModelIndexById(targetId: int): int {
+        for (let i = 0; i < historyModel.count; ++i) {
+            if (historyModel.get(i).notificationId === targetId) return i
+        }
+        return -1
+    }
+
+    function syncRowAt(index: int, nextRow: var): void {
+        const current = historyModel.get(index)
+        if (current.appName !== nextRow.appName)
+            historyModel.setProperty(index, "appName", nextRow.appName)
+        if (current.appIcon !== nextRow.appIcon)
+            historyModel.setProperty(index, "appIcon", nextRow.appIcon)
+        if (current.appIconIsFile !== nextRow.appIconIsFile)
+            historyModel.setProperty(index, "appIconIsFile", nextRow.appIconIsFile)
+        if (current.summary !== nextRow.summary)
+            historyModel.setProperty(index, "summary", nextRow.summary)
+        if (current.body !== nextRow.body)
+            historyModel.setProperty(index, "body", nextRow.body)
+        if (current.createdMs !== nextRow.createdMs)
+            historyModel.setProperty(index, "createdMs", nextRow.createdMs)
+    }
+
+    function syncHistoryModel(): void {
+        const nextRows = root.normalizedEntries(root.entries)
+        const nextIdSet = {}
+        for (let i = 0; i < nextRows.length; ++i) {
+            nextIdSet[nextRows[i].notificationId] = true
+        }
+
+        // Preserve the reader's visible anchor only when scrolled down.
+        const preserveScroll = historyList.count > 0 && historyList.contentY > 1
+        let anchorId = -1
+        let anchorOffset = 0
+        const fallbackCandidates = []
+        if (preserveScroll) {
+            const anchorIndex = root.firstVisibleAnchorIndex()
+            if (anchorIndex >= 0 && anchorIndex < historyModel.count) {
+                anchorId = historyModel.get(anchorIndex).notificationId
+                const anchorItem = historyList.itemAtIndex(anchorIndex)
+                anchorOffset = anchorItem ? (anchorItem.y - historyList.contentY) : 0
+                for (let k = anchorIndex + 1; k < historyModel.count; ++k) {
+                    fallbackCandidates.push(historyModel.get(k).notificationId)
+                }
+                for (let k = anchorIndex - 1; k >= 0; --k) {
+                    fallbackCandidates.push(historyModel.get(k).notificationId)
+                }
+            }
+        }
+
+        let structuralChange = false
+        for (let i = historyModel.count - 1; i >= 0; --i) {
+            const rowId = historyModel.get(i).notificationId
+            if (!nextIdSet[rowId]) {
+                historyModel.remove(i)
+                structuralChange = true
+            }
+        }
+
+        for (let i = 0; i < nextRows.length; ++i) {
+            const nextRow = nextRows[i]
+            if (i < historyModel.count
+                && historyModel.get(i).notificationId === nextRow.notificationId) {
+                root.syncRowAt(i, nextRow)
+                continue
+            }
+            let found = -1
+            for (let j = i + 1; j < historyModel.count; ++j) {
+                if (historyModel.get(j).notificationId === nextRow.notificationId) {
+                    found = j
+                    break
+                }
+            }
+            if (found >= 0) {
+                historyModel.move(found, i, 1)
+                root.syncRowAt(i, nextRow)
+                structuralChange = true
+            } else {
+                historyModel.insert(i, nextRow)
+                structuralChange = true
+            }
+        }
+
+        if (!preserveScroll || !structuralChange || historyModel.count === 0) return
+
+        let targetId = nextIdSet[anchorId] ? anchorId : -1
+        let targetOffset = anchorOffset
+        if (targetId < 0) {
+            targetOffset = 0
+            for (let c = 0; c < fallbackCandidates.length; ++c) {
+                if (nextIdSet[fallbackCandidates[c]]) {
+                    targetId = fallbackCandidates[c]
+                    break
+                }
+            }
+        }
+        if (targetId < 0) return
+
+        const targetIndex = root.findModelIndexById(targetId)
+        if (targetIndex < 0) return
+        historyList.forceLayout()
+        let targetItem = historyList.itemAtIndex(targetIndex)
+        if (!targetItem) {
+            historyList.positionViewAtIndex(targetIndex, ListView.Beginning)
+            historyList.forceLayout()
+            targetItem = historyList.itemAtIndex(targetIndex)
+        }
+        if (!targetItem) return
+        const maxContentY = Math.max(0, historyList.contentHeight - historyList.height)
+        const desiredY = targetItem.y - targetOffset
+        historyList.contentY = Math.max(0, Math.min(maxContentY, desiredY))
+    }
+
+    onEntriesChanged: root.syncHistoryModel()
+    Component.onCompleted: root.syncHistoryModel()
+
     Timer {
         id: relativeTimeTimer
         interval: 60000
         repeat: true
-        running: root.active && root.entries.length > 0
+        running: root.active && historyModel.count > 0
         onTriggered: root.nowMs = Date.now()
     }
 
@@ -78,8 +232,8 @@ ColumnLayout {
             id: clearAllButton
             objectName: "notificationHistoryClearAll"
             PunchiPointerCursor {}
-            visible: root.entries.length > 0
-            enabled: root.entries.length > 0
+            visible: historyModel.count > 0
+            enabled: historyModel.count > 0
             text: qsTr("Clear all")
             flat: true
             focusPolicy: Qt.StrongFocus
@@ -103,7 +257,7 @@ ColumnLayout {
         Layout.topMargin: Kirigami.Units.largeSpacing
         Layout.bottomMargin: Kirigami.Units.largeSpacing
         spacing: Kirigami.Units.smallSpacing
-        visible: root.entries.length === 0
+        visible: historyModel.count === 0
 
         Kirigami.Icon {
             Layout.alignment: Qt.AlignHCenter
@@ -143,16 +297,16 @@ ColumnLayout {
         id: historyList
         objectName: "notificationHistoryList"
         Layout.fillWidth: true
-        Layout.preferredHeight: root.entries.length === 0
+        Layout.preferredHeight: historyModel.count === 0
             ? 0
             : Math.min(Math.max(0, historyList.contentHeight),
                 Math.max(Kirigami.Units.gridUnit * 4, root.maxListHeight))
-        visible: root.entries.length > 0
+        visible: historyModel.count > 0
         clip: true
         spacing: Kirigami.Units.smallSpacing
         cacheBuffer: Math.max(0, Math.round(root.maxListHeight))
         boundsBehavior: Flickable.StopAtBounds
-        model: root.entries
+        model: historyModel
         ScrollBar.vertical: PunchiVerticalScrollBar {
             id: historyScrollBar
             objectName: "notificationHistoryScrollBar"
@@ -160,18 +314,21 @@ ColumnLayout {
 
         delegate: Rectangle {
             id: rowCard
-            required property var modelData
+            required property int notificationId
+            required property string appName
+            required property string appIcon
+            required property bool appIconIsFile
+            required property string summary
+            required property string body
+            required property double createdMs
             required property int index
-            readonly property int notificationId: Number(rowCard.modelData.id || 0)
-            readonly property string rawIcon: rowCard.modelData.appIcon
-                ? String(rowCard.modelData.appIcon) : ""
+            readonly property string rawIcon: rowCard.appIcon
             readonly property bool hasAppIcon: rowCard.rawIcon.length > 0
-            readonly property bool appIconIsFile: rowCard.modelData.appIconIsFile === true
-            readonly property string appNameText: String(rowCard.modelData.appName || "")
-            readonly property string summaryText: String(rowCard.modelData.summary || "")
-            readonly property string bodyText: String(rowCard.modelData.body || "")
+            readonly property string appNameText: rowCard.appName
+            readonly property string summaryText: rowCard.summary
+            readonly property string bodyText: rowCard.body
             readonly property string timeText: root.formatRelativeTime(
-                Number(rowCard.modelData.createdMs || 0), root.nowMs)
+                rowCard.createdMs, root.nowMs)
 
             objectName: "notificationHistoryRow-" + rowCard.notificationId
             width: Math.max(0, historyList.width - historyScrollBar.clearance)
