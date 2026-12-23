@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Record in-flight KWin minimize effect transitions under an optional `pending`
+  map in `owned-settings.json` while keeping `written` at the last confirmed
+  disk state, so restoring after an interrupted second selection still recovers
+  original keys while preserving unrelated and external edits
+  (`KWinMinimizeEffectController`).
+
 - Fail closed on `org.freedesktop.ScreenSaver` handover and owner loss (with
   generation guards and owner-targeted `GetActive` calls) so fallback popups,
   history, and unread counts stay hidden during lock-service transitions, and
