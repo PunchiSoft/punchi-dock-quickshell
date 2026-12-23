@@ -1,8 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <QAbstractItemModel>
+#include <QRegularExpression>
 #include <QUrl>
 #include "../native/applications/desktopentry.h"
+
+inline bool isValidWindowHandle(const QString &handle)
+{
+    static const QRegularExpression pattern(QStringLiteral("^[A-Za-z0-9_{}-]{8,128}$"));
+    return !handle.isEmpty() && pattern.match(handle).hasMatch();
+}
+
+inline QString primaryWindowHandle(const QAbstractItemModel &model, const QModelIndex &index,
+    const QHash<int, QByteArray> &roles)
+{
+    const int winIdsRole = roles.key("WinIdList", -1);
+    if (winIdsRole < 0) return {};
+    const QVariantList values = model.data(index, winIdsRole).toList();
+    for (const QVariant &value : values) {
+        const QString handle = value.toString().trimmed();
+        if (isValidWindowHandle(handle)) return handle;
+    }
+    return {};
+}
 
 inline QString normalizedApplicationId(QString id)
 {

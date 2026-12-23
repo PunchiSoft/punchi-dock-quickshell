@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "runningapplications.h"
 #include "desktopentry.h"
+#include "../../window-state/taskidentity.h"
 #include "../windows/thumbnailimageprovider.h"
 #include <QFileInfo>
 #include <QJsonObject>
@@ -159,18 +160,27 @@ QVariantMap RunningApplications::windowActions(const QString &desktopId) const
 
 int RunningApplications::requestThumbnail(const QString &desktopId, int maxWidth, int maxHeight)
 {
+    return requestWindowThumbnail(desktopId, {}, maxWidth, maxHeight);
+}
+
+int RunningApplications::requestWindowThumbnail(const QString &desktopId, const QString &winId,
+    int maxWidth, int maxHeight)
+{
     const QString id = normalized(desktopId);
+    const QString handle = winId.trimmed();
     if (!m_available || id.isEmpty() || maxWidth < 64 || maxWidth > 1024
         || maxHeight < 64 || maxHeight > 1024 || m_process.state() != QProcess::Running
         || m_pendingThumbnails.size() >= 4 || m_process.bytesToWrite() > 16384) return 0;
+    if (!handle.isEmpty() && !isValidWindowHandle(handle)) return 0;
     do { m_nextThumbnailId = m_nextThumbnailId == INT_MAX ? 1 : m_nextThumbnailId + 1; }
     while (m_pendingThumbnails.contains(m_nextThumbnailId));
-    const QJsonObject request{{QStringLiteral("version"), 1},
+    QJsonObject request{{QStringLiteral("version"), 1},
         {QStringLiteral("type"), QStringLiteral("thumbnail")},
         {QStringLiteral("requestId"), m_nextThumbnailId},
         {QStringLiteral("desktopId"), id},
         {QStringLiteral("maxWidth"), maxWidth},
         {QStringLiteral("maxHeight"), maxHeight}};
+    if (!handle.isEmpty()) request.insert(QStringLiteral("winId"), handle);
     const QByteArray bytes = QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n';
     if (m_process.write(bytes) != bytes.size()) return 0;
     auto *timer = new QTimer(this);
@@ -180,9 +190,54 @@ int RunningApplications::requestThumbnail(const QString &desktopId, int maxWidth
     connect(timer, &QTimer::timeout, this, [this, requestId]() {
         completeThumbnail(requestId, QStringLiteral("unavailable"));
     });
-    m_pendingThumbnails.insert(requestId, {id, timer});
+    m_pendingThumbnails.insert(requestId, {id, handle, timer});
     timer->start();
     return requestId;
+}
+
+bool RunningApplications::requestWindowGroup(const QString &desktopId)
+{
+    const QString id = normalized(desktopId);
+    if (!m_available || id.isEmpty() || m_process.state() != QProcess::Running) return false;
+    m_groupGeneration = m_groupGeneration == INT_MAX ? 1 : m_groupGeneration + 1;
+    const bool changedApp = m_previewGroupDesktopId != id || !m_previewGroupWindows.isEmpty();
+    m_previewGroupDesktopId = id;
+    if (changedApp) {
+        m_previewGroupWindows.clear();
+        emit previewGroupChanged();
+    }
+    const QJsonObject request{
+        {QStringLiteral("type"), QStringLiteral("window-group")},
+        {QStringLiteral("generation"), m_groupGeneration},
+        {QStringLiteral("desktopId"), id}
+    };
+    return m_process.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n') > 0;
+}
+
+void RunningApplications::clearWindowGroup()
+{
+    const bool hadGroup = !m_previewGroupDesktopId.isEmpty() || !m_previewGroupWindows.isEmpty();
+    m_groupGeneration = m_groupGeneration == INT_MAX ? 1 : m_groupGeneration + 1;
+    m_previewGroupDesktopId.clear();
+    m_previewGroupWindows.clear();
+    if (m_process.state() == QProcess::Running) {
+        const QJsonObject request{
+            {QStringLiteral("type"), QStringLiteral("window-group")},
+            {QStringLiteral("generation"), 0}
+        };
+        m_process.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+    }
+    if (hadGroup) emit previewGroupChanged();
+}
+
+int RunningApplications::activateExactWindow(const QString &desktopId, const QString &winId)
+{
+    return m_activation.requestActivateExact(desktopId, winId);
+}
+
+int RunningApplications::closeExactWindow(const QString &desktopId, const QString &winId)
+{
+    return m_activation.requestCloseWindow(desktopId, winId);
 }
 
 void RunningApplications::releaseThumbnail(int requestId)
@@ -224,7 +279,9 @@ bool RunningApplications::acceptThumbnailResult(const QJsonObject &object)
         return false;
     const int requestId = int(number);
     if (!m_pendingThumbnails.contains(requestId)) return true;
-    if (m_pendingThumbnails.value(requestId).desktopId != desktopId) return false;
+    const auto &pending = m_pendingThumbnails.value(requestId);
+    const QString replyWinId = object.value(QStringLiteral("winId")).toString().trimmed();
+    if (pending.desktopId != desktopId || pending.winId != replyWinId) return false;
     if (status != QLatin1String("ok")) {
         completeThumbnail(requestId, status);
         return true;
@@ -283,6 +340,11 @@ void RunningApplications::update(bool available, const QSet<QString> &ids, const
         m_visibility.clear();
         m_activation.setAvailable(false);
         updateDesktopPreviews({});
+        if (!m_previewGroupDesktopId.isEmpty() || !m_previewGroupWindows.isEmpty()) {
+            m_previewGroupDesktopId.clear();
+            m_previewGroupWindows.clear();
+            emit previewGroupChanged();
+        }
     }
     const QSet<QString> next = available ? ids : QSet<QString>();
     const QVariantList nextEntries = available ? applicationEntries : QVariantList();
@@ -414,8 +476,43 @@ void RunningApplications::consume()
             acceptAppIcon(object);
             continue;
         }
+        if (error.error == QJsonParseError::NoError
+            && object.value(QStringLiteral("type")).toString() == QLatin1String("window-group")) {
+            const int gen = object.value(QStringLiteral("generation")).toInt(-1);
+            const QString id = normalized(object.value(QStringLiteral("desktopId")).toString());
+            const auto windowsValue = object.value(QStringLiteral("windows"));
+            if (gen == m_groupGeneration && !m_previewGroupDesktopId.isEmpty()
+                && id == m_previewGroupDesktopId && windowsValue.isArray()
+                && windowsValue.toArray().size() <= 32) {
+                QVariantList validated;
+                for (const auto &item : windowsValue.toArray()) {
+                    if (!item.isObject()) continue;
+                    const auto obj = item.toObject();
+                    const QString handle = obj.value(QStringLiteral("winId")).toString().trimmed();
+                    if (!isValidWindowHandle(handle)) continue;
+                    validated.append(QVariantMap{
+                        {QStringLiteral("winId"), handle},
+                        {QStringLiteral("title"), obj.value(QStringLiteral("title")).toString().trimmed().left(160)},
+                        {QStringLiteral("active"), obj.value(QStringLiteral("active")).toBool()},
+                        {QStringLiteral("minimized"), obj.value(QStringLiteral("minimized")).toBool()},
+                        {QStringLiteral("closable"), obj.value(QStringLiteral("closable")).toBool()},
+                        {QStringLiteral("onAllDesktops"), obj.value(QStringLiteral("onAllDesktops")).toBool()},
+                        {QStringLiteral("virtualDesktops"), obj.value(QStringLiteral("virtualDesktops")).toArray().toVariantList()},
+                        {QStringLiteral("lastActivatedMs"), obj.value(QStringLiteral("lastActivatedMs")).toDouble()}
+                    });
+                }
+                if (validated != m_previewGroupWindows) {
+                    m_previewGroupWindows = std::move(validated);
+                    emit previewGroupChanged();
+                }
+            }
+            continue;
+        }
         if (error.error == QJsonParseError::NoError && document.isObject()
             && object.value(QStringLiteral("type")).toString() == QLatin1String("preview-activation-result")) {
+            if (object.value(QStringLiteral("strict")).toBool()) {
+                if (!m_activation.acceptResult(object)) { stop(); return; }
+            }
             continue;
         }
         if (error.error == QJsonParseError::NoError && document.isObject()

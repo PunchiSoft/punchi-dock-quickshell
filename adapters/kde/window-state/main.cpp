@@ -129,6 +129,19 @@ public:
             publishDesktopPreview();
             return;
         }
+        if (request.value(QStringLiteral("type")).toString() == QLatin1String("window-group")) {
+            const int generation = request.value(QStringLiteral("generation")).toInt(-1);
+            const QString desktopId = normalizedApplicationId(
+                request.value(QStringLiteral("desktopId")).toString());
+            if (generation < 0)
+                return;
+            m_groupGeneration = generation;
+            m_groupDesktopId = generation > 0 ? desktopId : QString();
+            m_previousGroup.clear();
+            if (generation > 0)
+                publishWindowGroup();
+            return;
+        }
         if (request.value(QStringLiteral("type")).toString() == QLatin1String("minimize-geometry")) {
             m_minimizeGeometry->replaceScreen(request.value(QStringLiteral("screen")).toString(),
                 request.value(QStringLiteral("entries")).toArray().toVariantList());
@@ -150,6 +163,8 @@ public:
                     {QStringLiteral("requestId"), request.value(QStringLiteral("requestId")).toInt()},
                     {QStringLiteral("desktopId"), request.value(QStringLiteral("desktopId")).toString()},
                     {QStringLiteral("status"), QStringLiteral("unavailable")}};
+                if (request.contains(QStringLiteral("winId")))
+                    busy.insert(QStringLiteral("winId"), request.value(QStringLiteral("winId")).toString().trimmed());
                 send(QJsonDocument(busy).toJson(QJsonDocument::Compact) + '\n');
                 return;
             }
@@ -212,9 +227,31 @@ private:
         send(snapshot);
     }
 
+    void publishWindowGroup()
+    {
+        if (m_groupGeneration == 0 || m_groupDesktopId.isEmpty())
+            return;
+        const bool ready = m_available && m_model && m_model->rowCount() <= 4096;
+        const QString activity = m_activityInfo
+            ? m_activityInfo->property("currentActivity").toString() : QString();
+        const QJsonObject reply{
+            {QStringLiteral("type"), QStringLiteral("window-group")},
+            {QStringLiteral("generation"), m_groupGeneration},
+            {QStringLiteral("desktopId"), m_groupDesktopId},
+            {QStringLiteral("windows"), ready
+                ? windowGroupSnapshot(m_model, m_groupDesktopId, activity) : QJsonArray()},
+        };
+        const QByteArray snapshot = QJsonDocument(reply).toJson(QJsonDocument::Compact) + '\n';
+        if (snapshot == m_previousGroup)
+            return;
+        m_previousGroup = snapshot;
+        send(snapshot);
+    }
+
     void publish() {
         if (m_previewGeneration != 0 && !m_previewTimer.isActive())
             m_previewTimer.start();
+        publishWindowGroup();
         const bool ready = m_available && m_model && m_model->rowCount() <= 4096;
         const QStringList ids = ready ? runningDesktopIds(*m_model) : QStringList();
         QMap<QString, QByteArray> iconPayloads;
@@ -268,6 +305,9 @@ private:
     QByteArray m_previous;
     QByteArray m_previousPreview;
     int m_previewGeneration = 0;
+    QByteArray m_previousGroup;
+    QString m_groupDesktopId;
+    int m_groupGeneration = 0;
     QTimer m_previewTimer;
     QQmlEngine m_engine;
     std::unique_ptr<QObject> m_object;

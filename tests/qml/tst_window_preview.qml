@@ -156,9 +156,125 @@ TestCase {
         const view = createView()
         windowCount = 2
         hoverTile(view, "kate")
-        wait(80)
+        wait(240)
         compare(view.previewState, "idle")
         compare(view.previewIndex, -1)
+    }
+
+    function makeGroupWindows(count) {
+        const list = []
+        for (let i = 0; i < count; ++i) {
+            list.push({
+                winId: "{11111111-1111-1111-1111-1111111111" + String(10 + i) + "}",
+                title: "Window " + (i + 1),
+                active: i === 0,
+                minimized: false,
+                closable: true,
+                source: fixtureSource,
+                aspect: 1.5
+            })
+        }
+        return list
+    }
+
+    function test_groupCarouselLifecycleWrapAndExactActions() {
+        const view = createView()
+        view.reducedMotion = true
+        windowCount = 3
+        const initial = makeGroupWindows(3)
+        view.previewFixtureWindows = initial
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        compare(view.previewIsGroup, true)
+        compare(view.previewGroupIndex, 0)
+        compare(view.previewSelectedWinId, initial[0].winId)
+
+        const previewItem = preview(view)
+        const prevBtn = findChild(view, "previewPrevButton")
+        const nextBtn = findChild(view, "previewNextButton")
+        const dots = findChild(view, "previewPageDots")
+        const imageViewport = findChild(view, "previewImageViewport")
+        const closeBtn = findChild(view, "previewCloseButton")
+        verify(previewItem !== null && prevBtn !== null && nextBtn !== null
+            && dots !== null && imageViewport !== null && closeBtn !== null)
+        compare(dots.counterMode, false)
+
+        // Wrap around via overlay arrows (0 -> 1 -> 2 -> 0) and back (0 -> 2).
+        nextBtn.clicked()
+        compare(view.previewGroupIndex, 1)
+        nextBtn.clicked()
+        compare(view.previewGroupIndex, 2)
+        nextBtn.clicked()
+        compare(view.previewGroupIndex, 0)
+        prevBtn.clicked()
+        compare(view.previewGroupIndex, 2)
+
+        // Horizontal and vertical wheel step once and wrap.
+        mouseWheel(imageViewport, imageViewport.width / 2, imageViewport.height / 2, -120, 0)
+        compare(view.previewGroupIndex, 0)
+        mouseWheel(imageViewport, imageViewport.width / 2, imageViewport.height / 2, 0, -120)
+        compare(view.previewGroupIndex, 1)
+
+        // Clicking a dot selects without activating.
+        const dot2 = findChild(dots, "previewPageDots-dot-2")
+        verify(dot2 !== null)
+        dot2.clicked()
+        compare(view.previewGroupIndex, 2)
+        compare(activation.count, 0)
+
+        // Close button emits exactWindowCloseRequested and waits for model confirmation.
+        const exactCloseSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "exactWindowCloseRequested" }', test)
+        exactCloseSpy.target = view
+        closeBtn.clicked()
+        compare(exactCloseSpy.count, 1)
+        compare(exactCloseSpy.signalArguments[0][1], initial[2].winId)
+        compare(view.previewState, "open")
+
+        // Removing selected window chooses neighbor; shrinking 2 -> 1 drops group chrome; 1 -> 0 closes.
+        const remainingTwo = [initial[0], initial[1]]
+        view.applyGroupSnapshot(view.previewGroupDesktopId, remainingTwo)
+        compare(view.previewIsGroup, true)
+        compare(view.previewSelectedWinId, initial[1].winId)
+        view.applyGroupSnapshot(view.previewGroupDesktopId, [initial[1]])
+        compare(view.previewIsGroup, false)
+        compare(view.previewState, "open")
+        view.applyGroupSnapshot(view.previewGroupDesktopId, [])
+        compare(view.previewState, "idle")
+
+        // Clicking thumbnail in group emits exactWindowActivated, never itemActivated.
+        const exactActSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "exactWindowActivated" }', test)
+        exactActSpy.target = view
+        view.previewFixtureWindows = initial
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const pt = previewItem.mapToItem(test, previewItem.width / 2, previewItem.height / 2 - 12)
+        mouseClick(test, pt.x, pt.y)
+        tryCompare(exactActSpy, "count", 1)
+        compare(exactActSpy.signalArguments[0][1], initial[0].winId)
+        compare(activation.count, 0)
+    }
+
+    function test_groupCarouselSwitchesToCounterAtSix() {
+        const view = createView()
+        view.reducedMotion = true
+        windowCount = 6
+        const six = makeGroupWindows(6)
+        view.previewFixtureWindows = six
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const dots = findChild(view, "previewPageDots")
+        verify(dots !== null)
+        compare(dots.counterMode, true)
+        const counter = findChild(dots, "previewPageDots-counter")
+        verify(counter !== null)
+        compare(counter.text, "1 of 6")
+
+        // Shrinking 6 -> 5 restores dot mode without closing.
+        view.applyGroupSnapshot(view.previewGroupDesktopId, six.slice(0, 5))
+        compare(dots.counterMode, false)
+        compare(view.previewState, "open")
     }
 
     function test_previewClickUsesIconAction() {

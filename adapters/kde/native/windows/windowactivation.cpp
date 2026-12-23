@@ -24,6 +24,62 @@ int WindowActivation::requestActivate(const QString &desktopId)
     return request(desktopId, QStringLiteral("activate"));
 }
 
+int WindowActivation::requestActivateExact(const QString &desktopId, const QString &winId)
+{
+    const QString id = normalizedApplicationId(desktopId);
+    const QString handle = winId.trimmed();
+    if (!m_available || id.isEmpty() || !isValidWindowHandle(handle)
+        || m_process->state() != QProcess::Running
+        || m_pending.size() >= 64 || m_process->bytesToWrite() > 16384) return 0;
+    do { m_nextId = m_nextId == INT_MAX ? 1 : m_nextId + 1; } while (m_pending.contains(m_nextId));
+    const QJsonObject payload{
+        {QStringLiteral("version"), 1},
+        {QStringLiteral("type"), QStringLiteral("activate-window")},
+        {QStringLiteral("strict"), true},
+        {QStringLiteral("requestId"), m_nextId},
+        {QStringLiteral("desktopId"), id},
+        {QStringLiteral("winId"), handle}
+    };
+    const auto bytes = QJsonDocument(payload).toJson(QJsonDocument::Compact) + '\n';
+    if (m_process->write(bytes) != bytes.size()) return 0;
+    auto *timer = new QTimer(this);
+    timer->setSingleShot(true);
+    timer->setInterval(3000);
+    const int requestId = m_nextId;
+    connect(timer, &QTimer::timeout, this, [this, requestId]() { complete(requestId, QStringLiteral("unavailable")); });
+    m_pending.insert(requestId, {id, {}, handle, true, timer});
+    timer->start();
+    return requestId;
+}
+
+int WindowActivation::requestCloseWindow(const QString &desktopId, const QString &winId)
+{
+    const QString id = normalizedApplicationId(desktopId);
+    const QString handle = winId.trimmed();
+    if (!m_available || id.isEmpty() || !isValidWindowHandle(handle)
+        || m_process->state() != QProcess::Running
+        || m_pending.size() >= 64 || m_process->bytesToWrite() > 16384) return 0;
+    do { m_nextId = m_nextId == INT_MAX ? 1 : m_nextId + 1; } while (m_pending.contains(m_nextId));
+    const QJsonObject payload{
+        {QStringLiteral("version"), 1},
+        {QStringLiteral("type"), QStringLiteral("window-action")},
+        {QStringLiteral("requestId"), m_nextId},
+        {QStringLiteral("desktopId"), id},
+        {QStringLiteral("winId"), handle},
+        {QStringLiteral("action"), QStringLiteral("close")}
+    };
+    const auto bytes = QJsonDocument(payload).toJson(QJsonDocument::Compact) + '\n';
+    if (m_process->write(bytes) != bytes.size()) return 0;
+    auto *timer = new QTimer(this);
+    timer->setSingleShot(true);
+    timer->setInterval(3000);
+    const int requestId = m_nextId;
+    connect(timer, &QTimer::timeout, this, [this, requestId]() { complete(requestId, QStringLiteral("unavailable")); });
+    m_pending.insert(requestId, {id, QStringLiteral("close"), handle, true, timer});
+    timer->start();
+    return requestId;
+}
+
 int WindowActivation::requestNewInstance(const QString &desktopId)
 {
     return request(desktopId, QStringLiteral("new-instance"));
@@ -52,7 +108,7 @@ int WindowActivation::requestWindowAction(const QString &desktopId, const QStrin
     timer->setInterval(3000);
     const int requestId = m_nextId;
     connect(timer, &QTimer::timeout, this, [this, requestId]() { complete(requestId, QStringLiteral("unavailable")); });
-    m_pending.insert(requestId, {id, action, timer});
+    m_pending.insert(requestId, {id, action, {}, false, timer});
     timer->start();
     return requestId;
 }
@@ -72,7 +128,7 @@ int WindowActivation::request(const QString &desktopId, const QString &type)
     timer->setInterval(3000);
     const int requestId = m_nextId;
     connect(timer, &QTimer::timeout, this, [this, requestId]() { complete(requestId, QStringLiteral("unavailable")); });
-    m_pending.insert(requestId, {id, {}, timer});
+    m_pending.insert(requestId, {id, {}, {}, false, timer});
     timer->start();
     return requestId;
 }
@@ -97,8 +153,10 @@ bool WindowActivation::acceptResult(const QJsonObject &object)
     const QString type = object.value(QStringLiteral("type")).toString();
     const QString action = object.value(QStringLiteral("action")).toString();
     const bool windowAction = type == QLatin1String("window-action-result");
+    const bool strictActivate = type == QLatin1String("preview-activation-result")
+        && object.value(QStringLiteral("strict")).toBool();
     if (object.value(QStringLiteral("version")).toInt() != 1
-        || (type != QLatin1String("activation-result") && !windowAction)
+        || (type != QLatin1String("activation-result") && !windowAction && !strictActivate)
         || !numberValue.isDouble() || !std::isfinite(number) || number < 1 || number > INT_MAX
         || std::floor(number) != number || normalizedApplicationId(desktopId) != desktopId || desktopId.isEmpty()
         || (windowAction != !action.isEmpty())
@@ -108,8 +166,12 @@ bool WindowActivation::acceptResult(const QJsonObject &object)
     const int requestId = int(number);
     // Late responses to expired requests are harmless; never launch from them.
     if (!m_pending.contains(requestId)) return true;
-    if (m_pending.value(requestId).desktopId != desktopId
-        || m_pending.value(requestId).action != (windowAction ? action : QString())) return false;
+    const auto &pending = m_pending.value(requestId);
+    const QString replyWinId = object.value(QStringLiteral("winId")).toString().trimmed();
+    if (pending.desktopId != desktopId
+        || pending.action != (windowAction ? action : QString())
+        || pending.winId != replyWinId
+        || (pending.strict && !strictActivate && !windowAction)) return false;
     complete(requestId, status);
     return true;
 }

@@ -29,6 +29,8 @@ QtObject {
     // Clock Balloon's Desktops tab is open.
     readonly property var desktopPreviewWindows: backendObject.desktopPreviewWindows
     property alias desktopPreviewsRequested: backendObject.desktopPreviewsRequested
+    readonly property string previewGroupDesktopId: backendObject.previewGroupDesktopId
+    readonly property var previewGroupWindows: backendObject.previewGroupWindows
     signal thumbnailReady(int requestId, string desktopId, string status,
         string source, int width, int height)
     readonly property Connections thumbnailChanges: Connections {
@@ -105,12 +107,31 @@ QtObject {
         if (!root.configured || !backend.available) return 0
         return backend.requestThumbnail(desktopId, maxWidth, maxHeight)
     }
+    function requestWindowThumbnail(desktopId: string, winId: string, maxWidth: int, maxHeight: int): int {
+        if (!root.configured || !backend.available) return 0
+        return backend.requestWindowThumbnail(desktopId, winId, maxWidth, maxHeight)
+    }
+    function requestWindowGroup(desktopId: string): bool {
+        if (!root.configured || !backend.available) return false
+        return backend.requestWindowGroup(desktopId)
+    }
+    function clearWindowGroup(): void {
+        if (root.configured) backend.clearWindowGroup()
+    }
     function releaseThumbnail(requestId: int): void {
         if (root.configured && backend.available) backend.releaseThumbnail(requestId)
     }
     function activatePreviewWindow(winId: string, desktopId: string): bool {
         if (!root.configured || !backend.available) return false
         return backend.activatePreviewWindow(winId, desktopId)
+    }
+    function activateExactWindow(desktopId: string, winId: string): int {
+        if (!root.configured || !backend.available) return 0
+        return backend.activateExactWindow(desktopId, winId)
+    }
+    function closeExactWindow(desktopId: string, winId: string): int {
+        if (!root.configured || !backend.available) return 0
+        return backend.closeExactWindow(desktopId, winId)
     }
     // The dock publishes its resting icon rectangles so KWin can animate a
     // minimized window to the matching icon. The helper owns the protocol.
