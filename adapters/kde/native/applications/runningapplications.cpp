@@ -121,7 +121,35 @@ bool RunningApplications::acceptAppIcon(const QJsonObject &object)
     if (!m_appIconTokens.contains(token) && m_appIconTokens.size() >= 128) return false;
     if (m_appIconProvider) m_appIconProvider->insert(token, image);
     m_appIconTokens.insert(token);
+    if (m_referencedIconTokens.contains(token))
+        scheduleIconRefresh();
     return true;
+}
+void RunningApplications::scheduleIconRefresh()
+{
+    if (m_iconRefreshScheduled || !m_available) return;
+    m_iconRefreshScheduled = true;
+    QTimer::singleShot(0, this, &RunningApplications::flushIconRefresh);
+}
+void RunningApplications::flushIconRefresh()
+{
+    m_iconRefreshScheduled = false;
+    if (!m_available) return;
+    bool updated = false;
+    for (int i = 0; i < m_applicationEntries.size(); ++i) {
+        auto entry = m_applicationEntries[i].toMap();
+        const QString id = entry.value(QStringLiteral("desktopId")).toString();
+        const QString token = m_iconTokenByDesktopId.value(id);
+        const QString nextSource = (!token.isEmpty() && m_appIconTokens.contains(token))
+            ? QStringLiteral("image://punchi-app-icon/") + token : QString();
+        if (entry.value(QStringLiteral("iconSource")).toString() == nextSource) continue;
+        entry.insert(QStringLiteral("iconSource"), nextSource);
+        m_applicationEntries[i] = entry;
+        updated = true;
+    }
+    if (!updated) return;
+    m_revision = m_revision == INT_MAX ? 0 : m_revision + 1;
+    emit changed();
 }
 
 QVariantMap RunningApplications::windowActions(const QString &desktopId) const
@@ -285,6 +313,9 @@ void RunningApplications::stop()
     if (m_thumbnailProvider) m_thumbnailProvider->clear();
     if (m_appIconProvider) m_appIconProvider->clear();
     m_appIconTokens.clear();
+    m_referencedIconTokens.clear();
+    m_iconTokenByDesktopId.clear();
+    m_iconRefreshScheduled = false;
     if (m_process.state() != QProcess::NotRunning) {
         m_process.closeWriteChannel();
         if (!m_process.waitForFinished(500)) {
@@ -417,6 +448,7 @@ void RunningApplications::consume()
         if (applicationArray.size() > 256) { stop(); return; }
         QMap<QString, QVariantMap> uniqueApplications;
         QSet<QString> nextIconTokens;
+        QHash<QString, QString> nextTokenByDesktopId;
         static const QRegularExpression iconNamePattern(QStringLiteral("^[A-Za-z0-9_.-]{1,128}$"));
         static const QRegularExpression iconTokenPattern(QStringLiteral("^icon-[0-9a-f]{16}$"));
         for (const auto value : applicationArray) {
@@ -441,6 +473,7 @@ void RunningApplications::consume()
             QString iconSource;
             if (!iconToken.isEmpty()) {
                 nextIconTokens.insert(iconToken);
+                nextTokenByDesktopId.insert(id, iconToken);
                 if (m_appIconTokens.contains(iconToken))
                     iconSource = QStringLiteral("image://punchi-app-icon/") + iconToken;
             }
@@ -458,6 +491,8 @@ void RunningApplications::consume()
                 ++it;
             }
         }
+        m_referencedIconTokens = nextIconTokens;
+        m_iconTokenByDesktopId = nextTokenByDesktopId;
         for (auto it = uniqueApplications.cbegin(); it != uniqueApplications.cend(); ++it)
             applications.append(it.value());
         QVariantMap windowActions;
