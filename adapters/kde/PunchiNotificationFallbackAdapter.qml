@@ -27,6 +27,7 @@ QtObject {
     readonly property bool screenLocked: root.server.screenLocked
     readonly property int liveCount: root.server.liveCount
     readonly property int historyCount: root.server.historyCount
+    readonly property int unreadCount: root.server.unreadCount
     readonly property int attemptCount: root.server.attemptCount
     readonly property int rejectedCount: root.server.rejectedCount
     readonly property string lastError: root.server.lastError
@@ -38,5 +39,7 @@ QtObject {
     function invokeAction(id: int, actionKey: string): void {
         root.server.invokeAction(id, actionKey)
     }
+    function removeHistoryItem(id: int): void { root.server.removeHistoryItem(id) }
+    function markHistoryRead(): void { root.server.markHistoryRead() }
     function clearHistory(): void { root.server.clearHistory() }
 }
