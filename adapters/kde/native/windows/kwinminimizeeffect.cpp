@@ -28,11 +28,16 @@ constexpr qint64 MaximumOwnershipBytes = 64 * 1024;
 struct ConfigValue {
     bool present = false;
     bool value = false;
+    bool operator==(const ConfigValue &other) const
+    {
+        return present == other.present && value == other.value;
+    }
 };
 
 struct OwnershipRecord {
     QMap<QString, ConfigValue> original;
     QMap<QString, ConfigValue> written;
+    QMap<QString, ConfigValue> pending;
 };
 
 bool validPluginId(const QString &id)
@@ -94,10 +99,12 @@ bool decodeValues(const QJsonValue &value, QMap<QString, ConfigValue> &values)
 
 QByteArray encodeRecord(const OwnershipRecord &record)
 {
-    const QJsonObject object{
+    QJsonObject object{
         {QStringLiteral("version"), 1},
         {QStringLiteral("original"), encodeValues(record.original)},
         {QStringLiteral("written"), encodeValues(record.written)}};
+    if (!record.pending.isEmpty())
+        object.insert(QStringLiteral("pending"), encodeValues(record.pending));
     return QJsonDocument(object).toJson(QJsonDocument::Compact);
 }
 
@@ -123,9 +130,25 @@ bool readRecord(OwnershipRecord &record, bool &exists, QString *sourcePath = nul
     if (object.value(QStringLiteral("version")).toInt() != 1
         || !decodeValues(object.value(QStringLiteral("original")), record.original)
         || !decodeValues(object.value(QStringLiteral("written")), record.written)) return false;
+    if (object.contains(QStringLiteral("pending"))
+        && !decodeValues(object.value(QStringLiteral("pending")), record.pending)) return false;
     for (auto it = record.written.cbegin(); it != record.written.cend(); ++it) {
         if (!record.original.contains(it.key())) return false;
     }
+    for (auto it = record.pending.cbegin(); it != record.pending.cend(); ++it) {
+        if (!record.original.contains(it.key())) return false;
+    }
+    return true;
+}
+
+bool reconcilePending(OwnershipRecord &record, const KConfigGroup &plugins)
+{
+    if (record.pending.isEmpty()) return false;
+    for (auto it = record.pending.cbegin(); it != record.pending.cend(); ++it) {
+        const auto current = readValue(plugins, it.key());
+        if (current == it.value()) record.written.insert(it.key(), current);
+    }
+    record.pending.clear();
     return true;
 }
 
@@ -268,6 +291,9 @@ bool KWinMinimizeEffectController::setEffect(const QString &effect)
         return false;
     }
 
+    // Reconcile any interrupted previous transition before planning the next one.
+    const bool reconciledPrior = reconcilePending(record, plugins);
+
     for (const auto &pluginId : m_minimizePlugins) {
         if (!record.original.contains(pluginId)) record.original.insert(pluginId, readValue(plugins, pluginId));
     }
@@ -280,12 +306,6 @@ bool KWinMinimizeEffectController::setEffect(const QString &effect)
         const bool target = pluginId == effect;
         if (readValue(plugins, pluginId).value != target) writes.insert(pluginId, {true, target});
     }
-    // Keep ownership entries for keys this selection does not touch: a later
-    // restore still has to cover the complete set Punchi wrote.
-    const auto previousWritten = record.written;
-    for (auto it = writes.cbegin(); it != writes.cend(); ++it) {
-        record.written.insert(it.key(), it.value());
-    }
 
     if (writes.isEmpty()) {
         if (!hasRecord) {
@@ -297,14 +317,14 @@ bool KWinMinimizeEffectController::setEffect(const QString &effect)
             refresh();
             return true;
         }
-        // A no-op selection must not rewrite kwinrc. Migrate a legacy record
-        // only after the new one is durable; otherwise leave it untouched.
-        if (sourcePath == legacyOwnershipPath()) {
+        // A no-op selection must not rewrite kwinrc. Persist reconciled state
+        // or migrate a legacy record only when durable; otherwise leave it.
+        if (reconciledPrior || sourcePath == legacyOwnershipPath()) {
             if (!saveRecord(record)) {
                 qWarning() << "Punchi Dock Quickshell could not migrate its KWin settings recovery record";
                 return false;
             }
-            if (!removeRecord(legacyOwnershipPath())) {
+            if (sourcePath == legacyOwnershipPath() && !removeRecord(legacyOwnershipPath())) {
                 qWarning() << "Punchi Dock Quickshell could not remove the migrated KWin settings recovery record";
             }
         }
@@ -312,8 +332,9 @@ bool KWinMinimizeEffectController::setEffect(const QString &effect)
         return true;
     }
 
-    // The recovery record must be durable before the first kwinrc write, so a
-    // save failure leaves the shared configuration untouched and unflushable.
+    // Persist the intended transition in `pending` while keeping `written` at
+    // the last confirmed state, so a crash before or mid-sync remains recoverable.
+    record.pending = writes;
     if (!saveRecord(record)) {
         qWarning() << "Punchi Dock Quickshell could not persist the KWin settings recovery record";
         return false;
@@ -325,29 +346,25 @@ bool KWinMinimizeEffectController::setEffect(const QString &effect)
 
     if (!m_config->sync()) {
         qWarning() << "Punchi Dock Quickshell could not save the KWin settings";
-        // The record is already durable: keep it for retry or restoration.
-        // reparseConfiguration() syncs pending entries first, so mark them clean
-        // and then reload the file to discard writes that never reached disk.
+        // Discard writes that never reached disk, then promote only keys that
+        // actually persisted so `written` matches the file on disk.
         m_config->markAsClean();
         m_config->reparseConfiguration();
-        // The failed sync may still have written some keys. Keep ownership only
-        // where the file matches this selection; otherwise restore the previous
-        // entry so a later restore still recognizes Punchi's own earlier write.
-        for (auto it = writes.cbegin(); it != writes.cend(); ++it) {
-            const auto current = readValue(plugins, it.key());
-            if (current.present == it.value().present && current.value == it.value().value) {
-                record.written.insert(it.key(), current);
-            } else if (previousWritten.contains(it.key())) {
-                record.written.insert(it.key(), previousWritten.value(it.key()));
-            } else {
-                record.written.remove(it.key());
-            }
-        }
+        reconcilePending(record, plugins);
         if (!saveRecord(record)) {
             qWarning() << "Punchi Dock Quickshell could not reconcile its KWin settings recovery record";
         }
         refresh();
         return false;
+    }
+
+    // Promote confirmed writes and clear `pending`. If this commit write fails,
+    // keep the durable `pending` record; restoreOwnedSettings() honors both.
+    for (auto it = writes.cbegin(); it != writes.cend(); ++it)
+        record.written.insert(it.key(), it.value());
+    record.pending.clear();
+    if (!saveRecord(record)) {
+        qWarning() << "Punchi Dock Quickshell could not commit its KWin settings recovery record";
     }
 
     // Only after the new record and the kwinrc transition are durable may the
@@ -377,12 +394,22 @@ bool KWinMinimizeEffectController::restoreOwnedSettings()
     auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
     config->reparseConfiguration();
     auto plugins = KConfigGroup(config, QStringLiteral("Plugins"));
+    QSet<QString> ownedKeys;
+    for (auto it = record.written.cbegin(); it != record.written.cend(); ++it)
+        ownedKeys.insert(it.key());
+    for (auto it = record.pending.cbegin(); it != record.pending.cend(); ++it)
+        ownedKeys.insert(it.key());
+
     bool changed = false;
-    for (auto it = record.written.cbegin(); it != record.written.cend(); ++it) {
-        const auto current = readValue(plugins, it.key());
-        if (current.present != it.value().present || current.value != it.value().value) continue;
-        const auto original = record.original.value(it.key());
-        const auto key = it.key() + QStringLiteral("Enabled");
+    for (const auto &pluginId : std::as_const(ownedKeys)) {
+        const auto current = readValue(plugins, pluginId);
+        const bool matchesWritten = record.written.contains(pluginId)
+            && current == record.written.value(pluginId);
+        const bool matchesPending = record.pending.contains(pluginId)
+            && current == record.pending.value(pluginId);
+        if (!matchesWritten && !matchesPending) continue;
+        const auto original = record.original.value(pluginId);
+        const auto key = pluginId + QStringLiteral("Enabled");
         if (original.present) plugins.writeEntry(key, original.value, KConfigBase::Notify);
         else plugins.deleteEntry(key, KConfigBase::Notify);
         changed = true;

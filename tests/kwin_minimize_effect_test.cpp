@@ -418,6 +418,75 @@ private slots:
         QTRY_VERIFY(!controller.available());
         QVERIFY(!controller.setEffect(QStringLiteral("none")));
     }
+
+    void recoversInterruptedPendingTransitionAndIsIdempotent()
+    {
+        auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+        auto plugins = KConfigGroup(config, QStringLiteral("Plugins"));
+        // Simulate first selection confirmed (squash=false, custom=false, magiclamp=true)
+        // followed by a second selection (squash=true, magiclamp=false) persisted in `pending`
+        // before kwinrc sync finished (the exact A02 crash window).
+        plugins.writeEntry("blurEnabled", true, KConfigBase::Notify);
+        plugins.writeEntry("squashEnabled", false, KConfigBase::Notify);
+        plugins.writeEntry("customEnabled", false, KConfigBase::Notify);
+        plugins.writeEntry("magiclampEnabled", true, KConfigBase::Notify);
+        QVERIFY(config->sync());
+
+        const QByteArray record = R"({"version":1,"original":{"squash":{"present":true,"value":true},"custom":{"present":true,"value":true},"magiclamp":{"present":false,"value":false}},"written":{"squash":{"present":true,"value":false},"custom":{"present":true,"value":false},"magiclamp":{"present":true,"value":true}},"pending":{"squash":{"present":true,"value":true},"magiclamp":{"present":true,"value":false}}})";
+        QVERIFY(writeFile(recoveryPath(), record));
+
+        QVERIFY(KWinMinimizeEffectController::restoreOwnedSettings());
+        config->reparseConfiguration();
+        QVERIFY(plugins.readEntry("squashEnabled", false));
+        QVERIFY(plugins.readEntry("customEnabled", false));
+        QVERIFY(!plugins.hasKey(QStringLiteral("magiclampEnabled")));
+        QVERIFY(plugins.readEntry("blurEnabled", false));
+        QVERIFY(!QFileInfo::exists(recoveryPath()));
+
+        // Double restore is idempotent and leaves kwinrc unchanged.
+        QVERIFY(KWinMinimizeEffectController::restoreOwnedSettings());
+        config->reparseConfiguration();
+        QVERIFY(plugins.readEntry("squashEnabled", false));
+        QVERIFY(!plugins.hasKey(QStringLiteral("magiclampEnabled")));
+    }
+
+    void recoversPartialPendingWriteWhilePreservingExternalEdit()
+    {
+        auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+        auto plugins = KConfigGroup(config, QStringLiteral("Plugins"));
+        // Simulate partial write where squash reached `pending` (true), magiclamp
+        // remained at `written` (true), and custom was edited externally to false?
+        // Use a separate key: custom stays at `written` (false), squash at `pending` (true),
+        // magiclamp stays at `written` (true), blur untouched.
+        plugins.writeEntry("blurEnabled", true, KConfigBase::Notify);
+        plugins.writeEntry("squashEnabled", true, KConfigBase::Notify);
+        plugins.writeEntry("customEnabled", false, KConfigBase::Notify);
+        plugins.writeEntry("magiclampEnabled", true, KConfigBase::Notify);
+        QVERIFY(config->sync());
+
+        const QByteArray record = R"({"version":1,"original":{"squash":{"present":true,"value":true},"custom":{"present":true,"value":true},"magiclamp":{"present":false,"value":false}},"written":{"squash":{"present":true,"value":false},"custom":{"present":true,"value":false},"magiclamp":{"present":true,"value":true}},"pending":{"squash":{"present":true,"value":true},"magiclamp":{"present":true,"value":false}}})";
+        QVERIFY(writeFile(recoveryPath(), record));
+
+        QVERIFY(KWinMinimizeEffectController::restoreOwnedSettings());
+        config->reparseConfiguration();
+        QVERIFY(plugins.readEntry("squashEnabled", false));
+        QVERIFY(plugins.readEntry("customEnabled", false));
+        QVERIFY(!plugins.hasKey(QStringLiteral("magiclampEnabled")));
+        QVERIFY(plugins.readEntry("blurEnabled", false));
+        QVERIFY(!QFileInfo::exists(recoveryPath()));
+
+        // Genuine external change matching neither `written` nor `pending` is preserved.
+        plugins.writeEntry("squashEnabled", true, KConfigBase::Notify);
+        plugins.writeEntry("customEnabled", true, KConfigBase::Notify);
+        QVERIFY(config->sync());
+        const QByteArray externalRecord = R"({"version":1,"original":{"squash":{"present":true,"value":false},"custom":{"present":true,"value":true}},"written":{"squash":{"present":true,"value":false},"custom":{"present":true,"value":false}},"pending":{"squash":{"present":true,"value":false}}})";
+        QVERIFY(writeFile(recoveryPath(), externalRecord));
+        QVERIFY(KWinMinimizeEffectController::restoreOwnedSettings());
+        config->reparseConfiguration();
+        QVERIFY2(plugins.readEntry("squashEnabled", false),
+            "External edit matching neither written nor pending must be preserved");
+        QVERIFY(plugins.readEntry("customEnabled", false));
+    }
 };
 
 QTEST_MAIN(KWinMinimizeEffectTest)
