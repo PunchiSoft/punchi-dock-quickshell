@@ -22,6 +22,7 @@ ToolTip {
     property real anchorBottomFloorY: 0
     property real edgeMargin: Kirigami.Units.smallSpacing
     property real maximumTextWidth: Kirigami.Units.gridUnit * 20
+    property int textFormat: Text.AutoText
     property real pointerX: width / 2
     property real pointerY: height / 2
     property string computedTailEdge: root.tailEdge
@@ -130,6 +131,7 @@ ToolTip {
         color: root.Kirigami.Theme.textColor
         horizontalAlignment: root.text.includes("\n") ? Text.AlignLeft : Text.AlignHCenter
         wrapMode: root.singleLineWidth > root.availableTextWidth ? Text.WordWrap : Text.NoWrap
+        textFormat: root.textFormat
     }
 
     background: PunchiBalloonSurface {

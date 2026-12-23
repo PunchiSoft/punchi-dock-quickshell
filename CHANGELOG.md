@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Keep replaced fallback notifications at their existing position and unread
+  state in history, preserve scroll position across edits and deletions via an
+  incremental `ListModel`, derive popup body visibility from data instead of
+  child visibility, and clamp/scroll long or numerous popup action buttons with
+  plain-text elision and tooltips (`NotificationFallbackServer`,
+  `PunchiNotificationHistoryContent`, `PunchiNotificationPopupCard`,
+  `PunchiBalloonTooltip`).
+
 - Record in-flight KWin minimize effect transitions under an optional `pending`
   map in `owned-settings.json` while keeping `written` at the last confirmed
   disk state, so restoring after an interrupted second selection still recovers

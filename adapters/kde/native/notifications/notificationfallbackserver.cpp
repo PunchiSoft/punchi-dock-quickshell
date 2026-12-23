@@ -869,19 +869,36 @@ void NotificationFallbackServer::appendHistory(const LiveItem &item, bool isRepl
     if (entryBytes > kMaxHistoryBytes) return;
 
     const int prevUnread = m_unreadCount;
-    bool entryUnread = !isReplacement;
     if (isReplacement) {
         for (int i = m_history.size() - 1; i >= 0; --i) {
-            if (m_history.at(i).id == item.id) {
-                const HistoryItem existing = m_history.takeAt(i);
-                m_historyBytes = std::max(0, m_historyBytes - existing.byteSize);
-                entryUnread = existing.unread;
-                if (existing.unread && m_unreadCount > 0) --m_unreadCount;
-                break;
+            if (m_history.at(i).id != item.id) continue;
+            // Update in place so replacing an older alert keeps its chronological
+            // position and read/unread state instead of moving it to the top.
+            HistoryItem &target = m_history[i];
+            const int delta = entryBytes - target.byteSize;
+            target.appName = item.appName;
+            target.appIcon = item.appIcon;
+            target.appIconIsFile = item.appIconIsFile;
+            target.summary = item.summary;
+            target.body = item.body;
+            target.createdMs = item.createdMs;
+            target.byteSize = entryBytes;
+            m_historyBytes = std::max(0, m_historyBytes + delta);
+            int targetIndex = i;
+            while (m_historyBytes > kMaxHistoryBytes && m_history.size() > 1) {
+                const int evictIndex = (targetIndex == 0) ? 1 : 0;
+                const HistoryItem evicted = m_history.takeAt(evictIndex);
+                if (evictIndex < targetIndex) --targetIndex;
+                m_historyBytes = std::max(0, m_historyBytes - evicted.byteSize);
+                if (evicted.unread && m_unreadCount > 0) --m_unreadCount;
             }
+            emit historyChanged();
+            if (m_unreadCount != prevUnread) emit unreadCountChanged();
+            return;
         }
     }
 
+    const bool entryUnread = !isReplacement;
     while (m_history.size() >= kMaxHistoryItems
         || (m_historyBytes + entryBytes > kMaxHistoryBytes && !m_history.isEmpty())) {
         const HistoryItem evicted = m_history.takeFirst();
