@@ -283,7 +283,7 @@ TestCase {
         compare(view.iconSize, view.desiredIconSize)
     }
 
-    function test_categoryHeadersUseTheSameRowPitch() {
+    function test_categoryHeadersUseCompactHeightWithTopGap() {
         const view = createTemporaryObject(fixture, test)
         verify(view !== null)
         const list = sectionsView(view)
@@ -291,14 +291,15 @@ TestCase {
         wait(50)
         const header = view.menuState.displayRows[0]
         const appRow = view.menuState.displayRows[1]
+        const laterHeader = view.menuState.displayRows[2]
         compare(header.kind, "header")
         compare(appRow.kind, "row")
+        compare(laterHeader.kind, "header")
         verify(view.cellHeight < view.cellWidth)
-        // A heading consumes one whole reference row, so the viewport can
-        // always end on a row boundary in category mode too.
-        compare(view.rowHeight(header), view.cellHeight)
-        compare(view.rowHeight(appRow), view.cellHeight)
-        compare(view.rowHeight(header), view.rowHeight(appRow))
+        compare(view.rowHeight(appRow, 1), view.cellHeight)
+        verify(view.rowHeight(header, 0) < view.cellHeight)
+        verify(view.rowHeight(laterHeader, 2) > view.rowHeight(header, 0))
+        verify(view.rowHeight(laterHeader, 2) < view.cellHeight)
         verify(view.visibleRows >= 1)
         verify(findChild(view, "menuTile") !== null)
     }
@@ -319,7 +320,7 @@ TestCase {
         verify(tile.iconSize + Kirigami.Units.smallSpacing * 4 <= view.cellHeight)
     }
 
-    function test_narrowCategoryViewportUsesUniformRows() {
+    function test_narrowCategoryViewportUsesCompactHeaders() {
         const view = createTemporaryObject(shortCategoryFixture, test)
         verify(view !== null)
         const list = sectionsView(view)
@@ -332,8 +333,8 @@ TestCase {
         verify(view.visibleRows > 1)
         verify(view.menuState.displayRows[0].kind === "header")
         verify(view.menuState.displayRows[1].kind === "row")
-        compare(view.rowHeight(view.menuState.displayRows[0]), view.cellHeight)
-        compare(view.rowHeight(view.menuState.displayRows[1]), view.cellHeight)
+        verify(view.rowHeight(view.menuState.displayRows[0], 0) <= view.cellHeight)
+        compare(view.rowHeight(view.menuState.displayRows[1], 1), view.cellHeight)
     }
 
     function test_scrollBarFollowsTheStoredPreference() {
@@ -383,15 +384,15 @@ TestCase {
         compare(view.menuState.displayRows.length, 15)
         compare(list.count, 15)
         // Only the rows the viewport and one row of cache need exist.
-        verify(createdDelegates(list) < 10)
+        verify(createdDelegates(list) < 12)
         // Rebuilding the listing must not grow the delegate count either.
         view.menuState.applicationOrder = "alphabetical"
         wait(150)
         compare(view.menuState.displayRows.length, 14)
-        verify(createdDelegates(list) < 10)
+        verify(createdDelegates(list) < 12)
         view.menuState.applicationOrder = "categories"
         wait(150)
-        verify(createdDelegates(list) < 10)
+        verify(createdDelegates(list) < 12)
     }
 
     function test_snapMovesTheRestingViewToARowBoundary() {

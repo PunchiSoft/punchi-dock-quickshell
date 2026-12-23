@@ -110,16 +110,20 @@ FocusScope {
         default: return ""
         }
     }
-    function rowHeight(row): real {
-        // Headings and application rows share the reference row pitch so the
-        // viewport always ends on a row boundary, with or without categories.
-        return root.cellHeight
+    readonly property real compactHeaderHeight: Math.min(root.cellHeight,
+        Math.round(Kirigami.Units.gridUnit * 2.0))
+    readonly property real headerTopGap: Math.min(
+        Math.round(root.cellHeight * 0.25), Kirigami.Units.largeSpacing * 2)
+    function rowHeight(row, rowIndex): real {
+        if (!row || row.kind !== "header") return root.cellHeight
+        const extra = (rowIndex !== undefined && rowIndex > 0) ? root.headerTopGap : 0
+        return Math.min(root.cellHeight, root.compactHeaderHeight + extra)
     }
     function rowTop(rowIndex: int): real {
         const rows = root.menuState ? root.menuState.displayRows : []
         let top = 0
         for (let row = 0; row < rowIndex && row < rows.length; ++row)
-            top += root.rowHeight(rows[row])
+            top += root.rowHeight(rows[row], row)
         return top
     }
     function takeKeyboardEmphasis(): void {
@@ -139,7 +143,7 @@ FocusScope {
         if (!members || members.length === 0) return
         const columnIndex = state.currentIndex - members[0].index
         const x = sectionList.x + columnIndex * root.cellWidth + root.cellWidth / 2
-        const y = sectionList.y + root.rowTop(rows[row]) - sectionList.contentY
+        const y = sectionList.y + root.rowTop(row) - sectionList.contentY
             + root.cellHeight / 2
         root.contextRequested(state.currentIndex, Qt.point(x, y))
     }
@@ -161,7 +165,7 @@ FocusScope {
         let top = 0
         let targetRow = null
         for (let r = 0; r < rows.length; ++r) {
-            const h = root.rowHeight(rows[r])
+            const h = root.rowHeight(rows[r], r)
             if (contentPosY < top + h) {
                 targetRow = rows[r]
                 break
@@ -213,7 +217,7 @@ FocusScope {
                 best = top
                 bestDistance = distance
             }
-            top += root.rowHeight(rows[row])
+            top += root.rowHeight(rows[row], row)
             // Rows further than one pitch away cannot be the nearest boundary.
             if (top > current + root.cellHeight) break
         }
@@ -309,13 +313,13 @@ FocusScope {
                 : ""
 
             width: sectionList.width
-            height: root.rowHeight(displayRow.modelData)
+            height: root.rowHeight(displayRow.modelData, displayRow.index)
 
             Item {
                 objectName: "menuSectionHeading"
                 visible: displayRow.isHeader
                 width: parent.width
-                height: root.cellHeight
+                height: displayRow.height
                 anchors.top: parent.top
                 Accessible.role: Accessible.Heading
                 Accessible.name: displayRow.heading
@@ -324,7 +328,8 @@ FocusScope {
                     id: headerLabel
                     objectName: "menuSectionHeadingLabel"
                     anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Kirigami.Units.smallSpacing
                     text: displayRow.heading
                     textFormat: Text.PlainText
                     font.weight: Font.DemiBold
@@ -334,7 +339,7 @@ FocusScope {
                     anchors.left: headerLabel.right
                     anchors.right: parent.right
                     anchors.leftMargin: root.columnSpacing
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenter: headerLabel.verticalCenter
                 }
             }
 
