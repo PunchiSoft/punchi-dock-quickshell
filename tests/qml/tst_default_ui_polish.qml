@@ -229,16 +229,20 @@ TestCase {
         waitForRendering(absentControl)
         const banner = findChild(absentControl, "topBarDoNotDisturbUnavailableBanner")
         verify(banner !== null && banner.visible)
-        const panelSpy = createTemporaryQmlObject(
-            'import QtTest; SignalSpy { signalName: "panelSettingsRequested" }', test)
-        panelSpy.target = absentControl
+        const enableSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "enableFallbackRequested" }', test)
+        enableSpy.target = absentControl
         const kdeSpy = createTemporaryQmlObject(
             'import QtTest; SignalSpy { signalName: "settingsRequested" }', test)
         kdeSpy.target = absentControl
 
-        findChild(absentControl, "topBarDoNotDisturbPanelSettings").clicked()
-        compare(panelSpy.count, 1)
-        findChild(absentControl, "topBarDoNotDisturbKdeSettings").clicked()
+        const enableBtn = findChild(absentControl, "topBarDoNotDisturbEnableFallback")
+        const kdeBtn = findChild(absentControl, "topBarDoNotDisturbKdeSettings")
+        compare(enableBtn.text, "Turn on here")
+        compare(kdeBtn.text, "KDE settings")
+        enableBtn.clicked()
+        compare(enableSpy.count, 1)
+        kdeBtn.clicked()
         compare(kdeSpy.count, 1)
 
         // Hidden when a notification service owner is present.

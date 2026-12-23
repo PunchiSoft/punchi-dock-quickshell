@@ -11,9 +11,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 - Highlight the Control Centre Do Not Disturb absence warning triangle in
   theme `negativeTextColor` and make it open the DND detail balloon without
-  changing the bell toggle, adding direct **Panel settings** and
-  **KDE Notifications** buttons inside the unavailable-service banner
-  (`PunchiControlCenterTiles`, `PunchiTopBarDoNotDisturbControl`).
+  changing the bell toggle, displaying plain-language copy with direct
+  **Turn on here** (explicitly enabling `notificationFallbackEnabled`) and
+  **KDE settings** buttons (`PunchiControlCenterTiles`,
+  `PunchiTopBarDoNotDisturbControl`).
 
 - Add guide ticks and `Recommended` markers uniformly across all Settings
   sliders (`PunchiSettingsScaleControl` and `PunchiSettingsIconSizeControl`

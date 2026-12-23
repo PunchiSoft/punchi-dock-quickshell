@@ -264,6 +264,9 @@ PanelWindow {
             return 0
         }
         onDockSettingsRequested: root.settingsRequested()
+        onEnableNotificationFallbackRequested: {
+            if (root.settings) root.settings.notificationFallbackEnabled = true
+        }
         onMemoryReleaseRequested: if (root.memoryControl) root.memoryControl.scheduleTrim(2500)
         onClipboardRequested: if (root.services) root.services.clipboard.open()
         onKrunnerRequested: if (root.services) root.services.launchKRunner()

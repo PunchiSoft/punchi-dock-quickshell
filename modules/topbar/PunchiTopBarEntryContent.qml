@@ -18,7 +18,7 @@ Flickable {
     signal backRequested()
     signal showBatteryPercentageRequested(bool value)
     signal settingsRequested(string module)
-    signal panelSettingsRequested()
+    signal enableFallbackRequested()
     signal bluetoothPairingRequested()
     signal kdeConnectRequested()
     objectName: "topBarEntryContent"
@@ -115,7 +115,7 @@ Flickable {
         PunchiTopBarDoNotDisturbControl {
             control: root.controls ? root.controls.dnd : null
             onSettingsRequested: root.settingsRequested("notifications")
-            onPanelSettingsRequested: root.panelSettingsRequested()
+            onEnableFallbackRequested: root.enableFallbackRequested()
         }
     }
     Component {

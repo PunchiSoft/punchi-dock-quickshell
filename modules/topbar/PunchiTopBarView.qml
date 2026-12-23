@@ -244,6 +244,7 @@ Item {
     implicitWidth: root.width
     implicitHeight: root.barHeight
     signal dockSettingsRequested()
+    signal enableNotificationFallbackRequested()
     signal krunnerRequested()
     signal settingsModuleRequested(string module)
     signal clipboardRequested()
@@ -1204,10 +1205,7 @@ Item {
                 root.closePopups()
                 root.settingsModuleRequested(module)
             }
-            onPanelSettingsRequested: {
-                root.closePopups()
-                root.dockSettingsRequested()
-            }
+            onEnableFallbackRequested: root.enableNotificationFallbackRequested()
         }
     }
     PunchiTopBarPopup {

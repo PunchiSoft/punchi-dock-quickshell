@@ -18,10 +18,10 @@ ColumnLayout {
     objectName: "topBarDoNotDisturbControl"
     spacing: Kirigami.Units.smallSpacing
     signal settingsRequested()
-    signal panelSettingsRequested()
+    signal enableFallbackRequested()
     function focusFirst(): void {
         if (dndSwitch.enabled) dndSwitch.forceActiveFocus(Qt.PopupFocusReason)
-        else if (root.absenceConfirmed) panelSettingsButton.forceActiveFocus(Qt.PopupFocusReason)
+        else if (root.absenceConfirmed) enableFallbackButton.forceActiveFocus(Qt.PopupFocusReason)
         else settingsButton.forceActiveFocus(Qt.PopupFocusReason)
     }
     PunchiTopBarControlRow {
@@ -90,7 +90,7 @@ ColumnLayout {
 
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("Notification service unavailable")
+                        text: qsTr("Notifications are turned off")
                         font.family: Kirigami.Theme.smallFont.family
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         font.weight: Font.DemiBold
@@ -101,7 +101,7 @@ ColumnLayout {
 
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("No active server was detected. Check the Plasma Notifications widget or start your preferred notification service.")
+                        text: qsTr("Nothing is showing your alerts right now. Turn them on in the panel to see them here, or check KDE settings.")
                         font: Kirigami.Theme.smallFont
                         color: Kirigami.Theme.textColor
                         wrapMode: Text.WordWrap
@@ -115,13 +115,13 @@ ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 
                 Button {
-                    id: panelSettingsButton
-                    objectName: "topBarDoNotDisturbPanelSettings"
+                    id: enableFallbackButton
+                    objectName: "topBarDoNotDisturbEnableFallback"
                     PunchiPointerCursor {}
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    text: qsTr("Panel settings")
-                    onClicked: root.panelSettingsRequested()
+                    text: qsTr("Turn on here")
+                    onClicked: root.enableFallbackRequested()
                 }
 
                 Button {
@@ -130,7 +130,7 @@ ColumnLayout {
                     PunchiPointerCursor {}
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    text: qsTr("KDE Notifications")
+                    text: qsTr("KDE settings")
                     onClicked: root.settingsRequested()
                 }
             }
