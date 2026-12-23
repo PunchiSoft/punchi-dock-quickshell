@@ -78,6 +78,8 @@ private:
     void consume();
     bool acceptThumbnailResult(const QJsonObject &object);
     bool acceptAppIcon(const QJsonObject &object);
+    void scheduleIconRefresh();
+    void flushIconRefresh();
     void completeThumbnail(int requestId, const QString &status,
         const QString &source = {}, int width = 0, int height = 0);
     void update(bool available, const QSet<QString> &ids = {}, const QVariantList &applicationEntries = {},
@@ -99,6 +101,9 @@ private:
     QPointer<ThumbnailImageProvider> m_thumbnailProvider;
     QPointer<ThumbnailImageProvider> m_appIconProvider;
     QSet<QString> m_appIconTokens;
+    QSet<QString> m_referencedIconTokens;
+    QHash<QString, QString> m_iconTokenByDesktopId;
+    bool m_iconRefreshScheduled = false;
     int m_nextThumbnailId = 0;
     bool m_desktopPreviewsRequested = false;
     int m_previewGeneration = 0;

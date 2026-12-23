@@ -4,6 +4,8 @@
 #include <QDir>
 #include <QImage>
 #include <QPixmap>
+#include <QQmlEngine>
+#include <QQuickImageProvider>
 #include <QTemporaryDir>
 #include <QFile>
 #include <QFileInfo>
@@ -191,6 +193,144 @@ private slots:
         multiSize.addPixmap(QPixmap::fromImage(oversized));
         const QImage chosen = QImage::fromData(encodeAppIconPng(multiSize), "PNG");
         QCOMPARE(chosen.size(), QSize(128, 128));
+    }
+    void appIconRotationReproducesAndPreserves128AndSharedTokens() {
+        auto makePngBase64 = [](int idx) -> QString {
+            QImage img(4, 4, QImage::Format_ARGB32);
+            img.fill(QColor((idx * 37) % 256, (idx * 73) % 256, (idx * 151) % 256));
+            QByteArray png;
+            QBuffer buf(&png);
+            buf.open(QIODevice::WriteOnly);
+            img.save(&buf, "PNG");
+            return QString::fromLatin1(png.toBase64());
+        };
+        auto tokenFor = [](int idx) -> QString {
+            return QStringLiteral("icon-%1").arg(idx, 16, 16, QLatin1Char('0'));
+        };
+        auto appIconLine = [&](int idx) -> QByteArray {
+            return QJsonDocument(QJsonObject{
+                {QStringLiteral("type"), QStringLiteral("app-icon")},
+                {QStringLiteral("token"), tokenFor(idx)},
+                {QStringLiteral("mime"), QStringLiteral("image/png")},
+                {QStringLiteral("data"), makePngBase64(idx)},
+            }).toJson(QJsonDocument::Compact) + '\n';
+        };
+        auto buildSnapshot = [&](const QList<QPair<QString, int>> &items) -> QByteArray {
+            QStringList ids;
+            QJsonArray apps;
+            for (const auto &item : items) {
+                ids.append(item.first);
+                apps.append(QJsonObject{
+                    {QStringLiteral("desktopId"), item.first},
+                    {QStringLiteral("name"), item.first},
+                    {QStringLiteral("iconName"), QStringLiteral("application-x-executable")},
+                    {QStringLiteral("iconToken"), tokenFor(item.second)},
+                });
+            }
+            return windowStateSnapshot(true, ids, {}, apps);
+        };
+
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString state = directory.filePath(QStringLiteral("state"));
+
+        // Seed 128 distinct apps with 128 distinct tokens (current helper order).
+        QList<QPair<QString, int>> items;
+        QByteArray stream;
+        for (int i = 0; i < 128; ++i) {
+            items.append({QStringLiteral("app-%1").arg(i), i});
+            stream += appIconLine(i);
+        }
+        stream += buildSnapshot(items);
+        write(state, stream);
+
+        QQmlEngine engine;
+        RunningApplications provider;
+        engine.setObjectOwnership(&provider, QQmlEngine::CppOwnership);
+        QQmlEngine::setContextForObject(&provider, engine.rootContext());
+        provider.setExecutable(fixture(directory));
+        provider.setEnabled(true);
+        provider.componentComplete();
+        QTRY_VERIFY_WITH_TIMEOUT(provider.available() && provider.applicationEntries().size() == 128, 3000);
+        auto *imageProvider = dynamic_cast<QQuickImageProvider *>(
+            engine.imageProvider(QStringLiteral("punchi-app-icon")));
+        QVERIFY(imageProvider != nullptr);
+
+        auto countResolved = [&]() -> int {
+            int ok = 0;
+            for (const auto &item : items) {
+                const QString expected = QStringLiteral("image://punchi-app-icon/") + tokenFor(item.second);
+                if (provider.iconSource(item.first) != expected) continue;
+                QSize sz;
+                if (!imageProvider->requestImage(tokenFor(item.second), &sz, QSize()).isNull()) ++ok;
+            }
+            return ok;
+        };
+        QCOMPARE(countResolved(), 128);
+
+        // Replace slot 0 with token #128 using snapshot-first helper order.
+        // The receiver evicts token #0 before accepting #128, keeping 128/128 live.
+        items[0] = {QStringLiteral("app-0"), 128};
+        write(state, buildSnapshot(items) + appIconLine(128));
+        QTRY_COMPARE_WITH_TIMEOUT(countResolved(), 128, 3000);
+        QSize evictedSize;
+        QVERIFY(imageProvider->requestImage(tokenFor(0), &evictedSize, QSize()).isNull());
+
+        // 100 consecutive single-token rotations stay at 128/128 without retaining evicted tokens.
+        for (int step = 0; step < 100; ++step) {
+            const int slot = step % 128;
+            const int prevToken = items[slot].second;
+            const int nextToken = 200 + step;
+            items[slot] = {QStringLiteral("app-%1").arg(slot), nextToken};
+            write(state, buildSnapshot(items) + appIconLine(nextToken));
+            QTRY_COMPARE_WITH_TIMEOUT(provider.iconSource(QStringLiteral("app-%1").arg(slot)),
+                QStringLiteral("image://punchi-app-icon/") + tokenFor(nextToken), 3000);
+            QVERIFY(imageProvider->requestImage(tokenFor(prevToken), &evictedSize, QSize()).isNull());
+        }
+        QCOMPARE(countResolved(), 128);
+
+        // Full 128-token replacement arrives in one burst and coalesces changed() signals.
+        QSignalSpy changedSpy(&provider, &RunningApplications::changed);
+        items.clear();
+        QByteArray burst;
+        for (int i = 0; i < 128; ++i)
+            items.append({QStringLiteral("app-%1").arg(i), 1000 + i});
+        burst += buildSnapshot(items);
+        for (int i = 0; i < 128; ++i)
+            burst += appIconLine(1000 + i);
+        write(state, burst);
+        QTRY_COMPARE_WITH_TIMEOUT(countResolved(), 128, 3000);
+        QVERIFY(changedSpy.count() < 20);
+
+        // Invalid app-icon payload leaves provider available and uses theme fallback.
+        items[0] = {QStringLiteral("app-0"), 9000};
+        const QByteArray badIcon = QJsonDocument(QJsonObject{
+            {QStringLiteral("type"), QStringLiteral("app-icon")},
+            {QStringLiteral("token"), tokenFor(9000)},
+            {QStringLiteral("mime"), QStringLiteral("image/png")},
+            {QStringLiteral("data"), QStringLiteral("not-valid-png")},
+        }).toJson(QJsonDocument::Compact) + '\n';
+        write(state, buildSnapshot(items) + badIcon);
+        QTRY_COMPARE_WITH_TIMEOUT(provider.iconSource(QStringLiteral("app-0")), QString(), 3000);
+        QVERIFY(provider.available());
+
+        // Shared token stays alive when one of two consumers closes, and evicts on last close.
+        QList<QPair<QString, int>> shared{{QStringLiteral("app-a"), 5000}, {QStringLiteral("app-b"), 5000}};
+        write(state, buildSnapshot(shared) + appIconLine(5000));
+        QTRY_VERIFY_WITH_TIMEOUT(
+            provider.iconSource(QStringLiteral("app-a")).endsWith(tokenFor(5000))
+            && provider.iconSource(QStringLiteral("app-b")).endsWith(tokenFor(5000)), 3000);
+        shared.removeFirst();
+        write(state, buildSnapshot(shared));
+        QTRY_COMPARE_WITH_TIMEOUT(provider.applicationEntries().size(), 1, 3000);
+        QVERIFY(provider.iconSource(QStringLiteral("app-b")).endsWith(tokenFor(5000)));
+        QVERIFY(!imageProvider->requestImage(tokenFor(5000), &evictedSize, QSize()).isNull());
+        write(state, buildSnapshot({}));
+        QTRY_VERIFY_WITH_TIMEOUT(provider.applicationEntries().isEmpty(), 3000);
+        QVERIFY(imageProvider->requestImage(tokenFor(5000), &evictedSize, QSize()).isNull());
+
+        provider.setEnabled(false);
+        QVERIFY(imageProvider->requestImage(tokenFor(5000), &evictedSize, QSize()).isNull());
     }
     void desktopPreviewProjectionFiltersAndOrdersWindows() {
         QStandardItemModel model;

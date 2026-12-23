@@ -22,6 +22,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   view and stop early once the resting label cap and chevron visibility are
   settled (`PunchiFolderContainerContent`), cutting synthetic 1,001-entry Grid
   opening from ~11.8 s to ~1.5 s in headless tests.
+- Evict retired window pixmap tokens before admitting replacements at the
+  128-icon cap by publishing the snapshot ahead of new `app-icon` payloads
+  and coalescing icon source refreshes (`RunningApplications`,
+  `punchi-window-state`), keeping all 128 active icons resolved across
+  rotations and shared-token closures without adding a second image cache.
 
 - Render bounded embedded window pixmap icons in the dock for third-party
   running applications that expose no theme icon name or matching `.desktop`
