@@ -98,6 +98,7 @@ public:
     Q_INVOKABLE void dismissNotification(uint id);
     Q_INVOKABLE void invokeAction(uint id, const QString &actionKey);
     Q_INVOKABLE void clearHistory();
+    Q_INVOKABLE static QString sanitizeAppIcon(const QString &raw, bool *isFile = nullptr);
 
     // Protocol entry points invoked by NotificationServerAdaptor.
     QStringList handleGetCapabilities() const;
@@ -143,6 +144,8 @@ private:
         uint id = 0;
         QString appName;
         QString appIcon;
+        bool appIconIsFile = false;
+        bool hasDefaultAction = false;
         QString summary;
         QString body;
         QList<ActionEntry> actions;
@@ -156,6 +159,7 @@ private:
         uint id = 0;
         QString appName;
         QString appIcon;
+        bool appIconIsFile = false;
         QString summary;
         QString body;
         qint64 createdMs = 0;

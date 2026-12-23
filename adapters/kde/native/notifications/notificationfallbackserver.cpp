@@ -8,6 +8,10 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusServiceWatcher>
 #include <QDBusVariant>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QUrl>
 #include <algorithm>
 #include <limits>
 
@@ -49,6 +53,35 @@ constexpr int kDefaultTimeoutMs = 5000;
 constexpr int kMinTimeoutMs = 1000;
 constexpr int kMaxTimeoutMs = 60000;
 constexpr int kMaxTimerMs = 600000;
+constexpr qint64 kMaxIconFileBytes = 256 * 1024;
+
+QStringList allowedIconRoots()
+{
+    QStringList roots{
+        QStringLiteral("/usr/share/icons/"),
+        QStringLiteral("/usr/share/pixmaps/")
+    };
+    const QStringList dataDirs = QStandardPaths::standardLocations(
+        QStandardPaths::GenericDataLocation);
+    for (const QString &dir : dataDirs) {
+        if (dir.isEmpty()) continue;
+        QString iconDir = QFileInfo(dir + QStringLiteral("/icons")).canonicalFilePath();
+        if (!iconDir.isEmpty()) {
+            if (!iconDir.endsWith(QLatin1Char('/'))) iconDir.append(QLatin1Char('/'));
+            if (!roots.contains(iconDir)) roots.append(iconDir);
+        }
+    }
+    return roots;
+}
+
+bool hasAllowedImageExtension(const QString &path)
+{
+    const QString lower = path.toLower();
+    return lower.endsWith(QLatin1String(".svg"))
+        || lower.endsWith(QLatin1String(".png"))
+        || lower.endsWith(QLatin1String(".xpm"))
+        || lower.endsWith(QLatin1String(".ico"));
+}
 }
 
 NotificationServerAdaptor::NotificationServerAdaptor(NotificationFallbackServer *parent)
@@ -134,6 +167,8 @@ QVariantList NotificationFallbackServer::activePopups() const
             {QStringLiteral("id"), item.id},
             {QStringLiteral("appName"), item.appName},
             {QStringLiteral("appIcon"), item.appIcon},
+            {QStringLiteral("appIconIsFile"), item.appIconIsFile},
+            {QStringLiteral("hasDefaultAction"), item.hasDefaultAction},
             {QStringLiteral("summary"), item.summary},
             {QStringLiteral("body"), item.body},
             {QStringLiteral("urgency"), item.urgency},
@@ -153,6 +188,7 @@ QVariantList NotificationFallbackServer::history() const
             {QStringLiteral("id"), item.id},
             {QStringLiteral("appName"), item.appName},
             {QStringLiteral("appIcon"), item.appIcon},
+            {QStringLiteral("appIconIsFile"), item.appIconIsFile},
             {QStringLiteral("summary"), item.summary},
             {QStringLiteral("body"), item.body},
             {QStringLiteral("createdMs"), item.createdMs}
@@ -552,6 +588,51 @@ QString NotificationFallbackServer::handleGetServerInformation(
     return QStringLiteral("Punchi Dock Quickshell");
 }
 
+QString NotificationFallbackServer::sanitizeAppIcon(const QString &raw, bool *isFile)
+{
+    if (isFile != nullptr) *isFile = false;
+    const QString trimmed = raw.trimmed();
+    if (trimmed.isEmpty() || trimmed.size() > kMaxIconChars) return {};
+
+    QString localPath;
+    if (trimmed.startsWith(QLatin1String("file://"), Qt::CaseInsensitive)) {
+        const QUrl url(trimmed);
+        if (!url.isValid() || !url.isLocalFile()) return {};
+        localPath = url.toLocalFile();
+    } else if (trimmed.contains(QLatin1Char(':'))) {
+        // Reject http:, https:, ftp:, data:, qrc:, and other URI schemes.
+        return {};
+    } else if (trimmed.startsWith(QLatin1Char('/'))) {
+        localPath = trimmed;
+    } else {
+        static const QRegularExpression themeNamePattern(
+            QStringLiteral("^[A-Za-z0-9._-]{1,128}$"));
+        if (trimmed.contains(QLatin1String(".."))
+            || !themeNamePattern.match(trimmed).hasMatch()) {
+            return {};
+        }
+        return trimmed;
+    }
+
+    if (!localPath.startsWith(QLatin1Char('/'))) return {};
+    const QFileInfo info(localPath);
+    if (!info.exists() || !info.isFile() || !info.isReadable()) return {};
+    if (info.size() <= 0 || info.size() > kMaxIconFileBytes) return {};
+    const QString canonical = info.canonicalFilePath();
+    if (canonical.isEmpty() || !hasAllowedImageExtension(canonical)) return {};
+    const QStringList roots = allowedIconRoots();
+    bool insideAllowedRoot = false;
+    for (const QString &root : roots) {
+        if (canonical.startsWith(root)) {
+            insideAllowedRoot = true;
+            break;
+        }
+    }
+    if (!insideAllowedRoot) return {};
+    if (isFile != nullptr) *isFile = true;
+    return QUrl::fromLocalFile(canonical).toString();
+}
+
 uint NotificationFallbackServer::handleNotify(const QString &appName, uint replacesId,
     const QString &appIcon, const QString &summary, const QString &body,
     const QStringList &actions, const QVariantMap &hints, int expireTimeout)
@@ -564,17 +645,28 @@ uint NotificationFallbackServer::handleNotify(const QString &appName, uint repla
 
     LiveItem item;
     item.appName = clampPlainText(appName, kMaxAppNameChars);
-    item.appIcon = clampPlainText(appIcon, kMaxIconChars);
+    item.appIcon = sanitizeAppIcon(clampPlainText(appIcon, kMaxIconChars), &item.appIconIsFile);
     item.summary = clampPlainText(summary, kMaxSummaryChars);
     item.body = clampPlainText(body, kMaxBodyChars);
     // Reject image/pixmap hints by ignoring them; no image buffers retained.
     const int actionPairs = std::min(static_cast<int>(actions.size()) / 2, kMaxActions);
+    ActionEntry defaultAction;
     for (int i = 0; i < actionPairs; ++i) {
-        item.actions.append(ActionEntry{
+        const ActionEntry entry{
             clampPlainText(actions.at(i * 2), kMaxActionChars),
             clampPlainText(actions.at(i * 2 + 1), kMaxActionChars)
-        });
+        };
+        if (entry.key == QLatin1String("default")) {
+            item.hasDefaultAction = true;
+            defaultAction = entry;
+            continue;
+        }
+        item.actions.append(entry);
     }
+    // Keep a lone labeled "default" action as a button as well as body click;
+    // when named actions (e.g. "show") exist, avoid duplicating the button.
+    if (item.actions.isEmpty() && item.hasDefaultAction && !defaultAction.label.isEmpty())
+        item.actions.append(defaultAction);
     item.urgency = std::clamp(hints.value(QStringLiteral("urgency"), 1).toInt(), 0, 2);
     item.resident = hints.value(QStringLiteral("resident"), false).toBool();
     item.createdMs = QDateTime::currentMSecsSinceEpoch();
@@ -730,8 +822,8 @@ void NotificationFallbackServer::appendHistory(const LiveItem &item)
         m_historyBytes = std::max(0, m_historyBytes - m_history.takeFirst().byteSize);
     }
     m_history.append(HistoryItem{
-        item.id, item.appName, item.appIcon, item.summary, item.body,
-        item.createdMs, entryBytes
+        item.id, item.appName, item.appIcon, item.appIconIsFile,
+        item.summary, item.body, item.createdMs, entryBytes
     });
     m_historyBytes += entryBytes;
     emit historyChanged();

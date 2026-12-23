@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Show fallback notification action buttons cleanly from nested
+  `QVariantList` entries, trigger `"default"` on clicking the popup body
+  without duplicating named buttons (e.g. `Show`), and validate/normalize
+  allowlisted local `appIcon` paths to `file://` URLs with full-color
+  rendering (`NotificationFallbackServer`, `PunchiNotificationPopupStack`).
+
 - Retry a transiently skipped `afterOpen` or `startup` folder once when the
   user explicitly opens it again (`FolderPrefetch::noteOpened`), recovering
   eligible restored paths without background polling or changing `Never` mode.

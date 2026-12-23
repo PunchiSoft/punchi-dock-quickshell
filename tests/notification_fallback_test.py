@@ -197,6 +197,31 @@ ShellRoot {
             assert state['popups'][0]['summary'] == 'Secret', state['popups']
             assert len(state['popups'][0]['actions']) == 1
 
+            # Default action deduplication & appIcon sanitization.
+            did = int(iface.Notify('SELinuxTest', 0, 'dialog-warning', 'Action Test', 'Body',
+                                   ['dismiss', 'Dismiss', 'show', 'Show', 'default', 'Show'], {}, 0))
+            state = wait_for(shell, lambda s: any(p['id'] == did for p in s['popups']))
+            dp = [p for p in state['popups'] if p['id'] == did][0]
+            assert dp['hasDefaultAction'] is True, dp
+            assert [a['key'] for a in dp['actions']] == ['dismiss', 'show'], dp
+            assert dp['appIcon'] == 'dialog-warning' and dp['appIconIsFile'] is False, dp
+            iface.CloseNotification(did)
+
+            for hostile in ['http://evil.example/a.svg', 'data:image/svg+xml,<svg/>', '/etc/passwd', '../secret.png', 'foo/bar']:
+                bid = int(iface.Notify('HostileApp', 0, hostile, 'Bad Icon', 'Body', [], {}, 0))
+                state = wait_for(shell, lambda s: any(p['id'] == bid for p in s['popups']))
+                bp = [p for p in state['popups'] if p['id'] == bid][0]
+                assert bp['appIcon'] == '' and bp['appIconIsFile'] is False, (hostile, bp)
+                iface.CloseNotification(bid)
+
+            real_svg = Path('/usr/share/icons/hicolor/scalable/apps/setroubleshoot_icon.svg')
+            if real_svg.exists():
+                rid = int(iface.Notify('setroubleshoot', 0, str(real_svg), 'Local SVG', 'Body', [], {}, 0))
+                state = wait_for(shell, lambda s: any(p['id'] == rid for p in s['popups']))
+                rp = [p for p in state['popups'] if p['id'] == rid][0]
+                assert rp['appIcon'].startswith('file:///') and rp['appIconIsFile'] is True, rp
+                iface.CloseNotification(rid)
+
             # Atomic replacement reuses ID and updates content in place.
             nid2 = int(iface.Notify('TestApp', nid, '', 'Updated', 'Body 2', [], {}, 0))
             assert nid2 == nid
