@@ -66,6 +66,18 @@ def check_docs_public(root):
             f'Documentation page not linked from its index: {document}'
 
 
+def own_markdown_files(directory: Path):
+    """Yield repository-owned Markdown files under directory, skipping any
+    nested external Git checkouts (such as local reference clones)."""
+    if not directory.is_dir():
+        return
+    for path in sorted(directory.rglob('*.md')):
+        rel_parents = path.relative_to(directory).parents
+        if any((directory / parent / '.git').exists() for parent in rel_parents if parent != Path('.')):
+            continue
+        yield path
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     skills = sorted((root / '.agents/skills').glob('*/SKILL.md'))
@@ -83,7 +95,7 @@ def main():
     links = 0
     for path in [*(root / name for name in PUBLISHED_FILES),
                  *sorted((root / 'docs-public').rglob('*.md')),
-                 *sorted((root / 'docs-private').rglob('*.md')),
+                 *own_markdown_files(root / 'docs-private'),
                  *sorted((root / '.agents').rglob('*.md'))]:
         content = path.read_text()
         assert all(line == line.rstrip() for line in content.splitlines()), path

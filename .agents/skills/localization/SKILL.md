@@ -53,9 +53,10 @@ support with incomplete catalogs or confuse English engineering docs with UI tex
 
 ## Gotchas
 
-- No catalog exists in this repository: 285 `qsTr` calls across 30 QML files
-  fall back to English. Adding a language starts with choosing catalog loading
-  and packaging, not with adding more `qsTr` calls.
+- No catalog exists in this repository: `qsTr` calls across QML files fall back
+  to English (measure the current inventory with the `rg` command below rather
+  than hard-coding a count). Adding a language starts with choosing catalog
+  loading and packaging, not with adding more `qsTr` calls.
 - `i18n()` and `i18nc()` belong to the Plasma applet runtime. They are undefined
   in Quickshell and fail when the file loads, not when the string is shown.
 - A view created behind a `Loader` keeps the language it was created with

@@ -203,8 +203,9 @@ that CI uses, so it is the single-distribution route.
 
 `ctest -L 'unit|qml'` selects the `unit` and `qml` labels without a
 compositor; `qml` also covers the 14 Quickshell probes that load the shell
-offscreen. The full command adds the four `session` probes
-(`settings_reload`, `topbar_runtime`, `brightness_runtime`, `dnd_runtime`) that
+offscreen. The full command adds the five `session` probes
+(`settings_reload`, `dnd_runtime`, `brightness_runtime`, `energy_runtime`,
+`topbar_runtime`) that
 need the live Plasma/KWin Wayland session. CI runs `scripts-dev/ci-headless.sh`
 inside Fedora 45 with the presets and never claims session or visual validation.
 `build_dir_ownership` proves a stale build tree is removed only when its CMake
