@@ -33,6 +33,9 @@ ColumnLayout {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                     title: qsTr("Popup size")
                     minimumText: qsTr("Small")
+                    nearMinimumText: qsTr("Recommended")
+                    nearMinimumPosition: (100 - 80) / (130 - 80)
+                    showNearMinimumMarker: true
                     maximumText: qsTr("Large")
                     controlName: "popupScale"
                     from: 80; to: 130; stepSize: 5
@@ -45,6 +48,9 @@ ColumnLayout {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                     title: qsTr("Popup height")
                     minimumText: qsTr("Short")
+                    nearMinimumText: qsTr("Recommended")
+                    nearMinimumPosition: (80 - 40) / (90 - 40)
+                    showNearMinimumMarker: true
                     maximumText: qsTr("Tall")
                     controlName: "popupHeight"
                     from: 40; to: 90; stepSize: 5

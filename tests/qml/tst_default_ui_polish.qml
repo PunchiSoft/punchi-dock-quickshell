@@ -75,31 +75,37 @@ TestCase {
     }
 
     function test_recommendedSliderMarkerVisibilityAndAlignment() {
-        const plain = createTemporaryObject(scaleFixture, test, {
-            showNearMinimumMarker: false
+        const control = createTemporaryObject(scaleFixture, test, {
+            showNearMinimumMarker: true
         })
-        verify(plain !== null)
-        waitForRendering(plain)
-        const hiddenMarker = findChild(plain, "testHeightRecommendedMarker")
-        verify(hiddenMarker !== null)
-        compare(hiddenMarker.visible, false)
-
-        plain.showNearMinimumMarker = true
-        waitForRendering(plain)
-        compare(hiddenMarker.visible, true)
-        compare(findChild(plain, "testHeightNearMinimumLabel").text, "Recommended")
-        const slider = findChild(plain, "testHeight")
+        verify(control !== null)
+        waitForRendering(control)
+        const minMarker = findChild(control, "testHeightMinimumMarker")
+        const recMarker = findChild(control, "testHeightRecommendedMarker")
+        const maxMarker = findChild(control, "testHeightMaximumMarker")
+        verify(minMarker !== null && recMarker !== null && maxMarker !== null)
+        compare(minMarker.visible, true)
+        compare(recMarker.visible, true)
+        compare(maxMarker.visible, true)
+        compare(findChild(control, "testHeightNearMinimumLabel").text, "Recommended")
+        const slider = findChild(control, "testHeight")
         verify(slider !== null)
         const expectedCenter = slider.leftPadding
             + (slider.handle ? slider.handle.width / 2 : 0)
             + Math.max(0, slider.availableWidth - (slider.handle ? slider.handle.width : 0)) * 0.2
-        verify(Math.abs((hiddenMarker.x + hiddenMarker.width / 2) - expectedCenter) <= 1.5,
+        verify(Math.abs((recMarker.x + recMarker.width / 2) - expectedCenter) <= 1.5,
             "Marker center should match 0.2 track position")
-        compare(hiddenMarker.atRecommended, true)
+        compare(recMarker.atRecommended, true)
+        verify(recMarker.height >= 7)
 
-        plain.value = 72
-        waitForRendering(plain)
-        compare(hiddenMarker.atRecommended, false)
+        // Descriptive intermediate label ("Small") still gets a neutral tick.
+        control.showNearMinimumMarker = false
+        waitForRendering(control)
+        compare(recMarker.visible, true)
+
+        control.value = 72
+        waitForRendering(control)
+        compare(recMarker.atRecommended, false)
     }
 
     function test_unconfiguredWeatherButtonsNeverClip() {

@@ -31,6 +31,9 @@ PunchiSettingsCard {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                 title: qsTr("Size")
                 minimumText: qsTr("Small")
+                nearMinimumText: qsTr("Recommended")
+                nearMinimumPosition: (100 - 50) / (150 - 50)
+                showNearMinimumMarker: true
                 maximumText: qsTr("Large")
                 controlName: "iconSize"
                 from: 50; to: 150; stepSize: 5

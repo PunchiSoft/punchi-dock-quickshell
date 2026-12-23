@@ -132,6 +132,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 title: qsTr("Background opacity")
                 minimumText: qsTr("Translucent")
+                nearMinimumText: qsTr("Recommended")
+                nearMinimumPosition: (60 - 50) / (100 - 50)
+                showNearMinimumMarker: true
                 maximumText: qsTr("Solid")
                 controlName: "menuBackgroundOpacity"
                 from: 50; to: 100; stepSize: 5
@@ -144,6 +147,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 title: qsTr("Icon size")
                 minimumText: qsTr("Small")
+                nearMinimumText: qsTr("Recommended")
+                nearMinimumPosition: (100 - 75) / (150 - 75)
+                showNearMinimumMarker: true
                 maximumText: qsTr("Large")
                 controlName: "menuIconScale"
                 from: 75; to: 150; stepSize: 5
