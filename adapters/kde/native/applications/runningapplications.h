@@ -120,6 +120,7 @@ private:
     int m_previewGeneration = 0;
     QVariantList m_desktopPreviewWindows;
     int m_groupGeneration = 0;
+    bool m_previewGroupResolved = false;
     QString m_previewGroupDesktopId;
     QVariantList m_previewGroupWindows;
     bool m_enabled = false;

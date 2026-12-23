@@ -200,12 +200,11 @@ bool RunningApplications::requestWindowGroup(const QString &desktopId)
     const QString id = normalized(desktopId);
     if (!m_available || id.isEmpty() || m_process.state() != QProcess::Running) return false;
     m_groupGeneration = m_groupGeneration == INT_MAX ? 1 : m_groupGeneration + 1;
-    const bool changedApp = m_previewGroupDesktopId != id || !m_previewGroupWindows.isEmpty();
+    // Do not emit an empty previewGroupChanged() synchronously before the helper
+    // replies, or the dock mistakes the reset for an empty group and cancels hover.
     m_previewGroupDesktopId = id;
-    if (changedApp) {
-        m_previewGroupWindows.clear();
-        emit previewGroupChanged();
-    }
+    m_previewGroupWindows.clear();
+    m_previewGroupResolved = false;
     const QJsonObject request{
         {QStringLiteral("type"), QStringLiteral("window-group")},
         {QStringLiteral("generation"), m_groupGeneration},
@@ -216,10 +215,12 @@ bool RunningApplications::requestWindowGroup(const QString &desktopId)
 
 void RunningApplications::clearWindowGroup()
 {
-    const bool hadGroup = !m_previewGroupDesktopId.isEmpty() || !m_previewGroupWindows.isEmpty();
+    const bool hadGroup = !m_previewGroupDesktopId.isEmpty()
+        || !m_previewGroupWindows.isEmpty() || m_previewGroupResolved;
     m_groupGeneration = m_groupGeneration == INT_MAX ? 1 : m_groupGeneration + 1;
     m_previewGroupDesktopId.clear();
     m_previewGroupWindows.clear();
+    m_previewGroupResolved = false;
     if (m_process.state() == QProcess::Running) {
         const QJsonObject request{
             {QStringLiteral("type"), QStringLiteral("window-group")},
@@ -340,9 +341,10 @@ void RunningApplications::update(bool available, const QSet<QString> &ids, const
         m_visibility.clear();
         m_activation.setAvailable(false);
         updateDesktopPreviews({});
-        if (!m_previewGroupDesktopId.isEmpty() || !m_previewGroupWindows.isEmpty()) {
+        if (!m_previewGroupDesktopId.isEmpty() || !m_previewGroupWindows.isEmpty() || m_previewGroupResolved) {
             m_previewGroupDesktopId.clear();
             m_previewGroupWindows.clear();
+            m_previewGroupResolved = false;
             emit previewGroupChanged();
         }
     }
@@ -501,7 +503,9 @@ void RunningApplications::consume()
                         {QStringLiteral("lastActivatedMs"), obj.value(QStringLiteral("lastActivatedMs")).toDouble()}
                     });
                 }
-                if (validated != m_previewGroupWindows) {
+                const bool changed = !m_previewGroupResolved || validated != m_previewGroupWindows;
+                m_previewGroupResolved = true;
+                if (changed) {
                     m_previewGroupWindows = std::move(validated);
                     emit previewGroupChanged();
                 }

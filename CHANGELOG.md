@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Avoid emitting a premature empty `previewGroupChanged()` signal from
+  `RunningApplications::requestWindowGroup()` before `punchi-window-state`
+  replies, which cancelled the multi-window dock carousel on hover (`A16`).
+
 - Exclude nested external Git checkouts from local `foundation_test.py` link
   checks while continuing to check repository-owned documents, and align the
   documented `session` test list (including `energy_runtime`) and localization
