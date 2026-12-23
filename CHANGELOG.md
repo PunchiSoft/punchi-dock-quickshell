@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Use a compact height with breathing room above non-first category headings
+  in **Punchi Menu** instead of reserving a full application row height, and
+  fix `openContextForCurrent()` row-index lookup (`PunchiMenuSections`).
+
 - Split dock-only controls (appearance, recent applications, and screen/desktop
   placement) into a new **Dock** category in Settings while keeping **Startup**,
   **System updates** (`Show available system updates`, preserving the existing

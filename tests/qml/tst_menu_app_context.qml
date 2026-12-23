@@ -403,15 +403,17 @@ TestCase {
         state.applicationOrder = "categories"
         tryVerify(function() { return state.displayRows.length > 5 && list.contentHeight > list.height })
         compare(state.displayRows[0].kind, "header")
-        compare(sections.requestContextAt(Qt.point(list.x + sections.cellWidth * 0.5, list.y + sections.cellHeight * 0.5)), false)
+        compare(sections.requestContextAt(Qt.point(list.x + sections.cellWidth * 0.5,
+            list.y + sections.rowHeight(state.displayRows[0], 0) * 0.5)), false)
         compare(spy.count, 2)
 
         // Scrolled viewport maps to the visible row under the pointer, not row 0.
-        list.contentY = sections.cellHeight
+        list.contentY = sections.rowTop(1)
         const expectedRow = state.displayRows[1]
         verify(expectedRow.kind !== "header")
         const expectedIndex = expectedRow.members[0].index
-        compare(sections.requestContextAt(Qt.point(list.x + sections.cellWidth * 0.5, list.y + sections.cellHeight * 0.5)), true)
+        compare(sections.requestContextAt(Qt.point(list.x + sections.cellWidth * 0.5,
+            list.y + sections.cellHeight * 0.5)), true)
         compare(spy.count, 3)
         compare(spy.signalArguments[2][0], expectedIndex)
         compare(state.currentIndex, expectedIndex)
