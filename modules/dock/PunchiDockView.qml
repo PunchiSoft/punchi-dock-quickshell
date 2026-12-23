@@ -143,6 +143,7 @@ Control {
     property string previewSelectedWinId: ""
     property string previewGroupDesktopId: ""
     property int previewSlideDirection: 0
+    property int previewPendingSlideDirection: 0
     readonly property bool previewIsGroup: root.previewGroupWindows.length >= 2
     readonly property var previewCurrentWindow: root.previewIsGroup
         && root.previewGroupIndex >= 0
@@ -602,14 +603,21 @@ Control {
         if (nextIdx === root.previewGroupIndex) return
         const prevSource = root.previewImageSource
         const nextWin = root.previewGroupWindows[nextIdx]
-        root.previewSlideDirection = direction !== undefined ? direction : (nextIdx > root.previewGroupIndex ? 1 : -1)
+        const slideDir = direction !== undefined ? direction : (nextIdx > root.previewGroupIndex ? 1 : -1)
+        root.previewSlideDirection = slideDir
         root.previewGroupIndex = nextIdx
         root.previewSelectedWinId = String(nextWin.winId || "")
         const nextFixtureSource = nextWin.source ? String(nextWin.source) : ""
-        root.previewImageSource = nextFixtureSource
-        if (preview) preview.triggerSlide(prevSource, root.previewSlideDirection)
-        if (nextFixtureSource.length === 0)
-            root.startGroupCapture(root.previewGroupDesktopId, root.previewSelectedWinId)
+        if (nextFixtureSource.length > 0) {
+            root.previewPendingSlideDirection = 0
+            root.previewImageSource = nextFixtureSource
+            if (preview) preview.triggerSlide(prevSource, slideDir)
+            return
+        }
+        // Keep the current capture on screen until the new frame arrives so
+        // the carousel slides between two real windows with no blank flash.
+        root.previewPendingSlideDirection = slideDir
+        root.startGroupCapture(root.previewGroupDesktopId, root.previewSelectedWinId)
     }
     function startPreviewCapture(): void {
         if (root.previewCandidateIndex < 0
@@ -663,17 +671,23 @@ Control {
         if (Number(requestId) !== root.previewPendingRequest) return
         if (root.previewIsGroup) {
             root.previewPendingRequest = 0
+            const pendingDir = root.previewPendingSlideDirection
+            root.previewPendingSlideDirection = 0
             if (String(desktopId) !== root.previewGroupDesktopId
                     || String(status) !== "ok" || String(source).length === 0
                     || !(Number(width) > 0) || !(Number(height) > 0)) {
+                root.previewImageSource = ""
                 return
             }
+            const prevSource = root.previewImageSource
             if (root.previewRequest > 0 && root.previewRequest !== Number(requestId)
                     && root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
                 root.applicationState.releaseThumbnail(root.previewRequest)
             root.previewRequest = Number(requestId)
             root.previewAspect = Number(width) / Number(height)
             root.previewImageSource = String(source)
+            if (pendingDir !== 0 && prevSource.length > 0 && preview)
+                preview.triggerSlide(prevSource, pendingDir)
             return
         }
         // Sole-eligible window resolved from a multi-window group snapshot.
@@ -800,6 +814,7 @@ Control {
         root.previewSelectedWinId = ""
         root.previewGroupDesktopId = ""
         root.previewSlideDirection = 0
+        root.previewPendingSlideDirection = 0
     }
     function checkPreviewValidity(): void {
         if (!root.applicationState) { root.resetPreview(); return }
@@ -1242,7 +1257,9 @@ Control {
         onStepRequested: delta => root.selectGroupIndex(root.previewGroupIndex + delta, delta > 0 ? 1 : -1)
         onSelectIndexRequested: idx => root.selectGroupIndex(idx, idx > root.previewGroupIndex ? 1 : -1)
         onExactActivated: (desktopId, winId) => {
-            if (desktopId !== root.previewGroupDesktopId || winId !== root.previewSelectedWinId) return
+            if (root.previewPendingSlideDirection !== 0
+                    || desktopId !== root.previewGroupDesktopId
+                    || winId !== root.previewSelectedWinId) return
             root.resetPreview()
             if (desktopId.length > 0 && winId.length > 0) {
                 if (root.applicationState && typeof root.applicationState.activateExactWindow === "function")
@@ -1269,7 +1286,9 @@ Control {
             root.contextMenuRequested(tile || root, appId, title, Qt.point(0, 0))
         }
         onExactCloseRequested: (desktopId, winId) => {
-            if (desktopId !== root.previewGroupDesktopId || winId !== root.previewSelectedWinId) return
+            if (root.previewPendingSlideDirection !== 0
+                    || desktopId !== root.previewGroupDesktopId
+                    || winId !== root.previewSelectedWinId) return
             if (desktopId.length > 0 && winId.length > 0) {
                 if (root.applicationState && typeof root.applicationState.closeExactWindow === "function")
                     root.applicationState.closeExactWindow(desktopId, winId)

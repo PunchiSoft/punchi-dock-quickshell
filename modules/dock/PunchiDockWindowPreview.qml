@@ -75,7 +75,8 @@ Item {
         ? Math.max(0, root.indicatorReserve) : 0
     readonly property bool transitioning: slideAnim.running
     readonly property int slideDuration: !root.reducedMotion && Kirigami.Units.longDuration > 0
-        ? Math.max(120, Math.round(Kirigami.Units.longDuration * 0.9)) : 0
+        ? Math.max(260, Math.round(Kirigami.Units.longDuration * 1.4)) : 0
+    readonly property real slideGap: Kirigami.Units.smallSpacing * 2
     readonly property color surfaceColor: root.paletteValue
         ? root.paletteValue.window : Kirigami.Theme.backgroundColor
     readonly property color borderColor: root.paletteValue
@@ -199,7 +200,8 @@ Item {
         to: 1
         duration: root.slideDuration
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: PunchiMotion.move
+        // Leaves immediately and settles softly without the abrupt whip of `move`.
+        easing.bezierCurve: PunchiMotion.drawer
         onFinished: {
             root.outgoingSource = ""
             root.activeSlideDirection = 0
@@ -226,8 +228,9 @@ Item {
             width: imageViewport.width
             height: imageViewport.height
             visible: !outgoing || (root.transitioning && root.outgoingSource.length > 0)
+            readonly property real slideTravel: width + root.slideGap
             x: root.transitioning
-                ? root.activeSlideDirection * ((outgoing ? 0 : 1) - root.slideOffset) * width : 0
+                ? root.activeSlideDirection * ((outgoing ? 0 : 1) - root.slideOffset) * slide.slideTravel : 0
 
             readonly property bool ready: picture.status === Image.Ready
                 && picture.paintedWidth > 0 && picture.paintedHeight > 0

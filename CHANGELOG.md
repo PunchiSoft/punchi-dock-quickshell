@@ -18,7 +18,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   single-eligible-window groups without looping, recover `2 -> 1` and `1 -> 2`
   transitions, enforce minimum carousel bounds in width-only mode, preserve
   multi-step wheel bursts, cancel pending group/thumbnail requests completely,
-  add carousel keyboard navigation, and expose **Show side arrows** under
+  add carousel keyboard navigation, soften carousel slide motion (`drawer`
+  curve, ~280 ms scaled with theme, 8 px slide gap, waiting for the incoming
+  live frame before sliding to eliminate blank flashes), and expose **Show side
+  arrows** under
   **Settings → Dock → Window previews** (`PunchiDockWindowPreview`,
   `PunchiDockView`, `PunchiDockAppearanceSettings`, `PunchiWindowPreviewGeometry.js`,
   `PunchiPaging.js`, `RunningApplications`).
