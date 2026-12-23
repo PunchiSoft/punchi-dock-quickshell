@@ -154,6 +154,7 @@ const profile = {
     // prototype; "width" keeps the magnified icon height. Old profiles use the
     // default because the field is absent.
     windowPreviewGeometry: "both",
+    windowPreviewShowArrows: true,
     reducedMotion: false,
     bounceEnabled: true,
     // The dock-side reaction to a window minimizing. Off by default; the

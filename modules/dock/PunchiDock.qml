@@ -681,6 +681,7 @@ PanelWindow {
         bottomContentPadding: root.settings.bottomContentPadding
         magnificationEnabled: root.settings.effectiveMagnificationEnabled
         previewGeometry: root.settings.windowPreviewGeometry
+        previewShowArrows: root.settings.windowPreviewShowArrows
         previewAvailableFrame: root.panelScreen ? Qt.rect(
             root.panelScreen.x + root.settings.effectiveEdgeMargin - root.previewRestingScreenX,
             root.panelScreen.y + root.settings.effectiveEdgeMargin - root.previewRestingScreenY,

@@ -67,8 +67,12 @@ function consumeWheelEvent(state, handlerAxis, event, options) {
     state.accumulator += rawDelta
     let step = 0
     if (Math.abs(state.accumulator) >= threshold) {
-        step = state.accumulator < 0 ? 1 : -1
-        state.accumulator = 0
+        const steps = Math.trunc(Math.abs(state.accumulator) / threshold)
+        const negative = state.accumulator < 0
+        step = negative ? steps : -steps
+        // Keep sub-threshold remainder so high-resolution or grouped wheel notches
+        // (for example -240 or 180 + 60) never silently drop movement.
+        state.accumulator -= (negative ? -1 : 1) * steps * threshold
     }
     return {accepted: true, step: step}
 }

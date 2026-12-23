@@ -54,10 +54,17 @@ function targetRect(start, sourceAspect, available, edge, geometry, metrics, res
         // window remains visible without a letterboxed strip.
         height = Math.max(0, start.height - extraBottom)
         width = Math.min(maximumWidth, Math.max(start.width, height * aspect))
-        if (width < start.width || (extraBottom > 0 && height < 24)) return null
+        if (width < start.width) return null
     }
     if (geometry === "both"
             && (width < metrics.minimumWidth || height < metrics.minimumHeight)) return null
+    // Multi-window carousels need room for side arrows, close button, and the
+    // bottom indicator strip without overlapping hit areas (A16).
+    if (extraBottom > 0) {
+        const minGroupWidth = metrics.minimumGroupWidth > 0 ? metrics.minimumGroupWidth : 128
+        const minGroupHeight = metrics.minimumGroupHeight > 0 ? metrics.minimumGroupHeight : 64
+        if (width < minGroupWidth || height < minGroupHeight) return null
+    }
 
     const center = start.x + start.width / 2
     const totalHeight = height + extraBottom

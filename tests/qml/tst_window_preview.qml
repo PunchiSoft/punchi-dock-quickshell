@@ -222,11 +222,11 @@ TestCase {
         compare(view.previewGroupIndex, 2)
         compare(activation.count, 0)
 
-        // Close button emits exactWindowCloseRequested and waits for model confirmation.
+        // Close button emits exactWindowCloseRequested via real press/release and waits for model confirmation.
         const exactCloseSpy = createTemporaryQmlObject(
             'import QtTest; SignalSpy { signalName: "exactWindowCloseRequested" }', test)
         exactCloseSpy.target = view
-        closeBtn.clicked()
+        mouseClick(closeBtn)
         compare(exactCloseSpy.count, 1)
         compare(exactCloseSpy.signalArguments[0][1], initial[2].winId)
         compare(view.previewState, "open")
@@ -254,6 +254,181 @@ TestCase {
         tryCompare(exactActSpy, "count", 1)
         compare(exactActSpy.signalArguments[0][1], initial[0].winId)
         compare(activation.count, 0)
+    }
+
+    function test_carouselOutlineFollowsPaintedImage() {
+        const view = createView()
+        view.reducedMotion = true
+        view.previewFixtureAspect = 16 / 9
+        view.previewAvailableFrame = Qt.rect(0, -240, 900, 740)
+        const sizes = [[640, 344], [480, 320], [240, 400], [640, 360]]
+        const windows = makeGroupWindows(sizes.length)
+        for (let i = 0; i < windows.length; ++i) {
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + sizes[i][0]
+                + '" height="' + sizes[i][1] + '"><rect width="100%" height="100%"/></svg>'
+            windows[i].source = "data:image/svg+xml," + encodeURIComponent(svg)
+            delete windows[i].aspect
+        }
+        windowCount = sizes.length
+        view.previewFixtureWindows = windows
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+
+        const image = findChild(view, "previewImage")
+        const backing = findChild(view, "previewBacking")
+        const outline = findChild(view, "previewOutline")
+        const mask = findChild(view, "previewMask")
+        const viewport = findChild(view, "previewImageViewport")
+        const indicator = findChild(view, "previewIndicatorBar")
+        const reserved = view.previewFrame
+        const initialBarY = indicator.y
+        for (let i = 0; i < sizes.length; ++i) {
+            if (i > 0) view.selectGroupIndex(i, 1)
+            tryCompare(image, "status", Image.Ready)
+            const scale = Math.min(viewport.width / sizes[i][0], viewport.height / sizes[i][1])
+            fuzzyCompare(image.paintedWidth, sizes[i][0] * scale, 0.01)
+            fuzzyCompare(image.paintedHeight, sizes[i][1] * scale, 0.01)
+            for (const item of [backing, outline, mask]) {
+                fuzzyCompare(item.width, image.paintedWidth, 0.01)
+                fuzzyCompare(item.height, image.paintedHeight, 0.01)
+                fuzzyCompare(item.x * 2 + item.width, viewport.width, 0.01)
+                fuzzyCompare(item.y * 2 + item.height, viewport.height, 0.01)
+            }
+            compare(mask.radius, outline.radius)
+            compare(backing.radius, outline.radius)
+            compare(view.previewFrame, reserved)
+            compare(indicator.y, initialBarY)
+        }
+    }
+
+    function test_carouselPressReleaseIdentityPreventsClosingSibling() {
+        const view = createView()
+        view.reducedMotion = true
+        const windows = makeGroupWindows(3)
+        windowCount = 3
+        view.previewFixtureWindows = windows
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const closeBtn = findChild(view, "previewCloseButton")
+        verify(closeBtn !== null && closeBtn.visible)
+        const exactCloseSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "exactWindowCloseRequested" }', test)
+        exactCloseSpy.target = view
+
+        mousePress(closeBtn)
+        // Remove the pressed window (index 0) before release.
+        view.applyGroupSnapshot(view.previewGroupDesktopId, windows.slice(1))
+        compare(view.previewSelectedWinId, windows[1].winId)
+        mouseRelease(closeBtn)
+        compare(exactCloseSpy.count, 0)
+    }
+
+    function test_carouselExplicitArrowIconsAndShowArrowsToggle() {
+        const view = createView()
+        view.reducedMotion = true
+        windowCount = 3
+        view.previewFixtureWindows = makeGroupWindows(3)
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+
+        const prevBtn = findChild(view, "previewPrevButton")
+        const nextBtn = findChild(view, "previewNextButton")
+        const prevIcon = findChild(view, "previewPrevIcon")
+        const nextIcon = findChild(view, "previewNextIcon")
+        verify(prevBtn.visible && nextBtn.visible)
+        verify(prevIcon !== null && nextIcon !== null)
+        compare(prevIcon.isMask, true)
+        compare(nextIcon.isMask, true)
+
+        view.previewShowArrows = false
+        compare(prevBtn.visible, false)
+        compare(nextBtn.visible, false)
+        // Wheel still navigates while arrows are hidden.
+        const vp = findChild(view, "previewImageViewport")
+        mouseWheel(vp, vp.width / 2, vp.height / 2, -120, 0)
+        compare(view.previewGroupIndex, 1)
+    }
+
+    function test_carouselGroupedWheelTwoStepsAndRemainder() {
+        const view = createView()
+        view.reducedMotion = true
+        windowCount = 5
+        view.previewFixtureWindows = makeGroupWindows(5)
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "open")
+        const vp = findChild(view, "previewImageViewport")
+        compare(view.previewGroupIndex, 0)
+        // -240 advances two steps at once (0 -> 2).
+        mouseWheel(vp, vp.width / 2, vp.height / 2, -240, 0)
+        compare(view.previewGroupIndex, 2)
+        // +180 steps back once (2 -> 1) and keeps +60 remainder; +60 completes next step (1 -> 0).
+        mouseWheel(vp, vp.width / 2, vp.height / 2, 180, 0)
+        compare(view.previewGroupIndex, 1)
+        mouseWheel(vp, vp.width / 2, vp.height / 2, 60, 0)
+        compare(view.previewGroupIndex, 0)
+    }
+
+    function test_carouselWidthOnlyRejectsTinyOverlappingBounds() {
+        const view = createView()
+        view.reducedMotion = true
+        view.previewGeometry = "width"
+        windowCount = 5
+        view.previewFixtureWindows = makeGroupWindows(5)
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "dwell", 1000)
+        tryCompare(view, "previewState", "idle", 1000)
+        compare(view.previewIndex, -1)
+    }
+
+    function test_carouselGroupOfOneEligibleDoesNotLoopAndCancelsCleanly() {
+        const groupMock = createTemporaryQmlObject(
+            'import QtQuick; QtObject { '
+            + 'property int revision: 0; '
+            + 'property int groupRequests: 0; '
+            + 'property int groupClears: 0; '
+            + 'property string previewGroupDesktopId: ""; '
+            + 'property var previewGroupWindows: []; '
+            + 'property int lastReq: 0; '
+            + 'property int releasedIds: 0; '
+            + 'signal thumbnailReady(int requestId, string desktopId, string status, string source, int width, int height); '
+            + 'function isRunning(appId) { return true } '
+            + 'function windowCount(appId) { return 3 } '
+            + 'function desktopIdFor(appId) { return "org.test." + appId } '
+            + 'function windowActions(desktopId) { return { closable: true } } '
+            + 'function requestWindowGroup(desk) { groupRequests += 1; previewGroupDesktopId = desk; return true } '
+            + 'function clearWindowGroup() { groupClears += 1; previewGroupDesktopId = ""; previewGroupWindows = [] } '
+            + 'function requestWindowThumbnail(desk, winId, w, h) { lastReq += 1; return lastReq } '
+            + 'function requestThumbnail(desk, w, h) { lastReq += 1; return lastReq } '
+            + 'function releaseThumbnail(id) { releasedIds += 1 } '
+            + '}', test)
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true,
+            previewFixtureSource: "",
+            applicationState: groupMock
+        })
+        verify(view !== null)
+        tryCompare(view, "itemCount", 8)
+        verify(waitForRendering(view))
+
+        const kate = tile(view, "kate")
+        view.previewCandidateIndex = kate.index
+        view.previewCandidateAppId = "kate"
+        view.previewCandidateDesktopId = "org.test.kate"
+        view.startPreviewCapture()
+        compare(view.previewState, "capturing")
+        compare(groupMock.groupRequests, 1)
+        // Return only 1 eligible window (no fixture source, matching live backend):
+        // must capture that exact winId without re-querying the group.
+        const sole = makeGroupWindows(1)[0]
+        delete sole.source
+        view.applyGroupSnapshot("org.test.kate", [sole])
+        compare(groupMock.groupRequests, 1)
+        compare(view.previewIsGroup, false)
+        verify(view.previewPendingRequest > 0)
+        // Cancelling releases both the pending capture and the group subscription.
+        view.resetPreview()
+        verify(groupMock.releasedIds >= 1)
+        verify(groupMock.groupClears >= 1)
     }
 
     function test_groupCarouselSwitchesToCounterAtSix() {

@@ -8,7 +8,6 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config"
 import "../../config/PunchiMotion.js" as PunchiMotion
-import "../../config/PunchiPaging.js" as PunchiPaging
 import "../../config/PunchiWindowPreviewGeometry.js" as PreviewGeometry
 
 Control {
@@ -112,6 +111,7 @@ Control {
     // after the dwell and a real frame; the fixture properties are the test
     // injection point so geometry can be checked without a capture.
     property string previewGeometry: "both"
+    property bool previewShowArrows: true
     property rect previewAvailableFrame: Qt.rect(0, 0, 1920, 1080)
     property string previewFixtureSource: ""
     property real previewFixtureAspect: 16 / 9
@@ -377,7 +377,9 @@ Control {
             {preferredWidth: root.metrics.previewPreferredWidth,
                 maximumWidth: root.metrics.previewMaximumWidth,
                 minimumWidth: root.metrics.previewMinimumWidth,
-                minimumHeight: root.metrics.previewMinimumHeight}, reserve)
+                minimumHeight: root.metrics.previewMinimumHeight,
+                minimumGroupWidth: Math.max(Kirigami.Units.gridUnit * 8, 128),
+                minimumGroupHeight: Math.max(Kirigami.Units.gridUnit * 4, 64)}, reserve)
         return target || Qt.rect(0, 0, 0, 0)
     }
     function recomputePreviewTarget(): void {
@@ -441,12 +443,17 @@ Control {
     }
     function cancelPreviewCandidate(): void {
         dwellTimer.stop()
+        const wasGroup = root.previewCandidateIsGroup
         if (root.previewPendingRequest > 0) {
             const pending = root.previewPendingRequest
             root.previewPendingRequest = 0
             if (root.previewRequest === pending) root.previewRequest = 0
             if (root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
                 root.applicationState.releaseThumbnail(pending)
+        }
+        if (wasGroup && root.previewIndex < 0 && root.applicationState
+                && typeof root.applicationState.clearWindowGroup === "function") {
+            root.applicationState.clearWindowGroup()
         }
         root.previewCandidateIndex = -1
         root.previewCandidateAppId = ""
@@ -498,11 +505,27 @@ Control {
         }
         if (isCandidate) {
             if (list.length === 1) {
-                root.previewCandidateIsGroup = false
+                // Directly capture the sole eligible window by exact handle instead
+                // of re-calling startPreviewCapture(), which would re-query global count.
+                const sole = list[0]
+                const soleWinId = String(sole.winId || "")
+                if (soleWinId.length === 0) {
+                    root.cancelPreviewCandidate()
+                    return
+                }
+                const soleSource = sole.source ? String(sole.source) : ""
+                const soleAspect = Number(sole.aspect || 0) > 0
+                    ? Number(sole.aspect) : root.previewFixtureAspect
                 root.previewGroupWindows = []
-                root.previewGroupDesktopId = ""
-                root.previewSelectedWinId = ""
-                root.startPreviewCapture()
+                root.previewGroupDesktopId = desktopId
+                root.previewGroupIndex = 0
+                root.previewSelectedWinId = soleWinId
+                root.previewCandidateIsGroup = false
+                if (soleSource.length > 0) {
+                    root.openPreviewWithSource(soleSource, soleAspect)
+                    return
+                }
+                root.startGroupCapture(desktopId, soleWinId)
                 return
             }
             const initialIdx = root.pickInitialGroupIndex(list)
@@ -558,10 +581,17 @@ Control {
         root.previewGroupIndex = nextIndex
         if (list.length === 1) {
             // Seamlessly drop carousel chrome when only one window remains while
-            // keeping the desktopId tracked so a subsequent 1 -> 0 closes cleanly.
+            // keeping the desktopId tracked so a subsequent 1 -> 0 closes cleanly,
+            // and fetch the sole surviving frame if the removed window left it blank.
+            const soleWinId = String(list[0].winId || "")
+            const soleSource = list[0].source ? String(list[0].source) : ""
             root.previewGroupWindows = []
             root.previewGroupIndex = 0
-            root.previewSelectedWinId = ""
+            root.previewSelectedWinId = soleWinId
+            if (root.previewImageSource.length === 0 && soleWinId.length > 0) {
+                if (soleSource.length > 0) root.previewImageSource = soleSource
+                else root.startGroupCapture(desktopId, soleWinId)
+            }
             root.recomputePreviewTarget()
         }
     }
@@ -642,7 +672,27 @@ Control {
                     && root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
                 root.applicationState.releaseThumbnail(root.previewRequest)
             root.previewRequest = Number(requestId)
+            root.previewAspect = Number(width) / Number(height)
             root.previewImageSource = String(source)
+            return
+        }
+        // Sole-eligible window resolved from a multi-window group snapshot.
+        if (root.previewIndex >= 0 && root.previewGroupDesktopId.length > 0
+                && root.previewSelectedWinId.length > 0
+                && String(desktopId) === root.previewGroupDesktopId) {
+            root.previewPendingRequest = 0
+            if (String(status) !== "ok" || String(source).length === 0
+                    || !(Number(width) > 0) || !(Number(height) > 0)) {
+                root.closePreview(true)
+                return
+            }
+            if (root.previewRequest > 0 && root.previewRequest !== Number(requestId)
+                    && root.applicationState && typeof root.applicationState.releaseThumbnail === "function")
+                root.applicationState.releaseThumbnail(root.previewRequest)
+            root.previewRequest = Number(requestId)
+            root.previewAspect = Number(width) / Number(height)
+            root.previewImageSource = String(source)
+            root.recomputePreviewTarget()
             return
         }
         if (root.previewState !== "capturing")
@@ -718,11 +768,13 @@ Control {
         dwellTimer.stop()
         closeTimer.stop()
         const token = root.previewRequest
+        const pending = root.previewPendingRequest
         root.previewRequest = 0
         root.previewPendingRequest = 0
-        if (token > 0 && root.applicationState
-                && typeof root.applicationState.releaseThumbnail === "function")
-            root.applicationState.releaseThumbnail(token)
+        if (root.applicationState && typeof root.applicationState.releaseThumbnail === "function") {
+            if (token > 0) root.applicationState.releaseThumbnail(token)
+            if (pending > 0 && pending !== token) root.applicationState.releaseThumbnail(pending)
+        }
         if ((root.previewIsGroup || root.previewCandidateIsGroup || root.previewGroupDesktopId.length > 0)
                 && root.applicationState
                 && typeof root.applicationState.clearWindowGroup === "function")
@@ -760,10 +812,29 @@ Control {
         }
         if (root.previewIndex >= 0) {
             const count = root.previewWindowCount(root.previewAppId)
-            if (!root.applicationState.isRunning(root.previewAppId)
-                    || count === 0
-                    || (count >= 2 && !root.previewIsGroup && !root.groupPreviewSupported()))
+            if (!root.applicationState.isRunning(root.previewAppId) || count === 0) {
                 root.closePreview(true)
+            } else if (count >= 2 && !root.previewIsGroup) {
+                if (!root.groupPreviewSupported()) {
+                    root.closePreview(true)
+                } else if (root.previewGroupDesktopId.length === 0) {
+                    // Single-window preview grew into a group: invalidate stale
+                    // app-level actions and fetch the exact group snapshot.
+                    const desk = root.previewDesktopId(root.previewAppId) || root.previewAppId
+                    root.previewGroupDesktopId = desk
+                    root.previewImageSource = ""
+                    root.previewSelectedWinId = ""
+                    root.previewCandidateIndex = root.previewIndex
+                    root.previewCandidateAppId = root.previewAppId
+                    root.previewCandidateDesktopId = desk
+                    root.previewCandidateStartFrame = root.previewStartFrame
+                    root.previewCandidateIsGroup = true
+                    if (root.previewFixtureWindows && root.previewFixtureWindows.length >= 2)
+                        root.applyGroupSnapshot(desk, root.previewFixtureWindows)
+                    else if (!root.applicationState.requestWindowGroup(desk))
+                        root.closePreview(true)
+                }
+            }
         }
     }
     function keyboardActivation(item): bool {
@@ -1069,11 +1140,53 @@ Control {
             onPointerPressed: root.releaseKeyboardNavigation()
             onHoveredChanged: root.updatePreviewFromPointer()
 
-            Keys.onLeftPressed: if (!root.vertical) root.focusItem((tile.index + tiles.count - 1) % tiles.count)
-            Keys.onRightPressed: if (!root.vertical) root.focusItem((tile.index + 1) % tiles.count)
-            Keys.onUpPressed: if (root.vertical) root.focusItem((tile.index + tiles.count - 1) % tiles.count)
+            Keys.onLeftPressed: {
+                if (!root.vertical && root.previewIsGroup && root.previewIndex === tile.index) {
+                    root.selectGroupIndex(root.previewGroupIndex - 1, -1)
+                    return
+                }
+                if (!root.vertical) root.focusItem((tile.index + tiles.count - 1) % tiles.count)
+            }
+            Keys.onRightPressed: {
+                if (!root.vertical && root.previewIsGroup && root.previewIndex === tile.index) {
+                    root.selectGroupIndex(root.previewGroupIndex + 1, 1)
+                    return
+                }
+                if (!root.vertical) root.focusItem((tile.index + 1) % tiles.count)
+            }
+            Keys.onUpPressed: {
+                if (root.vertical) {
+                    root.focusItem((tile.index + tiles.count - 1) % tiles.count)
+                } else if (root.previewIndex < 0 && root.canPreview(tile)) {
+                    root.previewCandidateIndex = tile.index
+                    root.previewCandidateAppId = tile.appId
+                    root.previewCandidateDesktopId = root.previewDesktopId(tile.appId)
+                    root.startPreviewCapture()
+                }
+            }
             Keys.onDownPressed: if (root.vertical) root.focusItem((tile.index + 1) % tiles.count)
-            Keys.onEscapePressed: root.closeRequested()
+            Keys.onReturnPressed: {
+                if (root.previewIsGroup && root.previewIndex === tile.index) {
+                    const desk = root.previewGroupDesktopId
+                    const win = root.previewSelectedWinId
+                    root.resetPreview()
+                    if (desk.length > 0 && win.length > 0) {
+                        if (root.applicationState && typeof root.applicationState.activateExactWindow === "function")
+                            root.applicationState.activateExactWindow(desk, win)
+                        root.exactWindowActivated(desk, win)
+                    }
+                    return
+                }
+                root.currentIndex = tile.index
+                root.itemActivated(tile.appId)
+            }
+            Keys.onEscapePressed: {
+                if (root.previewIndex >= 0) {
+                    root.closePreview(true)
+                    return
+                }
+                root.closeRequested()
+            }
             Keys.onPressed: function(event) {
                 if (event.key === Qt.Key_Menu
                         || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
@@ -1104,10 +1217,12 @@ Control {
         sideRight: root.previewRightExtra
         source: root.previewImageSource
         windowTitle: root.previewCurrentWindow ? String(root.previewCurrentWindow.title || "") : ""
+        selectedDesktopId: root.previewGroupDesktopId
+        selectedWinId: root.previewSelectedWinId
         groupCount: root.previewGroupWindows.length
         groupIndex: root.previewGroupIndex
         indicatorReserve: root.previewIndicatorReserve
-        slideDirection: root.previewSlideDirection
+        showArrows: root.previewShowArrows
         reducedMotion: root.reducedMotion
         closable: {
             if (root.previewIsGroup) {
@@ -1124,19 +1239,18 @@ Control {
         onHoveredChanged: root.previewHovered = preview.hovered
         onPrevRequested: root.selectGroupIndex(root.previewGroupIndex - 1, -1)
         onNextRequested: root.selectGroupIndex(root.previewGroupIndex + 1, 1)
+        onStepRequested: delta => root.selectGroupIndex(root.previewGroupIndex + delta, delta > 0 ? 1 : -1)
         onSelectIndexRequested: idx => root.selectGroupIndex(idx, idx > root.previewGroupIndex ? 1 : -1)
-        onActivated: {
-            if (root.previewIsGroup) {
-                const desktopId = root.previewGroupDesktopId
-                const winId = root.previewSelectedWinId
-                root.resetPreview()
-                if (desktopId.length > 0 && winId.length > 0) {
-                    if (root.applicationState && typeof root.applicationState.activateExactWindow === "function")
-                        root.applicationState.activateExactWindow(desktopId, winId)
-                    root.exactWindowActivated(desktopId, winId)
-                }
-                return
+        onExactActivated: (desktopId, winId) => {
+            if (desktopId !== root.previewGroupDesktopId || winId !== root.previewSelectedWinId) return
+            root.resetPreview()
+            if (desktopId.length > 0 && winId.length > 0) {
+                if (root.applicationState && typeof root.applicationState.activateExactWindow === "function")
+                    root.applicationState.activateExactWindow(desktopId, winId)
+                root.exactWindowActivated(desktopId, winId)
             }
+        }
+        onActivated: {
             const appId = root.previewAppId
             root.resetPreview()
             root.itemActivated(appId)
@@ -1154,17 +1268,15 @@ Control {
             root.resetPreview()
             root.contextMenuRequested(tile || root, appId, title, Qt.point(0, 0))
         }
-        onCloseWindowRequested: {
-            if (root.previewIsGroup) {
-                const desktopId = root.previewGroupDesktopId
-                const winId = root.previewSelectedWinId
-                if (desktopId.length > 0 && winId.length > 0) {
-                    if (root.applicationState && typeof root.applicationState.closeExactWindow === "function")
-                        root.applicationState.closeExactWindow(desktopId, winId)
-                    root.exactWindowCloseRequested(desktopId, winId)
-                }
-                return
+        onExactCloseRequested: (desktopId, winId) => {
+            if (desktopId !== root.previewGroupDesktopId || winId !== root.previewSelectedWinId) return
+            if (desktopId.length > 0 && winId.length > 0) {
+                if (root.applicationState && typeof root.applicationState.closeExactWindow === "function")
+                    root.applicationState.closeExactWindow(desktopId, winId)
+                root.exactWindowCloseRequested(desktopId, winId)
             }
+        }
+        onCloseWindowRequested: {
             const appId = root.previewAppId
             root.resetPreview()
             root.itemCloseRequested(appId)

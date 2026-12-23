@@ -9,9 +9,19 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Avoid emitting a premature empty `previewGroupChanged()` signal from
-  `RunningApplications::requestWindowGroup()` before `punchi-window-state`
-  replies, which cancelled the multi-window dock carousel on hover (`A16`).
+- Fix multi-window dock carousel (`A16`) bugs found in live testing and audit:
+  avoid premature empty `previewGroupChanged()` emissions on hover, render
+  explicit `Kirigami.Icon` arrow glyphs under the `org.kde.desktop` style, fit
+  each preview's solid backing, border, and rounded mask to the painted capture
+  (including during slides and loading placeholders), bind press/release window
+  identity to prevent closing or activating a sibling after removal, resolve
+  single-eligible-window groups without looping, recover `2 -> 1` and `1 -> 2`
+  transitions, enforce minimum carousel bounds in width-only mode, preserve
+  multi-step wheel bursts, cancel pending group/thumbnail requests completely,
+  add carousel keyboard navigation, and expose **Show side arrows** under
+  **Settings → Dock → Window previews** (`PunchiDockWindowPreview`,
+  `PunchiDockView`, `PunchiDockAppearanceSettings`, `PunchiWindowPreviewGeometry.js`,
+  `PunchiPaging.js`, `RunningApplications`).
 
 - Exclude nested external Git checkouts from local `foundation_test.py` link
   checks while continuing to check repository-owned documents, and align the
