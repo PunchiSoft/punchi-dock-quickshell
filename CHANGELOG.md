@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Fix the **Keyboard layout**, **Camera**, **KDE Connect**, **Plasma Vault** and
+  **Printers** balloons, which showed no entries because their services rejected
+  the lists from the native adapters.
+
 - Expose KWin's global window minimize effect under **Settings → Windows →
   Minimizing** reusing the shared `KWinMinimizeEffectController`, and reserve
   submenu chevron width in the dock context menu so **Minimize Windows Using**

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
+import "PunchiNativeLists.js" as PunchiNativeLists
 
 // Reactive service facade over KDE Plasma Vault's org.kde.plasmavault adapter.
 QtObject {
@@ -7,8 +8,8 @@ QtObject {
     property var provider: null
 
     readonly property bool available: !!(root.provider && root.provider.available)
-    readonly property var vaults: root.provider && Array.isArray(root.provider.vaults)
-        ? root.provider.vaults : []
+    readonly property var vaults: root.provider
+        ? PunchiNativeLists.toArray(root.provider.vaults) : []
     readonly property int vaultCount: root.provider && root.provider.vaultCount !== undefined
         ? Number(root.provider.vaultCount) : root.vaults.length
     readonly property int openCount: root.provider && root.provider.openCount !== undefined
