@@ -27,7 +27,7 @@ Window {
     // loaded afterwards, so close/reopen keeps the established view state.
     property bool viewRequested: false
     readonly property var view: settingsViewLoader.item
-    title: qsTr("Punchi Dock Quickshell — Dock settings")
+    title: qsTr("Punchi Dock Quickshell — Settings")
     visible: false
     readonly property real preferredWidth: Math.min(root.view
         ? root.view.implicitWidth : Kirigami.Units.gridUnit * 38,

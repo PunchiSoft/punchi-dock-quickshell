@@ -45,9 +45,10 @@ Pane {
     implicitWidth: Kirigami.Units.gridUnit * 54
     // Preserve enough preferred height for the unified item picker.
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 32,
-        Math.max(generalPage.implicitHeight, popupsPage.implicitHeight,
-            Math.max(profilePage.implicitHeight, Math.max(menuPage.implicitHeight,
-                Math.max(panelPage.implicitHeight, windowsPage.implicitHeight))))
+        Math.max(generalPage.implicitHeight, Math.max(dockPage.implicitHeight,
+            Math.max(popupsPage.implicitHeight,
+                Math.max(profilePage.implicitHeight, Math.max(menuPage.implicitHeight,
+                    Math.max(panelPage.implicitHeight, windowsPage.implicitHeight))))))
         + padding * 2 + footer.implicitHeight + Kirigami.Units.largeSpacing)
     function focusFirst(): void {
         if (currentPage === 0) itemsPage.focusFirst()
@@ -57,6 +58,7 @@ Pane {
         else if (currentPage === 5) menuPage.focusFirst()
         else if (currentPage === 6) panelPage.focusFirst()
         else if (currentPage === 7) windowsPage.focusFirst()
+        else if (currentPage === 8) dockPage.focusFirst()
         else profilePage.focusFirst()
     }
     function cancelAddingItem(restoreFocus: bool): void { itemsPage.cancelAddItem(restoreFocus) }
@@ -70,6 +72,7 @@ Pane {
         case 5: return {page: menuPage, viewport: menuViewport}
         case 6: return {page: panelPage, viewport: panelViewport}
         case 7: return {page: windowsPage, viewport: windowsViewport}
+        case 8: return {page: dockPage, viewport: dockViewport}
         }
         return null
     }
@@ -136,6 +139,17 @@ Pane {
                     highlighted: checked
                     ButtonGroup.group: navigation
                     onClicked: { root.currentPage = 1; generalPage.focusFirst() }
+                }
+                PunchiSettingsCategoryButton {
+                    objectName: "dockSettingsPage"
+                    Layout.fillWidth: true
+                    text: qsTr("Dock")
+                    icon.name: "preferences-desktop-plasma"
+                    checkable: true
+                    checked: root.currentPage === 8
+                    highlighted: checked
+                    ButtonGroup.group: navigation
+                    onClicked: { root.currentPage = 8; dockPage.focusFirst() }
                 }
                 PunchiSettingsCategoryButton {
                     objectName: "windowsSettingsPage"
@@ -263,11 +277,7 @@ Pane {
                             objectName: "settingsDockGeneral"
                             settings: root.settings
                             autostart: root.autostart
-                            recentApplications: root.recentApplications
                             updates: root.updates
-                            screens: root.screens
-                            primaryScreenName: root.primaryScreenName
-                            runningApplications: root.runningApplications
                             width: generalViewport.width
                         }
                     }
@@ -472,6 +482,43 @@ Pane {
                             objectName: "settingsDockWindows"
                             tilingEditor: root.tilingEditor
                             width: windowsViewport.width
+                        }
+                    }
+                }
+                ScrollView {
+                    id: dockScroll
+                    objectName: "settingsDockScroll"
+                    Layout.minimumHeight: 0
+                    clip: true
+                    contentWidth: availableWidth
+                    rightPadding: ScrollBar.vertical.width + Kirigami.Units.smallSpacing * 2
+                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                    ScrollBar.vertical: PunchiPopupScrollBar {
+                        objectName: "settingsDockScrollBar"
+                        orientation: Qt.Vertical
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: implicitWidth
+                        alwaysVisible: true
+                        motionEnabled: !root.settings.reducedMotion
+                    }
+                    Flickable {
+                        id: dockViewport
+                        objectName: "settingsDockViewport"
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        contentWidth: width
+                        contentHeight: dockPage.implicitHeight
+                        PunchiDockSettingsPage {
+                            id: dockPage
+                            objectName: "settingsDockPage"
+                            settings: root.settings
+                            recentApplications: root.recentApplications
+                            screens: root.screens
+                            primaryScreenName: root.primaryScreenName
+                            runningApplications: root.runningApplications
+                            width: dockViewport.width
                         }
                     }
                 }

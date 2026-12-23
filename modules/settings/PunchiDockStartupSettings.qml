@@ -12,11 +12,17 @@ PunchiSettingsCard {
     objectName: "dockStartupCard"
     Layout.fillWidth: true
     title: qsTr("Startup")
+    function focusFirst(): bool {
+        if (!startSwitch.enabled) return false
+        startSwitch.forceActiveFocus(Qt.TabFocusReason)
+        return true
+    }
     PunchiSettingsRow {
         Layout.fillWidth: true
         text: qsTr("Start with KDE Plasma")
         showSeparator: false
         Switch {
+            id: startSwitch
             objectName: "startWithPlasma"
             Accessible.name: qsTr("Start with KDE Plasma")
             enabled: root.autostart !== null && root.autostart.available

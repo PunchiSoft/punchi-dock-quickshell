@@ -978,8 +978,9 @@ TestCase {
     function test_placementCardScrollsAboveTheFooter() {
         const view = createTemporaryObject(placementFixture, test,
             {height: Kirigami.Units.gridUnit * 30})
-        const page = findChild(view, "settingsDockGeneral")
-        const viewport = findChild(view, "settingsGeneralViewport")
+        view.currentPage = 8
+        const page = findChild(view, "settingsDockPage")
+        const viewport = findChild(view, "settingsDockViewport")
         const last = findChild(view, "avoidInnerEdgeAutoHide")
         verify(page !== null && viewport !== null && last !== null)
         compare(viewport.contentHeight, page.implicitHeight)
