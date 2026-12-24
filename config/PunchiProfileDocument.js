@@ -127,6 +127,8 @@ function validate(profile) {
     if (own(profile, "windowPreviewGeometry")
             && !PunchiWindowPreviewGeometry.validGeometry(profile.windowPreviewGeometry))
         return "invalid-field"
+    if (own(profile, "windowPreviewShowArrows") && typeof profile.windowPreviewShowArrows !== "boolean")
+        return "invalid-field"
     if (own(profile, "maximumIconScale")
             && !inRange(profile.maximumIconScale, PunchiDefaultProfile.limits.maximumIconScale, false))
         return "invalid-field"

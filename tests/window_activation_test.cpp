@@ -460,6 +460,35 @@ private slots:
              {"maxWidth", 640}, {"maxHeight", 400}});
         QCOMPARE(goneThumb.immediateReply.value("status").toString(), QStringLiteral("not-found"));
     }
+
+    void requestWindowGroupDoesNotEmitPrematureEmptySignal() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const QString script = dir.filePath(QStringLiteral("group-backend.py"));
+        write(script,
+            "#!/usr/bin/env python3\nimport json, sys\n"
+            "print(json.dumps(dict(version=1,available=True,desktopIds=['org.mozilla.firefox'],activationAvailable=True)),flush=True)\n"
+            "for line in sys.stdin:\n"
+            " q=json.loads(line)\n"
+            " if q.get('type')=='window-group' and q.get('generation',0)>0:\n"
+            "  print(json.dumps(dict(type='window-group',generation=q['generation'],desktopId=q['desktopId'],windows=["
+            "   dict(winId='{11111111-1111-1111-1111-111111111111}',title='Tab 1',active=True,minimized=False,closable=True,onAllDesktops=False,virtualDesktops=[],lastActivatedMs=100),"
+            "   dict(winId='{22222222-2222-2222-2222-222222222222}',title='Tab 2',active=False,minimized=True,closable=True,onAllDesktops=False,virtualDesktops=[],lastActivatedMs=50)"
+            "  ])),flush=True)\n");
+        QVERIFY(QFile::setPermissions(script, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        RunningApplications provider;
+        provider.setExecutable(script);
+        provider.setEnabled(true);
+        provider.componentComplete();
+        QTRY_VERIFY(provider.available());
+
+        QSignalSpy groupSpy(&provider, &RunningApplications::previewGroupChanged);
+        QVERIFY(provider.requestWindowGroup(QStringLiteral("org.mozilla.firefox")));
+        // Must not synchronously emit an empty list before the backend replies.
+        QCOMPARE(groupSpy.count(), 0);
+        QTRY_COMPARE(groupSpy.count(), 1);
+        QCOMPARE(provider.previewGroupWindows().size(), 2);
+        QCOMPARE(provider.previewGroupDesktopId(), QStringLiteral("org.mozilla.firefox"));
+    }
 };
 QTEST_GUILESS_MAIN(WindowActivationTest)
 #include "window_activation_test.moc"

@@ -79,16 +79,18 @@ room. The frame is a bounded static capture through KWin's
   pointer into the frame keeps it open; leaving the icon and the frame starts a
   260 ms close grace. Re-entering cancels the close, and the opening/closing
   animation reverses from its current progress.
-- **Settings -> General -> Window previews** selects *Expand width and height* (the
+- **Settings → Dock → Window previews** selects *Expand width and height* (the
   default, like the recent prototype), *Expand width only*, or *Off* to disable
   in-dock window previews. The width-only alternative freezes the icon's
   magnified height and follows the captured aspect, so it grows only in width.
+  On the bottom dock, **Show side arrows** toggles the carousel overlay arrows
+  without affecting wheel, two-finger, indicator, or keyboard browsing.
   The choice applies without a restart and is saved with the profile; older
   profiles use the default.
 - The frame is clamped to the usable screen area, including the bottom dock's
   edge margin. If the usable frame is below the theme minimum, the normal icon
   stays and no preview opens.
-- Clicking the frame performs the same action as clicking the icon: activate,
+- For a single window, clicking the frame performs the same action as clicking the icon: activate,
   minimize, or launch. When the window allows closing (`windowActions(desktopId).closable`),
   a top-right close button (`PunchiDecorationButton`, `role: "close"`) uses the
   user's Aurorae window-decoration artwork (or a high-contrast `window-close`
@@ -100,12 +102,15 @@ room. The frame is a bounded static capture through KWin's
   excluded/protected window, a missing frame, a capture timeout or a closed
   application leaves the normal icon. A late result is discarded when the icon
   changes or the preview closes.
-- Multi-window applications do **not** show a preview in this stage. The
-  two-window and three-window interaction is still a comparison between a main
-  frame with a selector strip and two frames side by side; no window is silently
-  hidden.
+- With multiple eligible windows, the carousel lets you browse captures with
+  the wheel, two-finger gestures, dots, arrow buttons, or keyboard. Up to five
+  windows have individual dots. Larger groups show the current position and
+  total. The outline and rounded corners follow each image's proportions,
+  including during a slide. Switching windows keeps the controls and
+  neighbouring icons in place. A title can appear while a capture is
+  unavailable.
 
-Settings → General → Dock also sets **Edge distance** (`0–48 px` slider), the
+Settings → Dock also sets **Edge distance** (`0–48 px` slider), the
 gap between the dock and its screen edge. Like **Size** and **Magnification**,
 it previews live while the settings window is open (and reverts on Close/Escape)
 on the bottom, left and right edges.
@@ -136,7 +141,5 @@ To place a window in a tile, drag its title bar with the left mouse button, hold
 Task/window management beyond the documented actions is not ported. Close, Move
 and More require the dedicated window-detection backend and are not implied by the
 current menu. Drag-to-pin, drop targets and a separate task manager remain future
-work; see [Features](README.md#not-implemented-yet). Live window streaming,
-multi-window previews and preview actions beyond the close button and the
-launcher's existing click, middle-click and context-menu paths are not
-implemented.
+work; see [Features](README.md#not-implemented-yet). Window previews use
+static captures. Live window streaming remains unimplemented.

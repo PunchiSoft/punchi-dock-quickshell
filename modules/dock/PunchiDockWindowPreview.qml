@@ -13,9 +13,9 @@ import "../../config/PunchiPaging.js" as PunchiPaging
 
 // One in-dock window preview. For a single window the frame starts at the
 // magnified icon rectangle and shows only the captured image plus close button.
-// For two or more eligible windows of the same application, the outer frame,
+// For two or more eligible windows of the same application, the reserved space,
 // overlay arrows, close button, and bottom indicator strip stay fixed while
-// only the inner image slides horizontally (A16).
+// each image slides horizontally with its own fitted backing, outline, and mask (A16).
 Item {
     id: root
     objectName: "dock-window-preview"
@@ -27,10 +27,12 @@ Item {
     property real sideRight: 0
     property string source: ""
     property string windowTitle: ""
+    property string selectedDesktopId: ""
+    property string selectedWinId: ""
     property int groupCount: 0
     property int groupIndex: 0
     property int indicatorReserve: 0
-    property int slideDirection: 0
+    property bool showArrows: true
     property bool reducedMotion: false
     property var paletteValue: null
     property bool interactive: root.progress >= 0.35
@@ -66,25 +68,42 @@ Item {
     }
     readonly property bool hovered: pointer.hovered
         || closeButton.hovered
-        || prevButton.hovered
-        || nextButton.hovered
+        || (prevButton.visible && prevButton.hovered)
+        || (nextButton.visible && nextButton.hovered)
         || dotsHover.hovered
     readonly property real effectiveIndicatorReserve: root.isGroup
         ? Math.max(0, root.indicatorReserve) : 0
     readonly property bool transitioning: slideAnim.running
+    readonly property int slideDuration: !root.reducedMotion && Kirigami.Units.longDuration > 0
+        ? Math.max(260, Math.round(Kirigami.Units.longDuration * 1.4)) : 0
+    readonly property real slideGap: Kirigami.Units.smallSpacing * 2
+    readonly property color surfaceColor: root.paletteValue
+        ? root.paletteValue.window : Kirigami.Theme.backgroundColor
+    readonly property color borderColor: root.paletteValue
+        ? root.paletteValue.mid : Kirigami.Theme.disabledTextColor
+    readonly property color iconTextColor: root.paletteValue
+        ? root.paletteValue.text : Kirigami.Theme.textColor
 
     property string outgoingSource: ""
     property int activeSlideDirection: 0
     property real slideOffset: 0
+    property string closePressedDesktopId: ""
+    property string closePressedWinId: ""
+    property string tapPressedDesktopId: ""
+    property string tapPressedWinId: ""
+    property bool steppingFromWheel: false
     property var wheelState: PunchiPaging.createWheelState()
 
     signal activated()
+    signal exactActivated(string desktopId, string winId)
     signal newWindowRequested()
     signal contextMenuRequested()
     signal closeWindowRequested()
+    signal exactCloseRequested(string desktopId, string winId)
     signal imageFailed()
     signal prevRequested()
     signal nextRequested()
+    signal stepRequested(int delta)
     signal selectIndexRequested(int index)
 
     x: root.frame.x
@@ -97,17 +116,25 @@ Item {
     Accessible.ignored: true
 
     function triggerSlide(previousSource: string, direction: int): void {
-        slideAnim.stop()
-        if (!root.isGroup || root.reducedMotion || Kirigami.Units.longDuration <= 0
-                || direction === 0 || previousSource.length === 0) {
+        const nextDir = direction > 0 ? 1 : -1
+        if (!root.isGroup || root.slideDuration <= 0 || direction === 0
+                || previousSource.length === 0) {
+            slideAnim.stop()
             root.outgoingSource = ""
             root.activeSlideDirection = 0
             root.slideOffset = 0
             return
         }
+        // Redirect from the current visible offset when reversing or chaining rapidly.
+        const continuing = slideAnim.running && root.activeSlideDirection === nextDir
+        const startOffset = continuing ? Math.min(0.65, root.slideOffset) : 0
+        slideAnim.stop()
         root.outgoingSource = previousSource
-        root.activeSlideDirection = direction > 0 ? 1 : -1
-        root.slideOffset = 0
+        root.activeSlideDirection = nextDir
+        root.slideOffset = startOffset
+        slideAnim.from = startOffset
+        slideAnim.to = 1
+        slideAnim.duration = Math.max(60, Math.round(root.slideDuration * (1 - startOffset)))
         slideAnim.start()
     }
 
@@ -115,11 +142,21 @@ Item {
         PunchiPaging.resetWheelState(root.wheelState)
     }
 
+    function resetPressGuards(): void {
+        root.closePressedDesktopId = ""
+        root.closePressedWinId = ""
+        root.tapPressedDesktopId = ""
+        root.tapPressedWinId = ""
+    }
+
     function handleGroupWheel(handlerAxis: int, event): bool {
         if (!root.isGroup || !root.interactive) return false
         const result = PunchiPaging.consumeWheelEvent(root.wheelState, handlerAxis, event)
-        if (result.step > 0) root.nextRequested()
-        else if (result.step < 0) root.prevRequested()
+        if (result.step !== 0) {
+            root.steppingFromWheel = true
+            root.stepRequested(result.step)
+            root.steppingFromWheel = false
+        }
         return result.accepted
     }
 
@@ -128,13 +165,31 @@ Item {
         root.outgoingSource = ""
         root.slideOffset = 0
         root.resetWheel()
+        root.resetPressGuards()
     }
-    onGroupIndexChanged: root.resetWheel()
+    onSelectedWinIdChanged: {
+        // Any change of selected identity invalidates an in-flight press.
+        if (root.closePressedWinId !== root.selectedWinId) {
+            root.closePressedDesktopId = ""
+            root.closePressedWinId = ""
+        }
+        if (root.tapPressedWinId !== root.selectedWinId) {
+            root.tapPressedDesktopId = ""
+            root.tapPressedWinId = ""
+        }
+    }
+    onGroupIndexChanged: if (!root.steppingFromWheel) root.resetWheel()
     onGroupCountChanged: if (root.groupCount <= 1) {
         slideAnim.stop()
         root.outgoingSource = ""
         root.slideOffset = 0
         root.resetWheel()
+    }
+    onReducedMotionChanged: if (root.reducedMotion && slideAnim.running) {
+        slideAnim.stop()
+        root.outgoingSource = ""
+        root.activeSlideDirection = 0
+        root.slideOffset = 0
     }
 
     NumberAnimation {
@@ -143,9 +198,10 @@ Item {
         property: "slideOffset"
         from: 0
         to: 1
-        duration: 180
+        duration: root.slideDuration
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: PunchiMotion.move
+        // Leaves immediately and settles softly without the abrupt whip of `move`.
+        easing.bezierCurve: PunchiMotion.drawer
         onFinished: {
             root.outgoingSource = ""
             root.activeSlideDirection = 0
@@ -162,18 +218,117 @@ Item {
         anchors.top: parent.top
         height: Math.max(0, root.height - root.effectiveIndicatorReserve)
 
-        PunchiAntialiasedSurface {
-            id: surface
-            anchors.fill: parent
-            visible: root.visible
-            opacity: root.surfaceOpacity
+        // Each slide owns its solid backing, fitted mask, captured pixels,
+        // loading title, and crisp border so switching aspect ratios never
+        // stretches pixels, flashes a hollow border, or floats bare text.
+        component PreviewSlide: Item {
+            id: slide
+            required property bool outgoing
+
+            width: imageViewport.width
+            height: imageViewport.height
+            visible: !outgoing || (root.transitioning && root.outgoingSource.length > 0)
+            readonly property real slideTravel: width + root.slideGap
+            x: root.transitioning
+                ? root.activeSlideDirection * ((outgoing ? 0 : 1) - root.slideOffset) * slide.slideTravel : 0
+
+            readonly property bool ready: picture.status === Image.Ready
+                && picture.paintedWidth > 0 && picture.paintedHeight > 0
+            readonly property real cornerRadius: Math.max(0, metrics.surfaceRadius
+                + (metrics.previewRadius - metrics.surfaceRadius) * root.boundedProgress)
+            readonly property real frameWidth: slide.ready ? picture.paintedWidth : slide.width
+            readonly property real frameHeight: slide.ready ? picture.paintedHeight : slide.height
+            readonly property bool showFrame: slide.ready || !slide.outgoing
+
             Rectangle {
+                id: backing
+                objectName: slide.outgoing ? "previewOutgoingBacking" : "previewBacking"
+                anchors.centerIn: parent
+                anchors.alignWhenCentered: false
+                width: slide.frameWidth
+                height: slide.frameHeight
+                radius: slide.cornerRadius
+                visible: slide.showFrame
+                opacity: root.surfaceOpacity
+                color: root.surfaceColor
+                antialiasing: true
+                Accessible.ignored: true
+            }
+
+            Image {
+                id: picture
+                objectName: slide.outgoing ? "previewOutgoingImage" : "previewImage"
                 anchors.fill: parent
-                radius: Math.max(0, metrics.surfaceRadius
-                    + (metrics.previewRadius - metrics.surfaceRadius) * root.boundedProgress)
-                color: root.paletteValue ? root.paletteValue.window : Kirigami.Theme.backgroundColor
+                source: slide.outgoing ? root.outgoingSource : root.source
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
+                smooth: true
+                opacity: root.contentOpacity
+                visible: slide.ready
+                layer.enabled: visible
+                layer.effect: Effects.MultiEffect {
+                    maskEnabled: true
+                    maskSource: roundedMask
+                }
+                Accessible.ignored: true
+                onStatusChanged: {
+                    if (!slide.outgoing && status === Image.Error) root.imageFailed()
+                }
+            }
+
+            // MultiEffect samples the whole image item including letterbox
+            // margins; align the opaque mask strictly to the painted pixels.
+            Item {
+                id: roundedMask
+                anchors.fill: parent
+                visible: false
+                layer.enabled: slide.visible && slide.ready
+                Rectangle {
+                    objectName: slide.outgoing ? "previewOutgoingMask" : "previewMask"
+                    anchors.centerIn: parent
+                    anchors.alignWhenCentered: false
+                    width: slide.frameWidth
+                    height: slide.frameHeight
+                    radius: slide.cornerRadius
+                    color: "white"
+                    antialiasing: true
+                }
+            }
+
+            Label {
+                id: placeholderTitle
+                objectName: "previewPlaceholderTitle"
+                anchors.centerIn: parent
+                width: Math.max(0, slide.frameWidth - Kirigami.Units.gridUnit * 4)
+                visible: root.isGroup && !slide.outgoing && !slide.ready
+                    && root.windowTitle.length > 0
+                opacity: root.contentOpacity
+                text: root.windowTitle
+                color: root.iconTextColor
+                font: Kirigami.Theme.smallFont
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+            }
+
+            Rectangle {
+                id: outline
+                objectName: slide.outgoing ? "previewOutgoingOutline" : "previewOutline"
+                anchors.centerIn: parent
+                anchors.alignWhenCentered: false
+                width: slide.frameWidth
+                height: slide.frameHeight
+                visible: slide.showFrame
+                opacity: root.surfaceOpacity
+                radius: slide.cornerRadius
+                color: "transparent"
                 border.width: metrics.borderWidth
-                border.color: root.paletteValue ? root.paletteValue.mid : Kirigami.Theme.disabledTextColor
+                border.color: root.borderColor
+                antialiasing: true
+                Accessible.ignored: true
             }
         }
 
@@ -183,72 +338,8 @@ Item {
             anchors.fill: parent
             clip: true
 
-            Image {
-                id: outgoingImage
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: parent.width
-                x: root.outgoingSource.length > 0
-                    ? -root.activeSlideDirection * root.slideOffset * parent.width : 0
-                source: root.outgoingSource
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: false
-                smooth: true
-                opacity: root.contentOpacity
-                visible: root.outgoingSource.length > 0 && root.transitioning
-                layer.enabled: visible
-                layer.effect: Effects.MultiEffect {
-                    maskEnabled: true
-                    maskSource: roundedMask
-                }
-                Accessible.ignored: true
-            }
-
-            Image {
-                id: content
-                objectName: "previewImage"
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: parent.width
-                x: root.transitioning && root.activeSlideDirection !== 0
-                    ? root.activeSlideDirection * (1 - root.slideOffset) * parent.width : 0
-                source: root.source
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: false
-                smooth: true
-                opacity: root.contentOpacity
-                visible: root.source.length > 0
-                layer.enabled: visible
-                layer.effect: Effects.MultiEffect {
-                    maskEnabled: true
-                    maskSource: roundedMask
-                }
-                Accessible.ignored: true
-                onStatusChanged: {
-                    if (status === Image.Error) root.imageFailed()
-                }
-            }
-
-            // Neutral placeholder when a group window frame is still loading or
-            // unavailable; never shows the previous window under the new title.
-            Label {
-                id: placeholderTitle
-                objectName: "previewPlaceholderTitle"
-                anchors.centerIn: parent
-                width: Math.max(0, parent.width - Kirigami.Units.gridUnit * 4)
-                visible: root.isGroup && root.source.length === 0
-                opacity: root.contentOpacity
-                text: root.windowTitle
-                color: root.paletteValue ? root.paletteValue.text : Kirigami.Theme.textColor
-                font: Kirigami.Theme.smallFont
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-            }
+            PreviewSlide { outgoing: true }
+            PreviewSlide { outgoing: false }
 
             WheelHandler {
                 id: groupWheelVertical
@@ -273,20 +364,6 @@ Item {
             }
         }
 
-        // Fixed rounded mask matching the card frame.
-        Item {
-            id: roundedMask
-            anchors.fill: parent
-            visible: false
-            layer.enabled: true
-            Rectangle {
-                anchors.fill: parent
-                radius: metrics.previewRadius
-                color: "white"
-                antialiasing: true
-            }
-        }
-
         Item {
             anchors.fill: parent
             z: 0
@@ -296,9 +373,33 @@ Item {
                 acceptedButtons: Qt.LeftButton
                 enabled: root.interactive && !root.transitioning
                     && !closeButton.hovered && !closeButton.down
-                    && !prevButton.hovered && !prevButton.down
-                    && !nextButton.hovered && !nextButton.down
-                onTapped: root.activated()
+                    && (!prevButton.visible || (!prevButton.hovered && !prevButton.down))
+                    && (!nextButton.visible || (!nextButton.hovered && !nextButton.down))
+                onPressedChanged: {
+                    if (pressed) {
+                        root.tapPressedDesktopId = root.selectedDesktopId
+                        root.tapPressedWinId = root.selectedWinId
+                    }
+                }
+                onTapped: {
+                    if (root.isGroup) {
+                        const desk = root.tapPressedDesktopId
+                        const win = root.tapPressedWinId
+                        root.tapPressedDesktopId = ""
+                        root.tapPressedWinId = ""
+                        if (!root.transitioning && desk.length > 0 && win.length > 0
+                                && desk === root.selectedDesktopId
+                                && win === root.selectedWinId) {
+                            root.exactActivated(desk, win)
+                        }
+                        return
+                    }
+                    root.activated()
+                }
+                onCanceled: {
+                    root.tapPressedDesktopId = ""
+                    root.tapPressedWinId = ""
+                }
             }
             TapHandler {
                 acceptedButtons: Qt.MiddleButton
@@ -321,9 +422,9 @@ Item {
             z: 1
             visible: closeButton.visible && !closeButton.usingDecoration
             opacity: closeButton.opacity
-            color: Qt.alpha(root.paletteValue ? root.paletteValue.window : Kirigami.Theme.backgroundColor, 0.85)
+            color: Qt.alpha(root.surfaceColor, 0.85)
             border.width: 1
-            border.color: Qt.alpha(root.paletteValue ? root.paletteValue.mid : Kirigami.Theme.disabledTextColor, 0.7)
+            border.color: Qt.alpha(root.borderColor, 0.7)
             Accessible.ignored: true
         }
 
@@ -343,9 +444,35 @@ Item {
             activePointerStates: true
             fallbackIconName: "window-close"
             Accessible.name: qsTr("Close window")
-            onClicked: if (!root.transitioning) root.closeWindowRequested()
+            onPressed: {
+                root.closePressedDesktopId = root.selectedDesktopId
+                root.closePressedWinId = root.selectedWinId
+            }
+            onCanceled: {
+                root.closePressedDesktopId = ""
+                root.closePressedWinId = ""
+            }
+            onClicked: {
+                if (root.transitioning) return
+                if (root.isGroup) {
+                    const desk = root.closePressedDesktopId
+                    const win = root.closePressedWinId
+                    root.closePressedDesktopId = ""
+                    root.closePressedWinId = ""
+                    // Cancel if the window changed or disappeared between press and release.
+                    if (desk.length > 0 && win.length > 0
+                            && desk === root.selectedDesktopId
+                            && win === root.selectedWinId) {
+                        root.exactCloseRequested(desk, win)
+                    }
+                    return
+                }
+                root.closeWindowRequested()
+            }
         }
 
+        // Explicit Kirigami.Icon contentItem keeps arrows visible under
+        // org.kde.desktop/ToolButton.qml, which draws icon.name inside background.
         ToolButton {
             id: prevButton
             objectName: "previewPrevButton"
@@ -355,19 +482,30 @@ Item {
             width: Kirigami.Units.iconSizes.medium
             height: Kirigami.Units.iconSizes.medium
             z: 2
-            visible: root.isGroup && root.interactive
+            visible: root.isGroup && root.showArrows && root.interactive
             opacity: root.contentOpacity
             focusPolicy: Qt.NoFocus
-            icon.name: "go-previous-symbolic"
             Accessible.name: qsTr("Previous window")
             PunchiPointerCursor {}
             onClicked: root.prevRequested()
+            contentItem: Item {
+                Kirigami.Icon {
+                    objectName: "previewPrevIcon"
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    source: "go-previous-symbolic"
+                    fallback: "arrow-left"
+                    isMask: true
+                    color: root.iconTextColor
+                    Accessible.ignored: true
+                }
+            }
             background: Rectangle {
                 radius: width / 2
-                color: Qt.alpha(root.paletteValue ? root.paletteValue.window : Kirigami.Theme.backgroundColor,
-                    prevButton.hovered ? 0.92 : 0.72)
+                color: Qt.alpha(root.surfaceColor, prevButton.hovered ? 0.92 : 0.72)
                 border.width: 1
-                border.color: Qt.alpha(root.paletteValue ? root.paletteValue.mid : Kirigami.Theme.disabledTextColor, 0.55)
+                border.color: Qt.alpha(root.borderColor, 0.55)
             }
         }
 
@@ -380,19 +518,30 @@ Item {
             width: Kirigami.Units.iconSizes.medium
             height: Kirigami.Units.iconSizes.medium
             z: 2
-            visible: root.isGroup && root.interactive
+            visible: root.isGroup && root.showArrows && root.interactive
             opacity: root.contentOpacity
             focusPolicy: Qt.NoFocus
-            icon.name: "go-next-symbolic"
             Accessible.name: qsTr("Next window")
             PunchiPointerCursor {}
             onClicked: root.nextRequested()
+            contentItem: Item {
+                Kirigami.Icon {
+                    objectName: "previewNextIcon"
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    source: "go-next-symbolic"
+                    fallback: "arrow-right"
+                    isMask: true
+                    color: root.iconTextColor
+                    Accessible.ignored: true
+                }
+            }
             background: Rectangle {
                 radius: width / 2
-                color: Qt.alpha(root.paletteValue ? root.paletteValue.window : Kirigami.Theme.backgroundColor,
-                    nextButton.hovered ? 0.92 : 0.72)
+                color: Qt.alpha(root.surfaceColor, nextButton.hovered ? 0.92 : 0.72)
                 border.width: 1
-                border.color: Qt.alpha(root.paletteValue ? root.paletteValue.mid : Kirigami.Theme.disabledTextColor, 0.55)
+                border.color: Qt.alpha(root.borderColor, 0.55)
             }
         }
     }

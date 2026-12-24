@@ -71,6 +71,35 @@ PunchiSettingsCard {
             onActivated: root.settings.windowPreviewGeometry = ["both", "width", "off"][currentIndex]
         }
     }
+    PunchiSettingsRow {
+        objectName: "windowPreviewShowArrowsRow"
+        Layout.fillWidth: true
+        visible: root.settings.windowPreviewGeometry !== "off"
+            && root.settings.dockEdge === "bottom"
+        text: qsTr("Show side arrows")
+        showSeparator: false
+        Switch {
+            id: showArrowsSwitch
+            objectName: "windowPreviewShowArrows"
+            checked: root.settings.windowPreviewShowArrows
+            Accessible.name: qsTr("Show side arrows")
+            onToggled: root.settings.windowPreviewShowArrows = showArrowsSwitch.checked
+        }
+    }
+    Label {
+        objectName: "windowPreviewShowArrowsHelp"
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        visible: root.settings.windowPreviewGeometry !== "off"
+            && root.settings.dockEdge === "bottom"
+        text: qsTr("You can also browse windows with the wheel or with two fingers.")
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+    }
     PunchiSettingsSeparator { Layout.fillWidth: true }
     PunchiSettingsRow {
         Layout.fillWidth: true

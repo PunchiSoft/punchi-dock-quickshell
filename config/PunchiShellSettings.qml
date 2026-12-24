@@ -277,6 +277,7 @@ QtObject {
     property string windowPreviewGeometry: defaultProfile.windowPreviewGeometry
     onWindowPreviewGeometryChanged: if (!PunchiWindowPreviewGeometry.validGeometry(windowPreviewGeometry))
         windowPreviewGeometry = defaultProfile.windowPreviewGeometry
+    property bool windowPreviewShowArrows: defaultProfile.windowPreviewShowArrows
     property bool reducedMotion: defaultProfile.reducedMotion
     property bool bounceEnabled: defaultProfile.bounceEnabled
     property string windowMinimizeReaction: defaultProfile.windowMinimizeReaction
@@ -599,7 +600,7 @@ QtObject {
             topBarThirdPartyTrayEnabled, topBarTrayItemModes, topBarShowBatteryPercentage,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, controlCenterPinnedApps, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
-            sizePercent, magnificationEnabled, windowPreviewGeometry,
+            sizePercent, magnificationEnabled, windowPreviewGeometry, windowPreviewShowArrows,
             reducedMotion, bounceEnabled, windowMinimizeReaction, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
@@ -775,6 +776,8 @@ QtObject {
             windowPreviewGeometry = PunchiWindowPreviewGeometry.validGeometry(
                 data.windowPreviewGeometry)
                 ? data.windowPreviewGeometry : defaultProfile.windowPreviewGeometry
+            windowPreviewShowArrows = typeof data.windowPreviewShowArrows === "boolean"
+                ? data.windowPreviewShowArrows : defaultProfile.windowPreviewShowArrows
             if (inRange(data.maximumIconScale, PunchiDefaultProfile.limits.maximumIconScale, false))
                 maximumIconScale = data.maximumIconScale
             if (inRange(data.popupScale, PunchiDefaultProfile.limits.popupScale, false))
