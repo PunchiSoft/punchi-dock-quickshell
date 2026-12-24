@@ -773,12 +773,20 @@ are not normalized by enlarging or shrinking individual indicators.
 Media uses playback status icons
 (playing, paused or stopped), keeping them distinct from the Play/Pause actions.
 
-## Compact and split designs
+## Media and Notifications designs
 
-A · Compact and B · Split remain independent of size and panel placement.
-The centre's tile columns adapt to logical width and theme spacing. Split keeps
-contextual media beside the controls when space allows; on narrow outputs that
-content stacks inline with scrolling. There is no Utilities navigation page.
+**A · Media** and **B · Notifications** (stored under the existing
+`controlCenterLayout: "split"` key for profile compatibility) remain independent
+of size and panel placement. In **Automatic** placement, Design A keeps Media
+(MPRIS) inside Control centre (hiding it from the top bar) while notifications
+stay on the top-bar bell; Design B hides Media and the standalone bell from
+Control centre / top bar respectively, placing Media on the top bar when active
+and embedding the shared `PunchiNotificationHistoryContent` list vertically
+below the sliders (with the unread badge on the Control centre trigger).
+Design B includes a KDE `kcm_notifications` settings button, an explicit
+**Show notifications here** button when notifications are not yet enabled in
+Punchi, and a plain-language notice (without a button) when enabled in Punchi
+while KDE Plasma is still showing notifications.
 Both designs share providers, native settings destinations and reduced motion.
 Wi-Fi scanning belongs to the active connectivity detail and stops on popup
 switch, close or teardown. Escape and explicit trigger close remain available.

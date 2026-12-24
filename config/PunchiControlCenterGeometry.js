@@ -96,15 +96,16 @@ function resolve(mode, customActive, scale, availableWidth, availableBelowAnchor
         Math.max(0, availableWidth)))
     const gap = Math.max(0, columnGap || 0)
     const secondaryWidth = secondaryWidthUnits * gridUnit
-    const splitWidth = popupWidth + secondaryWidth + gap
-    const split = layout === "split" && splitWidth <= availableWidth
+    // Design B ("split") now hosts the integrated Notifications section
+    // vertically beneath the controls in one unified card (same width as A).
+    const split = layout === "split"
     let maximumContentHeight = contentHeight
     if (effective !== "full" && effective !== "custom")
         maximumContentHeight = Math.min(profile.maximumHeightUnits * gridUnit, contentHeight)
     return {
         mode: effective,
         resolvedMode: resolvedMode,
-        popupWidth: split ? splitWidth : popupWidth,
+        popupWidth: popupWidth,
         primaryWidth: popupWidth,
         secondaryWidth: secondaryWidth,
         split: split,

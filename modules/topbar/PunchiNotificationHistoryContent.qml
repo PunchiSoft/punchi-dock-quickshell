@@ -16,6 +16,10 @@ ColumnLayout {
     property real maxListHeight: Kirigami.Units.gridUnit * 18
     property bool active: false
     property bool reducedMotion: false
+    property bool showSettingsButton: false
+    property bool fallbackEnabled: true
+    property bool fallbackRequested: false
+    property int unreadCount: 0
     property double nowMs: Date.now()
     readonly property alias timerRunning: relativeTimeTimer.running
     readonly property alias itemCount: historyList.count
@@ -25,6 +29,8 @@ ColumnLayout {
 
     signal removeRequested(int id)
     signal clearAllRequested()
+    signal settingsRequested()
+    signal enableFallbackRequested()
     signal activateRequested(
         int id, string desktopEntry, bool invokeDefault, bool isLive,
         string appName, string appIcon, bool appIconIsFile)
@@ -236,7 +242,9 @@ ColumnLayout {
         Label {
             objectName: "notificationHistoryTitle"
             Layout.fillWidth: true
-            text: qsTr("Notifications")
+            text: root.fallbackEnabled && root.unreadCount > 0
+                ? qsTr("Notifications (%1)").arg(root.unreadCount)
+                : qsTr("Notifications")
             font.family: Kirigami.Theme.defaultFont.family
             font.pointSize: Kirigami.Theme.defaultFont.pointSize
             font.weight: Font.DemiBold
@@ -249,12 +257,33 @@ ColumnLayout {
             id: clearAllButton
             objectName: "notificationHistoryClearAll"
             PunchiPointerCursor {}
-            visible: historyModel.count > 0
-            enabled: historyModel.count > 0
+            visible: root.fallbackEnabled && historyModel.count > 0
+            enabled: root.fallbackEnabled && historyModel.count > 0
             text: qsTr("Clear all")
             flat: true
             focusPolicy: Qt.StrongFocus
             onClicked: root.clearAllRequested()
+        }
+
+        ToolButton {
+            id: settingsButton
+            objectName: "notificationHistorySettings"
+            PunchiPointerCursor {}
+            visible: root.showSettingsButton
+            display: AbstractButton.IconOnly
+            flat: true
+            icon.name: "settings-configure"
+            icon.width: Kirigami.Units.iconSizes.small
+            icon.height: Kirigami.Units.iconSizes.small
+            Accessible.name: qsTr("Notification settings")
+            onClicked: root.settingsRequested()
+            PunchiBalloonTooltip {
+                objectName: "notificationHistorySettingsTooltip"
+                targetItem: settingsButton
+                text: qsTr("Notification settings")
+                textFormat: Text.PlainText
+                visible: settingsButton.hovered
+            }
         }
     }
 
@@ -268,13 +297,70 @@ ColumnLayout {
     }
 
     ColumnLayout {
+        id: disabledState
+        objectName: "notificationHistoryDisabled"
+        Layout.fillWidth: true
+        Layout.topMargin: Kirigami.Units.mediumSpacing
+        Layout.bottomMargin: Kirigami.Units.mediumSpacing
+        spacing: Kirigami.Units.smallSpacing
+        visible: !root.fallbackEnabled
+
+        Kirigami.Icon {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+            source: "notifications-disabled-symbolic"
+            isMask: true
+            color: Kirigami.Theme.disabledTextColor
+            Accessible.ignored: true
+        }
+
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: root.fallbackRequested
+                ? qsTr("KDE Plasma is still showing notifications.")
+                : qsTr("Notifications are handled by KDE Plasma.")
+            font: root.fallbackRequested ? Kirigami.Theme.defaultFont : Kirigami.Theme.smallFont
+            color: root.fallbackRequested ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+        }
+
+        Label {
+            objectName: "notificationHistoryPlasmaHint"
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            visible: root.fallbackRequested
+            text: qsTr("Remove KDE's Notifications widget or turn it off in the system tray, then restart Plasma or log in again to see them here.")
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+        }
+
+        Button {
+            id: enableFallbackButton
+            objectName: "notificationHistoryEnableFallback"
+            Layout.alignment: Qt.AlignHCenter
+            visible: !root.fallbackRequested
+            PunchiPointerCursor {}
+            text: qsTr("Show notifications here")
+            flat: false
+            onClicked: root.enableFallbackRequested()
+        }
+    }
+
+    ColumnLayout {
         id: emptyState
         objectName: "notificationHistoryEmpty"
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.largeSpacing
         Layout.bottomMargin: Kirigami.Units.largeSpacing
         spacing: Kirigami.Units.smallSpacing
-        visible: historyModel.count === 0
+        visible: root.fallbackEnabled && historyModel.count === 0
 
         Kirigami.Icon {
             Layout.alignment: Qt.AlignHCenter
@@ -314,11 +400,11 @@ ColumnLayout {
         id: historyList
         objectName: "notificationHistoryList"
         Layout.fillWidth: true
-        Layout.preferredHeight: historyModel.count === 0
+        Layout.preferredHeight: !root.fallbackEnabled || historyModel.count === 0
             ? 0
             : Math.min(Math.max(0, historyList.contentHeight),
                 Math.max(Kirigami.Units.gridUnit * 4, root.maxListHeight))
-        visible: historyModel.count > 0
+        visible: root.fallbackEnabled && historyModel.count > 0
         clip: true
         spacing: Kirigami.Units.smallSpacing
         cacheBuffer: Math.max(0, Math.round(root.maxListHeight))

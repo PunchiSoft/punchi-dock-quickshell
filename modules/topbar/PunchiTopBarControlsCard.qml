@@ -35,7 +35,18 @@ RowLayout {
     property var controls: null
     property var itemModes: ({})
     property bool showAll: false
+    property bool notificationsEnabled: false
+    property bool notificationsRequested: false
+    property bool notificationsActive: false
+    property var notificationEntries: []
+    property int notificationUnreadCount: 0
     signal panelSettingsRequested()
+    signal notificationRemoveRequested(int id)
+    signal notificationClearAllRequested()
+    signal notificationActivateRequested(
+        int id, string desktopEntry, bool invokeDefault, bool isLive,
+        string appName, string appIcon, bool appIconIsFile)
+    signal enableNotificationFallbackRequested()
     function sectionVisible(id: string, relevant: bool): bool {
         if (id === "desktopPeek" && !root.controls?.desktopPeek?.available) return false
         if (id === "display" && !root.displayOsdAvailable) return false
@@ -424,6 +435,34 @@ RowLayout {
                         onSettingsRequested: root.settingsRequested("audio")
                     }
                 }
+                PunchiTopBarSection {
+                    id: notificationsSection
+                    objectName: "controlCenterNotificationsSection"
+                    visible: root.split
+                    Layout.fillWidth: true
+                    PunchiNotificationHistoryContent {
+                        id: controlCenterNotifications
+                        Layout.fillWidth: true
+                        showSettingsButton: true
+                        fallbackEnabled: root.notificationsEnabled
+                        fallbackRequested: root.notificationsRequested
+                        entries: root.notificationsEnabled ? root.notificationEntries : []
+                        unreadCount: root.notificationUnreadCount
+                        active: root.split && root.notificationsActive
+                        reducedMotion: root.reducedMotion
+                        maxListHeight: Math.max(Kirigami.Units.gridUnit * 6,
+                            Math.min(Kirigami.Units.gridUnit * 14,
+                                Math.round(Math.max(0, root.maximumHeight) * 0.45)))
+                        onSettingsRequested: root.settingsRequested("notifications")
+                        onEnableFallbackRequested: root.enableNotificationFallbackRequested()
+                        onRemoveRequested: id => root.notificationRemoveRequested(id)
+                        onClearAllRequested: root.notificationClearAllRequested()
+                        onActivateRequested: (id, desktopEntry, invokeDefault, isLive, appName, appIcon, appIconIsFile) => {
+                            root.notificationActivateRequested(
+                                id, desktopEntry, invokeDefault, isLive, appName, appIcon, appIconIsFile)
+                        }
+                    }
+                }
                 Button {
                     id: settingsButton
                     objectName: "controlCenterPanelSettings"
@@ -483,16 +522,15 @@ RowLayout {
     Flickable {
         id: secondary
         objectName: "controlCenterSecondary"
-        visible: root.split
+        visible: false
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         Layout.preferredWidth: Kirigami.Units.gridUnit * 18
         Layout.alignment: Qt.AlignTop
         Layout.preferredHeight: implicitHeight
-        implicitHeight: root.fillHeight ? root.maximumHeight
-            : Math.min(context.implicitHeight, root.maximumHeight)
+        implicitHeight: 0
         contentWidth: width
-        contentHeight: context.implicitHeight
+        contentHeight: 0
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: PunchiVerticalScrollBar {
@@ -508,8 +546,9 @@ RowLayout {
         omittedEntries: root.omittedEntries
         reducedMotion: root.reducedMotion
         id: context
-        parent: root.split ? secondaryBody : lowerControlsColumn
-        Layout.preferredWidth: root.split ? secondaryBody.width : body.width
+        visible: !root.split
+        parent: lowerControlsColumn
+        Layout.preferredWidth: body.width
         Layout.fillWidth: true
         controls: root.controls
         itemModes: root.itemModes

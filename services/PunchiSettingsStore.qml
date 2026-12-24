@@ -97,7 +97,10 @@ Scope {
         function onTopBarMenuButtonShowTextChanged() { root.save() }
         function onTopBarMenuButtonTextChanged() { root.save() }
         function onControlCenterKeepOpenChanged() { root.save() }
+        function onControlCenterPinnedAppsChanged() { root.save() }
         function onControlCenterLayoutChanged() { root.save() }
+        function onNotificationFallbackEnabledChanged() { root.save() }
+        function onNotificationFallbackHistoryEnabledChanged() { root.save() }
         function onPanelItemModesChanged() { root.save() }
         function onTopBarTrayItemModesChanged() { root.save() }
         function onPanelShowAllChanged() { root.save() }
@@ -106,6 +109,9 @@ Scope {
         function onControlCenterModeChanged() { root.save() }
         function onControlCenterCustomChanged() { root.save() }
         function onControlCenterScaleChanged() { root.save() }
+        function onTopBarShowBatteryPercentageChanged() { root.save() }
+        function onTopBarWeatherUnitChanged() { root.save() }
+        function onTopBarWeatherLocationChanged() { root.save() }
         function onSizePercentChanged() { root.save() }
         function onMaximumIconScaleChanged() { root.save() }
         function onMagnificationEnabledChanged() { root.save() }

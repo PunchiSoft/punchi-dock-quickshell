@@ -9,7 +9,6 @@ import "../../config"
 import "../../components"
 import "../../services"
 import "../../config/PunchiPanelItems.js" as PanelItems
-import "../../config/PunchiControlCenterItems.js" as ControlCenterItems
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../config/PunchiMotion.js" as PunchiMotion
 import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
@@ -49,6 +48,7 @@ Item {
     readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
     readonly property var menuButton: punchiButton
     property bool controlCenterKeepOpen: false
+    property bool notificationFallbackEnabled: false
     property bool notificationFallbackHistoryEnabled: false
     signal controlCenterKeepOpenRequested(bool value)
     property string controlCenterLayout: "compact"
@@ -114,6 +114,7 @@ Item {
         Math.min(root.configuredIconSize, root.interactiveInterior - 8))
     // The quick-controls card opts into the usable bounds; the shared menu and
     // calendar keep their previous popup defaults.
+    readonly property bool controlCenterNotificationsMode: root.controlCenterLayout === "split"
     readonly property var controlCenterSize: PunchiControlCenterGeometry.resolve(
         root.controlCenterMode, root.controlCenterCustom, root.controlCenterScale,
         Math.max(0, quickControlsPopup.availableRight - quickControlsPopup.availableLeft),
@@ -121,9 +122,7 @@ Item {
         Kirigami.Units.gridUnit,
         quickControlsPopup.tailHeight + quickControlsPopup.inset * 2,
         quickControlsPopup.anchorGap,
-        (root.centreOmissions.media
-                && !ControlCenterItems.forced(root.controlCenterItemModes, root.controlCenterShowAll, "media"))
-            ? "compact" : root.controlCenterLayout,
+        root.controlCenterLayout,
         quickControlsPopup.inset * 2 + Kirigami.Units.largeSpacing,
         controlCenterHeader.implicitHeight + Kirigami.Units.smallSpacing)
     readonly property real controlCenterWidth: root.controlCenterSize.popupWidth
@@ -374,6 +373,7 @@ Item {
         controls: root.controls
         modes: root.panelItemModes
         showAll: root.panelShowAll
+        mediaInControlCenter: !root.controlCenterNotificationsMode
     }
     readonly property var centreOmissions: PanelItems.centreOmissions(root.panelItemModes,
         root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))
@@ -489,6 +489,8 @@ Item {
         root.preparePopupSwitch(quickControlsPopup)
         // A result from an earlier popup session must not reappear here.
         if (root.controlsCard) root.controlsCard.resetTransientResults()
+        if (root.controlCenterNotificationsMode && root.fallbackHistoryActive && root.notificationFallback)
+            root.notificationFallback.markHistoryRead()
         quickControlsPopup.open()
     }
     readonly property var loadedClockPopup: clockPopupLoader.item
@@ -807,7 +809,8 @@ Item {
             PunchiTopBarButton {
                 id: notificationBell
                 objectName: "topBarNotifications"
-                visible: (!!root.notificationHistory?.available || root.fallbackHistoryActive)
+                visible: !root.controlCenterNotificationsMode
+                    && (!!root.notificationHistory?.available || root.fallbackHistoryActive)
                     && PanelItems.inPanel(root.panelItemModes, root.panelShowAll, "notifications", true)
                 pointerHovered: root.pointerOver(notificationBell)
                 selected: notificationHistoryPopup.openRequested
@@ -895,9 +898,39 @@ Item {
                 showLabel: false
                 iconSize: root.effectiveIconSize
                 selected: quickControlsPopup.openRequested
-                accessibleName: qsTr("Quick controls")
+                accessibleName: root.controlCenterNotificationsMode && root.fallbackUnreadCount > 0
+                    ? qsTr("Quick controls (%n unread notification(s))", "", root.fallbackUnreadCount)
+                    : qsTr("Quick controls")
                 motionEnabled: !root.reducedMotion
                 onClicked: root.toggleQuickControls()
+
+                Rectangle {
+                    id: quickControlsUnreadBadge
+                    objectName: "topBarQuickControlsBadge"
+                    visible: root.controlCenterNotificationsMode && root.fallbackUnreadCount > 0
+                    z: 2
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: Math.max(0, Math.round(Kirigami.Units.smallSpacing * 0.5))
+                    anchors.rightMargin: Math.max(0, Math.round(Kirigami.Units.smallSpacing * 0.5))
+                    height: Math.max(14, quickControlsUnreadLabel.implicitHeight)
+                    width: Math.max(height, quickControlsUnreadLabel.implicitWidth + 6)
+                    radius: height / 2
+                    color: Kirigami.Theme.highlightColor
+                    Accessible.ignored: true
+
+                    Label {
+                        id: quickControlsUnreadLabel
+                        anchors.centerIn: parent
+                        text: root.fallbackUnreadCount > 99 ? "99+" : String(root.fallbackUnreadCount)
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pixelSize: Math.max(9, Kirigami.Units.smallSpacing * 2 + 1)
+                        font.weight: Font.Bold
+                        color: Kirigami.Theme.highlightedTextColor
+                        textFormat: Text.PlainText
+                        Accessible.ignored: true
+                    }
+                }
             }
             Item {
                 id: clockRightSlot
@@ -1184,6 +1217,32 @@ Item {
                     displayOsdAvailable: root.displayOsdAvailable
                     multipleScreens: root.multipleScreens
                     pinnedApps: root.controlCenterPinnedApps
+                    notificationsEnabled: root.fallbackHistoryActive
+                    notificationsRequested: root.notificationFallbackEnabled
+                        && root.notificationFallbackHistoryEnabled
+                    notificationsActive: quickControlsPopup.visible && quickControlsPopup.openRequested
+                    notificationEntries: root.fallbackHistoryActive && root.notificationFallback
+                        ? root.notificationFallback.history : []
+                    notificationUnreadCount: root.fallbackUnreadCount
+                    onEnableNotificationFallbackRequested: root.enableNotificationFallbackRequested()
+                    onNotificationRemoveRequested: id => {
+                        if (root.notificationFallback)
+                            root.notificationFallback.removeHistoryItem(id)
+                    }
+                    onNotificationClearAllRequested: {
+                        if (root.notificationFallback)
+                            root.notificationFallback.clearHistory()
+                    }
+                    onNotificationActivateRequested: (id, desktopEntry, invokeDefault, isLive, appName, appIcon, appIconIsFile) => {
+                        if (isLive && invokeDefault && root.notificationFallback) {
+                            root.notificationFallback.invokeAction(id, "default", root.Window.window)
+                            quickControlsPopup.close()
+                        } else if (desktopEntry.length > 0 && root.controls
+                            && typeof root.controls.activateNotificationApplication === "function") {
+                            root.controls.activateNotificationApplication(
+                                desktopEntry, appName, appIcon, appIconIsFile)
+                        }
+                    }
                     onScreenCaptureRequested: recording => {
                         if (!quickControlsPopup.openRequested || quickControlsPopup.pendingCapture !== null) return
                         quickControlsPopup.pendingCapture = recording
