@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Resolve notification and window-activation `desktop-entry` hints through
+  `IdentityCache` with case-insensitive matching so apps reporting short or
+  differently-cased IDs focus their open window reliably, and reword the
+  notification fallback OSD to **No open window found for %1.** / **No open
+  window found.** (`activationdecision.cpp`, `PunchiTopBarNotificationOsd`).
+
 - Replace immediate removal on right-click or Menu key for Control centre
   quick-launch app tiles with the shared native application context menu
   (`PunchiPopupAppContext`, `PunchiMenuAppContext`,

@@ -475,8 +475,9 @@ the KDE pairing wizard.
   clicking the popup body or history card to focus an existing window of that
   application via `WindowActivation::requestActivate` without launching closed
   apps; if an expired history item has no open window (`not-found` or
-  `unavailable`), a click-through centered OSD (`%1 is not open.` / `App is not
-  open.`) matches the Caps/Num Lock overlay and keeps the item in history.
+  `unavailable`), a click-through centered OSD (`No open window found for %1.`
+  / `No open window found.`) matches the Caps/Num Lock overlay and keeps the
+  item in history.
   Because senders typically drop message callbacks after `NotificationClosed`,
   expired history items cannot guarantee reopening a specific past message.
   Disabling the setting reverts to passive observation without restarting
