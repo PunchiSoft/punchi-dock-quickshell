@@ -368,6 +368,32 @@ PanelWindow {
         // every location opened from the folder popup while the menu was
         // closed. The window content item is always in the scene.
         activationItem: root.contentItem
+        onFileOperationFailed: function(operation) {
+            if (operation === "move to trash") root.showDropError(qsTr("Could not move files to Trash."))
+            else if (operation === "copy") root.showDropError(qsTr("Could not copy files."))
+            else if (operation === "move") root.showDropError(qsTr("Could not move files."))
+            else root.showDropError(qsTr("Could not complete file operation."))
+        }
+    }
+    property bool dropErrorOsdVisible: false
+    property string dropErrorOsdMessage: ""
+    property int dropErrorOsdRevision: 0
+    function showDropError(message: string): void {
+        root.dropErrorOsdMessage = message
+        root.dropErrorOsdRevision += 1
+        root.dropErrorOsdVisible = true
+    }
+    LazyLoader {
+        active: root.dropErrorOsdVisible && root.screen !== null
+        component: Component {
+            PunchiDockStatusOsd {
+                screen: root.screen
+                messageText: root.dropErrorOsdMessage
+                triggerRevision: root.dropErrorOsdRevision
+                reducedMotion: root.settings.reducedMotion
+                onFinished: root.dropErrorOsdVisible = false
+            }
+        }
     }
     PunchiApplicationLaunchService {
         id: contextLauncher
@@ -756,6 +782,7 @@ PanelWindow {
 
         // File drops
         dropAcceptor: function(appId, urls) { return root.dropAccepts(appId, urls) }
+        dropAcceptanceBatch: function(appIds, urls) { return root.dropAcceptsBatch(appIds, urls) }
         onFilesDropped: function(appId, urls) { root.dropFiles(appId, urls) }
         onDropDwellActivationRequested: function(appId) {
             const desktopId = activation.desktopIdFor(appId)
@@ -766,6 +793,41 @@ PanelWindow {
         const container = root.settings.container(appId)
         if (!container) return ""
         return contextApplicationAdapter.folderUrl(String(container.id || ""), String(container.path || ""))
+    }
+    function dropAcceptsBatch(appIds, urls): var {
+        const result = {}
+        const desktopIds = []
+        const appsByDesktopId = ({})
+        const trashOk = appIds.indexOf("item:trash") >= 0
+            ? contextApplicationAdapter.canTrashUrls(urls) : false
+        for (let i = 0; i < appIds.length; ++i) {
+            const appId = String(appIds[i] || "")
+            if (appId === "item:trash") {
+                result[appId] = trashOk
+            } else if (root.settings.container(appId)) {
+                result[appId] = contextApplicationAdapter.canTransferUrls(urls, root.dropFolderUrl(appId))
+            } else if (appId.startsWith("item:")) {
+                result[appId] = false
+            } else {
+                const desktopId = activation.desktopIdFor(appId)
+                if (desktopId.length > 0) {
+                    if (!appsByDesktopId[desktopId]) {
+                        appsByDesktopId[desktopId] = []
+                        desktopIds.push(desktopId)
+                    }
+                    appsByDesktopId[desktopId].push(appId)
+                }
+                result[appId] = false
+            }
+        }
+        if (desktopIds.length > 0) {
+            const accepted = contextApplicationAdapter.openableDesktopIds(desktopIds, urls)
+            for (let j = 0; j < accepted.length; ++j) {
+                const list = appsByDesktopId[accepted[j]] || []
+                for (let k = 0; k < list.length; ++k) result[list[k]] = true
+            }
+        }
+        return result
     }
     function dropAccepts(appId: string, urls): bool {
         if (appId === "item:trash") return contextApplicationAdapter.canTrashUrls(urls)

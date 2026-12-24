@@ -255,9 +255,11 @@ Control {
     property bool contextMenuOpen: false
     signal contextMenuRequested(Item sourceItem, string appId, string title, point position)
 
-    // File drops. The dock provides dropAcceptor(appId, urls) -> bool: whether an
-    // item takes the files (an application that opens the type, the trash or a folder).
+    // File drops. The dock provides dropAcceptor(appId, urls) -> bool or a
+    // batched dropAcceptanceBatch(appIds, urls) -> ({appId: bool}) so MIME
+    // lookups run once per drag instead of once per dock item.
     property var dropAcceptor: null
+    property var dropAcceptanceBatch: null
     signal filesDropped(string appId, var urls)
     // Holding a file over a running application raises its window.
     signal dropDwellActivationRequested(string appId)
@@ -266,10 +268,19 @@ Control {
     property var dropAcceptance: ({})
     function acceptsDrop(appId: string): bool { return dropAcceptance[appId] === true }
     function computeDropAcceptance(urls): void {
-        const result = {}
+        const appIds = []
         for (let row = 0; row < root.entries.count; ++row) {
             const id = String(root.entries.get(row).appId || "")
-            result[id] = id.length > 0 && typeof root.dropAcceptor === "function"
+            if (id.length > 0) appIds.push(id)
+        }
+        if (typeof root.dropAcceptanceBatch === "function") {
+            root.dropAcceptance = root.dropAcceptanceBatch(appIds, urls) || ({})
+            return
+        }
+        const result = {}
+        for (let i = 0; i < appIds.length; ++i) {
+            const id = appIds[i]
+            result[id] = typeof root.dropAcceptor === "function"
                 && root.dropAcceptor(id, urls) === true
         }
         root.dropAcceptance = result

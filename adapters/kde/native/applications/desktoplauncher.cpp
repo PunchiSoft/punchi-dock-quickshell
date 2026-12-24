@@ -317,11 +317,15 @@ static QStringList commandOf(const QString &exec)
 }
 
 // A file operation runs without a dialog: report its failure instead of losing it.
-static void warnOnFailure(KJob *job, const char *operation)
+static void warnOnFailure(DesktopLauncher *launcher, KJob *job, const char *operation)
 {
-    QObject::connect(job, &KJob::result, job, [operation](KJob *finished) {
-        if (finished->error() && finished->error() != KIO::ERR_USER_CANCELED)
-            qWarning().noquote() << "Punchi Dock Quickshell:" << operation << "failed:" << finished->errorString();
+    const QPointer<DesktopLauncher> alive(launcher);
+    const QString op = QString::fromLatin1(operation);
+    QObject::connect(job, &KJob::result, job, [alive, op](KJob *finished) {
+        if (finished->error() && finished->error() != KIO::ERR_USER_CANCELED) {
+            qWarning().noquote() << "Punchi Dock Quickshell:" << op << "failed:" << finished->errorString();
+            if (alive) emit alive->fileOperationFailed(op, finished->errorString());
+        }
     });
 }
 
@@ -330,49 +334,84 @@ static bool isFileManager(const KService::Ptr &service)
     return service->categories().contains(QStringLiteral("FileManager"));
 }
 
-bool DesktopLauncher::canOpenUrls(const QString &desktopId, const QVariantList &values) const
+QStringList DesktopLauncher::openableDesktopIds(
+    const QStringList &desktopIds, const QVariantList &values) const
 {
     const auto urls = toUrls(values);
-    const auto service = resolve(desktopId);
-    if (urls.isEmpty() || !service) return false;
-    // Without %f/%F/%u/%U the application would ignore the files.
-    if (!execAcceptsFiles(service->exec())) return false;
-    // A file manager takes anything that lives in a folder it can list.
-    if (isFileManager(service))
-        return std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &url) { return KProtocolManager::supportsListing(url); });
-    const auto accepted = service->mimeTypes();
-    if (accepted.isEmpty()) return false;
-    // Decide once per MIME type: a drag of many files usually carries a few types,
-    // and this runs for every dock item when the drag enters.
+    if (urls.isEmpty() || desktopIds.isEmpty() || desktopIds.size() > kMaxDropUrls) return {};
+
+    // Compute unique MIME types and listing capability once per drag instead of
+    // repeating disk/database lookups for every dock item.
+    const bool allListable = std::all_of(urls.cbegin(), urls.cend(),
+        [](const QUrl &url) { return KProtocolManager::supportsListing(url); });
     QMimeDatabase database;
-    QSet<QString> checked;
-    const QStringList command = commandOf(service->exec());
+    QList<QMimeType> uniqueMimes;
+    QSet<QString> seenMimes;
     for (const auto &url : urls) {
         const auto mime = url.isLocalFile() ? database.mimeTypeForFile(url.toLocalFile())
                                             : database.mimeTypeForUrl(url);
-        if (checked.contains(mime.name())) continue;
-        bool supported = false;
-        for (const auto &name : accepted) {
-            if (name == QLatin1String("all/all") || name == QLatin1String("all/allfiles")
-                || name == QLatin1String("application/octet-stream") || mime.inherits(name)) {
-                supported = true;
-                break;
-            }
+        if (!seenMimes.contains(mime.name())) {
+            seenMimes.insert(mime.name());
+            uniqueMimes.append(mime);
         }
-        // Some applications (Okular) declare their types in hidden auxiliary
-        // entries that run the same command: accept those too.
-        if (!supported && !command.isEmpty()) {
-            for (const auto &other : KApplicationTrader::queryByMimeType(mime.name())) {
-                if (other->noDisplay() && commandOf(other->exec()) == command) {
+    }
+    QHash<QString, QList<QStringList>> auxiliaryCommandsByMime;
+    auto hiddenCommandsForMime = [&auxiliaryCommandsByMime](const QString &mimeName) -> const QList<QStringList> & {
+        auto it = auxiliaryCommandsByMime.constFind(mimeName);
+        if (it != auxiliaryCommandsByMime.cend()) return it.value();
+        QList<QStringList> commands;
+        for (const auto &other : KApplicationTrader::queryByMimeType(mimeName)) {
+            if (!other->noDisplay()) continue;
+            const QStringList cmd = commandOf(other->exec());
+            if (!cmd.isEmpty()) commands.append(cmd);
+        }
+        return auxiliaryCommandsByMime.insert(mimeName, commands).value();
+    };
+
+    QStringList acceptedIds;
+    for (const QString &desktopId : desktopIds) {
+        const auto service = resolve(desktopId);
+        if (!service || !execAcceptsFiles(service->exec())) continue;
+        if (isFileManager(service)) {
+            if (allListable) acceptedIds.append(desktopId);
+            continue;
+        }
+        const auto accepted = service->mimeTypes();
+        if (accepted.isEmpty()) continue;
+        const QStringList command = commandOf(service->exec());
+        bool supportsAll = true;
+        for (const auto &mime : std::as_const(uniqueMimes)) {
+            bool supported = false;
+            for (const auto &name : accepted) {
+                if (name == QLatin1String("all/all") || name == QLatin1String("all/allfiles")
+                    || name == QLatin1String("application/octet-stream") || mime.inherits(name)) {
                     supported = true;
                     break;
                 }
             }
+            // Some applications (Okular) declare their types in hidden auxiliary
+            // entries that run the same command: accept those too.
+            if (!supported && !command.isEmpty()) {
+                for (const auto &auxCommand : hiddenCommandsForMime(mime.name())) {
+                    if (auxCommand == command) {
+                        supported = true;
+                        break;
+                    }
+                }
+            }
+            if (!supported) {
+                supportsAll = false;
+                break;
+            }
         }
-        if (!supported) return false;
-        checked.insert(mime.name());
+        if (supportsAll) acceptedIds.append(desktopId);
     }
-    return true;
+    return acceptedIds;
+}
+
+bool DesktopLauncher::canOpenUrls(const QString &desktopId, const QVariantList &values) const
+{
+    return !openableDesktopIds({desktopId}, values).isEmpty();
 }
 
 bool DesktopLauncher::openUrls(const QString &desktopId, const QVariantList &values)
@@ -410,7 +449,7 @@ bool DesktopLauncher::canTrashUrls(const QVariantList &values) const
 bool DesktopLauncher::trashUrls(const QVariantList &values)
 {
     if (!canTrashUrls(values)) return false;
-    warnOnFailure(KIO::trash(toUrls(values)), "move to trash");
+    warnOnFailure(this, KIO::trash(toUrls(values)), "move to trash");
     return true;
 }
 
@@ -462,6 +501,6 @@ bool DesktopLauncher::transferUrls(const QVariantList &values, const QUrl &desti
     KIO::CopyJob *job = copy ? KIO::copy(urls, destination) : KIO::move(urls, destination);
     // An existing name gets a new one ("file (1).txt"); nothing is overwritten.
     job->setAutoRename(true);
-    warnOnFailure(job, copy ? "copy" : "move");
+    warnOnFailure(this, job, copy ? "copy" : "move");
     return true;
 }

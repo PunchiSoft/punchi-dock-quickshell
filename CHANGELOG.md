@@ -13,8 +13,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   receives them, Trash moves them to the trash, and a folder container moves
   them (same filesystem) or copies them (across filesystems) without
   overwriting. Items that cannot take the files dim, the target item is
-  highlighted, holding over a running application raises its window, and a
-  file dragged to the edge reveals a hidden dock.
+  highlighted, holding over a running application raises its window, failures
+  show a brief centered notice, and a file dragged to the edge reveals a hidden
+  dock.
 - Drag files out of a folder container, in every presentation, to another
   application, the desktop or another dock item.
 

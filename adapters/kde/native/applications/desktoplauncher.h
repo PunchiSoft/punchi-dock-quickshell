@@ -38,6 +38,7 @@ public:
     // transfer them into a folder through KIO. Failures are logged; there is no
     // undo action in the shell.
     Q_INVOKABLE bool canOpenUrls(const QString &desktopId, const QVariantList &urls) const;
+    Q_INVOKABLE QStringList openableDesktopIds(const QStringList &desktopIds, const QVariantList &urls) const;
     Q_INVOKABLE bool openUrls(const QString &desktopId, const QVariantList &urls);
     Q_INVOKABLE bool canTrashUrls(const QVariantList &urls) const;
     Q_INVOKABLE bool trashUrls(const QVariantList &urls);
@@ -48,6 +49,7 @@ public:
 signals:
     void activationItemChanged();
     void launchFinished(const QString &desktopId, bool success, const QString &error);
+    void fileOperationFailed(const QString &operation, const QString &error);
 private:
     static QList<QUrl> toUrls(const QVariantList &values);
     KService::Ptr resolve(const QString &desktopId) const;

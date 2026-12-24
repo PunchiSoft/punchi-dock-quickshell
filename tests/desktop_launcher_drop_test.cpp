@@ -53,6 +53,17 @@ private slots:
         m_folder = QUrl::fromLocalFile(m_owned.filePath(QStringLiteral("folder")));
         manager(QStringLiteral("punchi-default-manager"));
         manager(QStringLiteral("punchi-other-manager"));
+        const QString applications = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QStringLiteral("/applications");
+        write(applications + QStringLiteral("/punchi-svg-viewer.desktop"),
+            "[Desktop Entry]\nType=Application\nName=SVG viewer\n"
+            "MimeType=image/svg+xml;\nStartupNotify=false\nExec=/bin/true %U\n");
+        write(applications + QStringLiteral("/punchi-pdf-only.desktop"),
+            "[Desktop Entry]\nType=Application\nName=PDF only\n"
+            "MimeType=application/pdf;\nStartupNotify=false\nExec=/bin/true %U\n");
+        write(applications + QStringLiteral("/punchi-escaped-percent.desktop"),
+            "[Desktop Entry]\nType=Application\nName=Escaped percent\nCategories=FileManager;\n"
+            "MimeType=inode/directory;\nStartupNotify=false\nExec=/bin/true %%f\n");
         const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
         QVERIFY(QDir().mkpath(config));
         write(config + QStringLiteral("/mimeapps.list"),
@@ -90,13 +101,15 @@ private slots:
         QVERIFY(!launcher.canOpenUrls(QStringLiteral("punchi-default-manager"),
             {QUrl(QStringLiteral("https://example.org/a.png"))}));
     }
+    void openableDesktopIdsDeduplicatesAndFilters() {
+        DesktopLauncher launcher;
+        const QStringList accepted = launcher.openableDesktopIds(
+            {QStringLiteral("punchi-svg-viewer"), QStringLiteral("punchi-pdf-only"),
+                QStringLiteral("punchi-default-manager"), QStringLiteral("nonexistent")},
+            {m_file, m_file});
+        QCOMPARE(accepted, (QStringList{QStringLiteral("punchi-svg-viewer"), QStringLiteral("punchi-default-manager")}));
+    }
     void escapedPercentFieldCodeIsRejected() {
-        const QString applications = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-            + QStringLiteral("/applications");
-        QVERIFY(QDir().mkpath(applications));
-        write(applications + QStringLiteral("/punchi-escaped-percent.desktop"),
-            "[Desktop Entry]\nType=Application\nName=Escaped percent\nCategories=FileManager;\n"
-            "MimeType=inode/directory;\nStartupNotify=false\nExec=/bin/true %%f\n");
         DesktopLauncher launcher;
         QVERIFY(!launcher.canOpenUrls(QStringLiteral("punchi-escaped-percent"), {m_folder}));
     }

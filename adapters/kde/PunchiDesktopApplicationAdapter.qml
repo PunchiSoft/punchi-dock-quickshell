@@ -7,10 +7,14 @@ QtObject {
     id: root
     property alias activationItem: desktopLauncher.activationItem
     signal launchFinished(string desktopId, bool success, string error)
+    signal fileOperationFailed(string operation, string error)
     readonly property Native.DesktopLauncher nativeLauncher: Native.DesktopLauncher {
         id: desktopLauncher
         onLaunchFinished: function(desktopId, success, error) {
             root.launchFinished(desktopId, success, error)
+        }
+        onFileOperationFailed: function(operation, error) {
+            root.fileOperationFailed(operation, error)
         }
     }
     // Initialize the asynchronous index before the first user activation.
@@ -40,6 +44,9 @@ QtObject {
         return desktopLauncher.openPlace(places, resource)
     }
     function canOpenUrls(desktopId: string, urls: var): bool { return desktopLauncher.canOpenUrls(desktopId, urls) }
+    function openableDesktopIds(desktopIds: var, urls: var): var {
+        return desktopLauncher.openableDesktopIds(desktopIds, urls)
+    }
     function openUrls(desktopId: string, urls: var): bool { return desktopLauncher.openUrls(desktopId, urls) }
     function canTrashUrls(urls: var): bool { return desktopLauncher.canTrashUrls(urls) }
     function trashUrls(urls: var): bool { return desktopLauncher.trashUrls(urls) }
