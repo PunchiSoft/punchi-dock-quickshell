@@ -143,10 +143,14 @@ TestCase {
 
         const controlsPane = findByObjectName(ccCard, "designPreviewControlsPane")
         const mediaPane = findByObjectName(ccCard, "designPreviewMediaPane")
+        const notificationsPane = findByObjectName(ccCard, "designPreviewNotificationsPane")
         const preview = findByObjectName(ccCard, "controlCenterLayoutPreview")
         const surface = findByObjectName(ccCard, "controlCenterPreviewSurface")
-        verify(controlsPane !== null && mediaPane !== null && preview !== null && surface !== null)
+        verify(controlsPane !== null && mediaPane !== null && notificationsPane !== null
+            && preview !== null && surface !== null)
         compare(preview.Accessible.name, "Compact design preview")
+        verify(mediaPane.visible)
+        verify(!notificationsPane.visible)
         verify(mediaPane.y >= controlsPane.y + controlsPane.height)
         // Compact preview stays naturally proportioned and centered rather than stretching across wide settings panes.
         verify(surface.width < preview.width)
@@ -154,16 +158,18 @@ TestCase {
 
         settings.controlCenterLayout = "split"
         verify(waitForRendering(ccCard))
-        compare(preview.Accessible.name, "Split design preview")
-        verify(mediaPane.x >= controlsPane.x + controlsPane.width)
-        verify(surface.width > compactSurfaceWidth)
+        compare(preview.Accessible.name, "Notifications design preview")
+        verify(!mediaPane.visible)
+        verify(notificationsPane.visible)
+        verify(notificationsPane.y >= controlsPane.y + controlsPane.height)
+        compare(surface.width, compactSurfaceWidth)
         verify(surface.width <= preview.width)
 
         ccCard.width = 340
         verify(waitForRendering(ccCard))
         verify(!preview.effectiveSplit)
-        compare(preview.Accessible.name, "Split design preview (stacked in narrow space)")
-        verify(mediaPane.y >= controlsPane.y + controlsPane.height)
+        compare(preview.Accessible.name, "Notifications design preview")
+        verify(notificationsPane.y >= controlsPane.y + controlsPane.height)
         verify(surface.width <= preview.width)
 
         const trayCard = createTemporaryObject(trayCardComponent, test, { settings: settings, width: 760 })

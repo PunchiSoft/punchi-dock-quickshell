@@ -756,29 +756,40 @@ TestCase {
         view.panelItemModes = {storage:"hidden",media:"hidden"}
         openControls(view)
         verify(view.controlCenterSize.split)
-        const secondary = findItem(view, "controlCenterSecondary")
-        verify(secondary.visible)
-        const media = findItem(view, "topBarMediaControl")
-        const contextParent = media.parent.parent
-        const left = secondary.x
-        const tile = findItem(view, "topBarWifiSection")
-        mouseClick(findItem(tile, "topBarControlTitle"))
-        tryCompare(findItem(view, "topBarConnectivityBack"), "activeFocus", true)
-        compare(secondary.x, left)
-        compare(media.parent.parent, contextParent)
-        keyClick(Qt.Key_Escape)
+        compare(view.controlCenterSize.popupWidth, view.controlCenterSize.primaryWidth)
+        // Design B hides MPRIS/Media and the old side-by-side secondary pane,
+        // and embeds the Notifications section vertically below the sliders.
+        verify(!findItem(view, "controlCenterSecondary").visible)
+        verify(!findItem(view, "topBarMediaSection").visible)
+        const notificationsSection = findItem(view, "controlCenterNotificationsSection")
+        verify(notificationsSection !== null && notificationsSection.visible)
+        verify(!findItem(view, "topBarNotifications").visible)
+        verify(findItem(view, "notificationHistoryDisabled").visible)
+
+        const enableSpy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "enableNotificationFallbackRequested" }', test)
+        enableSpy.target = view
+        const enableButton = findItem(view, "notificationHistoryEnableFallback")
+        verify(enableButton !== null && enableButton.visible)
+        enableButton.clicked()
+        compare(enableSpy.count, 1)
+
+        const settingsSpy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "settingsModuleRequested" }', test)
+        settingsSpy.target = view
+        const settingsBtn = findItem(view, "notificationHistorySettings")
+        verify(settingsBtn !== null && settingsBtn.visible)
+        settingsBtn.clicked()
+        compare(settingsSpy.count, 1)
+        compare(settingsSpy.signalArguments[0][0], "notifications")
+        tryCompare(findItem(view, "topBarQuickControlsPopup"), "visible", false)
+
+        openControls(view)
         view.width = 500
-        tryCompare(secondary, "visible", false)
         verify(waitForRendering(view))
         compare(view.controlCenterLayout, "split")
-        compare(findItem(view, "controlCenterOpenUtilities"), null)
-        verify(findItem(view, "controlCenterTile-storage").visible)
-        let inlineParent = media.parent
-        while (inlineParent && inlineParent.objectName !== "topBarControlsBody") inlineParent = inlineParent.parent
-        verify(inlineParent !== null, "Narrow split content must remain inline in the centre")
+        verify(findItem(view, "controlCenterNotificationsSection").visible)
         view.width = 1280
-        tryCompare(secondary, "visible", true)
-        compare(view.controlCenterLayout, "split")
+        verify(waitForRendering(view))
+        verify(findItem(view, "controlCenterNotificationsSection").visible)
     }
 
     function test_panelWifiSignalUsesNativeLevelsWithoutRadioRequests(): void {
@@ -1623,9 +1634,9 @@ TestCase {
         resetFakes()
         mediaProvider.players=[mediaPlayerA]
         notificationProvider.inhibited=true
-        const view=createTemporaryObject(fixture,test,{reducedMotion:true,controlCenterLayout:"split"})
+        const view=createTemporaryObject(fixture,test,{reducedMotion:true,controlCenterLayout:"compact"})
         openControls(view)
-        verify(!view.controlCenterSize.split,"Automatic placement must not leave an empty media column")
+        verify(!view.controlCenterSize.split)
         verify(findItem(view,"panelIndicator-media").visible)
         verify(!findItem(view,"topBarMediaSection").visible)
         verify(findItem(view,"panelIndicator-clipboard").visible)
@@ -1679,21 +1690,21 @@ TestCase {
         const slider = findItem(view, "topBarVolumeSlider")
         slider.forceActiveFocus(Qt.TabFocusReason)
         tryCompare(slider, "activeFocus", true)
-        mediaProvider.players = [mediaPlayerA]
+        view.controlCenterLayout = "compact"
         tryCompare(view.controlCenterSize, "split", false)
         verify(waitForRendering(view))
-        verify(slider.activeFocus, "Automatic Split-to-Compact transition must not steal focus from a visible control")
-        mediaProvider.players = []
+        verify(slider.activeFocus, "Switching between Design B and A must not steal focus from a visible control")
+        view.controlCenterLayout = "split"
         tryCompare(view.controlCenterSize, "split", true)
         verify(waitForRendering(view))
-        verify(slider.activeFocus, "Automatic Compact-to-Split transition must not steal focus from a visible control")
+        verify(slider.activeFocus, "Switching between Design A and B must not steal focus from a visible control")
     }
     function test_controlCenterShownAndShowAllOverrideCentreOmissions(): void {
         resetFakes()
         mediaProvider.players = [mediaPlayerA]
         notificationProvider.inhibited = true
         const view = createTemporaryObject(fixture, test, {
-            reducedMotion: true, controlCenterLayout: "split"
+            reducedMotion: true, controlCenterLayout: "compact"
         })
         openControls(view)
         const mediaSection = findItem(view, "topBarMediaSection")
@@ -1701,11 +1712,9 @@ TestCase {
         const storageTile = findItem(view, "controlCenterTile-storage")
         verify(!mediaSection.visible)
         verify(dndTile.visible && storageTile.visible)
-        compare(view.controlCenterSize.split, false)
         view.controlCenterItemModes = {media: "shown", dnd: "shown"}
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
-        compare(view.controlCenterSize.split, true)
         compare(storageTile.visible, true)
         view.controlCenterItemModes = ({})
         tryCompare(mediaSection, "visible", false)
@@ -1715,7 +1724,7 @@ TestCase {
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         tryCompare(storageTile, "visible", true)
-        compare(view.controlCenterSize.split, true)
+        compare(view.controlCenterSize.split, false)
         view.controlCenterItemModes = {media: "disabled", dnd: "disabled"}
         tryCompare(mediaSection, "visible", false)
         tryCompare(dndTile, "visible", false)

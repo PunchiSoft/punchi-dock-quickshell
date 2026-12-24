@@ -9,6 +9,23 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Redesign Control centre Design **B · Notifications** (replacing the beta
+  side-by-side **B · Split** Media demo): keep one unified vertical card with
+  the shared `PunchiNotificationHistoryContent` list embedded below the sliders,
+  hide Media (MPRIS) and the standalone top-bar bell in Design B while showing
+  the unread badge on the Control centre trigger, open KDE's `kcm_notifications`
+  from the Notifications header, show an explicit **Enable in Top panel** action
+  when notifications are still handled by KDE Plasma, and update the Settings
+  preview (`PunchiControlCenterGeometry.js`, `PunchiControlCenterDesignPreview`,
+  `PunchiControlCenterSettingsCard`, `PunchiNotificationHistoryContent`,
+  `PunchiTopBarControlsCard`, `PunchiTopBarView`).
+
+- Resolve notification and window-activation `desktop-entry` hints through
+  `IdentityCache` with case-insensitive matching so apps reporting short or
+  differently-cased IDs focus their open window reliably, and reword the
+  notification fallback OSD to **No open window found for %1.** / **No open
+  window found.** (`activationdecision.cpp`, `PunchiTopBarNotificationOsd`).
+
 - Replace immediate removal on right-click or Menu key for Control centre
   quick-launch app tiles with the shared native application context menu
   (`PunchiPopupAppContext`, `PunchiMenuAppContext`,

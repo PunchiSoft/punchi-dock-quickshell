@@ -697,7 +697,7 @@ TestCase {
         layout.activated(1)
         compare(view.settings.controlCenterLayout, "split")
         compare(window.settings.controlCenterLayout, "compact")
-        tryCompare(preview.Accessible, "name", "Split design preview")
+        tryCompare(preview.Accessible, "name", "Notifications design preview")
         mouseClick(control(window, "applyDockSettings"))
         compare(window.settings.controlCenterLayout, "split")
         layout.activated(0)
