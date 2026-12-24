@@ -18,6 +18,7 @@ ColumnLayout {
     property bool reducedMotion: false
     property bool showSettingsButton: false
     property bool fallbackEnabled: true
+    property bool fallbackRequested: false
     property int unreadCount: 0
     property double nowMs: Date.now()
     readonly property alias timerRunning: relativeTimeTimer.running
@@ -318,7 +319,22 @@ ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("Notifications are handled by KDE Plasma.")
+            text: root.fallbackRequested
+                ? qsTr("KDE Plasma is still showing notifications.")
+                : qsTr("Notifications are handled by KDE Plasma.")
+            font: root.fallbackRequested ? Kirigami.Theme.defaultFont : Kirigami.Theme.smallFont
+            color: root.fallbackRequested ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+        }
+
+        Label {
+            objectName: "notificationHistoryPlasmaHint"
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            visible: root.fallbackRequested
+            text: qsTr("Remove KDE's Notifications widget or turn it off in the system tray, then restart Plasma or log in again to see them here.")
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
             wrapMode: Text.WordWrap
@@ -329,8 +345,9 @@ ColumnLayout {
             id: enableFallbackButton
             objectName: "notificationHistoryEnableFallback"
             Layout.alignment: Qt.AlignHCenter
+            visible: !root.fallbackRequested
             PunchiPointerCursor {}
-            text: qsTr("Enable in Top panel")
+            text: qsTr("Show notifications here")
             flat: false
             onClicked: root.enableFallbackRequested()
         }

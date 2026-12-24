@@ -36,6 +36,7 @@ RowLayout {
     property var itemModes: ({})
     property bool showAll: false
     property bool notificationsEnabled: false
+    property bool notificationsRequested: false
     property bool notificationsActive: false
     property var notificationEntries: []
     property int notificationUnreadCount: 0
@@ -444,6 +445,7 @@ RowLayout {
                         Layout.fillWidth: true
                         showSettingsButton: true
                         fallbackEnabled: root.notificationsEnabled
+                        fallbackRequested: root.notificationsRequested
                         entries: root.notificationsEnabled ? root.notificationEntries : []
                         unreadCount: root.notificationUnreadCount
                         active: root.split && root.notificationsActive

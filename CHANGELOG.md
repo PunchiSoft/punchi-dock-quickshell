@@ -14,11 +14,16 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   the shared `PunchiNotificationHistoryContent` list embedded below the sliders,
   hide Media (MPRIS) and the standalone top-bar bell in Design B while showing
   the unread badge on the Control centre trigger, open KDE's `kcm_notifications`
-  from the Notifications header, show an explicit **Enable in Top panel** action
-  when notifications are still handled by KDE Plasma, and update the Settings
-  preview (`PunchiControlCenterGeometry.js`, `PunchiControlCenterDesignPreview`,
+  from the Notifications header, show an explicit **Show notifications here**
+  action (enabling both fallback and history flags) when not yet enabled in
+  Punchi, show a plain-language hint without a button while KDE Plasma is still
+  showing notifications, persist direct changes to `controlCenterPinnedApps`,
+  `notificationFallbackEnabled`, and `notificationFallbackHistoryEnabled` in
+  `PunchiSettingsStore`, and update the Settings preview
+  (`PunchiControlCenterGeometry.js`, `PunchiControlCenterDesignPreview`,
   `PunchiControlCenterSettingsCard`, `PunchiNotificationHistoryContent`,
-  `PunchiTopBarControlsCard`, `PunchiTopBarView`).
+  `PunchiTopBarControlsCard`, `PunchiTopBarView`, `PunchiTopBar`,
+  `PunchiSettingsStore`).
 
 - Resolve notification and window-activation `desktop-entry` hints through
   `IdentityCache` with case-insensitive matching so apps reporting short or

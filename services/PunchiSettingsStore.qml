@@ -97,7 +97,10 @@ Scope {
         function onTopBarMenuButtonShowTextChanged() { root.save() }
         function onTopBarMenuButtonTextChanged() { root.save() }
         function onControlCenterKeepOpenChanged() { root.save() }
+        function onControlCenterPinnedAppsChanged() { root.save() }
         function onControlCenterLayoutChanged() { root.save() }
+        function onNotificationFallbackEnabledChanged() { root.save() }
+        function onNotificationFallbackHistoryEnabledChanged() { root.save() }
         function onPanelItemModesChanged() { root.save() }
         function onTopBarTrayItemModesChanged() { root.save() }
         function onPanelShowAllChanged() { root.save() }

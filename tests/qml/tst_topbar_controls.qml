@@ -769,9 +769,21 @@ TestCase {
         const enableSpy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "enableNotificationFallbackRequested" }', test)
         enableSpy.target = view
         const enableButton = findItem(view, "notificationHistoryEnableFallback")
+        const plasmaHint = findItem(view, "notificationHistoryPlasmaHint")
         verify(enableButton !== null && enableButton.visible)
+        compare(enableButton.text, "Show notifications here")
+        verify(plasmaHint !== null && !plasmaHint.visible)
         enableButton.clicked()
         compare(enableSpy.count, 1)
+
+        // When Punchi notifications are already enabled but Plasma still owns them,
+        // hide the button and show the plain-language restart hint instead.
+        view.notificationFallbackEnabled = true
+        view.notificationFallbackHistoryEnabled = true
+        tryCompare(enableButton, "visible", false)
+        tryCompare(plasmaHint, "visible", true)
+        view.notificationFallbackEnabled = false
+        view.notificationFallbackHistoryEnabled = false
 
         const settingsSpy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "settingsModuleRequested" }', test)
         settingsSpy.target = view

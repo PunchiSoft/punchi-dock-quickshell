@@ -780,8 +780,10 @@ of size and panel placement. Design A keeps contextual Media (MPRIS) below the
 sliders when active. Design B hides Media and the standalone top-panel
 notification bell, shows the unread badge on the Control centre trigger, and
 embeds the shared `PunchiNotificationHistoryContent` list vertically below the
-sliders with a KDE `kcm_notifications` settings button and an explicit
-**Enable in Top panel** action when notifications are handled by KDE Plasma.
+sliders with a KDE `kcm_notifications` settings button, an explicit
+**Show notifications here** button when notifications are not yet enabled in
+Punchi, and a plain-language notice (without a button) when enabled in Punchi
+while KDE Plasma is still showing notifications.
 Both designs share providers, native settings destinations and reduced motion.
 Wi-Fi scanning belongs to the active connectivity detail and stops on popup
 switch, close or teardown. Escape and explicit trigger close remain available.

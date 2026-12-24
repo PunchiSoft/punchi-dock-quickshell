@@ -48,6 +48,7 @@ Item {
     readonly property real menuButtonMaximumLabelWidth: Kirigami.Units.gridUnit * 12
     readonly property var menuButton: punchiButton
     property bool controlCenterKeepOpen: false
+    property bool notificationFallbackEnabled: false
     property bool notificationFallbackHistoryEnabled: false
     signal controlCenterKeepOpenRequested(bool value)
     property string controlCenterLayout: "compact"
@@ -1216,6 +1217,8 @@ Item {
                     multipleScreens: root.multipleScreens
                     pinnedApps: root.controlCenterPinnedApps
                     notificationsEnabled: root.fallbackHistoryActive
+                    notificationsRequested: root.notificationFallbackEnabled
+                        && root.notificationFallbackHistoryEnabled
                     notificationsActive: quickControlsPopup.visible && quickControlsPopup.openRequested
                     notificationEntries: root.fallbackHistoryActive && root.notificationFallback
                         ? root.notificationFallback.history : []
