@@ -3819,7 +3819,49 @@ TestCase {
         tryCompare(pinnedTile, "x", pinnedTile.columnIndex * (strip.tileWidth + strip.gap))
         verify(pinnedTile.visible)
 
+        const contextPopup = findItem(view, "controlCenterQuickAppContextPopup")
+        verify(contextPopup !== null)
+        const contextMenu = findItem(view, "controlCenterQuickAppContext")
+        verify(contextMenu !== null)
+        const quickPopup = findItem(view, "topBarQuickControlsPopup")
+        verify(quickPopup !== null)
+
+        // Right-click opens the shared context menu instead of removing at once.
         mouseClick(pinnedTile, pinnedTile.width / 2, pinnedTile.height / 2, Qt.RightButton)
+        tryCompare(contextPopup, "visible", true)
+        tryCompare(contextMenu, "visible", true)
+        compare(removeSpy.count, 0)
+        compare(contextMenu.initialFocusReason, Qt.MouseFocusReason)
+        compare(findItem(contextMenu, "contextRowRemoveFromControlCenter").visible, true)
+
+        // Escape dismisses only the context menu and leaves Control centre open.
+        wait(0)
+        keyClick(Qt.Key_Escape)
+        tryCompare(contextPopup, "visible", false)
+        compare(quickPopup.visible, true)
+        compare(removeSpy.count, 0)
+
+        // Menu key opens the context menu with keyboard focus reason.
+        pinnedTile.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Menu)
+        tryCompare(contextPopup, "visible", true)
+        compare(contextMenu.initialFocusReason, Qt.TabFocusReason)
+
+        // Clicking the context menu backdrop closes only the context menu.
+        const backdrop = findItem(contextMenu, "menuAppContextBackdrop")
+        verify(backdrop !== null)
+        mouseClick(backdrop, 8, 8)
+        tryCompare(contextPopup, "visible", false)
+        compare(quickPopup.visible, true)
+
+        // Explicit removal action removes the pinned app and keeps Control centre open.
+        mouseClick(pinnedTile, pinnedTile.width / 2, pinnedTile.height / 2, Qt.RightButton)
+        tryCompare(contextPopup, "visible", true)
+        const removeRow = findItem(contextMenu, "contextRowRemoveFromControlCenter")
+        verify(removeRow !== null && removeRow.visible)
+        removeRow.clicked()
+        tryCompare(contextPopup, "visible", false)
+        compare(quickPopup.visible, true)
         compare(removeSpy.count, 1)
         compare(removeSpy.signalArguments[0][0], "org.kde.konsole.desktop")
 

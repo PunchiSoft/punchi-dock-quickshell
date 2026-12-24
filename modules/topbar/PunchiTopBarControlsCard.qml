@@ -26,7 +26,7 @@ RowLayout {
     signal displayOsdRequested()
     signal quickAppLaunchRequested(string desktopId)
     signal quickAppPinRequested(string desktopId)
-    signal quickAppRemoveRequested(string desktopId)
+    signal quickAppContextRequested(string desktopId, string title, Item anchor, point position, int focusReason)
     property bool screenCaptureAvailable: false
     property bool displayOsdAvailable: false
     property bool multipleScreens: false
@@ -353,7 +353,9 @@ RowLayout {
                 }
                 onQuickAppPickerRequested: anchor => root.showDetail("addApp", anchor)
                 onQuickAppLaunchRequested: desktopId => root.quickAppLaunchRequested(desktopId)
-                onQuickAppRemoveRequested: desktopId => root.quickAppRemoveRequested(desktopId)
+                onQuickAppContextRequested: function(desktopId, title, anchor, position, focusReason) {
+                    root.quickAppContextRequested(desktopId, title, anchor, position, focusReason)
+                }
                 onConfigureRequested: root.panelSettingsRequested()
             }
             Item {
