@@ -31,7 +31,10 @@ QString normalized(QString id)
 RunningApplications::RunningApplications(QObject *parent)
     : QObject(parent), m_visibility(this), m_activation(&m_process, this)
 {
+    m_restartTimer.setSingleShot(true);
+    connect(&m_restartTimer, &QTimer::timeout, this, &RunningApplications::launch);
     connect(&m_process, &QProcess::started, this, [this]() {
+        m_uptime.start();
         if (m_desktopPreviewsRequested)
             requestDesktopPreviews();
     });
@@ -40,7 +43,13 @@ RunningApplications::RunningApplications(QObject *parent)
         const QByteArray diagnostic = m_process.readAllStandardError();
         if (!diagnostic.isEmpty()) qWarning().noquote() << "Punchi window backend:" << QString::fromUtf8(diagnostic.left(4096)).trimmed();
     });
-    connect(&m_process, &QProcess::finished, this, [this]() { update(false); m_buffer.clear(); });
+    connect(&m_process, &QProcess::finished, this, [this](int code) {
+        update(false);
+        m_buffer.clear();
+        if (m_stopping) return;
+        qWarning() << "Punchi window backend: exited unexpectedly with code" << code;
+        scheduleRestart();
+    });
     connect(&m_process, &QProcess::errorOccurred, this, [this]() { update(false); });
 }
 RunningApplications::~RunningApplications() { stop(); }
@@ -416,6 +425,7 @@ void RunningApplications::stop()
 {
     if (m_stopping) return;
     m_stopping = true;
+    m_restartTimer.stop();
     m_sentIconRects.clear();
     const auto thumbnailRequests = m_pendingThumbnails.keys();
     for (int requestId : thumbnailRequests)
@@ -438,6 +448,29 @@ void RunningApplications::stop()
     m_stopping = false;
 }
 void RunningApplications::restart()
+{
+    m_restartAttempts = 0;
+    launch();
+}
+// One bad message or an early exit must not leave the dock without windows for
+// the rest of the session, nor keep relaunching a backend that cannot run.
+void RunningApplications::scheduleRestart()
+{
+    constexpr int MaximumAttempts = 5;
+    if (m_uptime.isValid() && m_uptime.elapsed() > 60000) m_restartAttempts = 0;
+    if (m_restartAttempts >= MaximumAttempts) {
+        qWarning() << "Punchi window backend: not restarted again after" << MaximumAttempts << "attempts";
+        return;
+    }
+    m_restartTimer.start(1000 << m_restartAttempts++);
+}
+void RunningApplications::reject(const char *reason)
+{
+    qWarning() << "Punchi window backend: restarting after an invalid" << reason;
+    stop();
+    scheduleRestart();
+}
+void RunningApplications::launch()
 {
     stop();
     const QFileInfo file(m_executable);
@@ -497,7 +530,7 @@ void RunningApplications::consume()
 {
     if (m_stopping) { m_process.readAllStandardOutput(); return; }
     m_buffer += m_process.readAllStandardOutput();
-    if (m_buffer.size() > 2097152) { stop(); return; }
+    if (m_buffer.size() > 2097152) { reject("message size"); return; }
     while (m_buffer.contains('\n')) {
         const int newline = m_buffer.indexOf('\n');
         const QByteArray line = m_buffer.left(newline);
@@ -515,7 +548,7 @@ void RunningApplications::consume()
         }
         if (error.error == QJsonParseError::NoError && document.isObject()
             && object.value(QStringLiteral("type")).toString() == QLatin1String("thumbnail-result")) {
-            if (!acceptThumbnailResult(object)) { stop(); return; }
+            if (!acceptThumbnailResult(object)) { reject("thumbnail result"); return; }
             continue;
         }
         if (error.error == QJsonParseError::NoError && document.isObject()
@@ -561,14 +594,14 @@ void RunningApplications::consume()
         if (error.error == QJsonParseError::NoError && document.isObject()
             && object.value(QStringLiteral("type")).toString() == QLatin1String("preview-activation-result")) {
             if (object.value(QStringLiteral("strict")).toBool()) {
-                if (!m_activation.acceptResult(object)) { stop(); return; }
+                if (!m_activation.acceptResult(object)) { reject("activation result"); return; }
             }
             continue;
         }
         if (error.error == QJsonParseError::NoError && document.isObject()
             && (object.value(QStringLiteral("type")).toString() == QLatin1String("activation-result")
                 || object.value(QStringLiteral("type")).toString() == QLatin1String("window-action-result"))) {
-            if (!m_activation.acceptResult(object)) { stop(); return; }
+            if (!m_activation.acceptResult(object)) { reject("activation result"); return; }
             continue;
         }
         if (error.error != QJsonParseError::NoError || !document.isObject()
@@ -582,24 +615,24 @@ void RunningApplications::consume()
             || (object.contains(QStringLiteral("windowActions")) && !object.value(QStringLiteral("windowActions")).isObject())
             || (object.contains(QStringLiteral("virtualDesktops")) && !object.value(QStringLiteral("virtualDesktops")).isArray())
             || (object.contains(QStringLiteral("currentDesktopIds")) && !object.value(QStringLiteral("currentDesktopIds")).isArray())
-            || (object.contains(QStringLiteral("activities")) && !object.value(QStringLiteral("activities")).isArray())) { stop(); return; }
+            || (object.contains(QStringLiteral("activities")) && !object.value(QStringLiteral("activities")).isArray())) { reject("snapshot"); return; }
         const auto array = object.value(QStringLiteral("desktopIds")).toArray();
-        if (array.size() > 1024) { stop(); return; }
+        if (array.size() > 1024) { reject("running application list"); return; }
         QSet<QString> ids;
         for (const auto value : array) {
-            if (!value.isString() || normalized(value.toString()).isEmpty()) { stop(); return; }
+            if (!value.isString() || normalized(value.toString()).isEmpty()) { reject("running application list"); return; }
             ids.insert(normalized(value.toString()));
         }
         QVariantList applications;
         const auto applicationArray = object.value(QStringLiteral("applications")).toArray();
-        if (applicationArray.size() > 256) { stop(); return; }
+        if (applicationArray.size() > 256) { reject("application entry"); return; }
         QMap<QString, QVariantMap> uniqueApplications;
         QSet<QString> nextIconTokens;
         QHash<QString, QString> nextTokenByDesktopId;
         static const QRegularExpression iconNamePattern(QStringLiteral("^[A-Za-z0-9_.-]{1,128}$"));
         static const QRegularExpression iconTokenPattern(QStringLiteral("^icon-[0-9a-f]{16}$"));
         for (const auto value : applicationArray) {
-            if (!value.isObject()) { stop(); return; }
+            if (!value.isObject()) { reject("application entry"); return; }
             const auto entry = value.toObject();
             const QString id = normalized(entry.value(QStringLiteral("desktopId")).toString());
             const QString name = entry.value(QStringLiteral("name")).toString().trimmed();
@@ -614,8 +647,8 @@ void RunningApplications::consume()
                 || (!iconName.isEmpty() && !iconNamePattern.match(iconName).hasMatch())
                 || (!iconToken.isEmpty() && !iconTokenPattern.match(iconToken).hasMatch())
                 || minimizedCount < 0 || minimizedCount > 4096
-                || windowCount < 0 || windowCount > 4096) { stop(); return; }
-            if (!ids.contains(id)) { stop(); return; }
+                || windowCount < 0 || windowCount > 4096) { reject("application entry"); return; }
+            if (!ids.contains(id)) { reject("application entry"); return; }
             iconName = iconName.isEmpty() ? QStringLiteral("application-x-executable") : iconName;
             QString iconSource;
             if (!iconToken.isEmpty()) {
@@ -644,10 +677,10 @@ void RunningApplications::consume()
             applications.append(it.value());
         QVariantMap windowActions;
         const auto windowActionObject = object.value(QStringLiteral("windowActions")).toObject();
-        if (windowActionObject.size() > 1024) { stop(); return; }
+        if (windowActionObject.size() > 1024) { reject("window action list"); return; }
         for (auto it = windowActionObject.begin(); it != windowActionObject.end(); ++it) {
             const QString id = normalized(it.key());
-            if (id.isEmpty() || !ids.contains(id) || !it.value().isObject()) { stop(); return; }
+            if (id.isEmpty() || !ids.contains(id) || !it.value().isObject()) { reject("window action list"); return; }
             const auto state = it.value().toObject();
             static const QStringList boolKeys{"available", "movable", "resizable", "maximizable", "maximized",
                 "minimizable", "minimized", "keepAbove", "keepBelow", "fullscreenable", "fullscreen",
@@ -655,14 +688,14 @@ void RunningApplications::consume()
                 "onAllDesktops", "groupable"};
             QVariantMap values;
             for (const auto &key : boolKeys) {
-                if (!state.value(key).isBool()) { stop(); return; }
+                if (!state.value(key).isBool()) { reject("window action list"); return; }
                 values.insert(key, state.value(key).toBool());
             }
             const auto assigned = state.value(QStringLiteral("virtualDesktops"));
-            if (!assigned.isArray() || assigned.toArray().size() > 128) { stop(); return; }
+            if (!assigned.isArray() || assigned.toArray().size() > 128) { reject("window action list"); return; }
             QVariantList assignedIds;
             for (const auto desktop : assigned.toArray()) {
-                if (!(desktop.isString() || desktop.isDouble())) { stop(); return; }
+                if (!(desktop.isString() || desktop.isDouble())) { reject("window action list"); return; }
                 assignedIds.append(desktop.toVariant());
             }
             values.insert(QStringLiteral("virtualDesktops"), assignedIds);
@@ -670,38 +703,38 @@ void RunningApplications::consume()
         }
         QVariantList virtualDesktops;
         const auto desktopArray = object.value(QStringLiteral("virtualDesktops")).toArray();
-        if (desktopArray.size() > 128) { stop(); return; }
+        if (desktopArray.size() > 128) { reject("virtual desktop list"); return; }
         for (const auto desktop : desktopArray) {
-            if (!desktop.isObject()) { stop(); return; }
+            if (!desktop.isObject()) { reject("virtual desktop list"); return; }
             const auto value = desktop.toObject();
             const auto desktopId = value.value(QStringLiteral("id"));
             const auto name = value.value(QStringLiteral("name")).toString().trimmed();
             // KDE publishes desktop names after the first snapshot; an empty name is valid.
             if (!(desktopId.isString() || desktopId.isDouble()) || name.size() > 128
-                || !value.value(QStringLiteral("current")).isBool()) { stop(); return; }
+                || !value.value(QStringLiteral("current")).isBool()) { reject("virtual desktop list"); return; }
             virtualDesktops.append(QVariantMap{{QStringLiteral("id"), desktopId.toVariant()},
                 {QStringLiteral("name"), name}, {QStringLiteral("current"), value.value(QStringLiteral("current")).toBool()}});
         }
         QVariantList activities;
         const auto activityArray = object.value(QStringLiteral("activities")).toArray();
-        if (activityArray.size() > 64) { stop(); return; }
+        if (activityArray.size() > 64) { reject("activity list"); return; }
         for (const auto activity : activityArray) {
-            if (!activity.isObject()) { stop(); return; }
+            if (!activity.isObject()) { reject("activity list"); return; }
             const auto value = activity.toObject();
             const QString id = value.value(QStringLiteral("id")).toString();
             const QString name = value.value(QStringLiteral("name")).toString().trimmed();
             if (id.isEmpty() || id.size() > 128 || name.size() > 128
-                || !value.value(QStringLiteral("current")).isBool()) { stop(); return; }
+                || !value.value(QStringLiteral("current")).isBool()) { reject("activity list"); return; }
             activities.append(QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("name"), name},
                 {QStringLiteral("current"), value.value(QStringLiteral("current")).toBool()}});
         }
         QStringList currentDesktopIds;
         const auto currentArray = object.value(QStringLiteral("currentDesktopIds")).toArray();
-        if (currentArray.size() > 1024) { stop(); return; }
+        if (currentArray.size() > 1024) { reject("current desktop list"); return; }
         for (const auto value : currentArray) {
-            if (!value.isString() || normalized(value.toString()).isEmpty()) { stop(); return; }
+            if (!value.isString() || normalized(value.toString()).isEmpty()) { reject("current desktop list"); return; }
             const QString id = normalized(value.toString());
-            if (!ids.contains(id)) { stop(); return; }
+            if (!ids.contains(id)) { reject("current desktop list"); return; }
             currentDesktopIds.append(id);
         }
         update(object.value(QStringLiteral("available")).toBool(), ids, applications, windowActions,

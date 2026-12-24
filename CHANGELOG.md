@@ -952,6 +952,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   2048-byte limit and made it exit. Only changed positions of open applications
   are sent now, in bounded messages, and one invisible surface per screen
   replaces the one per icon.
+- Restart the window helper when it exits unexpectedly or sends invalid data, up
+  to five times in a row, and log the reason. The dock used to stay without
+  running windows until it was restarted.
 - Configure user setup builds with `-DBUILD_TESTING=OFF` so `setup.sh` builds
   only runtime artifacts instead of the C++ test suite.
 - Resolve notification and window-activation `desktop-entry` hints through

@@ -53,7 +53,9 @@ private:
         const QString path = directory.filePath(QStringLiteral("recorder.py"));
         write(path, "#!/usr/bin/python3\nimport os,pathlib,select,sys\n"
             "root=pathlib.Path(__file__).parent\nlast=None\n"
+            "with open(root/'starts','a') as f: f.write('x')\n"
             "while True:\n"
+            " if (root/'die').exists(): (root/'die').unlink(); os._exit(2)\n"
             " current=(root/'state').read_bytes()\n"
             " if current!=last: sys.stdout.buffer.write(current); sys.stdout.flush(); last=current\n"
             " if select.select([0],[],[],0.02)[0]:\n"
@@ -644,6 +646,27 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(replayedIcons(commands()).isEmpty(), 3000);
         QVERIFY(provider.available());
         provider.setEnabled(false);
+    }
+    void backendRestartsAfterUnexpectedExit() {
+        QTemporaryDir directory;
+        const QString id = QStringLiteral("org.kde.konsole");
+        write(directory.filePath(QStringLiteral("state")), windowStateSnapshot(true, {id}));
+        RunningApplications provider;
+        provider.setExecutable(recorder(directory));
+        provider.setEnabled(true);
+        provider.componentComplete();
+        provider.setMinimizeGeometry(QStringLiteral("DP-1"), {iconRect(id, 40)});
+        QTRY_VERIFY_WITH_TIMEOUT(contents(directory, QStringLiteral("commands")).contains("konsole"), 3000);
+        QVERIFY(QFile::remove(directory.filePath(QStringLiteral("commands"))));
+        write(directory.filePath(QStringLiteral("die")), "x");
+        QTRY_VERIFY_WITH_TIMEOUT(!provider.available(), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(provider.available(), 5000);
+        QCOMPARE(contents(directory, QStringLiteral("starts")).size(), 2);
+        // The new backend starts empty, so it needs the positions again.
+        QTRY_VERIFY_WITH_TIMEOUT(contents(directory, QStringLiteral("commands")).contains("konsole"), 3000);
+        provider.setEnabled(false);
+        QTest::qWait(1500);
+        QCOMPARE(contents(directory, QStringLiteral("starts")).size(), 2);
     }
     void backendUnavailableAndEofExit() {
         QProcess backend;

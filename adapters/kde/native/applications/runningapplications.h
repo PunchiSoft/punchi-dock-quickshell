@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <QObject>
+#include <QElapsedTimer>
 #include <QProcess>
 #include <QRect>
 #include <QSet>
 #include <QVariantMap>
 #include <QHash>
 #include <QPointer>
+#include <QTimer>
 class ThumbnailImageProvider;
-class QTimer;
 class QJsonObject;
 #include <QtQml/qqmlregistration.h>
 #include <QQmlParserStatus>
@@ -86,6 +87,9 @@ signals:
     void enabledChanged();
 private:
     void restart();
+    void launch();
+    void reject(const char *reason);
+    void scheduleRestart();
     void syncMinimizeGeometry();
     void requestDesktopPreviews();
     void updateDesktopPreviews(QVariantList windows);
@@ -101,6 +105,9 @@ private:
         const QVariantMap &windowActions = {}, const QVariantList &virtualDesktops = {},
         const QStringList &currentDesktopIds = {}, const QVariantList &activities = {});
     QProcess m_process;
+    QTimer m_restartTimer;
+    QElapsedTimer m_uptime;
+    int m_restartAttempts = 0;
     using IconRects = QHash<QString, QRect>;
     QHash<QString, IconRects> m_iconRects;
     QHash<QString, IconRects> m_sentIconRects;

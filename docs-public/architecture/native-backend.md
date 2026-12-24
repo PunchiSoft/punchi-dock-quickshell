@@ -103,6 +103,10 @@ The window backend shares `taskidentity` between running snapshots and activatio
 It resolves native launcher metadata first, then unambiguous KDE metadata aliases
 cached per KSycoca revision. The dock projection consumes canonical identities.
 
+If the helper exits on its own or sends invalid data, `RunningApplications` logs
+the reason and launches it again after 1, 2, 4, 8 and 16 seconds, then gives up. A
+helper that ran for over a minute starts that count again.
+
 Unavailable access is separate from a ready empty model; registration and lifetime
 belong to the running-application markers. Visual window selection, task filters
 and shortcuts remain future service/adapter responsibilities.
