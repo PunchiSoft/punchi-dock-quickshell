@@ -71,6 +71,8 @@ Item {
         ? Math.max(0, Math.floor(Number(root.contents.count) || 0)) : 0
 
     signal activateRequested(int index)
+    property bool entryDragEnabled: false
+    signal dragRequested(int index)
     signal openLocationRequested()
     signal closeRequested()
 
@@ -330,6 +332,10 @@ Item {
             itemCount: root.displayedItemCount
 
             onActivated: root.activateRequested(entryRow.index)
+            PunchiEntryDragHandler {
+                enabled: root.entryDragEnabled
+                onDragStarted: root.dragRequested(entryRow.index)
+            }
             onStepRequested: function(step) {
                 root.stepFocus(entryRow.visualIndex, step)
             }

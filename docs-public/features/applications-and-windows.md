@@ -151,7 +151,7 @@ Drag files from a file manager or another application onto the dock:
 Items that cannot take the files dim while the drag is over the dock. Holding a
 file over a running application for a moment raises its window, and dragging a
 file to the edge reveals a hidden dock. Failures are logged; the shell has no
-undo action. Real-session validation is pending.
+undo action.
 
 ## Not included
 

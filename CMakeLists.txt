@@ -56,6 +56,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/appearance/decorationbuttonprovider.h adapters/kde/native/appearance/decorationbuttonprovider.cpp
         adapters/kde/native/files/foldercontents.h adapters/kde/native/files/foldercontents.cpp
         adapters/kde/native/files/folderprefetch.h adapters/kde/native/files/folderprefetch.cpp
+        adapters/kde/native/files/filedragsource.h adapters/kde/native/files/filedragsource.cpp
         adapters/kde/native/applications/desktopentry.h
         adapters/kde/native/files/recentdocuments.h adapters/kde/native/files/recentdocuments.cpp
         adapters/kde/native/applications/recentapplicationsadapter.h adapters/kde/native/applications/recentapplicationsadapter.cpp

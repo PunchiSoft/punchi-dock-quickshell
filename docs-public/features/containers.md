@@ -18,6 +18,8 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
 - **Presentation**: Grid, List, Detail and Fan. A side dock presents a stored Fan
   as Grid because the arc needs a top or bottom edge.
 - Per-container sorting, subfolder browsing and a hidden-entry list.
+- Drag an entry with the mouse to Dolphin, the desktop, another application or
+  another dock item. The popup closes as the drag starts.
 - **Folder view** and **Sort by** open submenus with a **Back to menu** row. The
   view and sort choices carry the same icons as PunchiDock Remastered: grid, list,
   detailed list, fan, name, size, date and type.

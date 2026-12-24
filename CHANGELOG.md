@@ -15,6 +15,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   overwriting. Items that cannot take the files dim, the target item is
   highlighted, holding over a running application raises its window, and a
   file dragged to the edge reveals a hidden dock.
+- Drag files out of a folder container, in every presentation, to another
+  application, the desktop or another dock item.
 
 - Add notification click-to-open and Wayland activation parity for the opt-in
   fallback notification server: emit D-Bus `ActivationToken(id, token)` via
