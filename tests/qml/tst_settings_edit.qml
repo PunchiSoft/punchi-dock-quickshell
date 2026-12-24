@@ -1730,6 +1730,38 @@ TestCase {
         compare(control(window, "popupListIconSizeValue").text, "42 px")
         window.close()
     }
+    function test_popupFanCardShapesThePendingFan(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "popupSettingsPage"))
+        const limit = control(window, "popupFanRowLimit")
+        limit.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_End)
+        compare(view.settings.popupFanRowLimit, 12)
+        compare(control(window, "popupFanRowLimitValue").text, "12")
+        const angle = control(window, "popupFanRowAngle")
+        angle.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Right)
+        compare(view.settings.popupFanRowAngle, 1.4)
+        keyClick(Qt.Key_Home)
+        compare(view.settings.popupFanRowAngle, -3)
+        // The middle of the slider is exactly straight.
+        view.settings.popupFanRowAngle = -0.1
+        keyClick(Qt.Key_Right)
+        compare(view.settings.popupFanRowAngle, 0)
+        verify(Object.is(view.settings.popupFanRowAngle, 0), "never a negative zero")
+        compare(control(window, "popupFanRowAngleNearMinimumLabel").text, "Straight")
+        const speed = control(window, "popupFanSpeedPercent")
+        speed.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Right)
+        compare(view.settings.popupFanSpeedPercent, 110)
+        compare(control(window, "popupFanSpeedPercentValue").text, "110 %")
+        // Nothing reaches the live dock before Apply.
+        compare(window.settings.popupFanSpeedPercent, 100)
+        compare(window.settings.popupFanRowLimit, 6)
+        compare(window.settings.popupFanRowAngle, 1.3)
+        window.close()
+    }
     function collect(item: var, name: string, found: var): void {
         if (item.objectName === name) found.push(item)
         const children = item.data || item.children

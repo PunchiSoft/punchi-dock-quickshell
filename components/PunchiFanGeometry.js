@@ -7,12 +7,13 @@
 // which lets the view reserve exactly the room its leaned pills need and lets the
 // tests check the geometry without a scene.
 
-// Angular step of one row, in degrees, and the quadratic sag that keeps the rows
-// tangent to the circle their lean describes.
+// Reference angular step of one row, in degrees, and the quadratic sag that keeps
+// the rows tangent to the circle their lean describes. Another step scales the sag
+// with it, and a negative one leans the arc to the left.
 const rowArcStepDegrees = 1.30
 const rowSagPerPitch = 0.0258
 const rowSagPerPitchSquared = 0.0109
-const maximumRows = 8
+const maximumRows = 12
 
 function clamp(value, minimum, maximum) {
     const number = Number(value)
@@ -91,16 +92,19 @@ function leanForIndex(index, rows, edge, stepDegrees) {
 // Position of a row along the arc, measured from the straight line of the
 // icon. The sag is the second order of the very angle that turns the row, so
 // one law governs both and each row stays tangent to the path it travels.
-function curveOffsetForDistance(distance, rows, rowHeight) {
+function curveOffsetForDistance(distance, rows, rowHeight, stepDegrees) {
+    const requestedStep = Number(stepDegrees)
+    const bend = Number.isFinite(requestedStep)
+        ? Math.abs(requestedStep) / rowArcStepDegrees : 1
     const span = Math.max(0, safeRows(rows) - 1)
     const row = clamp(distance, 0, 1) * span
     const pitch = Math.max(0, Number(rowHeight) || 0)
-    return pitch * (rowSagPerPitch * row + rowSagPerPitchSquared * row * row)
+    return bend * pitch * (rowSagPerPitch * row + rowSagPerPitchSquared * row * row)
 }
 
-function curveOffsetForIndex(index, rows, edge, rowHeight) {
+function curveOffsetForIndex(index, rows, edge, rowHeight, stepDegrees) {
     return curveOffsetForDistance(normalizedDistance(index, rows, edge),
-        rows, rowHeight)
+        rows, rowHeight, stepDegrees)
 }
 
 // Flight of one pill outside its row band for a given lean in radians. The
@@ -110,7 +114,8 @@ function curveOffsetForIndex(index, rows, edge, rowHeight) {
 //   reach = iconSize/2 + iconSpacing + reserved label width / 2
 //   half extent = width/2 · |sin θ| + labelHeight/2 · cos θ
 // `metrics` carries iconSize, iconSpacing, labelWidth, labelHeight, rowHeight
-// and iconsOnRight.
+// and iconsOnRight, plus the signed stepDegrees of the arc when it is not the
+// reference one.
 function overhangForLean(radians, metrics) {
     const iconSize = Math.max(0, Number(metrics.iconSize) || 0)
     const iconSpacing = Math.max(0, Number(metrics.iconSpacing) || 0)
@@ -139,7 +144,7 @@ function envelopeForRows(rowCount, edge, metrics) {
     let leading = 0
     let trailing = 0
     for (let index = 0; index < rows; ++index) {
-        const overhang = overhangForLean(leanForIndex(index, rows, edge)
+        const overhang = overhangForLean(leanForIndex(index, rows, edge, metrics.stepDegrees)
             * Math.PI / 180, metrics)
         leading = Math.max(leading, overhang.up)
         trailing = Math.max(trailing, overhang.down)
@@ -192,6 +197,45 @@ function revealProgressForDistance(distance, progress, sweepShare) {
     const safeDistance = Number.isFinite(requestedDistance)
         ? clamp(requestedDistance, 0, 1) : 0
     return clamp(safeProgress / (1 - sweep + sweep * safeDistance), 0, 1)
+}
+
+// Opening law: a row in flight stands where the arc puts a row at the reached
+// share of its own distance, so every row travels on the arc and the gaps
+// between them grow together, like a band being stretched from the icon.
+// Returns the horizontal offset from the row's resting place.
+function arcSlideForProgress(distance, progress, rows, rowHeight, stepDegrees) {
+    const safeDistance = clamp(distance, 0, 1)
+    return curveOffsetForDistance(safeDistance * clamp(progress, 0, 1), rows, rowHeight, stepDegrees)
+        - curveOffsetForDistance(safeDistance, rows, rowHeight, stepDegrees)
+}
+
+// Share of its own distance a row has covered when the arc starts `gap` row
+// pitches before the anchor row, inside the dock icon. A row still between the
+// icon and the anchor stands at zero: upright and on the straight line.
+function arcShareFromOrigin(distance, progress, rows, gap) {
+    const safeProgress = clamp(progress, 0, 1)
+    const pitches = clamp(distance, 0, 1) * (safeRows(rows) - 1)
+    if (pitches <= 0) {
+        return safeProgress
+    }
+    const lead = Math.max(0, Number(gap) || 0)
+    return clamp(((pitches + lead) * safeProgress - lead) / pitches, 0, 1)
+}
+
+// Front edge of the theme's open folder, as a share of the icon height.
+const iconMouthShare = 0.4
+
+// Icons grow from this share of their size while they travel, and the names
+// wait for the last stretch of the opening, when the rows no longer overlap.
+const iconRevealScale = 0.6
+const labelRevealStart = 0.7
+
+function iconScaleForProgress(progress) {
+    return iconRevealScale + (1 - iconRevealScale) * clamp(progress, 0, 1)
+}
+
+function labelOpacityForProgress(progress) {
+    return clamp((clamp(progress, 0, 1) - labelRevealStart) / (1 - labelRevealStart), 0, 1)
 }
 
 // Row of the band the fan unfolds from: the one nearest the panel. A vertical

@@ -16,7 +16,18 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
 - Any local folder can become a container. Built-in **Home** and **Downloads**
   items are defaults, not special cases in the model.
 - **Presentation**: Grid, List, Detail and Fan. A side dock presents a stored Fan
-  as Grid because the arc needs a top or bottom edge.
+  as Grid because the arc needs a top or bottom edge. The Fan opens by
+  stretching out of the dock icon: every row travels along the arc at one
+  pace, icons grow as they go and names appear once the rows are apart.
+  Closing takes the rows back into the icon. The recent-applications Fan
+  stretches from its nearest row instead.
+- **Settings → Popups → Fan** shapes every fan, recent applications included:
+  **Maximum items** (3 to 12; a short screen shows fewer), **Curve angle**
+  (−3° to 3° per item): negative leans left, positive leans right with the names
+  on the opposite side, and 0° is a straight column; and **Animation speed**
+  (50 % to 200 %) for opening and closing, on top of KDE's global speed.
+- While a container is open its dock icon shows an open folder, and it closes
+  once the popup is gone. Icons outside the folder family stay as chosen.
 - Per-container sorting, subfolder browsing and a hidden-entry list.
 - Drag an entry with the mouse to Dolphin, the desktop, another application or
   another dock item. The popup closes as the drag starts.

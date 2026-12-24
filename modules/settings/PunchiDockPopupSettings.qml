@@ -108,4 +108,64 @@ ColumnLayout {
             }
         }
     }
+    PunchiSettingsCard {
+        objectName: "dockPopupFanCard"
+        Layout.fillWidth: true
+        title: qsTr("Fan")
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.largeSpacing
+            PunchiSettingsScaleControl {
+                Layout.fillWidth: true
+                title: qsTr("Maximum items")
+                controlName: "popupFanRowLimit"
+                showValue: true
+                valueText: String(Math.round(value))
+                minimumText: String(from)
+                maximumText: String(to)
+                from: root.settings.popupFanRowLimits.minimum
+                to: root.settings.popupFanRowLimits.maximum
+                stepSize: 1
+                value: root.settings.popupFanRowLimit
+                onMoved: function(value) { root.settings.popupFanRowLimit = Math.round(value) }
+            }
+            PunchiSettingsSeparator { Layout.fillWidth: true }
+            PunchiSettingsScaleControl {
+                Layout.fillWidth: true
+                title: qsTr("Curve angle")
+                controlName: "popupFanRowAngle"
+                showValue: true
+                valueText: qsTr("%1° per item").arg(Number(value).toLocaleString(Qt.locale(), "f", 1))
+                minimumText: qsTr("Left")
+                nearMinimumText: qsTr("Straight")
+                nearMinimumPosition: 0.5
+                maximumText: qsTr("Right")
+                from: root.settings.popupFanRowAngles.minimum
+                to: root.settings.popupFanRowAngles.maximum
+                stepSize: 0.1
+                value: root.settings.popupFanRowAngle
+                // One decimal keeps the stored value free of slider float noise,
+                // and `|| 0` turns the negative zero of a tiny step into zero.
+                onMoved: function(value) { root.settings.popupFanRowAngle = Math.round(value * 10) / 10 || 0 }
+            }
+            PunchiSettingsSeparator { Layout.fillWidth: true }
+            PunchiSettingsScaleControl {
+                Layout.fillWidth: true
+                title: qsTr("Animation speed")
+                controlName: "popupFanSpeedPercent"
+                showValue: true
+                minimumText: qsTr("Slow")
+                nearMinimumText: qsTr("Normal")
+                nearMinimumPosition: (100 - from) / (to - from)
+                maximumText: qsTr("Fast")
+                from: root.settings.popupFanSpeeds.minimum
+                to: root.settings.popupFanSpeeds.maximum
+                stepSize: 10
+                enabled: !root.settings.effectiveReducedMotion
+                value: root.settings.popupFanSpeedPercent
+                onMoved: function(value) { root.settings.popupFanSpeedPercent = Math.round(value) }
+            }
+        }
+    }
 }

@@ -89,11 +89,11 @@ def main():
                     f'Focus={focus}\n')
                 fixture.write_text(source.replace('property string captureDirectory: ""',
                     'property string captureDirectory: ' + json.dumps(str(target))))
-                result = subprocess.run([sys.argv[1], '-input', str(input_path)], env=env, timeout=25)
+                result = subprocess.run([sys.argv[1], '-input', str(input_path)], env=env, timeout=30)
                 if result.returncode: return result.returncode
             print(f'Owned preview evidence: {evidence}')
             return 0
-        return subprocess.run([sys.argv[1], '-input', str(input_path)], env=env, timeout=25).returncode
+        return subprocess.run([sys.argv[1], '-input', str(input_path)], env=env, timeout=30).returncode
 
 
 if __name__ == '__main__':

@@ -253,6 +253,7 @@ Control {
     signal closeRequested()
     signal settingsRequested()
     property bool contextMenuOpen: false
+    property string openContainerId: ""
     signal contextMenuRequested(Item sourceItem, string appId, string title, point position)
 
     // File drops. The dock provides dropAcceptor(appId, urls) -> bool or a
@@ -1206,6 +1207,7 @@ Control {
             itemSize: root.itemSize
             iconSize: root.iconSize
             maximumIconScale: root.boundedIconScale
+            containerOpen: tile.appId.length > 0 && tile.appId === root.openContainerId
             running: {
                 if (!root.applicationState) return false
                 const revision = root.applicationState.revision

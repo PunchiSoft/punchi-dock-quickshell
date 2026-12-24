@@ -21,11 +21,19 @@ Item {
     property int popupIconSize: 0
     property int popupListIconSize: 0
     property int popupFanIconSize: 0
+    property alias fanRowLimit: fan.rowLimit
+    property alias fanRowAngle: fan.rowArcStepDegrees
+    property alias fanSpeedPercent: fan.speedPercent
     property string tailEdge: "bottom"
     property string dockEdge: "bottom"
     // Whether the popup that hosts this content is on screen, so the fan can
     // unfold only when it is going to be seen.
     property bool surfaceVisible: true
+    // The popup is playing its exit: the fan folds while the surface still shows.
+    property bool surfaceClosing: false
+    // Rendered size of the dock icon centred on the pointer position.
+    property real originIconSize: 0
+    readonly property int fanFoldDuration: fan.foldDuration
     // Whether the container enters the subfolders it lists. The owner binds the
     // controller to this value; the arc never enters them, because it is a leaf
     // and opens a directory where it lives.
@@ -517,13 +525,16 @@ Item {
                 contents: root.controller.contents
                 dockEdge: root.dockEdge
                 iconSize: Math.round(root.metrics.fanIconSize)
-                rowLimit: 6
+                originIcon: Qt.rect(root.pointerX - root.originIconSize / 2,
+                    root.pointerY - root.originIconSize / 2, root.originIconSize, root.originIconSize)
                 maximumContentHeight: root.fanMaximumContentHeight
                 showLabels: true
                 fontFamily: Kirigami.Theme.defaultFont.family
                 fontSize: Kirigami.Theme.defaultFont.pointSize
                 motionEnabled: root.motionEnabled
-                opened: root.surfaceVisible
+                // The arc unfolds once its rows are listed; opening on an empty
+                // listing would play the reveal before any row exists.
+                opened: root.surfaceVisible && !root.surfaceClosing && !root.listingBlocked
                 entryDragEnabled: true
                 onDragRequested: function(index) { root.startEntryDrag(index) }
                 onActivateRequested: function(index) {

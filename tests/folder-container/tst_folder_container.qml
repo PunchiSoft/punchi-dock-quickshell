@@ -659,6 +659,104 @@ TestCase {
         compare(popup.controller.history.length, 0)
         window.close()
     }
+    function test_fanOpensOnceItsRowsAreListed(): void {
+        // The reveal starts when the listing is there, never on an empty arc.
+        const window = openWindow("bottom")
+        const popup = window.popup
+        verify(window.settings.setContainerLayout("item:downloads", "fan"))
+        tryCompare(popup.contentItem, "viewMode", "fan")
+        const fanView = findChild(popup.contentItem, "folderFanView")
+        mouseClick(window.source)
+        tryCompare(popup, "visible", false)
+        const blockedWhenOpened = []
+        const record = function() {
+            if (fanView.opened) blockedWhenOpened.push(popup.contentItem.listingBlocked)
+        }
+        fanView.openedChanged.connect(record)
+        mouseClick(window.source)
+        tryVerify(function() { return blockedWhenOpened.length > 0 && fanView.entryCount > 0 })
+        fanView.openedChanged.disconnect(record)
+        compare(blockedWhenOpened, [false])
+        window.close()
+    }
+
+    function test_fanFoldsBeforeThePopupHides(): void {
+        // Closing folds the arc back into its icon while the surface still
+        // shows, so the rows are folded by the time the popup hides.
+        const window = openWindow("bottom")
+        const popup = window.popup
+        verify(window.settings.setContainerLayout("item:downloads", "fan"))
+        tryCompare(popup.contentItem, "viewMode", "fan")
+        const fanView = findChild(popup.contentItem, "folderFanView")
+        tryCompare(fanView, "safeRevealProgress", 1)
+        let progressWhenHidden = -1
+        const record = function() {
+            if (!popup.visible) progressWhenHidden = fanView.revealProgress
+        }
+        popup.visibleChanged.connect(record)
+        mouseClick(window.source)
+        verify(popup.visible && !fanView.opened, "the arc folds while the popup shows")
+        // The dock folder stays open until the rows are back inside.
+        compare(popup.openAppId, "item:downloads")
+        tryCompare(popup, "visible", false)
+        compare(popup.openAppId, "")
+        popup.visibleChanged.disconnect(record)
+        verify(progressWhenHidden >= 0 && progressWhenHidden < 0.05,
+            "folded before hiding: " + progressWhenHidden)
+        window.close()
+    }
+
+    function test_iconStaysClickableWhileRowsCrossIt(): void {
+        // Rows leave through the upper part of the icon.
+        const window = openWindow("bottom")
+        const popup = window.popup
+        verify(window.settings.setContainerLayout("item:downloads", "fan"))
+        const fanView = findChild(popup.contentItem, "folderFanView")
+        const tile = window.source
+        tryCompare(fanView, "safeRevealProgress", 1)
+        mouseClick(tile, tile.width / 2, tile.height * 0.75)
+        tryCompare(popup, "visible", false)
+        for (const reached of [0.05, 0.3, 0.6]) {
+            mouseClick(tile, tile.width / 2, tile.height * 0.75)
+            tryVerify(function() { return fanView.opened && fanView.revealProgress > reached }, 5000, "opening")
+            const spot = fanView.mapToItem(window.contentItem, fanView.originIcon.x + fanView.originIcon.width / 2,
+                fanView.mouthY - 4)
+            mouseClick(window.contentItem, spot.x, spot.y)
+            tryCompare(popup, "visible", false)
+            compare(window.opener.calls.length, 0)
+        }
+        window.close()
+    }
+
+    function test_fanFollowsTheGlobalShape(): void {
+        const window = openWindow("bottom")
+        verify(window.settings.setContainerLayout("item:downloads", "fan"))
+        const fanView = findChild(window.popup.contentItem, "folderFanView")
+        window.settings.popupFanRowLimit = 3
+        window.settings.popupFanRowAngle = -2
+        tryCompare(fanView, "mirrored", true)
+        compare(fanView.displayedItemCount, 3)
+        compare(fanView.rowArcStepDegrees, -2)
+        // Mirrored or not, the row facing the dock stays on the icon's axis.
+        const anchor = window.source.mapToItem(window.contentItem, window.source.width / 2, 0).x
+        tryVerify(function() {
+            return Math.abs(window.popup.x + fanView.baseIconX + fanView.iconSize / 2 - anchor) < 1
+        })
+        window.close()
+    }
+    function test_openContainerShowsAnOpenFolder(): void {
+        const window = openWindow("bottom")
+        const tile = window.source
+        compare(tile.shownIconName, "folder-downloads")
+        tile.containerOpen = true
+        compare(tile.shownIconName, "folder-open")
+        tile.iconName = "user-home"
+        compare(tile.shownIconName, "folder-open")
+        // An icon from outside the folder family has no open form.
+        tile.iconName = "applications-games"
+        compare(tile.shownIconName, "applications-games")
+        window.close()
+    }
     function test_fanNeverEntersASubfolder(): void {
         const window = openWindow("bottom")
         const popup = window.popup
@@ -674,6 +772,8 @@ TestCase {
             entry = findChild(fanView, "folderFanEntry-" + nested)
             return entry !== null
         })
+        // Aim once the arc has stretched out, as the owner would.
+        tryCompare(fanView, "safeRevealProgress", 1)
         mouseClick(entry)
         // The arc is a leaf even with the switch on: a directory opens in the
         // file manager and the popup closes.

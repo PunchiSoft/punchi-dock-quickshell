@@ -136,7 +136,7 @@ observation timer, but no timer drives an animation.
   **Edge distance** preview on the dock while the settings window is open; the
   pending values are not saved until Apply/Accept, and Close/Escape restores
   the saved appearance. Hover the dock to check the pending zoom.
-- Popup settings for size, height and icon size in their own **Popups** category,
+- Popup settings for size, height, icon size and fan shape in their own **Popups** category,
   applied to the folder containers.
 
 The categories, defaults and Apply/Accept/Close behavior are documented in

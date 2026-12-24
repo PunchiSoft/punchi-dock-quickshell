@@ -14,7 +14,7 @@ hover the dock to check the pending zoom. The preview is not saved:
 | **Items** | The pinned item list, Add Item, ordering, item configuration and removal |
 | **General** | Icon size, magnification, window-preview geometry, bounce, minimize reaction, reduced motion, position, visibility, screens and desktops, updates and autostart |
 | **Windows** | The button that opens KWin's native tiling editor |
-| **Popups** | Popup size, height and icon size for the folder presentations |
+| **Popups** | Popup size, height and icon size for the folder presentations, and the Fan shape |
 | **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
 | **Panel** | Four tabs organizing top-panel chrome and placement (**Top panel**), built-in indicators and third-party tray apps (**System tray**), control-centre layout/size and quick launch apps (**Control centre**), and clock formats, standby pills, weather, power-profile colors, and media spectrum (**Clock & Dashboard**) |
 | **Profile** | Portable profile export and import with preview |
@@ -40,7 +40,10 @@ owns the layout, spacing and persistence of everything changed in that editor;
 this page writes no tiling setting and creates no recovery record.
 
 **Popups** applies size, height and icon size to the folder containers. The grid,
-the list/detail rows and the fan keep independent glyph sizes.
+the list/detail rows and the fan keep independent glyph sizes. The **Fan** card
+sets the maximum items (3 to 12), the curve angle (−3° to 3° per item: negative
+leans left, 0° is straight) and the animation speed (50 % to 200 %) of every fan,
+recent applications included.
 
 **Menu** changes apply to the open fullscreen menu without a restart. See
 [PunchiMenu](../features/punchimenu.md#settings).

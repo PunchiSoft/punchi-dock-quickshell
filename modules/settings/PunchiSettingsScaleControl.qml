@@ -17,6 +17,8 @@ ColumnLayout {
     property string controlName: ""
     property bool showValue: false
     property string valueUnit: "%"
+    // Complete readout for a value that is neither a percentage nor pixels.
+    property string valueText: ""
     property alias from: slider.from
     property alias to: slider.to
     property alias stepSize: slider.stepSize
@@ -35,7 +37,7 @@ ColumnLayout {
         Label {
             objectName: root.controlName + "Value"
             visible: root.showValue
-            text: root.valueUnit === "px"
+            text: root.valueText.length > 0 ? root.valueText : root.valueUnit === "px"
                 ? qsTr("%1 px").arg(Math.round(root.value))
                 : qsTr("%1 %").arg(Math.round(root.value))
             textFormat: Text.PlainText
@@ -48,7 +50,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Kirigami.StyleHints.tickMarkStepSize: -1
         Accessible.name: root.title
-        Accessible.description: root.valueUnit === "px"
+        Accessible.description: root.valueText.length > 0 ? root.valueText : root.valueUnit === "px"
             ? qsTr("%1 px").arg(Math.round(value))
             : qsTr("%1%").arg(Math.round(value))
         onMoved: root.moved(value)

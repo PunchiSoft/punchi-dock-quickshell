@@ -131,6 +131,9 @@ Scope {
         function onPopupHeightPercentChanged() { root.save() }
         function onPopupListIconSizeChanged() { root.save() }
         function onPopupFanIconSizeChanged() { root.save() }
+        function onPopupFanRowLimitChanged() { root.save() }
+        function onPopupFanRowAngleChanged() { root.save() }
+        function onPopupFanSpeedPercentChanged() { root.save() }
         function onWindowMinimizeReactionChanged() { root.save() }
         // The menu options live in their own settings category; without these
         // handlers a change reached the open menu and was never written back.

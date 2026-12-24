@@ -709,6 +709,7 @@ PanelWindow {
         contextMenuOpen: (root.contextMenu ? root.contextMenu.visible || root.contextMenu.preparingToShow : false)
             || (root.folderPopup ? root.folderPopup.visible || root.folderPopup.preparingToShow : false)
             || (root.recentPopup ? root.recentPopup.visible || root.recentPopup.preparingToShow : false)
+        openContainerId: root.folderPopup ? root.folderPopup.openAppId : ""
         onContextMenuRequested: function(sourceItem, appId, title, position) {
             root.contextMenuRequested = true
             root.openContextMenu(sourceItem, appId, title, position)

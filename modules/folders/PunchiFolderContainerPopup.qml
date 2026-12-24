@@ -64,9 +64,19 @@ Popup {
     // with its KWindowEffects blur region already active over the same
     // rectangle, so a transparent first frame shows a frosted rectangle and
     // no legible entry list or loading state until the fade ends. Present the
-    // surface opaquely from the first frame; closing keeps the inherited fade
-    // so the surface finishes before it hides.
+    // surface opaquely from the first frame; closing fades before it hides,
+    // after the fan has folded when the fan is shown.
     enter: Transition {}
+    exit: PunchiFanExitTransition {
+        folds: root.fanPresentation && content.motionEnabled && !content.listingBlocked
+        foldDuration: content.fanFoldDuration
+        fadeShare: 0
+    }
+    property bool closing: false
+    // Container whose dock icon shows as an open folder, until the rows are back in.
+    readonly property string openAppId: visible || preparingToShow ? appId : ""
+    onAboutToShow: root.closing = false
+    onAboutToHide: root.closing = true
     implicitWidth: content.implicitWidth
     implicitHeight: content.implicitHeight
     x: Math.max(0, Math.min((parent ? parent.width : 0) - width,
@@ -163,9 +173,13 @@ Popup {
         popupIconSize: root.settings.popupIconSize
         popupListIconSize: root.settings.popupListIconSize
         popupFanIconSize: root.settings.popupFanIconSize
+        fanRowLimit: root.settings.popupFanRowLimit
+        fanRowAngle: root.settings.popupFanRowAngle
+        fanSpeedPercent: root.settings.popupFanSpeedPercent
         clipboardService: root.clipboardService
         dockEdge: root.dockEdge
         surfaceVisible: root.visible
+        surfaceClosing: root.closing
         browseSubfolders: root.container ? root.settings.containerBrowseSubfolders(root.appId) : true
         maximumWidth: Math.max(1, (root.parent ? root.parent.width : Kirigami.Units.gridUnit * 36) - Kirigami.Units.largeSpacing * 2)
         maximumHeight: Math.max(1, Math.min(
@@ -177,6 +191,7 @@ Popup {
         tailEdge: root.dockEdge === "left" ? "left" : root.dockEdge === "right" ? "right" : "bottom"
         pointerX: anchor.anchorGeometry.x + anchor.anchorGeometry.width / 2 - root.x
         pointerY: anchor.anchorGeometry.y + anchor.anchorGeometry.height / 2 - root.y
+        originIconSize: anchor.anchorGeometry.height
         blurAvailable: blurController.available
         reducedMotion: root.settings.effectiveReducedMotion
         textShadow: true

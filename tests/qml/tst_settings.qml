@@ -549,6 +549,31 @@ TestCase {
         compare(restored.popupFanIconSize, 0)
         compare(restored.popupHeightPercent, 80)
     }
+    function test_popupFanShapePersistence() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        compare(settings.popupFanRowLimit, 6)
+        compare(settings.popupFanRowAngle, 1.3)
+        settings.popupFanRowLimit = 10
+        settings.popupFanRowAngle = -2.4
+        compare(settings.popupFanSpeedPercent, 100)
+        settings.popupFanSpeedPercent = 150
+        const data = JSON.parse(JSON.stringify(settings.snapshot()))
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(data))
+        compare(restored.popupFanRowLimit, 10)
+        compare(restored.popupFanRowAngle, -2.4)
+        compare(restored.popupFanSpeedPercent, 150)
+        // Values no control can show leave the profile as it was.
+        verify(restored.restore({version: 24,
+            popupFanRowLimit: 40, popupFanRowAngle: -4, popupFanSpeedPercent: 10}))
+        compare(restored.popupFanRowLimit, 10)
+        compare(restored.popupFanRowAngle, -2.4)
+        compare(restored.popupFanSpeedPercent, 150)
+        restored.reset()
+        compare(restored.popupFanRowLimit, 6)
+        compare(restored.popupFanRowAngle, 1.3)
+        compare(restored.popupFanSpeedPercent, 100)
+    }
     function test_recentApplicationsPresentationPersistence() {
         const settings = createTemporaryObject(settingsFixture, test)
         // The container is the first-run presentation, with the flat list view.
