@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
+import "PunchiNativeLists.js" as PunchiNativeLists
 
 // Reactive service facade over the CUPS/IPP printer and print-job adapter.
 QtObject {
@@ -16,10 +17,10 @@ QtObject {
         ? Number(root.provider.activeJobCount) : root.jobs.length
     readonly property bool queueAppAvailable: !!(root.provider && root.provider.queueAppAvailable)
     readonly property bool settingsAvailable: !!(root.provider && root.provider.settingsAvailable)
-    readonly property var printers: root.provider && Array.isArray(root.provider.printers)
-        ? root.provider.printers : []
-    readonly property var jobs: root.provider && Array.isArray(root.provider.jobs)
-        ? root.provider.jobs : []
+    readonly property var printers: root.provider
+        ? PunchiNativeLists.toArray(root.provider.printers) : []
+    readonly property var jobs: root.provider
+        ? PunchiNativeLists.toArray(root.provider.jobs) : []
     readonly property string statusText: root.provider && root.provider.statusText
         ? String(root.provider.statusText) : ""
     readonly property string lastError: root.provider && root.provider.lastError

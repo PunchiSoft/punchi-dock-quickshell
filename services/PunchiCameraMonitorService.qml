@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
+import "PunchiNativeLists.js" as PunchiNativeLists
 
 // Reactive service facade over the passive PipeWire camera-in-use adapter.
 QtObject {
@@ -13,10 +14,10 @@ QtObject {
         ? Number(root.provider.cameraCount) : root.cameras.length
     readonly property int activeCameraCount: root.provider && root.provider.activeCameraCount !== undefined
         ? Number(root.provider.activeCameraCount) : 0
-    readonly property var cameras: root.provider && Array.isArray(root.provider.cameras)
-        ? root.provider.cameras : []
-    readonly property var activeApps: root.provider && Array.isArray(root.provider.activeApps)
-        ? root.provider.activeApps : []
+    readonly property var cameras: root.provider
+        ? PunchiNativeLists.toArray(root.provider.cameras) : []
+    readonly property var activeApps: root.provider
+        ? PunchiNativeLists.toArray(root.provider.activeApps) : []
     readonly property string statusText: root.provider && root.provider.statusText
         ? String(root.provider.statusText) : ""
 }

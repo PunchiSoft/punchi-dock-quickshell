@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
+import "PunchiNativeLists.js" as PunchiNativeLists
 
 // Reactive service facade over KWin's org.kde.KeyboardLayouts D-Bus adapter.
 QtObject {
@@ -7,8 +8,8 @@ QtObject {
     property var provider: null
 
     readonly property bool available: !!(root.provider && root.provider.available)
-    readonly property var layouts: root.provider && Array.isArray(root.provider.layouts)
-        ? root.provider.layouts : []
+    readonly property var layouts: root.provider
+        ? PunchiNativeLists.toArray(root.provider.layouts) : []
     readonly property int layoutCount: root.provider && root.provider.layoutCount !== undefined
         ? Number(root.provider.layoutCount) : root.layouts.length
     readonly property bool hasMultipleLayouts: root.layoutCount > 1
