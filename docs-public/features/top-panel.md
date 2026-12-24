@@ -860,9 +860,11 @@ separate from fake-provider visual checks.
 
 ## Keep open
 
-The control-centre header offers **Keep open** in both designs. It is off by
-default and persists independently of the layout. When enabled, outside presses
-and activation of another window leave the centre open. Escape within the centre,
-the gear button and switching to another panel popup still close it. Menu and
-calendar retain their usual outside-click and deactivation policy. Turning Keep
-open off while another window is active closes the centre without reclaiming focus.
+The control-centre header offers an icon-only **Keep open** pin toggle (with
+tooltip and accessible name) beside a **Control centre settings** gear button in
+both designs. It is off by default and persists independently of the layout.
+When enabled, outside presses and activation of another window leave the centre
+open. Escape within the centre, the settings gear button and switching to
+another panel popup still close it. Menu and calendar retain their usual
+outside-click and deactivation policy. Turning Keep open off while another
+window is active closes the centre without reclaiming focus.
