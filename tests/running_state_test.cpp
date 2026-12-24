@@ -48,6 +48,45 @@ private:
         QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         return path;
     }
+    // Prints the state file like fixture() and records every command it gets.
+    static QString recorder(QTemporaryDir &directory) {
+        const QString path = directory.filePath(QStringLiteral("recorder.py"));
+        write(path, "#!/usr/bin/python3\nimport os,pathlib,select,sys\n"
+            "root=pathlib.Path(__file__).parent\nlast=None\n"
+            "while True:\n"
+            " current=(root/'state').read_bytes()\n"
+            " if current!=last: sys.stdout.buffer.write(current); sys.stdout.flush(); last=current\n"
+            " if select.select([0],[],[],0.02)[0]:\n"
+            "  data=os.read(0,65536)\n"
+            "  if not data: break\n"
+            "  with open(root/'commands','ab') as f: f.write(data)\n");
+        QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        return path;
+    }
+    static QByteArray contents(const QTemporaryDir &directory, const QString &name) {
+        QFile file(directory.filePath(name));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    }
+    // Replays the recorded commands the way the backend applies them.
+    static QHash<QString, int> replayedIcons(const QByteArray &commands, int *longest = nullptr) {
+        QHash<QString, int> icons;
+        for (const auto &line : commands.split('\n')) {
+            if (longest) *longest = qMax(*longest, int(line.size()));
+            const auto command = QJsonDocument::fromJson(line).object();
+            if (command.value(QStringLiteral("type")).toString() != QLatin1String("minimize-geometry")) continue;
+            for (const auto id : command.value(QStringLiteral("removed")).toArray()) icons.remove(id.toString());
+            for (const auto value : command.value(QStringLiteral("entries")).toArray()) {
+                const auto entry = value.toObject();
+                icons.insert(entry.value(QStringLiteral("desktopId")).toString(),
+                    entry.value(QStringLiteral("x")).toInt());
+            }
+        }
+        return icons;
+    }
+    static QVariantMap iconRect(const QString &id, int x) {
+        return {{QStringLiteral("desktopId"), id}, {QStringLiteral("x"), x}, {QStringLiteral("y"), 700},
+            {QStringLiteral("width"), 48}, {QStringLiteral("height"), 48}};
+    }
     static int runBackend(const QString &argument) {
         QProcess process;
         process.start(QStringLiteral(PUNCHI_TEST_BACKEND), {argument});
@@ -568,6 +607,42 @@ private slots:
         // An app outside the running list is rejected as malformed.
         write(state, windowStateSnapshot(true, {first}, {}, {}, {QStringLiteral("other-app")}, activities));
         QTRY_VERIFY_WITH_TIMEOUT(!provider.available(), 3000);
+        provider.setEnabled(false);
+    }
+    void minimizeGeometryScalesAndSendsOnlyChanges() {
+        QTemporaryDir directory;
+        constexpr int count = 600;
+        QStringList running;
+        QVariantList icons;
+        for (int i = 0; i < count; ++i) {
+            running.append(QStringLiteral("org.example.application-with-a-long-name.%1").arg(i));
+            icons.append(iconRect(running.last(), i));
+        }
+        icons.append(iconRect(QStringLiteral("org.example.closed"), 5));
+        write(directory.filePath(QStringLiteral("state")), windowStateSnapshot(true, running));
+        RunningApplications provider;
+        provider.setExecutable(recorder(directory));
+        provider.setEnabled(true);
+        // Positions published before the backend is ready are not lost.
+        provider.setMinimizeGeometry(QStringLiteral("DP-1"), icons);
+        provider.componentComplete();
+        const auto commands = [&]() { return contents(directory, QStringLiteral("commands")); };
+        QTRY_COMPARE_WITH_TIMEOUT(replayedIcons(commands()).size(), count, 5000);
+        int longest = 0;
+        const auto known = replayedIcons(commands(), &longest);
+        QVERIFY(longest > 0 && longest <= 2048);
+        QVERIFY(!known.contains(QStringLiteral("org.example.closed")));
+
+        const auto before = commands().size();
+        provider.setMinimizeGeometry(QStringLiteral("DP-1"), icons);
+        icons[3] = iconRect(running.at(3), 9000);
+        provider.setMinimizeGeometry(QStringLiteral("DP-1"), icons);
+        QTRY_COMPARE_WITH_TIMEOUT(replayedIcons(commands()).value(running.at(3)), 9000, 3000);
+        QCOMPARE(replayedIcons(commands().mid(before)).size(), 1);
+
+        provider.setMinimizeGeometry(QStringLiteral("DP-1"), {});
+        QTRY_VERIFY_WITH_TIMEOUT(replayedIcons(commands()).isEmpty(), 3000);
+        QVERIFY(provider.available());
         provider.setEnabled(false);
     }
     void backendUnavailableAndEofExit() {

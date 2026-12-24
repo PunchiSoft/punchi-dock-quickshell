@@ -320,9 +320,8 @@ bool RunningApplications::acceptThumbnailResult(const QJsonObject &object)
 
 void RunningApplications::setMinimizeGeometry(const QString &screen, const QVariantList &entries)
 {
-    if (screen.isEmpty() || screen.size() > 128 || entries.size() > 256
-        || m_process.state() != QProcess::Running) return;
-    QJsonArray geometry;
+    if (screen.isEmpty() || screen.size() > 128) return;
+    IconRects rects;
     for (const auto &value : entries) {
         const auto entry = value.toMap();
         const QString id = normalized(entry.value(QStringLiteral("desktopId")).toString());
@@ -332,13 +331,50 @@ void RunningApplications::setMinimizeGeometry(const QString &screen, const QVari
         const int height = entry.value(QStringLiteral("height")).toInt();
         if (id.isEmpty() || width <= 0 || height <= 0 || width > 4096 || height > 4096
             || x < 0 || y < 0 || x > 100000 || y > 100000) continue;
-        geometry.append(QJsonObject{{QStringLiteral("desktopId"), id},
-            {QStringLiteral("x"), x}, {QStringLiteral("y"), y},
-            {QStringLiteral("width"), width}, {QStringLiteral("height"), height}});
+        rects.insert(id, QRect(x, y, width, height));
     }
-    const QJsonObject request{{QStringLiteral("type"), QStringLiteral("minimize-geometry")},
-        {QStringLiteral("screen"), screen}, {QStringLiteral("entries"), geometry}};
-    m_process.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+    m_iconRects.insert(screen, rects);
+    syncMinimizeGeometry();
+}
+void RunningApplications::syncMinimizeGeometry()
+{
+    if (m_process.state() != QProcess::Running) return;
+    // The backend reads lines of at most 2048 bytes; leave room for the envelope.
+    constexpr qsizetype MaximumPayload = 1024;
+    for (auto screen = m_iconRects.cbegin(); screen != m_iconRects.cend(); ++screen) {
+        IconRects &sent = m_sentIconRects[screen.key()];
+        QJsonArray entries;
+        QJsonArray removed;
+        qsizetype payload = 0;
+        const auto flush = [&]() {
+            if (payload == 0) return;
+            const QJsonObject request{{QStringLiteral("type"), QStringLiteral("minimize-geometry")},
+                {QStringLiteral("screen"), screen.key()}, {QStringLiteral("entries"), entries},
+                {QStringLiteral("removed"), removed}};
+            m_process.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+            entries = {};
+            removed = {};
+            payload = 0;
+        };
+        for (auto it = sent.begin(); it != sent.end();) {
+            if (screen->contains(it.key()) && m_ids.contains(it.key())) { ++it; continue; }
+            removed.append(it.key());
+            payload += it.key().size() + 3;
+            it = sent.erase(it);
+            if (payload > MaximumPayload) flush();
+        }
+        for (auto it = screen->cbegin(); it != screen->cend(); ++it) {
+            if (!m_ids.contains(it.key()) || sent.value(it.key()) == it.value()) continue;
+            sent.insert(it.key(), it.value());
+            const QJsonObject entry{{QStringLiteral("desktopId"), it.key()},
+                {QStringLiteral("x"), it->x()}, {QStringLiteral("y"), it->y()},
+                {QStringLiteral("width"), it->width()}, {QStringLiteral("height"), it->height()}};
+            entries.append(entry);
+            payload += QJsonDocument(entry).toJson(QJsonDocument::Compact).size() + 1;
+            if (payload > MaximumPayload) flush();
+        }
+        flush();
+    }
 }
 void RunningApplications::update(bool available, const QSet<QString> &ids, const QVariantList &applicationEntries,
     const QVariantMap &windowActions, const QVariantList &virtualDesktops,
@@ -365,6 +401,7 @@ void RunningApplications::update(bool available, const QSet<QString> &ids, const
         && nextWindowActions == m_windowActions && nextDesktops == m_virtualDesktops
         && nextCurrentDesktopIds == m_currentDesktopIds && nextActivities == m_activities) return;
     m_available = available;
+    const bool idsChanged = next != m_ids;
     m_ids = next;
     m_applicationEntries = nextEntries;
     m_windowActions = nextWindowActions;
@@ -372,12 +409,14 @@ void RunningApplications::update(bool available, const QSet<QString> &ids, const
     m_currentDesktopIds = nextCurrentDesktopIds;
     m_activities = nextActivities;
     m_revision = m_revision == INT_MAX ? 0 : m_revision + 1;
+    if (idsChanged) syncMinimizeGeometry();
     emit changed();
 }
 void RunningApplications::stop()
 {
     if (m_stopping) return;
     m_stopping = true;
+    m_sentIconRects.clear();
     const auto thumbnailRequests = m_pendingThumbnails.keys();
     for (int requestId : thumbnailRequests)
         completeThumbnail(requestId, QStringLiteral("unavailable"));

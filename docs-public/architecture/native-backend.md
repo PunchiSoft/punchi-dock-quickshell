@@ -37,10 +37,11 @@ flowchart LR
 ## Minimize geometry
 
 The dock cannot pass its Wayland surface to another client, so
-`punchi-window-state` creates one transparent layer-shell marker per launcher
-with `zwlr_layer_shell_v1` and publishes the icon corner through
-`org_kde_plasma_window_management.set_minimized_geometry`. The dock sends the
-resting rectangles over the existing JSON command pipe. The registration declares
+`punchi-window-state` creates one transparent 1x1 layer-shell marker per output
+with `zwlr_layer_shell_v1` and publishes each icon rectangle relative to it through
+`org_kde_plasma_window_management.set_minimized_geometry`. `RunningApplications`
+keeps the resting rectangles and sends only the changes, for applications with
+open windows, split into lines the helper accepts. The registration declares
 both interfaces; when either is unavailable the shell keeps working and KWin
 falls back to its default minimize animation.
 

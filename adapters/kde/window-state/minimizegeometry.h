@@ -24,8 +24,9 @@ struct org_kde_plasma_window;
 // effects animate a window to that rectangle.
 //
 // The helper cannot pass the dock's own wl_surface (Wayland objects never cross
-// client connections), so it creates one transparent layer-shell marker per
-// dock icon and publishes the icon corner as (0, 0) relative to that marker.
+// client connections), so it creates one transparent 1x1 layer-shell marker at
+// the origin of each output. KWin adds the published rectangle to the position
+// of the marker, so one marker serves every icon of that output.
 class MinimizeGeometryPublisher : public QObject
 {
     Q_OBJECT
@@ -34,17 +35,17 @@ public:
     ~MinimizeGeometryPublisher() override;
 
     void start(wl_display *display);
-    void replaceScreen(const QString &screen, const QVariantList &entries);
+    // Applies one batch of changes; icons it does not name keep their rectangle.
+    void updateScreen(const QString &screen, const QVariantList &entries,
+        const QVariantList &removed);
 
 private:
     struct Marker {
         QString screen;
-        QString desktopId;
         MinimizeGeometryPublisher *owner = nullptr;
         wl_surface *surface = nullptr;
         wl_buffer *buffer = nullptr;
         zwlr_layer_surface_v1 *layer = nullptr;
-        QRect rect;
         bool configured = false;
     };
     struct Window {
@@ -53,6 +54,7 @@ private:
         QString appId;
         QRect geometry;
         Marker *marker = nullptr;
+        QRect published;
     };
 
     static void onRegistryGlobal(void *data, wl_registry *registry, uint32_t name,
@@ -73,9 +75,7 @@ private:
 
     void addWindow(org_kde_plasma_window *window);
     void removeWindow(Window *window);
-    Marker *markerFor(const QString &screen, const QString &desktopId) const;
-    Marker *createMarker(const QString &screen, const QString &desktopId, const QRect &rect);
-    void updateMarker(Marker *marker, const QRect &rect);
+    void createMarker(const QString &screen);
     void destroyMarker(Marker *marker);
     void attachMarker(Marker *marker);
     void rebuildMarkers();

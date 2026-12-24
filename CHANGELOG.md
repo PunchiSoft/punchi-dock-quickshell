@@ -947,6 +947,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Fix the dock losing every running window once it held about 25 icons: their
+  positions went to the window helper in one message, which outgrew the helper's
+  2048-byte limit and made it exit. Only changed positions of open applications
+  are sent now, in bounded messages, and one invisible surface per screen
+  replaces the one per icon.
 - Configure user setup builds with `-DBUILD_TESTING=OFF` so `setup.sh` builds
   only runtime artifacts instead of the C++ test suite.
 - Resolve notification and window-activation `desktop-entry` hints through
