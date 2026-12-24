@@ -45,7 +45,7 @@ PunchiSettingsCard {
             id: layoutSelector
             objectName: "controlCenterLayout"
             Accessible.name: qsTr("Control centre design")
-            model: [qsTr("A · Compact"), qsTr("B · Notifications")]
+            model: [qsTr("A · Media"), qsTr("B · Notifications")]
             currentIndex: root.settings && root.settings.controlCenterLayout === "split" ? 1 : 0
             onActivated: function(index) {
                 if (root.settings)

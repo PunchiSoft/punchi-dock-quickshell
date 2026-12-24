@@ -148,7 +148,7 @@ TestCase {
         const surface = findByObjectName(ccCard, "controlCenterPreviewSurface")
         verify(controlsPane !== null && mediaPane !== null && notificationsPane !== null
             && preview !== null && surface !== null)
-        compare(preview.Accessible.name, "Compact design preview")
+        compare(preview.Accessible.name, "Media design preview")
         verify(mediaPane.visible)
         verify(!notificationsPane.visible)
         verify(mediaPane.y >= controlsPane.y + controlsPane.height)

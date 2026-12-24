@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Native schematic preview of the Control Centre in A · Compact (controls +
+// Native schematic preview of the Control Centre in A · Media (controls +
 // Media) vs B · Notifications (controls + integrated Notifications section)
 // using live Kirigami palette colors.
 Rectangle {
@@ -23,7 +23,7 @@ Rectangle {
     border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
     radius: Kirigami.Units.cornerRadius
     Accessible.role: Accessible.StaticText
-    Accessible.name: root.split ? qsTr("Notifications design preview") : qsTr("Compact design preview")
+    Accessible.name: root.split ? qsTr("Notifications design preview") : qsTr("Media design preview")
 
     readonly property color cardColor: Kirigami.Theme.alternateBackgroundColor
     readonly property color cardBorder: Qt.alpha(Kirigami.Theme.textColor, 0.14)

@@ -773,9 +773,9 @@ are not normalized by enlarging or shrinking individual indicators.
 Media uses playback status icons
 (playing, paused or stopped), keeping them distinct from the Play/Pause actions.
 
-## Compact and Notifications designs
+## Media and Notifications designs
 
-**A · Compact** and **B · Notifications** (stored under the existing
+**A · Media** and **B · Notifications** (stored under the existing
 `controlCenterLayout: "split"` key for profile compatibility) remain independent
 of size and panel placement. In **Automatic** placement, Design A keeps Media
 (MPRIS) inside Control centre (hiding it from the top bar) while notifications
