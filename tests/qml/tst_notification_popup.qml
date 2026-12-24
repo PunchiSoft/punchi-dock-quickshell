@@ -188,6 +188,73 @@ TestCase {
         compare(dismissSpy.signalArguments[0][0], cid)
     }
 
+    function test_desktopEntryFallbackAndNoActionCard() {
+        const card = createTemporaryObject(cardFixture, test, {
+            entryData: {
+                id: 41,
+                appName: "Firefox",
+                appIcon: "firefox",
+                appIconIsFile: false,
+                desktopEntry: "org.mozilla.firefox",
+                hasDefaultAction: false,
+                resident: false,
+                summary: "Download finished",
+                body: "archive.tar.gz",
+                urgency: 1,
+                actions: []
+            }
+        })
+        verify(card !== null)
+        waitForRendering(card)
+        const bodyClick = findChild(card, "fallbackPopupBodyClick-41")
+        const dismissBtn = findChild(card, "fallbackPopupDismiss-41")
+        verify(bodyClick !== null && dismissBtn !== null)
+        compare(bodyClick.enabled, true)
+        compare(bodyClick.cursorShape, Qt.PointingHandCursor)
+
+        const actionSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "actionRequested" }', test)
+        actionSpy.target = card
+        const appSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "activateApplicationRequested" }', test)
+        appSpy.target = card
+        const dismissSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "dismissRequested" }', test)
+        dismissSpy.target = card
+
+        mouseClick(bodyClick, bodyClick.width / 2, bodyClick.height / 2)
+        compare(actionSpy.count, 0)
+        compare(appSpy.count, 1)
+        compare(appSpy.signalArguments[0][0], 41)
+        compare(appSpy.signalArguments[0][1], "org.mozilla.firefox")
+        compare(appSpy.signalArguments[0][2], "Firefox")
+        compare(appSpy.signalArguments[0][3], "firefox")
+        compare(appSpy.signalArguments[0][4], false)
+        compare(appSpy.signalArguments[0][5], false)
+
+        dismissBtn.clicked()
+        compare(dismissSpy.count, 1)
+        compare(appSpy.count, 1)
+
+        // Without default action or desktopEntry, body click stays disabled.
+        card.entryData = {
+            id: 42,
+            appName: "System",
+            appIcon: "",
+            appIconIsFile: false,
+            desktopEntry: "",
+            hasDefaultAction: false,
+            summary: "Info",
+            body: "Nothing to open",
+            urgency: 1,
+            actions: []
+        }
+        const inert = findChild(card, "fallbackPopupBodyClick-42")
+        verify(inert !== null)
+        compare(inert.enabled, false)
+        compare(inert.cursorShape, Qt.ArrowCursor)
+    }
+
     function test_longAndManyActionsStayBoundedInLtr() {
         verifyBoundedActions(false)
     }

@@ -194,6 +194,8 @@ ShellRoot {
             assert (str(name), str(vendor), str(spec)) == ('Punchi Dock Quickshell', 'PunchiSoft', '1.2')
             caps = [str(c) for c in iface.GetCapabilities()]
             assert 'body' in caps and 'actions' in caps and 'persistence' not in caps, caps
+            introspect = dbus.Interface(proxy, 'org.freedesktop.DBus.Introspectable').Introspect()
+            assert 'name="ActivationToken"' in introspect, introspect
 
             # 4. Fail-closed lock privacy: while locked, popups stay hidden.
             nid = int(iface.Notify('TestApp', 0, '', 'Secret', 'Hidden body',
@@ -366,6 +368,35 @@ ShellRoot {
             assert state['unreadCount'] == 0, state
             iface.CloseNotification(ord_a)
             iface.CloseNotification(ord_b)
+            # Desktop-entry sanitization, history metadata, and isLive transitions.
+            for popup in read_state(shell)['popups'][:2]:
+                iface.CloseNotification(popup['id'])
+            wait_for(shell, lambda s: s['liveCount'] <= 30)
+            ipc(shell, 'clearHistory')
+            wait_for(shell, lambda s: s['historyCount'] == 0)
+            valid_de_id = int(iface.Notify(
+                'Firefox', 0, 'firefox', 'Open tab', 'Click me',
+                ['default', 'Open'], {'desktop-entry': 'org.mozilla.firefox.desktop'}, 0))
+            state = wait_for(shell, lambda s: any(h['id'] == valid_de_id for h in s['history']))
+            h_entry = [h for h in state['history'] if h['id'] == valid_de_id][0]
+            assert h_entry['desktopEntry'] == 'org.mozilla.firefox', h_entry
+            assert h_entry['hasDefaultAction'] is True, h_entry
+            assert h_entry['isLive'] is True and h_entry['canActivate'] is True, h_entry
+            p_entry = [p for p in state['popups'] if p['id'] == valid_de_id][0]
+            assert p_entry['desktopEntry'] == 'org.mozilla.firefox', p_entry
+            assert p_entry['canActivate'] is True and p_entry['resident'] is False, p_entry
+            iface.CloseNotification(valid_de_id)
+            state = wait_for(shell, lambda s: any(h['id'] == valid_de_id and h['isLive'] is False for h in s['history']))
+            h_expired = [h for h in state['history'] if h['id'] == valid_de_id][0]
+            assert h_expired['canActivate'] is True, h_expired
+            for hostile_de in ['../evil', 'a/b', 'http://evil.example', 'bad entry', 'a' * 129, 123]:
+                bad_de_id = int(iface.Notify(
+                    'BadDE', 0, '', 'Hostile DE', 'Body', [],
+                    {'desktop-entry': hostile_de}, 0))
+                state = wait_for(shell, lambda s: any(h['id'] == bad_de_id for h in s['history']))
+                bad_h = [h for h in state['history'] if h['id'] == bad_de_id][0]
+                assert bad_h['desktopEntry'] == '' and bad_h['canActivate'] is False, (hostile_de, bad_h)
+                iface.CloseNotification(bad_de_id)
             # Lock clears both history and unreadCount.
             screensaver.ActiveChanged(True)
             state = wait_for(shell, lambda s: s['screenLocked'] is True and s['historyCount'] == 0)

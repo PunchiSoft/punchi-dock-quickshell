@@ -14,6 +14,7 @@
 #include <QtQml/qqmlregistration.h>
 
 class QDBusServiceWatcher;
+class QWindow;
 class NotificationFallbackServer;
 
 // D-Bus adaptor exposing the Freedesktop Notifications protocol plus KDE's
@@ -40,6 +41,7 @@ public slots:
 signals:
     void NotificationClosed(uint id, uint reason);
     void ActionInvoked(uint id, const QString &actionKey);
+    void ActivationToken(uint id, const QString &activationToken);
 
 private:
     NotificationFallbackServer *m_server;
@@ -98,11 +100,12 @@ public:
 
     Q_INVOKABLE void release();
     Q_INVOKABLE void dismissNotification(uint id);
-    Q_INVOKABLE void invokeAction(uint id, const QString &actionKey);
+    Q_INVOKABLE void invokeAction(uint id, const QString &actionKey, QWindow *window = nullptr);
     Q_INVOKABLE void removeHistoryItem(uint id);
     Q_INVOKABLE void markHistoryRead();
     Q_INVOKABLE void clearHistory();
     Q_INVOKABLE static QString sanitizeAppIcon(const QString &raw, bool *isFile = nullptr);
+    Q_INVOKABLE static QString sanitizeDesktopEntry(const QString &raw);
 
     // Protocol entry points invoked by NotificationServerAdaptor.
     QStringList handleGetCapabilities() const;
@@ -150,6 +153,7 @@ private:
         QString appName;
         QString appIcon;
         bool appIconIsFile = false;
+        QString desktopEntry;
         bool hasDefaultAction = false;
         QString summary;
         QString body;
@@ -165,6 +169,8 @@ private:
         QString appName;
         QString appIcon;
         bool appIconIsFile = false;
+        QString desktopEntry;
+        bool hasDefaultAction = false;
         QString summary;
         QString body;
         qint64 createdMs = 0;
@@ -192,6 +198,9 @@ private:
     void rescheduleExpiry();
     void appendHistory(const LiveItem &item, bool isReplacement);
     void removeLiveAt(int index, uint closeReason);
+    void finalizeInvokeAction(uint id, const QString &actionKey, const QString &token);
+    bool hasLiveId(uint id) const;
+    bool hasHistoryId(uint id) const;
     static QString clampPlainText(const QString &value, int maxChars);
     static int measureLiveBytes(const LiveItem &item);
 
@@ -205,6 +214,7 @@ private:
     QList<HistoryItem> m_history;
     QHash<uint, InhibitorEntry> m_inhibitors;
     QSet<QString> m_watchedInhibitors;
+    QSet<QString> m_pendingActionTokens;
     quint64 m_ownershipGeneration = 0;
     quint64 m_lockGeneration = 0;
     uint m_nextId = 1;

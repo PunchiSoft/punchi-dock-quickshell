@@ -9,11 +9,16 @@
 #include <QDBusServiceWatcher>
 #include <QDBusVariant>
 #include <QFileInfo>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUrl>
+#include <QWindow>
+#include <KWaylandExtras>
+#include <KWindowSystem>
 #include <algorithm>
 #include <limits>
+#include <memory>
 
 namespace {
 const QString kService = QStringLiteral("org.freedesktop.Notifications");
@@ -45,6 +50,7 @@ constexpr int kMaxHistoryItems = 50;
 constexpr int kMaxHistoryBytes = 512 * 1024;
 constexpr int kMaxAppNameChars = 128;
 constexpr int kMaxIconChars = 256;
+constexpr int kMaxDesktopEntryChars = 128;
 constexpr int kMaxSummaryChars = 256;
 constexpr int kMaxBodyChars = 4096;
 constexpr int kMaxActions = 16;
@@ -53,6 +59,7 @@ constexpr int kDefaultTimeoutMs = 5000;
 constexpr int kMinTimeoutMs = 1000;
 constexpr int kMaxTimeoutMs = 60000;
 constexpr int kMaxTimerMs = 600000;
+constexpr int kActivationTokenTimeoutMs = 250;
 constexpr qint64 kMaxIconFileBytes = 256 * 1024;
 
 QStringList allowedIconRoots()
@@ -174,7 +181,10 @@ QVariantList NotificationFallbackServer::activePopups() const
             {QStringLiteral("appName"), item.appName},
             {QStringLiteral("appIcon"), item.appIcon},
             {QStringLiteral("appIconIsFile"), item.appIconIsFile},
+            {QStringLiteral("desktopEntry"), item.desktopEntry},
             {QStringLiteral("hasDefaultAction"), item.hasDefaultAction},
+            {QStringLiteral("canActivate"), item.hasDefaultAction || !item.desktopEntry.isEmpty()},
+            {QStringLiteral("resident"), item.resident},
             {QStringLiteral("summary"), item.summary},
             {QStringLiteral("body"), item.body},
             {QStringLiteral("urgency"), item.urgency},
@@ -190,11 +200,16 @@ QVariantList NotificationFallbackServer::history() const
     if (!m_owning || !m_historyEnabled || m_screenLocked) return result;
     for (int i = m_history.size() - 1; i >= 0; --i) {
         const auto &item = m_history.at(i);
+        const bool isLive = hasLiveId(item.id);
         result.append(QVariantMap{
             {QStringLiteral("id"), item.id},
             {QStringLiteral("appName"), item.appName},
             {QStringLiteral("appIcon"), item.appIcon},
             {QStringLiteral("appIconIsFile"), item.appIconIsFile},
+            {QStringLiteral("desktopEntry"), item.desktopEntry},
+            {QStringLiteral("hasDefaultAction"), item.hasDefaultAction},
+            {QStringLiteral("isLive"), isLive},
+            {QStringLiteral("canActivate"), (isLive && item.hasDefaultAction) || !item.desktopEntry.isEmpty()},
             {QStringLiteral("summary"), item.summary},
             {QStringLiteral("body"), item.body},
             {QStringLiteral("createdMs"), item.createdMs}
@@ -396,6 +411,7 @@ void NotificationFallbackServer::clearRuntimeData()
     const bool hadLive = !m_live.isEmpty();
     m_live.clear();
     m_liveBytes = 0;
+    m_pendingActionTokens.clear();
     clearHistoryInternal();
     dropAllInhibitors();
     if (hadLive) emit liveChanged();
@@ -582,11 +598,40 @@ QString NotificationFallbackServer::clampPlainText(const QString &value, int max
 
 int NotificationFallbackServer::measureLiveBytes(const LiveItem &item)
 {
-    int bytes = (item.appName.size() + item.appIcon.size()
+    int bytes = (item.appName.size() + item.appIcon.size() + item.desktopEntry.size()
         + item.summary.size() + item.body.size()) * 2;
     for (const auto &action : item.actions)
         bytes += (action.key.size() + action.label.size()) * 2;
     return bytes;
+}
+
+bool NotificationFallbackServer::hasLiveId(uint id) const
+{
+    for (const auto &entry : std::as_const(m_live)) {
+        if (entry.id == id) return true;
+    }
+    return false;
+}
+
+bool NotificationFallbackServer::hasHistoryId(uint id) const
+{
+    for (const auto &entry : std::as_const(m_history)) {
+        if (entry.id == id) return true;
+    }
+    return false;
+}
+
+QString NotificationFallbackServer::sanitizeDesktopEntry(const QString &raw)
+{
+    QString trimmed = raw.trimmed();
+    while (trimmed.endsWith(QLatin1String(".desktop"), Qt::CaseInsensitive))
+        trimmed.chop(8);
+    if (trimmed.isEmpty() || trimmed.size() > kMaxDesktopEntryChars) return {};
+    if (trimmed.contains(QLatin1String(".."))) return {};
+    static const QRegularExpression desktopEntryPattern(
+        QStringLiteral("^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$"));
+    if (!desktopEntryPattern.match(trimmed).hasMatch()) return {};
+    return trimmed;
 }
 
 QStringList NotificationFallbackServer::handleGetCapabilities() const
@@ -663,6 +708,9 @@ uint NotificationFallbackServer::handleNotify(const QString &appName, uint repla
     LiveItem item;
     item.appName = clampPlainText(appName, kMaxAppNameChars);
     item.appIcon = sanitizeAppIcon(clampPlainText(appIcon, kMaxIconChars), &item.appIconIsFile);
+    const QVariant desktopEntryHint = hints.value(QStringLiteral("desktop-entry"));
+    if (desktopEntryHint.metaType().id() == QMetaType::QString)
+        item.desktopEntry = sanitizeDesktopEntry(desktopEntryHint.toString());
     item.summary = clampPlainText(summary, kMaxSummaryChars);
     item.body = clampPlainText(body, kMaxBodyChars);
     // Reject image/pixmap hints by ignoring them; no image buffers retained.
@@ -809,17 +857,71 @@ void NotificationFallbackServer::dismissNotification(uint id)
     }
 }
 
-void NotificationFallbackServer::invokeAction(uint id, const QString &actionKey)
+void NotificationFallbackServer::finalizeInvokeAction(
+    uint id, const QString &actionKey, const QString &token)
 {
     if (!m_owning || m_screenLocked) return;
     for (int i = 0; i < m_live.size(); ++i) {
-        if (m_live.at(i).id == id) {
-            const bool resident = m_live.at(i).resident;
-            emit m_adaptor->ActionInvoked(id, actionKey);
-            if (!resident) removeLiveAt(i, kCloseDismissedByUser);
-            return;
+        if (m_live.at(i).id != id) continue;
+        const bool resident = m_live.at(i).resident;
+        if (!token.isEmpty()) emit m_adaptor->ActivationToken(id, token);
+        emit m_adaptor->ActionInvoked(id, actionKey);
+        if (!resident) removeLiveAt(i, kCloseDismissedByUser);
+        return;
+    }
+}
+
+void NotificationFallbackServer::invokeAction(
+    uint id, const QString &actionKey, QWindow *window)
+{
+    if (!m_owning || m_screenLocked) return;
+    QString desktopEntry;
+    bool found = false;
+    for (const auto &item : std::as_const(m_live)) {
+        if (item.id == id) {
+            desktopEntry = item.desktopEntry;
+            found = true;
+            break;
         }
     }
+    if (!found) return;
+
+    if (!KWindowSystem::isPlatformWayland() || window == nullptr || desktopEntry.isEmpty()) {
+        finalizeInvokeAction(id, actionKey, QString());
+        return;
+    }
+
+    const QString pendingKey = QString::number(id) + QLatin1Char(':') + actionKey;
+    if (m_pendingActionTokens.contains(pendingKey)) return;
+    m_pendingActionTokens.insert(pendingKey);
+
+    const quint64 ownerGen = m_ownershipGeneration;
+    const quint64 lockGen = m_lockGeneration;
+    auto settled = std::make_shared<bool>(false);
+    auto finish = [this, id, actionKey, pendingKey, ownerGen, lockGen, settled](const QString &token) {
+        if (*settled) return;
+        *settled = true;
+        m_pendingActionTokens.remove(pendingKey);
+        if (ownerGen != m_ownershipGeneration || lockGen != m_lockGeneration) return;
+        finalizeInvokeAction(id, actionKey, token);
+    };
+
+    QPointer<QTimer> timeoutTimer = new QTimer(this);
+    timeoutTimer->setSingleShot(true);
+    connect(timeoutTimer, &QTimer::timeout, this, [timeoutTimer, finish]() {
+        if (timeoutTimer) timeoutTimer->deleteLater();
+        finish(QString());
+    });
+    timeoutTimer->start(kActivationTokenTimeoutMs);
+
+    auto tokenFuture = KWaylandExtras::xdgActivationToken(window, desktopEntry);
+    tokenFuture.then(this, [timeoutTimer, finish](const QString &token) {
+        if (timeoutTimer) {
+            if (timeoutTimer->isActive()) timeoutTimer->stop();
+            timeoutTimer->deleteLater();
+        }
+        finish(token);
+    });
 }
 
 void NotificationFallbackServer::removeHistoryItem(uint id)
@@ -857,14 +959,16 @@ void NotificationFallbackServer::removeLiveAt(int index, uint closeReason)
 {
     const LiveItem removed = m_live.takeAt(index);
     m_liveBytes = std::max(0, m_liveBytes - removed.byteSize);
+    const bool historyDirty = m_historyEnabled && hasHistoryId(removed.id);
     rescheduleExpiry();
     if (m_owning) emit m_adaptor->NotificationClosed(removed.id, closeReason);
     emit liveChanged();
+    if (historyDirty) emit historyChanged();
 }
 
 void NotificationFallbackServer::appendHistory(const LiveItem &item, bool isReplacement)
 {
-    const int entryBytes = (item.appName.size() + item.appIcon.size()
+    const int entryBytes = (item.appName.size() + item.appIcon.size() + item.desktopEntry.size()
         + item.summary.size() + item.body.size()) * 2;
     if (entryBytes > kMaxHistoryBytes) return;
 
@@ -879,6 +983,8 @@ void NotificationFallbackServer::appendHistory(const LiveItem &item, bool isRepl
             target.appName = item.appName;
             target.appIcon = item.appIcon;
             target.appIconIsFile = item.appIconIsFile;
+            target.desktopEntry = item.desktopEntry;
+            target.hasDefaultAction = item.hasDefaultAction;
             target.summary = item.summary;
             target.body = item.body;
             target.createdMs = item.createdMs;
@@ -908,6 +1014,7 @@ void NotificationFallbackServer::appendHistory(const LiveItem &item, bool isRepl
 
     m_history.append(HistoryItem{
         item.id, item.appName, item.appIcon, item.appIconIsFile,
+        item.desktopEntry, item.hasDefaultAction,
         item.summary, item.body, item.createdMs, entryBytes, entryUnread
     });
     m_historyBytes += entryBytes;
@@ -936,13 +1043,16 @@ void NotificationFallbackServer::rescheduleExpiry()
 void NotificationFallbackServer::onExpiryTimeout()
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    bool historyDirty = false;
     for (int i = m_live.size() - 1; i >= 0; --i) {
         if (m_live.at(i).expiresAtMs > 0 && m_live.at(i).expiresAtMs <= now) {
             const LiveItem removed = m_live.takeAt(i);
             m_liveBytes = std::max(0, m_liveBytes - removed.byteSize);
+            if (m_historyEnabled && hasHistoryId(removed.id)) historyDirty = true;
             if (m_owning) emit m_adaptor->NotificationClosed(removed.id, kCloseExpired);
         }
     }
     rescheduleExpiry();
     emit liveChanged();
+    if (historyDirty) emit historyChanged();
 }

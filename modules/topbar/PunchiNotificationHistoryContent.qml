@@ -25,6 +25,9 @@ ColumnLayout {
 
     signal removeRequested(int id)
     signal clearAllRequested()
+    signal activateRequested(
+        int id, string desktopEntry, bool invokeDefault, bool isLive,
+        string appName, string appIcon, bool appIconIsFile)
 
     objectName: "notificationHistoryContent"
     spacing: Kirigami.Units.smallSpacing
@@ -66,6 +69,12 @@ ColumnLayout {
                 appName: String(entry.appName || ""),
                 appIcon: entry.appIcon ? String(entry.appIcon) : "",
                 appIconIsFile: entry.appIconIsFile === true,
+                desktopEntry: entry.desktopEntry ? String(entry.desktopEntry) : "",
+                hasDefaultAction: entry.hasDefaultAction === true,
+                isLive: entry.isLive === true,
+                canActivate: entry.canActivate === true
+                    || (entry.isLive === true && entry.hasDefaultAction === true)
+                    || (!!entry.desktopEntry && String(entry.desktopEntry).length > 0),
                 summary: String(entry.summary || ""),
                 body: String(entry.body || ""),
                 createdMs: Number(entry.createdMs || 0)
@@ -100,6 +109,14 @@ ColumnLayout {
             historyModel.setProperty(index, "appIcon", nextRow.appIcon)
         if (current.appIconIsFile !== nextRow.appIconIsFile)
             historyModel.setProperty(index, "appIconIsFile", nextRow.appIconIsFile)
+        if (current.desktopEntry !== nextRow.desktopEntry)
+            historyModel.setProperty(index, "desktopEntry", nextRow.desktopEntry)
+        if (current.hasDefaultAction !== nextRow.hasDefaultAction)
+            historyModel.setProperty(index, "hasDefaultAction", nextRow.hasDefaultAction)
+        if (current.isLive !== nextRow.isLive)
+            historyModel.setProperty(index, "isLive", nextRow.isLive)
+        if (current.canActivate !== nextRow.canActivate)
+            historyModel.setProperty(index, "canActivate", nextRow.canActivate)
         if (current.summary !== nextRow.summary)
             historyModel.setProperty(index, "summary", nextRow.summary)
         if (current.body !== nextRow.body)
@@ -318,10 +335,15 @@ ColumnLayout {
             required property string appName
             required property string appIcon
             required property bool appIconIsFile
+            required property string desktopEntry
+            required property bool hasDefaultAction
+            required property bool isLive
+            required property bool canActivate
             required property string summary
             required property string body
             required property double createdMs
             required property int index
+            readonly property bool keyboardFocusVisible: rowCard.activeFocus
             readonly property string rawIcon: rowCard.appIcon
             readonly property bool hasAppIcon: rowCard.rawIcon.length > 0
             readonly property string appNameText: rowCard.appName
@@ -329,20 +351,79 @@ ColumnLayout {
             readonly property string bodyText: rowCard.body
             readonly property string timeText: root.formatRelativeTime(
                 rowCard.createdMs, root.nowMs)
+            readonly property bool invokeDefaultOnActivate: rowCard.isLive && rowCard.hasDefaultAction
+            readonly property bool pointerActive: cardClickArea.enabled && cardClickArea.containsMouse
+
+            function triggerActivate(): void {
+                if (!rowCard.canActivate) return
+                root.activateRequested(
+                    rowCard.notificationId,
+                    rowCard.desktopEntry,
+                    rowCard.invokeDefaultOnActivate,
+                    rowCard.isLive,
+                    rowCard.appNameText,
+                    rowCard.rawIcon,
+                    rowCard.appIconIsFile)
+            }
 
             objectName: "notificationHistoryRow-" + rowCard.notificationId
             width: Math.max(0, historyList.width - historyScrollBar.clearance)
             implicitHeight: Math.ceil(rowLayout.implicitHeight) + Kirigami.Units.mediumSpacing * 2
             radius: Kirigami.Units.cornerRadius
-            color: Kirigami.ColorUtils.linearInterpolation(
-                Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.04)
-            border.width: 1
-            border.color: Kirigami.ColorUtils.linearInterpolation(
-                Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor,
-                Math.max(0.06, Kirigami.Theme.frameContrast * 0.35))
+            activeFocusOnTab: rowCard.canActivate
+            Keys.onReturnPressed: function(event) {
+                if (!rowCard.canActivate) {
+                    event.accepted = false
+                    return
+                }
+                rowCard.triggerActivate()
+                event.accepted = true
+            }
+            Keys.onEnterPressed: function(event) {
+                if (!rowCard.canActivate) {
+                    event.accepted = false
+                    return
+                }
+                rowCard.triggerActivate()
+                event.accepted = true
+            }
+            Keys.onSpacePressed: function(event) {
+                if (!rowCard.canActivate) {
+                    event.accepted = false
+                    return
+                }
+                rowCard.triggerActivate()
+                event.accepted = true
+            }
+            color: cardClickArea.pressed
+                ? Kirigami.ColorUtils.linearInterpolation(
+                    Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.12)
+                : (rowCard.pointerActive
+                    ? Kirigami.ColorUtils.linearInterpolation(
+                        Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.08)
+                    : Kirigami.ColorUtils.linearInterpolation(
+                        Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.04))
+            border.width: rowCard.keyboardFocusVisible ? 2 : 1
+            border.color: rowCard.keyboardFocusVisible
+                ? Kirigami.Theme.focusColor
+                : Kirigami.ColorUtils.linearInterpolation(
+                    Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor,
+                    Math.max(0.06, Kirigami.Theme.frameContrast * 0.35))
             Accessible.role: Accessible.ListItem
             Accessible.name: [rowCard.appNameText, rowCard.summaryText, rowCard.timeText]
                 .filter(part => part.length > 0).join(", ")
+            Accessible.description: rowCard.canActivate ? qsTr("Open notification") : ""
+            Accessible.onPressAction: if (rowCard.canActivate) rowCard.triggerActivate()
+
+            MouseArea {
+                id: cardClickArea
+                objectName: "notificationHistoryClick-" + rowCard.notificationId
+                anchors.fill: parent
+                enabled: rowCard.canActivate
+                hoverEnabled: rowCard.canActivate
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: rowCard.triggerActivate()
+            }
 
             ColumnLayout {
                 id: rowLayout

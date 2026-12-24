@@ -9,6 +9,21 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add notification click-to-open and Wayland activation parity for the opt-in
+  fallback notification server: emit D-Bus `ActivationToken(id, token)` via
+  `KWaylandExtras::xdgActivationToken` before `ActionInvoked` with bounded
+  250 ms timeout and lock/release guards, sanitize and keep `desktop-entry`
+  and `hasDefaultAction` in session-only live/history state, expose clickable
+  keyboard-operable history cards in the bell popover (retaining items after
+  click), fall back to activating an existing window via
+  `WindowActivation::requestActivate`, and show a centered click-through OSD
+  (`%1 is not open.` / `App is not open.`) sharing `PunchiOsdSurface` with the
+  Caps/Num Lock overlay when the app has no open window
+  (`NotificationFallbackServer`, `PunchiOsdSurface`, `PunchiTopBarKeyLockOsd`,
+  `PunchiTopBarNotificationOsd`, `PunchiNotificationPopupCard`,
+  `PunchiNotificationPopupStack`, `PunchiNotificationHistoryContent`,
+  `PunchiTopBarServices`, `PunchiTopBarView`, `PunchiTopBarHost`).
+
 - Fix multi-window dock carousel (`A16`) bugs found in live testing and audit:
   avoid premature empty `previewGroupChanged()` emissions on hover, render
   explicit `Kirigami.Icon` arrow glyphs under the `org.kde.desktop` style, fit

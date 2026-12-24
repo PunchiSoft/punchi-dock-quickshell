@@ -26,9 +26,9 @@ QtObject {
         if (root.provider && typeof root.provider.dismissNotification === "function")
             root.provider.dismissNotification(id)
     }
-    function invokeAction(id: int, actionKey: string): void {
+    function invokeAction(id: int, actionKey: string, sourceWindow = null): void {
         if (root.provider && typeof root.provider.invokeAction === "function")
-            root.provider.invokeAction(id, actionKey)
+            root.provider.invokeAction(id, actionKey, sourceWindow)
     }
     function removeHistoryItem(id: int): void {
         if (root.provider && typeof root.provider.removeHistoryItem === "function")
