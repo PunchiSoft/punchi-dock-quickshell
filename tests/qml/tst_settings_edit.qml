@@ -257,14 +257,24 @@ TestCase {
         verify(window.width > window.minimumWidth)
         verify(window.height > window.minimumHeight)
     }
+    function showDockPage(window: var): var {
+        const view = control(window, "dockSettingsView")
+        view.currentPage = 8
+        const page = control(window, "settingsDockPage")
+        const card = control(window, "dockAppearanceCard")
+        // StackLayout defers arranging newly shown cards until polish; wrapped
+        // help text inflates implicitHeight while card width is still unarranged.
+        tryVerify(function() { return page.width > 0 && card.width >= page.width - 1 })
+        verify(waitForRendering(window.contentItem))
+        return page
+    }
     function test_screenOptionsDoNotResizeWindow(): void {
         const window = createTemporaryObject(placementWindowFixture, test)
         window.open()
         tryCompare(window, "visible", true)
         verify(waitForRendering(window.contentItem))
         const view = control(window, "dockSettingsView")
-        view.currentPage = 8
-        const page = control(window, "settingsDockPage")
+        const page = showDockPage(window)
         const initialWidth = window.width
         const initialHeight = window.height
         const initialContentHeight = page.implicitHeight
@@ -1265,7 +1275,7 @@ TestCase {
     function test_recentApplicationsPresentationSettings(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")
-        view.currentPage = 8
+        showDockPage(window)
         const presentation = control(window, "recentApplicationsPresentation")
         const containerView = control(window, "recentApplicationsContainerLayout")
         const toggle = control(window, "recentApplicationsEnabled")
