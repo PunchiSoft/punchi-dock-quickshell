@@ -64,6 +64,11 @@ Pane {
     }
     function cancelAddingItem(restoreFocus: bool): void { itemsPage.cancelAddItem(restoreFocus) }
     function clearSelection(): void { itemsPage.clearSelection() }
+    function openPanelTab(index: int): void {
+        root.currentPage = 6
+        panelPage.selectTab(index)
+        panelPage.focusFirst()
+    }
     function scrollTarget(pageIndex: int): var {
         switch (pageIndex) {
         case 1: return {page: generalPage, viewport: generalViewport}

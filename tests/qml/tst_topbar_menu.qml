@@ -205,6 +205,13 @@ TestCase {
         const suspendShortcut = findChild(menu, "topBarSuspendShortcut")
         verify(suspendShortcut !== null && suspendShortcut.visible)
         verify(findChild(menu, "topBarSuspendShortcut-cap-0") !== null)
+        compare(suspendShortcut.shortcutTokens[0].kind, "icon")
+        compare(suspendShortcut.shortcutTokens[0].iconName, "system-suspend-symbolic")
+        // Spanish Qt::Key_Sleep ("Dormir") also maps to the symbolic moon icon.
+        menu.shortcutHints = Object.assign({}, menu.shortcutHints, {suspend: "Dormir"})
+        waitForRendering(menu)
+        compare(suspendShortcut.shortcutTokens[0].kind, "icon")
+        compare(suspendShortcut.shortcutTokens[0].iconName, "system-suspend-symbolic")
         compare(lockShortcut.text, "Meta+L")
         verify(lockShortcut.visible)
         compare(logoutShortcut.text, "Control+Alt+Suprimir")

@@ -51,6 +51,16 @@ Window {
         width = Qt.binding(function() { return root.preferredWidth })
         height = Qt.binding(function() { return root.preferredHeight })
     }
+    property var pendingPanelTab: -1
+    function openPanelTab(index: int): void {
+        root.pendingPanelTab = index
+        root.open()
+        if (root.view) {
+            const tab = root.pendingPanelTab
+            root.pendingPanelTab = -1
+            Qt.callLater(function() { if (root.view) root.view.openPanelTab(tab) })
+        }
+    }
     function open(): void {
         if (!root.viewRequested)
             root.viewRequested = true
@@ -146,7 +156,15 @@ Window {
         onLoaded: {
             if (!root.visible) return
             root.applyDefaultGeometry()
-            if (root.view) root.view.focusFirst()
+            if (root.view) {
+                if (root.pendingPanelTab >= 0) {
+                    const tab = root.pendingPanelTab
+                    root.pendingPanelTab = -1
+                    root.view.openPanelTab(tab)
+                } else {
+                    root.view.focusFirst()
+                }
+            }
         }
     }
 }

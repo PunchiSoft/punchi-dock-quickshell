@@ -18,6 +18,9 @@ ColumnLayout {
     property var applicationCatalog: null
     spacing: Kirigami.Units.largeSpacing
 
+    function selectTab(index: int): void {
+        if (index >= 0 && index < panelTabs.count) panelTabs.currentIndex = index
+    }
     function focusFirst(): void {
         if (panelTabs.currentIndex === 1) systemTrayCard.focusFirst()
         else if (panelTabs.currentIndex === 2) controlCenterCard.focusFirst()
