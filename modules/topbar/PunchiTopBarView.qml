@@ -244,6 +244,7 @@ Item {
     implicitWidth: root.width
     implicitHeight: root.barHeight
     signal dockSettingsRequested()
+    signal controlCenterSettingsRequested()
     signal enableNotificationFallbackRequested()
     signal krunnerRequested()
     signal settingsModuleRequested(string module)
@@ -1071,13 +1072,47 @@ Item {
                 elide: Text.ElideRight
             }
             ToolButton {
+                id: controlCenterKeepOpenButton
                 objectName: "controlCenterKeepOpen"
                 PunchiPointerCursor {}
-                text: qsTr("Keep open")
-                Accessible.name: text
+                display: AbstractButton.IconOnly
+                flat: true
+                icon.name: root.controlCenterKeepOpen ? "window-pin-symbolic" : "window-unpin-symbolic"
+                icon.width: Kirigami.Units.iconSizes.small
+                icon.height: Kirigami.Units.iconSizes.small
+                Accessible.name: qsTr("Keep open")
                 checkable: true
                 checked: root.controlCenterKeepOpen
                 onClicked: root.controlCenterKeepOpenRequested(checked)
+                PunchiBalloonTooltip {
+                    objectName: "controlCenterKeepOpenTooltip"
+                    targetItem: controlCenterKeepOpenButton
+                    text: qsTr("Keep open")
+                    textFormat: Text.PlainText
+                    visible: controlCenterKeepOpenButton.hovered
+                }
+            }
+            ToolButton {
+                id: controlCenterSettingsButton
+                objectName: "controlCenterSettings"
+                PunchiPointerCursor {}
+                display: AbstractButton.IconOnly
+                flat: true
+                icon.name: "settings-configure"
+                icon.width: Kirigami.Units.iconSizes.small
+                icon.height: Kirigami.Units.iconSizes.small
+                Accessible.name: qsTr("Control centre settings")
+                onClicked: {
+                    quickControlsPopup.close()
+                    root.controlCenterSettingsRequested()
+                }
+                PunchiBalloonTooltip {
+                    objectName: "controlCenterSettingsTooltip"
+                    targetItem: controlCenterSettingsButton
+                    text: qsTr("Control centre settings")
+                    textFormat: Text.PlainText
+                    visible: controlCenterSettingsButton.hovered
+                }
             }
         }
         onVisibleChanged: {

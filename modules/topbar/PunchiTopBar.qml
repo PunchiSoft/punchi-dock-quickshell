@@ -31,6 +31,7 @@ PanelWindow {
         ? Qt.rect(0, 0, root.panelScreen.width, root.panelScreen.height)
         : Qt.rect(0, 0, 0, 0)
     signal settingsRequested()
+    signal controlCenterSettingsRequested()
     readonly property string screenKey: root.panelScreen ? root.panelScreen.name : ""
     readonly property bool windowAllowed: root.settings.topBarEnabled
     readonly property bool menuMapped: root.menuController !== null
@@ -264,6 +265,7 @@ PanelWindow {
             return 0
         }
         onDockSettingsRequested: root.settingsRequested()
+        onControlCenterSettingsRequested: root.controlCenterSettingsRequested()
         onEnableNotificationFallbackRequested: {
             if (root.settings) root.settings.notificationFallbackEnabled = true
         }

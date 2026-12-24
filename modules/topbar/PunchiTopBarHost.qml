@@ -30,6 +30,7 @@ Item {
     property var dockWindows: []
     property bool configuring: false
     signal settingsRequested()
+    signal controlCenterSettingsRequested()
     readonly property var runtimeItem: topBarRuntimeLoader.item
     readonly property var instances: root.runtimeItem
         ? root.runtimeItem.instances : []
@@ -236,6 +237,7 @@ Item {
                         memoryControl: root.effectiveMemoryControl
                         configuring: root.configuring
                         onSettingsRequested: root.settingsRequested()
+                        onControlCenterSettingsRequested: root.controlCenterSettingsRequested()
                     }
                 }
             }
