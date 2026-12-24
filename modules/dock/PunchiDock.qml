@@ -401,20 +401,42 @@ PanelWindow {
         root.dropErrorOsdRevision += 1
         root.dropErrorOsdVisible = true
     }
+    readonly property var dropErrorOsdItem: dropErrorOsdLoader.item
     LazyLoader {
         id: dropErrorOsdLoader
         active: root.dropErrorOsdVisible && root.screen !== null
         // Load by source URL so offscreen hosts without a PanelWindow backend
         // (and normal startups with zero errors) never resolve the overlay eagerly.
         source: "PunchiDockStatusOsd.qml"
-        onItemChanged: {
-            if (!item) return
-            item.screen = Qt.binding(() => root.screen)
-            item.messageText = Qt.binding(() => root.dropErrorOsdMessage)
-            item.triggerRevision = Qt.binding(() => root.dropErrorOsdRevision)
-            item.reducedMotion = Qt.binding(() => root.settings.reducedMotion)
-            item.finished.connect(() => { root.dropErrorOsdVisible = false })
-        }
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "screen"
+        value: root.screen
+        when: root.dropErrorOsdItem !== null
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "messageText"
+        value: root.dropErrorOsdMessage
+        when: root.dropErrorOsdItem !== null
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "triggerRevision"
+        value: root.dropErrorOsdRevision
+        when: root.dropErrorOsdItem !== null
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "reducedMotion"
+        value: root.settings.reducedMotion
+        when: root.dropErrorOsdItem !== null
+    }
+    Connections {
+        target: root.dropErrorOsdItem
+        ignoreUnknownSignals: true
+        function onFinished() { root.dropErrorOsdVisible = false }
     }
     PunchiApplicationLaunchService {
         id: contextLauncher
