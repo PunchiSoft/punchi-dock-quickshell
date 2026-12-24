@@ -12,6 +12,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 - Fix the **Keyboard layout**, **Camera**, **KDE Connect**, **Plasma Vault** and
   **Printers** balloons, which showed no entries because their services rejected
   the lists from the native adapters.
+- Replace the Control centre **Keep open** text button with an icon-only pin
+  toggle and add a **Control centre settings** gear beside it that opens
+  **Settings → Panel → Control centre** directly (`PunchiTopBarView`,
+  `PunchiTopBar`, `PunchiTopBarHost`, `PunchiPanelSettings`,
+  `PunchiSettingsView`, `PunchiSettingsWindow`, `shell.qml`).
 
 - Expose KWin's global window minimize effect under **Settings → Windows →
   Minimizing** reusing the shared `KWinMinimizeEffectController`, and reserve
