@@ -214,7 +214,45 @@ QtObject {
     }
     signal notificationAppUnavailable(string appName, string appIcon, bool appIconIsFile)
     signal notificationAppActivated(string desktopId)
+    signal playerWindowActivated(string desktopId)
+    signal playerWindowUnavailable()
     property var pendingNotificationActivations: ({})
+    property var pendingPlayerActivations: ({})
+    // Focus an existing player window without minimizing it if already active.
+    // Waits for the backend reply and tries the normalized playerName once when
+    // the MPRIS desktopEntry returns not-found or rejected.
+    function activatePlayerWindow(desktopEntry: string, playerName: string): int {
+        const first = String(desktopEntry || "").trim()
+        const second = String(playerName || "").trim().toLowerCase().replace(/\s+/g, "-")
+        const candidates = []
+        if (first.length > 0) candidates.push(first)
+        if (second.length > 0 && second.toLowerCase() !== first.toLowerCase())
+            candidates.push(second)
+        return root.dispatchNextPlayerActivation(candidates)
+    }
+    function dispatchNextPlayerActivation(candidates: var): int {
+        const activation = root.runningApplications ? root.runningApplications.windowActivation : null
+        const useFocus = activation && typeof activation.requestFocus === "function"
+        const useActivate = activation && typeof activation.requestActivate === "function"
+        if (!Array.isArray(candidates) || candidates.length === 0 || (!useFocus && !useActivate)) {
+            root.playerWindowUnavailable()
+            return 0
+        }
+        const current = candidates[0]
+        const remaining = candidates.slice(1)
+        const requestId = useFocus
+            ? activation.requestFocus(current)
+            : activation.requestActivate(current)
+        if (requestId <= 0) {
+            if (remaining.length > 0) return root.dispatchNextPlayerActivation(remaining)
+            root.playerWindowUnavailable()
+            return 0
+        }
+        const next = Object.assign({}, root.pendingPlayerActivations)
+        next[requestId] = {desktopId: current, remaining: remaining}
+        root.pendingPlayerActivations = next
+        return requestId
+    }
     // Activate an existing window for a notification's sanitized desktop-entry
     // hint. Never launches closed applications; reports unavailable/not-found
     // via notificationAppUnavailable so the panel host can show its OSD.
@@ -243,6 +281,21 @@ QtObject {
         target: root.runningApplications ? root.runningApplications.windowActivation : null
         ignoreUnknownSignals: true
         function onFinished(requestId, desktopId, status) {
+            const playerIntent = root.pendingPlayerActivations[requestId]
+            if (playerIntent) {
+                const nextPlayer = Object.assign({}, root.pendingPlayerActivations)
+                delete nextPlayer[requestId]
+                root.pendingPlayerActivations = nextPlayer
+                if (status === "activated" || status === "requested") {
+                    root.playerWindowActivated(desktopId || playerIntent.desktopId)
+                } else if ((status === "not-found" || status === "rejected")
+                        && playerIntent.remaining.length > 0) {
+                    root.dispatchNextPlayerActivation(playerIntent.remaining)
+                } else {
+                    root.playerWindowUnavailable()
+                }
+                return
+            }
             const intent = root.pendingNotificationActivations[requestId]
             if (!intent) return
             const next = Object.assign({}, root.pendingNotificationActivations)

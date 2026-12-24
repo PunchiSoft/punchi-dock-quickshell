@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Wait for the real backend reply when clicking **Media → Focus**, use a
+  non-minimizing `WindowActivation::requestFocus()` request, and try the
+  normalized player name once if the MPRIS `desktopEntry` returns `not-found`
+  or `rejected` (`windowactivation.h`, `windowactivation.cpp`,
+  `PunchiTopBarServices`, `PunchiTopBar`).
+
 - Stretch the Fan out of its dock icon when it opens and fold it back when it
   closes. Folder rows leave and enter the icon itself, which shows an open folder
   while its container is open. The old opening could not be seen: it ran before

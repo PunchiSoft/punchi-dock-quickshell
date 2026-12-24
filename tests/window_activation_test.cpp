@@ -506,6 +506,31 @@ private slots:
             command(QStringLiteral("org.example.missing"), 8));
         QCOMPARE(missing.value(QStringLiteral("status")).toString(), QStringLiteral("not-found"));
     }
+
+    void requestFocusUsesNonStrictPreviewActivationWithoutMinimizing() {
+        QProcess proc;
+        proc.start(QStringLiteral("cat"));
+        QVERIFY(proc.waitForStarted());
+        WindowActivation activation(&proc, this);
+        activation.setAvailable(true);
+        QSignalSpy finishedSpy(&activation, &WindowActivation::finished);
+        const int reqId = activation.requestFocus(QStringLiteral("com.spotify.Client"));
+        QVERIFY(reqId > 0);
+        const QJsonObject reply{
+            {QStringLiteral("version"), 1},
+            {QStringLiteral("type"), QStringLiteral("preview-activation-result")},
+            {QStringLiteral("requestId"), reqId},
+            {QStringLiteral("desktopId"), QStringLiteral("com.spotify.Client")},
+            {QStringLiteral("status"), QStringLiteral("activated")}
+        };
+        QVERIFY(activation.acceptResult(reply));
+        QTRY_COMPARE(finishedSpy.count(), 1);
+        QCOMPARE(finishedSpy.at(0).at(0).toInt(), reqId);
+        QCOMPARE(finishedSpy.at(0).at(1).toString(), QStringLiteral("com.spotify.Client"));
+        QCOMPARE(finishedSpy.at(0).at(2).toString(), QStringLiteral("activated"));
+        proc.closeWriteChannel();
+        proc.waitForFinished(1000);
+    }
 };
 QTEST_GUILESS_MAIN(WindowActivationTest)
 #include "window_activation_test.moc"

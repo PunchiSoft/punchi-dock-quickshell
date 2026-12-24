@@ -20,6 +20,7 @@ public:
     void setAvailable(bool value);
     bool acceptResult(const QJsonObject &object);
     Q_INVOKABLE int requestActivate(const QString &desktopId);
+    Q_INVOKABLE int requestFocus(const QString &desktopId);
     Q_INVOKABLE int requestActivateExact(const QString &desktopId, const QString &winId);
     Q_INVOKABLE int requestNewInstance(const QString &desktopId);
     Q_INVOKABLE int requestWindowAction(const QString &desktopId, const QString &action,

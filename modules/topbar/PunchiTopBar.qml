@@ -352,6 +352,10 @@ PanelWindow {
             }
             function onActivatePlayerWindowRequested(desktopEntry, playerName) {
                 if (!root.services) return
+                if (typeof root.services.activatePlayerWindow === "function") {
+                    root.services.activatePlayerWindow(desktopEntry, playerName)
+                    return
+                }
                 const candidate = String(desktopEntry || "").trim()
                 if (candidate.length > 0 && root.services.activateDesktopWindow("", candidate)) {
                     view.closePopups()
@@ -360,6 +364,13 @@ PanelWindow {
                 const lower = String(playerName || "").trim().toLowerCase().replace(/\s+/g, "-")
                 if (lower.length > 0 && root.services.activateDesktopWindow("", lower))
                     view.closePopups()
+            }
+        }
+        Connections {
+            target: root.services
+            ignoreUnknownSignals: true
+            function onPlayerWindowActivated() {
+                view.closePopups()
             }
         }
         onSystemMonitorRequested: if (root.services) root.services.openSystemMonitor()

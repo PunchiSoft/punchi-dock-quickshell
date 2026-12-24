@@ -24,6 +24,11 @@ int WindowActivation::requestActivate(const QString &desktopId)
     return request(desktopId, QStringLiteral("activate"));
 }
 
+int WindowActivation::requestFocus(const QString &desktopId)
+{
+    return request(desktopId, QStringLiteral("activate-window"));
+}
+
 int WindowActivation::requestActivateExact(const QString &desktopId, const QString &winId)
 {
     const QString id = normalizedApplicationId(desktopId);
@@ -153,10 +158,10 @@ bool WindowActivation::acceptResult(const QJsonObject &object)
     const QString type = object.value(QStringLiteral("type")).toString();
     const QString action = object.value(QStringLiteral("action")).toString();
     const bool windowAction = type == QLatin1String("window-action-result");
-    const bool strictActivate = type == QLatin1String("preview-activation-result")
-        && object.value(QStringLiteral("strict")).toBool();
+    const bool previewActivate = type == QLatin1String("preview-activation-result");
+    const bool strictActivate = previewActivate && object.value(QStringLiteral("strict")).toBool();
     if (object.value(QStringLiteral("version")).toInt() != 1
-        || (type != QLatin1String("activation-result") && !windowAction && !strictActivate)
+        || (type != QLatin1String("activation-result") && !windowAction && !previewActivate)
         || !numberValue.isDouble() || !std::isfinite(number) || number < 1 || number > INT_MAX
         || std::floor(number) != number || normalizedApplicationId(desktopId) != desktopId || desktopId.isEmpty()
         || (windowAction != !action.isEmpty())
