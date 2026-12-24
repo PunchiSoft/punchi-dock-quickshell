@@ -11,7 +11,7 @@ import "../../components"
 PanelWindow {
     id: root
     property string messageText: ""
-    required property int triggerRevision
+    property int triggerRevision: 0
     property bool reducedMotion: false
 
     signal finished()

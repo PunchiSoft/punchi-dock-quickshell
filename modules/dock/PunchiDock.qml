@@ -402,15 +402,18 @@ PanelWindow {
         root.dropErrorOsdVisible = true
     }
     LazyLoader {
+        id: dropErrorOsdLoader
         active: root.dropErrorOsdVisible && root.screen !== null
-        component: Component {
-            PunchiDockStatusOsd {
-                screen: root.screen
-                messageText: root.dropErrorOsdMessage
-                triggerRevision: root.dropErrorOsdRevision
-                reducedMotion: root.settings.reducedMotion
-                onFinished: root.dropErrorOsdVisible = false
-            }
+        // Load by source URL so offscreen hosts without a PanelWindow backend
+        // (and normal startups with zero errors) never resolve the overlay eagerly.
+        source: "PunchiDockStatusOsd.qml"
+        onItemChanged: {
+            if (!item) return
+            item.screen = Qt.binding(() => root.screen)
+            item.messageText = Qt.binding(() => root.dropErrorOsdMessage)
+            item.triggerRevision = Qt.binding(() => root.dropErrorOsdRevision)
+            item.reducedMotion = Qt.binding(() => root.settings.reducedMotion)
+            item.finished.connect(() => { root.dropErrorOsdVisible = false })
         }
     }
     PunchiApplicationLaunchService {
