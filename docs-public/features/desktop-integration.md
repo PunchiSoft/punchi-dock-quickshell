@@ -27,7 +27,8 @@ profile export.
 
 ## KWin minimize effect
 
-The dock context menu can select one of KWin's minimize effects. The change is
+The dock context menu and **Settings → Windows → Minimizing** can select one
+of KWin's minimize effects using the same shared controller. The change is
 deliberately narrow:
 
 - It happens only after an explicit user selection and only within KWin's

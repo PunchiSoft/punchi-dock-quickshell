@@ -24,6 +24,7 @@ Pane {
     // Injected native KWin action owner for the Windows category. The view stays
     // import-clean so Qt Quick Test can pass a double or leave it null.
     property var tilingEditor: null
+    property var minimizeEffectController: null
     property int currentPage: 1
     property bool hasPendingChanges: false
     property bool aboutDialogOpen: false
@@ -481,6 +482,7 @@ Pane {
                             id: windowsPage
                             objectName: "settingsDockWindows"
                             tilingEditor: root.tilingEditor
+                            minimizeEffectController: root.minimizeEffectController
                             width: windowsViewport.width
                         }
                     }

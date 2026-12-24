@@ -123,6 +123,18 @@ TestCase {
                 property int opens: 0
                 function open(): bool { opens += 1; return true }
             }
+            minimizeEffectController: QtObject {
+                property bool available: true
+                property bool squashAvailable: true
+                property bool magicLampAvailable: true
+                property string effect: "squash"
+                property var requests: []
+                function setEffect(nextEffect: string): bool {
+                    requests = requests.concat([nextEffect])
+                    effect = nextEffect
+                    return true
+                }
+            }
         }
     }
     Component { id: serviceFixture; PunchiSettingsEditService { settings: PunchiShellSettings {} } }
@@ -234,6 +246,22 @@ TestCase {
         // Pointer activation reaches the same handler.
         mouseClick(button)
         tryCompare(window.tilingEditor, "opens", 2)
+
+        const combo = control(window, "windowsMinimizeEffect")
+        verify(combo.enabled)
+        compare(combo.Accessible.name, "Minimize windows using")
+        compare(combo.currentIndex, 1)
+        const minimizeNote = control(window, "windowsMinimizeEffectNote")
+        tryVerify(function() { return minimizeNote.visible }, 5000)
+        combo.currentIndex = 2
+        combo.activated(2)
+        compare(window.minimizeEffectController.requests, ["magiclamp"])
+        compare(window.minimizeEffectController.effect, "magiclamp")
+        // External KWin updates reflect immediately without calling setEffect again.
+        window.minimizeEffectController.effect = "other"
+        tryCompare(combo, "count", 4)
+        compare(combo.currentIndex, 3)
+        compare(window.minimizeEffectController.requests.length, 1)
     }
     function test_reopeningRestoresEstablishedDefaultSize(): void {
         const window = openWindow()

@@ -9,6 +9,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Expose KWin's global window minimize effect under **Settings → Windows →
+  Minimizing** reusing the shared `KWinMinimizeEffectController`, and reserve
+  submenu chevron width in the dock context menu so **Minimize Windows Using**
+  and **Position on Screen** no longer truncate (`PunchiDockWindowsSettings`,
+  `PunchiSettingsView`, `PunchiSettingsWindow`, `shell.qml`,
+  `PunchiDockContextContent`).
+
 - Accept files dragged onto the dock: an application that opens their type
   receives them, Trash moves them to the trash, and a folder container moves
   them (same filesystem) or copies them (across filesystems) without

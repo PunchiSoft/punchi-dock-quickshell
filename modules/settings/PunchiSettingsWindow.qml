@@ -20,6 +20,7 @@ Window {
     // Native KWin action owner injected by the shell; null keeps the Windows
     // editor button disabled in tests that do not provide one.
     property var tilingEditor: null
+    property var minimizeEffectController: null
     readonly property bool hasPendingChanges: editor.dirty
         || (autostart !== null && autostart.dirty)
     // The settings view builds every page at once. Load it on the first open so
@@ -128,6 +129,7 @@ Window {
                 runningApplications: root.runningApplications
                 systemTray: root.systemTray
                 tilingEditor: root.tilingEditor
+                minimizeEffectController: root.minimizeEffectController
                 hasPendingChanges: root.hasPendingChanges
                 applicationCatalog: root.applicationCatalog
                 onApplyRequested: {

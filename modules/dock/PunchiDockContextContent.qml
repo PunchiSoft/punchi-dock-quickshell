@@ -179,6 +179,8 @@ Item {
         recentContent.visible ? Math.min(recentContent.implicitWidth, Kirigami.Units.gridUnit * 24) + contentPadding * 2 : 0,
         placesContent.visible ? placesContent.implicitWidth + contentPadding * 2 : 0,
         dockBackground ? dockAutoHideAction.implicitWidth + contentPadding * 2 : 0,
+        dockBackground && dockPositionSubmenu.visible ? dockPositionSubmenu.implicitWidth + contentPadding * 2 : 0,
+        dockBackground && minimizeEffectSubmenu.visible ? minimizeEffectSubmenu.implicitWidth + contentPadding * 2 : 0,
         mediaContent.visible ? mediaContent.implicitWidth + contentPadding * 2 : 0,
         windowActionsContent.visible ? windowActionsContent.implicitWidth + contentPadding * 2 : 0,
         canLaunchNewWindow ? newWindowAction.implicitWidth + contentPadding * 2 : 0,
