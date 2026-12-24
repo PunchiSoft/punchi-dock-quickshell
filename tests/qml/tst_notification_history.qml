@@ -131,6 +131,129 @@ TestCase {
         compare(clearSpy.count, 1)
     }
 
+    function test_clickableCardsKeyboardAndLiveUpdates() {
+        const now = 1700000000000
+        const view = createTemporaryObject(historyFixture, test, {
+            active: true,
+            nowMs: now,
+            maxListHeight: 360,
+            entries: [
+                {
+                    id: 50,
+                    appName: "ChatGPT",
+                    appIcon: "chatgpt",
+                    appIconIsFile: false,
+                    desktopEntry: "chatgpt",
+                    hasDefaultAction: true,
+                    isLive: true,
+                    summary: "Live message",
+                    body: "Open exact thread",
+                    createdMs: now - 5000
+                },
+                {
+                    id: 51,
+                    appName: "Firefox",
+                    appIcon: "firefox",
+                    appIconIsFile: false,
+                    desktopEntry: "org.mozilla.firefox",
+                    hasDefaultAction: true,
+                    isLive: false,
+                    summary: "Expired message",
+                    body: "Focus app window",
+                    createdMs: now - 120000
+                },
+                {
+                    id: 52,
+                    appName: "Plain",
+                    appIcon: "",
+                    appIconIsFile: false,
+                    desktopEntry: "",
+                    hasDefaultAction: false,
+                    isLive: false,
+                    summary: "Inert",
+                    body: "No target",
+                    createdMs: now - 240000
+                }
+            ]
+        })
+        verify(view !== null)
+        waitForRendering(view)
+
+        const activateSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "activateRequested" }', test)
+        activateSpy.target = view
+        const removeSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "removeRequested" }', test)
+        removeSpy.target = view
+
+        const liveCard = findChild(view, "notificationHistoryRow-50")
+        const liveClick = findChild(view, "notificationHistoryClick-50")
+        const expiredCard = findChild(view, "notificationHistoryRow-51")
+        const expiredClick = findChild(view, "notificationHistoryClick-51")
+        const inertClick = findChild(view, "notificationHistoryClick-52")
+        verify(liveCard !== null && liveClick !== null && expiredCard !== null && expiredClick !== null && inertClick !== null)
+
+        compare(liveClick.enabled, true)
+        compare(liveClick.cursorShape, Qt.PointingHandCursor)
+        compare(expiredClick.enabled, true)
+        compare(expiredClick.cursorShape, Qt.PointingHandCursor)
+        compare(inertClick.enabled, false)
+        compare(inertClick.cursorShape, Qt.ArrowCursor)
+
+        // Clicking live card with default action requests invokeDefault=true.
+        mouseClick(liveClick, liveClick.width / 2, liveClick.height / 2)
+        compare(activateSpy.count, 1)
+        compare(activateSpy.signalArguments[0][0], 50)
+        compare(activateSpy.signalArguments[0][1], "chatgpt")
+        compare(activateSpy.signalArguments[0][2], true)
+        compare(activateSpy.signalArguments[0][3], true)
+        compare(activateSpy.signalArguments[0][4], "ChatGPT")
+
+        // Clicking expired card falls back to app activation (invokeDefault=false).
+        mouseClick(expiredClick, expiredClick.width / 2, expiredClick.height / 2)
+        compare(activateSpy.count, 2)
+        compare(activateSpy.signalArguments[1][0], 51)
+        compare(activateSpy.signalArguments[1][1], "org.mozilla.firefox")
+        compare(activateSpy.signalArguments[1][2], false)
+        compare(activateSpy.signalArguments[1][3], false)
+
+        // Clicking dismiss X never triggers activateRequested.
+        findChild(view, "notificationHistoryDismiss-51").clicked()
+        compare(removeSpy.count, 1)
+        compare(activateSpy.count, 2)
+
+        // Keyboard Return / Space activates a focused actionable card.
+        liveCard.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(liveCard, "activeFocus", true)
+        keyClick(Qt.Key_Return)
+        compare(activateSpy.count, 3)
+        keyClick(Qt.Key_Space)
+        compare(activateSpy.count, 4)
+
+        // Incremental update flipping isLive to false updates invokeDefaultOnActivate.
+        view.entries = [
+            {
+                id: 50,
+                appName: "ChatGPT",
+                appIcon: "chatgpt",
+                appIconIsFile: false,
+                desktopEntry: "chatgpt",
+                hasDefaultAction: true,
+                isLive: false,
+                summary: "Live message",
+                body: "Open exact thread",
+                createdMs: now - 5000
+            },
+            view.entries[1],
+            view.entries[2]
+        ]
+        waitForRendering(view)
+        mouseClick(liveClick, liveClick.width / 2, liveClick.height / 2)
+        compare(activateSpy.count, 5)
+        compare(activateSpy.signalArguments[4][2], false)
+        compare(activateSpy.signalArguments[4][3], false)
+    }
+
     function test_responsiveHeightClampingWithFiftyEntries() {
         const now = 1700000000000
         const view = createTemporaryObject(historyFixture, test, {

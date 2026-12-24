@@ -19,6 +19,8 @@ Item {
 
     signal dismissRequested(int id)
     signal actionRequested(int id, string actionKey)
+    signal activateApplicationRequested(
+        int id, string desktopEntry, string appName, string appIcon, bool appIconIsFile, bool resident)
 
     readonly property int notificationId: Number(card.entryData.id || 0)
     readonly property int topTailHeight: card.hasTopTail ? card.balloonMetrics.tailHeight : 0
@@ -34,7 +36,11 @@ Item {
     readonly property bool hasAppIcon: !!(card.entryData.appIcon
         && String(card.entryData.appIcon).length > 0)
     readonly property bool appIconIsFile: card.entryData.appIconIsFile === true
+    readonly property string appNameText: String(card.entryData.appName || "")
+    readonly property string desktopEntry: String(card.entryData.desktopEntry || "")
+    readonly property bool resident: card.entryData.resident === true
     readonly property bool hasDefaultAction: card.entryData.hasDefaultAction === true
+    readonly property bool canActivate: card.hasDefaultAction || card.desktopEntry.length > 0
     readonly property string summaryText: String(card.entryData.summary || "")
     readonly property string bodyText: String(card.entryData.body || "")
     readonly property bool hasSummary: card.summaryText.length > 0
@@ -170,9 +176,21 @@ Item {
             MouseArea {
                 objectName: "fallbackPopupBodyClick-" + card.notificationId
                 anchors.fill: parent
-                enabled: card.hasDefaultAction && card.hasTextContent
+                enabled: card.canActivate && card.hasTextContent
                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: card.actionRequested(card.notificationId, "default")
+                onClicked: {
+                    if (card.hasDefaultAction) {
+                        card.actionRequested(card.notificationId, "default")
+                    } else if (card.desktopEntry.length > 0) {
+                        card.activateApplicationRequested(
+                            card.notificationId,
+                            card.desktopEntry,
+                            card.appNameText,
+                            card.hasAppIcon ? String(card.entryData.appIcon) : "",
+                            card.appIconIsFile,
+                            card.resident)
+                    }
+                }
             }
         }
 

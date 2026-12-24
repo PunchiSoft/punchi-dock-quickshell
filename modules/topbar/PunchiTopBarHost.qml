@@ -114,6 +114,11 @@ Item {
                 property string keyLockOsdKind: "caps"
                 property bool keyLockOsdState: false
                 property int keyLockOsdRevision: 0
+                property bool notificationOsdVisible: false
+                property string notificationOsdAppName: ""
+                property string notificationOsdAppIcon: ""
+                property bool notificationOsdAppIconIsFile: false
+                property int notificationOsdRevision: 0
                 readonly property var osdScreen: {
                     const list = runtime.panelScreenPolicy.activeScreens
                     if (root.primaryScreenName.length > 0) {
@@ -147,6 +152,34 @@ Item {
                         }
                     }
                 }
+                readonly property Connections notificationOsdEvents: Connections {
+                    target: runtime.activeServices ? runtime.activeServices : null
+                    ignoreUnknownSignals: true
+                    function onNotificationAppUnavailable(appName, appIcon, appIconIsFile) {
+                        const locked = runtime.activeServices && runtime.activeServices.notificationFallback
+                            ? runtime.activeServices.notificationFallback.screenLocked : false
+                        if (locked || !runtime.osdScreen) return
+                        runtime.notificationOsdAppName = appName
+                        runtime.notificationOsdAppIcon = appIcon
+                        runtime.notificationOsdAppIconIsFile = appIconIsFile
+                        runtime.notificationOsdRevision += 1
+                        runtime.notificationOsdVisible = true
+                    }
+                }
+                readonly property LazyLoader notificationOsdLoader: LazyLoader {
+                    active: runtime.notificationOsdVisible && runtime.osdScreen !== null
+                    component: Component {
+                        PunchiTopBarNotificationOsd {
+                            screen: runtime.osdScreen
+                            appName: runtime.notificationOsdAppName
+                            appIcon: runtime.notificationOsdAppIcon
+                            appIconIsFile: runtime.notificationOsdAppIconIsFile
+                            triggerRevision: runtime.notificationOsdRevision
+                            reducedMotion: root.settings.reducedMotion
+                            onFinished: runtime.notificationOsdVisible = false
+                        }
+                    }
+                }
                 readonly property var fallbackPopups: runtime.activeServices
                     && runtime.activeServices.notificationFallback
                     ? runtime.activeServices.notificationFallback.activePopups : []
@@ -165,9 +198,18 @@ Item {
                                 if (runtime.activeServices && runtime.activeServices.notificationFallback)
                                     runtime.activeServices.notificationFallback.dismissNotification(id)
                             }
-                            onActionRequested: (id, actionKey) => {
+                            onActionRequested: (id, actionKey, sourceWindow) => {
                                 if (runtime.activeServices && runtime.activeServices.notificationFallback)
-                                    runtime.activeServices.notificationFallback.invokeAction(id, actionKey)
+                                    runtime.activeServices.notificationFallback.invokeAction(id, actionKey, sourceWindow)
+                            }
+                            onActivateApplicationRequested: (id, desktopEntry, appName, appIcon, appIconIsFile, resident) => {
+                                if (runtime.activeServices
+                                    && typeof runtime.activeServices.activateNotificationApplication === "function") {
+                                    runtime.activeServices.activateNotificationApplication(
+                                        desktopEntry, appName, appIcon, appIconIsFile)
+                                }
+                                if (!resident && runtime.activeServices && runtime.activeServices.notificationFallback)
+                                    runtime.activeServices.notificationFallback.dismissNotification(id)
                             }
                         }
                     }

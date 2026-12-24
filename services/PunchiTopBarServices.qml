@@ -212,6 +212,49 @@ QtObject {
     function activateDesktopWindow(winId: string, desktopId: string): bool {
         return root.runningApplications ? root.runningApplications.activatePreviewWindow(winId, desktopId) : false
     }
+    signal notificationAppUnavailable(string appName, string appIcon, bool appIconIsFile)
+    signal notificationAppActivated(string desktopId)
+    property var pendingNotificationActivations: ({})
+    // Activate an existing window for a notification's sanitized desktop-entry
+    // hint. Never launches closed applications; reports unavailable/not-found
+    // via notificationAppUnavailable so the panel host can show its OSD.
+    function activateNotificationApplication(
+        desktopId: string, appName: string, appIcon: string, appIconIsFile: bool): int {
+        const id = String(desktopId || "").trim()
+        const safeName = String(appName || "")
+        const safeIcon = String(appIcon || "")
+        const safeIsFile = appIconIsFile === true
+        const activation = root.runningApplications ? root.runningApplications.windowActivation : null
+        if (!id || !activation || typeof activation.requestActivate !== "function") {
+            root.notificationAppUnavailable(safeName, safeIcon, safeIsFile)
+            return 0
+        }
+        const requestId = activation.requestActivate(id)
+        if (requestId <= 0) {
+            root.notificationAppUnavailable(safeName, safeIcon, safeIsFile)
+            return 0
+        }
+        const next = Object.assign({}, root.pendingNotificationActivations)
+        next[requestId] = {desktopId: id, appName: safeName, appIcon: safeIcon, appIconIsFile: safeIsFile}
+        root.pendingNotificationActivations = next
+        return requestId
+    }
+    readonly property Connections notificationActivationChanges: Connections {
+        target: root.runningApplications ? root.runningApplications.windowActivation : null
+        ignoreUnknownSignals: true
+        function onFinished(requestId, desktopId, status) {
+            const intent = root.pendingNotificationActivations[requestId]
+            if (!intent) return
+            const next = Object.assign({}, root.pendingNotificationActivations)
+            delete next[requestId]
+            root.pendingNotificationActivations = next
+            if (status === "activated" || status === "requested") {
+                root.notificationAppActivated(desktopId || intent.desktopId)
+            } else {
+                root.notificationAppUnavailable(intent.appName, intent.appIcon, intent.appIconIsFile)
+            }
+        }
+    }
     function openSettingsModule(module: string): bool {
         return root.tools.openSettingsModule(module)
     }

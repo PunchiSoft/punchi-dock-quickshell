@@ -1540,6 +1540,20 @@ Item {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             active: notificationHistoryPopup.visible || notificationHistoryPopup.openRequested
+            property int pendingActivationRequestId: 0
+            Connections {
+                target: root.controls
+                ignoreUnknownSignals: true
+                function onNotificationAppActivated() {
+                    if (notificationHistoryLoader.pendingActivationRequestId > 0) {
+                        notificationHistoryLoader.pendingActivationRequestId = 0
+                        notificationHistoryPopup.close()
+                    }
+                }
+                function onNotificationAppUnavailable() {
+                    notificationHistoryLoader.pendingActivationRequestId = 0
+                }
+            }
             function focusFirst(): void {
                 if (item && typeof item.focusFirst === "function") item.focusFirst()
             }
@@ -1557,6 +1571,17 @@ Item {
                     onClearAllRequested: {
                         if (root.notificationFallback)
                             root.notificationFallback.clearHistory()
+                    }
+                    onActivateRequested: (id, desktopEntry, invokeDefault, isLive, appName, appIcon, appIconIsFile) => {
+                        if (isLive && invokeDefault && root.notificationFallback) {
+                            root.notificationFallback.invokeAction(id, "default", root.Window.window)
+                            notificationHistoryPopup.close()
+                        } else if (desktopEntry.length > 0 && root.controls
+                            && typeof root.controls.activateNotificationApplication === "function") {
+                            const reqId = root.controls.activateNotificationApplication(
+                                desktopEntry, appName, appIcon, appIconIsFile)
+                            notificationHistoryLoader.pendingActivationRequestId = reqId
+                        }
                     }
                 }
             }

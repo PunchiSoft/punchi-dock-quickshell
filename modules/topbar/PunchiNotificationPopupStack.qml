@@ -18,7 +18,9 @@ PanelWindow {
     property int topMargin: Kirigami.Units.gridUnit * 2
 
     signal dismissRequested(int id)
-    signal actionRequested(int id, string actionKey)
+    signal actionRequested(int id, string actionKey, var sourceWindow)
+    signal activateApplicationRequested(
+        int id, string desktopEntry, string appName, string appIcon, bool appIconIsFile, bool resident)
 
     readonly property PunchiTooltipStyle balloonMetrics: PunchiTooltipStyle {}
     readonly property int cardWidth: Math.round(Kirigami.Units.gridUnit * 21)
@@ -58,7 +60,13 @@ PanelWindow {
                 hasTopTail: cardDelegate.index === 0
                 balloonMetrics: root.balloonMetrics
                 onDismissRequested: function(id) { root.dismissRequested(id) }
-                onActionRequested: function(id, key) { root.actionRequested(id, key) }
+                onActionRequested: function(id, key) {
+                    const win = root.contentItem ? root.contentItem.Window.window : null
+                    root.actionRequested(id, key, win)
+                }
+                onActivateApplicationRequested: function(id, desktopEntry, appName, appIcon, appIconIsFile, resident) {
+                    root.activateApplicationRequested(id, desktopEntry, appName, appIcon, appIconIsFile, resident)
+                }
             }
         }
     }

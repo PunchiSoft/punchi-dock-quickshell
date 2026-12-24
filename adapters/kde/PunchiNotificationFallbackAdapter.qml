@@ -36,8 +36,8 @@ QtObject {
 
     function release(): void { root.server.release() }
     function dismissNotification(id: int): void { root.server.dismissNotification(id) }
-    function invokeAction(id: int, actionKey: string): void {
-        root.server.invokeAction(id, actionKey)
+    function invokeAction(id: int, actionKey: string, sourceWindow = null): void {
+        root.server.invokeAction(id, actionKey, sourceWindow)
     }
     function removeHistoryItem(id: int): void { root.server.removeHistoryItem(id) }
     function markHistoryRead(): void { root.server.markHistoryRead() }
