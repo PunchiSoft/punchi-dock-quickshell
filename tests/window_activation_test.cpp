@@ -489,6 +489,23 @@ private slots:
         QCOMPARE(provider.previewGroupWindows().size(), 2);
         QCOMPARE(provider.previewGroupDesktopId(), QStringLiteral("org.mozilla.firefox"));
     }
+
+    void caseInsensitiveDesktopIdActivationMatchesWindow() {
+        ActivationModel model;
+        model.append(QStringLiteral("com.microsoft.VSCode"), 100);
+        model.append(QStringLiteral("org.kde.kate"), 200);
+        // Case mismatch (e.g. from a notification desktop-entry hint) must still match.
+        QCOMPARE(applicationWindow(model, QStringLiteral("com.microsoft.vscode")).row(), 0);
+        const auto reply = activateWindowRequest(&model, true,
+            command(QStringLiteral("com.microsoft.vscode"), 7));
+        QCOMPARE(reply.value(QStringLiteral("status")).toString(), QStringLiteral("activated"));
+        QCOMPARE(reply.value(QStringLiteral("desktopId")).toString(), QStringLiteral("com.microsoft.vscode"));
+        QCOMPARE(model.activatedRow, 0);
+        // Non-existent IDs still return not-found.
+        const auto missing = activateWindowRequest(&model, true,
+            command(QStringLiteral("org.example.missing"), 8));
+        QCOMPARE(missing.value(QStringLiteral("status")).toString(), QStringLiteral("not-found"));
+    }
 };
 QTEST_GUILESS_MAIN(WindowActivationTest)
 #include "window_activation_test.moc"

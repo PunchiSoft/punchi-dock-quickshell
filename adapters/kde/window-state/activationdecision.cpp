@@ -6,6 +6,22 @@
 #include <cmath>
 
 namespace {
+bool matchesApplicationId(const QStringList &taskIds, const QString &target)
+{
+    for (const QString &candidate : taskIds) {
+        if (candidate.compare(target, Qt::CaseInsensitive) == 0) return true;
+    }
+    return false;
+}
+
+QString resolveApplicationId(const QString &raw)
+{
+    const QString id = normalizedApplicationId(raw);
+    if (id.isEmpty()) return {};
+    const QString resolved = resolvedTaskDesktopId(id, QUrl());
+    return !resolved.isEmpty() ? resolved : id;
+}
+
 QList<QModelIndex> applicationWindows(const QAbstractItemModel &model, const QString &id)
 {
     QList<QModelIndex> windows;
@@ -15,7 +31,7 @@ QList<QModelIndex> applicationWindows(const QAbstractItemModel &model, const QSt
         if (model.data(index, roles.key("IsWindow", -1)).toBool()
             && !model.data(index, roles.key("SkipTaskbar", -1)).toBool()
             && !model.data(index, roles.key("IsGroupParent", -1)).toBool()
-            && taskApplicationIds(model, index, roles).contains(id)) windows.append(index);
+            && matchesApplicationId(taskApplicationIds(model, index, roles), id)) windows.append(index);
     }
     return windows;
 }
@@ -27,7 +43,7 @@ bool applicationStarting(const QAbstractItemModel &model, const QString &id)
     for (int row = 0; row < model.rowCount(); ++row) {
         const auto index = model.index(row, 0);
         if (model.data(index, roles.key("IsStartup", -1)).toBool()
-            && taskApplicationIds(model, index, roles).contains(id)) return true;
+            && matchesApplicationId(taskApplicationIds(model, index, roles), id)) return true;
     }
     return false;
 }
@@ -43,7 +59,7 @@ bool supportsWindowActivation(const QAbstractItemModel *model)
 
 QModelIndex applicationWindow(const QAbstractItemModel &model, const QString &desktopId)
 {
-    const QString id = normalizedApplicationId(desktopId);
+    const QString id = resolveApplicationId(desktopId);
     if (id.isEmpty() || model.rowCount() > 4096) return {};
     const auto roles = model.roleNames();
     if (!roles.values().contains("IsWindow")) return {};
@@ -148,11 +164,12 @@ QJsonObject activateWindowRequest(QAbstractItemModel *model, bool available, con
         if (!available || !supportsWindowActivation(model)) status = QStringLiteral("unavailable");
         else {
             auto index = applicationWindow(*model, id);
-            if (!index.isValid()) status = !newInstance && applicationStarting(*model, id)
+            const QString resolvedId = resolveApplicationId(id);
+            if (!index.isValid()) status = !newInstance && applicationStarting(*model, resolvedId)
                 ? QStringLiteral("starting") : QStringLiteral("not-found");
             else {
                 const auto roles = model->roleNames();
-                const auto windows = applicationWindows(*model, id);
+                const auto windows = applicationWindows(*model, resolvedId);
                 const bool active = model->data(index, roles.key("IsActive", -1)).toBool()
                     && !model->data(index, roles.key("IsMinimized", -1)).toBool();
                 // Native indices are selected afresh; no IDs or cycle cache leave KDE.
