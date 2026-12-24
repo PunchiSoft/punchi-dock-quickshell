@@ -90,6 +90,76 @@ private slots:
         QVERIFY(!launcher.canOpenUrls(QStringLiteral("punchi-default-manager"),
             {QUrl(QStringLiteral("https://example.org/a.png"))}));
     }
+    void escapedPercentFieldCodeIsRejected() {
+        const QString applications = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QStringLiteral("/applications");
+        QVERIFY(QDir().mkpath(applications));
+        write(applications + QStringLiteral("/punchi-escaped-percent.desktop"),
+            "[Desktop Entry]\nType=Application\nName=Escaped percent\nCategories=FileManager;\n"
+            "MimeType=inode/directory;\nStartupNotify=false\nExec=/bin/true %%f\n");
+        DesktopLauncher launcher;
+        QVERIFY(!launcher.canOpenUrls(QStringLiteral("punchi-escaped-percent"), {m_folder}));
+    }
+    void bareStringsAndOversizedBatchesAreRejected() {
+        DesktopLauncher launcher;
+        QVERIFY(!launcher.canOpenUrls(QStringLiteral("punchi-default-manager"),
+            {m_file.toString()}));
+        QVERIFY(!launcher.canTrashUrls({m_file.toString()}));
+        QVERIFY(!launcher.canTransferUrls({m_file.toString()}, m_folder));
+        QVariantList tooMany;
+        for (int i = 0; i < 257; ++i) tooMany.append(m_file);
+        QVERIFY(!launcher.canOpenUrls(QStringLiteral("punchi-default-manager"), tooMany));
+        QVERIFY(!launcher.canTrashUrls(tooMany));
+        QVERIFY(!launcher.canTransferUrls(tooMany, m_folder));
+    }
+    void folderUrlRequiresKnownIdOrAbsolutePath() {
+        DesktopLauncher launcher;
+        QCOMPARE(launcher.folderUrl(QStringLiteral("home"), QString()),
+            QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)));
+        QCOMPARE(launcher.folderUrl(QStringLiteral("downloads"), QString()),
+            QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)));
+        QVERIFY(launcher.folderUrl(QStringLiteral("unknown-id"), QString()).isEmpty());
+        QVERIFY(launcher.folderUrl(QStringLiteral("custom"), QStringLiteral("relative/path")).isEmpty());
+        QCOMPARE(launcher.folderUrl(QStringLiteral("custom"), m_owned.path() + QStringLiteral("/folder/..")),
+            QUrl::fromLocalFile(QDir::cleanPath(m_owned.path())));
+    }
+    void trashValidationRejectsMissingAndTrashScheme() {
+        DesktopLauncher launcher;
+        QVERIFY(launcher.canTrashUrls({m_file}));
+        QVERIFY(!launcher.canTrashUrls({QUrl::fromLocalFile(m_owned.filePath(QStringLiteral("missing.txt")))}));
+        QVERIFY(!launcher.canTrashUrls({QUrl(QStringLiteral("trash:/item"))}));
+    }
+    void transferValidationAndAutoRename() {
+        DesktopLauncher launcher;
+        const QString sourcePath = m_owned.filePath(QStringLiteral("note.txt"));
+        write(sourcePath, "incoming");
+        const QUrl sourceUrl = QUrl::fromLocalFile(sourcePath);
+        const QString targetDir = m_owned.filePath(QStringLiteral("dest"));
+        QVERIFY(QDir().mkdir(targetDir));
+        const QUrl targetUrl = QUrl::fromLocalFile(targetDir);
+        const QString existingPath = targetDir + QStringLiteral("/note.txt");
+        write(existingPath, "existing");
+
+        // Same directory, self, child, root "/", remote schemes, and symlinks to ancestors are rejected.
+        QVERIFY(!launcher.canTransferUrls({sourceUrl}, QUrl::fromLocalFile(m_owned.path())));
+        QVERIFY(!launcher.canTransferUrls({m_folder}, m_folder));
+        QVERIFY(!launcher.canTransferUrls({QUrl::fromLocalFile(m_owned.path())}, m_folder));
+        QVERIFY(!launcher.canTransferUrls({QUrl::fromLocalFile(QStringLiteral("/"))}, targetUrl));
+        QVERIFY(!launcher.canTransferUrls({QUrl(QStringLiteral("https://example.org/file.txt"))}, targetUrl));
+        QVERIFY(!launcher.canTransferUrls({QUrl(QStringLiteral("trash:/file.txt"))}, targetUrl));
+        const QString linkPath = m_owned.filePath(QStringLiteral("parent-link"));
+        QVERIFY(QFile::link(m_owned.path(), linkPath));
+        QVERIFY(!launcher.canTransferUrls({QUrl::fromLocalFile(linkPath)}, targetUrl));
+
+        // Transferring into a folder with a colliding name preserves the existing file and auto-renames.
+        QVERIFY(launcher.canTransferUrls({sourceUrl}, targetUrl));
+        QVERIFY(launcher.transferUrls({sourceUrl}, targetUrl));
+        QTRY_VERIFY(!QFileInfo::exists(sourcePath));
+        QTRY_VERIFY(QDir(targetDir).entryList(QDir::Files).size() == 2);
+        QFile existingFile(existingPath);
+        QVERIFY(existingFile.open(QIODevice::ReadOnly));
+        QCOMPARE(existingFile.readAll(), QByteArray("existing"));
+    }
 };
 QTEST_MAIN(DesktopLauncherDropTest)
 #include "desktop_launcher_drop_test.moc"

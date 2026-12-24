@@ -273,15 +273,34 @@ void DesktopLauncher::startJob(const KService::Ptr &service, const QString &desk
     job->start();
 }
 
+constexpr int kMaxDropUrls = 256;
+
 QList<QUrl> DesktopLauncher::toUrls(const QVariantList &values)
 {
+    if (values.isEmpty() || values.size() > kMaxDropUrls) return {};
     QList<QUrl> urls;
+    urls.reserve(values.size());
     for (const auto &value : values) {
-        const QUrl url = value.userType() == QMetaType::QUrl ? value.toUrl() : QUrl(value.toString());
+        if (value.metaType().id() != QMetaType::QUrl) return {};
+        const QUrl url = value.toUrl();
         if (!url.isValid() || url.isEmpty()) return {};
         urls.append(url);
     }
     return urls;
+}
+
+static bool execAcceptsFiles(const QString &exec)
+{
+    for (int i = 0; i + 1 < exec.size(); ++i) {
+        if (exec.at(i) != QLatin1Char('%')) continue;
+        const QChar next = exec.at(i + 1);
+        // "%%" is a literal percent in the Desktop Entry specification.
+        if (next == QLatin1Char('%')) { ++i; continue; }
+        if (next == QLatin1Char('f') || next == QLatin1Char('F')
+            || next == QLatin1Char('u') || next == QLatin1Char('U'))
+            return true;
+    }
+    return false;
 }
 
 // The whole command without field codes. Comparing only the first word would
@@ -315,10 +334,9 @@ bool DesktopLauncher::canOpenUrls(const QString &desktopId, const QVariantList &
 {
     const auto urls = toUrls(values);
     const auto service = resolve(desktopId);
-    if (urls.isEmpty() || urls.size() > 256 || !service) return false;
+    if (urls.isEmpty() || !service) return false;
     // Without %f/%F/%u/%U the application would ignore the files.
-    static const QRegularExpression fileArgument(QStringLiteral("%[fFuU]"));
-    if (!service->exec().contains(fileArgument)) return false;
+    if (!execAcceptsFiles(service->exec())) return false;
     // A file manager takes anything that lives in a folder it can list.
     if (isFileManager(service))
         return std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &url) { return KProtocolManager::supportsListing(url); });
@@ -406,17 +424,14 @@ bool DesktopLauncher::canTransferUrls(const QVariantList &values, const QUrl &de
     if (target.isEmpty()) return false;
     bool anyElsewhere = false;
     for (const auto &url : urls) {
-        if (!url.isValid() || url.scheme() == QLatin1String("trash")) return false;
-        if (url.isLocalFile()) {
-            const QFileInfo info(url.toLocalFile());
-            const QString source = info.canonicalFilePath();
-            if (source.isEmpty()) return false;
-            // A folder cannot be copied into itself.
-            if (target == source || target.startsWith(source + QLatin1Char('/'))) return false;
-            if (QFileInfo(info.absolutePath()).canonicalFilePath() != target) anyElsewhere = true;
-        } else {
-            anyElsewhere = true;
-        }
+        if (!url.isValid() || !url.isLocalFile()) return false;
+        const QFileInfo info(url.toLocalFile());
+        const QString source = info.canonicalFilePath();
+        if (source.isEmpty()) return false;
+        // A folder cannot be copied into itself (handle "/" without producing "//").
+        const QString sourcePrefix = source.endsWith(QLatin1Char('/')) ? source : source + QLatin1Char('/');
+        if (target == source || target.startsWith(sourcePrefix)) return false;
+        if (QFileInfo(info.absolutePath()).canonicalFilePath() != target) anyElsewhere = true;
     }
     return anyElsewhere;
 }
@@ -424,19 +439,25 @@ bool DesktopLauncher::canTransferUrls(const QVariantList &values, const QUrl &de
 QUrl DesktopLauncher::folderUrl(const QString &containerId, const QString &path) const
 {
     if (!path.isEmpty()) return QDir::isAbsolutePath(path) ? QUrl::fromLocalFile(QDir::cleanPath(path)) : QUrl();
-    return QUrl::fromLocalFile(QStandardPaths::writableLocation(containerId == QLatin1String("home")
-        ? QStandardPaths::HomeLocation : QStandardPaths::DownloadLocation));
+    if (containerId == QLatin1String("home"))
+        return QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::HomeLocation));
+    if (containerId == QLatin1String("downloads"))
+        return QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+    return {};
 }
 
 bool DesktopLauncher::transferUrls(const QVariantList &values, const QUrl &destination)
 {
     if (!canTransferUrls(values, destination)) return false;
     const auto urls = toUrls(values);
-    // Move within one filesystem, copy across filesystems or from remote URLs.
+    // Move within one known filesystem; copy across filesystems or when rootPath is unknown.
     const QString target = QStorageInfo(destination.toLocalFile()).rootPath();
-    bool copy = false;
-    for (const auto &url : urls) {
-        if (!url.isLocalFile() || QStorageInfo(url.toLocalFile()).rootPath() != target) { copy = true; break; }
+    bool copy = target.isEmpty();
+    if (!copy) {
+        for (const auto &url : urls) {
+            const QString sourceRoot = QStorageInfo(url.toLocalFile()).rootPath();
+            if (!url.isLocalFile() || sourceRoot.isEmpty() || sourceRoot != target) { copy = true; break; }
+        }
     }
     KIO::CopyJob *job = copy ? KIO::copy(urls, destination) : KIO::move(urls, destination);
     // An existing name gets a new one ("file (1).txt"); nothing is overwritten.
