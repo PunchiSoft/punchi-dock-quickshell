@@ -321,6 +321,13 @@ TestCase {
         const submenu = findChild(content, "minimizeEffectSubmenu")
         verify(submenu !== null)
         compare(submenu.visible, true)
+        verify(content.implicitWidth >= submenu.implicitWidth + content.contentPadding * 2 - 1,
+            "Context menu truncated Minimize Windows Using submenu row: "
+            + content.implicitWidth + " < " + (submenu.implicitWidth + content.contentPadding * 2))
+        const positionSubmenu = findChild(content, "dockPositionSubmenu")
+        verify(positionSubmenu !== null)
+        verify(content.implicitWidth >= positionSubmenu.implicitWidth + content.contentPadding * 2 - 1,
+            "Context menu truncated Position on Screen submenu row")
         const effectSpy = createTemporaryQmlObject(
             'import QtTest; SignalSpy { signalName: "minimizeEffectRequested" }', test)
         effectSpy.target = content

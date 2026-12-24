@@ -135,6 +135,6 @@ ShellRoot {
         primaryScreenName: nativeScreens.primaryName
         runningApplications: dockServices.runningApplications
         systemTray: topBarHost.trayService
-        tilingEditor: nativeTilingEditor
+        tilingEditor: nativeTilingEditor; minimizeEffectController: dockServices.minimizeEffects
     }
 }
