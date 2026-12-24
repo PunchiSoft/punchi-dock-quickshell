@@ -164,6 +164,15 @@ PanelWindow {
         id: applicationLauncher
         activationItem: view
     }
+    PunchiApplicationContextService {
+        id: quickAppContext
+        entries: root.services ? root.services.applicationCatalog : null
+        adapter: applicationLauncher
+        settings: root.settings
+        onRequestRejected: function(appId) {
+            console.warn("Punchi Dock Quickshell: quick app context request rejected:", appId)
+        }
+    }
     LazyLoader {
         id: audioMixerLoader
         active: view.visible && view.audioDetailActive
@@ -291,9 +300,14 @@ PanelWindow {
             if (root.services) root.services.activateDesktopWindow(winId, desktopId)
         }
         controlCenterPinnedApps: root.settings ? root.settings.controlCenterPinnedApps : []
+        quickAppContextService: quickAppContext
         onControlCenterQuickAppLaunchRequested: desktopId => {
             if (!applicationLauncher.launch(desktopId))
                 console.warn("Punchi Dock Quickshell: quick app launch rejected", desktopId)
+        }
+        onControlCenterQuickAppActionRequested: function(desktopId, actionId) {
+            if (!applicationLauncher.launchAction(desktopId, actionId))
+                console.warn("Punchi Dock Quickshell: quick app action rejected", desktopId, actionId)
         }
         onControlCenterQuickAppPinRequested: desktopId => {
             if (root.settings) root.settings.addControlCenterApp(desktopId)

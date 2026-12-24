@@ -41,7 +41,7 @@ ColumnLayout {
     signal hotspotConfigRequested()
     signal quickAppPickerRequested(Item anchor)
     signal quickAppLaunchRequested(string desktopId)
-    signal quickAppRemoveRequested(string desktopId)
+    signal quickAppContextRequested(string desktopId, string title, Item anchor, point position, int focusReason)
     signal configureRequested()
 
     readonly property var builtInIds: ["dnd", "storage", "inhibit", "display", "screenshot", "record", "desktopPeek", "airplane", "hotspot"]
@@ -377,7 +377,7 @@ ColumnLayout {
                     || tile.isAirplane || tile.isHotspot
                 Accessible.checked: tile.isDnd ? tile.dndManualActive : tile.tileActive
                 Accessible.description: tile.isApp
-                    ? qsTr("Quick launch app · Right-click or press Menu to remove")
+                    ? qsTr("Quick launch app · Right-click or press Menu for options")
                     : tile.isDisplay
                         ? qsTr("Open display mode selector · Right-click for Display Configuration")
                     : tile.isHotspot
@@ -401,11 +401,13 @@ ColumnLayout {
                 TapHandler {
                     enabled: tile.isDnd || tile.isDisplay || tile.isApp || tile.isHotspot
                     acceptedButtons: Qt.RightButton
-                    onTapped: {
+                    onTapped: function(eventPoint) {
                         if (tile.isDnd) root.entryRequested("dnd", tile)
                         else if (tile.isDisplay) root.displaySettingsRequested()
                         else if (tile.isHotspot) root.hotspotConfigRequested()
-                        else if (tile.isApp) root.quickAppRemoveRequested(tile.desktopId)
+                        else if (tile.isApp)
+                            root.quickAppContextRequested(tile.desktopId, tile.label, tile,
+                                eventPoint.position, Qt.MouseFocusReason)
                     }
                 }
                 Keys.onLeftPressed: event => { event.accepted = root.focusTile(position - 1, -1) }
@@ -419,7 +421,9 @@ ColumnLayout {
                         if (tile.isDnd) root.entryRequested("dnd", tile)
                         else if (tile.isDisplay) root.displaySettingsRequested()
                         else if (tile.isHotspot) root.hotspotConfigRequested()
-                        else if (tile.isApp) root.quickAppRemoveRequested(tile.desktopId)
+                        else if (tile.isApp)
+                            root.quickAppContextRequested(tile.desktopId, tile.label, tile,
+                                Qt.point(tile.width / 2, tile.height / 2), Qt.TabFocusReason)
                         event.accepted = true
                     }
                 }

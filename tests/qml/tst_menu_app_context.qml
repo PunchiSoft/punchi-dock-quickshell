@@ -108,6 +108,16 @@ TestCase {
         compare(row(context, "contextRowNewWindow").visible, false)
         compare(row(context, "contextRowPin").visible, false)
         compare(row(context, "contextRowEditApplication").visible, false)
+        compare(row(context, "contextRowRemoveFromControlCenter").visible, false)
+
+        context.canRemoveFromControlCenter = true
+        tryCompare(row(context, "contextRowRemoveFromControlCenter"), "visible", true)
+        const removeSpy = createTemporaryQmlObject('import QtTest; SignalSpy { signalName: "removeFromControlCenterRequested" }', test)
+        removeSpy.target = context
+        row(context, "contextRowRemoveFromControlCenter").clicked()
+        compare(removeSpy.count, 1)
+        context.canRemoveFromControlCenter = false
+        tryCompare(row(context, "contextRowRemoveFromControlCenter"), "visible", false)
 
         context.canPin = true
         tryCompare(row(context, "contextRowPin"), "visible", true)

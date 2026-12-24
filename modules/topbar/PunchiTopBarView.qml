@@ -221,6 +221,8 @@ Item {
             popup.primaryWidth + margin * 2, popup.primaryHeight + margin * 2)
     }
     readonly property rect submenuRegion: {
+        if (quickAppContextPopup.visible)
+            return Qt.rect(0, 0, root.width, root.height)
         if (menuPopup.openRequested && root.menuContent && root.menuContent.lateralRecent) {
             const rect = root.menuContent.recentPanelRect
             return root.popupRect(menuPopup.x + menuPopup.inset + rect.x,
@@ -261,7 +263,11 @@ Item {
     signal desktopWindowActivateRequested(string winId, string desktopId)
     property bool multipleScreens: false
     property var controlCenterPinnedApps: []
+    property var quickAppContextService: null
+    property string quickAppContextDesktopId: ""
+    property Item quickAppContextAnchor: null
     signal controlCenterQuickAppLaunchRequested(string desktopId)
+    signal controlCenterQuickAppActionRequested(string desktopId, string actionId)
     signal controlCenterQuickAppPinRequested(string desktopId)
     signal controlCenterQuickAppRemoveRequested(string desktopId)
     signal aboutRequested()
@@ -301,8 +307,34 @@ Item {
             trayMenuPopup.close()
         }
     }
+    function openQuickAppContext(desktopId: string, title: string, anchor: Item, position: point, focusReason: int): void {
+        if (!anchor || desktopId.length === 0) return
+        root.quickAppContextDesktopId = desktopId
+        root.quickAppContextAnchor = anchor
+        if (root.quickAppContextService && typeof root.quickAppContextService.selectByDesktopId === "function")
+            root.quickAppContextService.selectByDesktopId(desktopId)
+        quickAppContext.initialFocusReason = focusReason
+        quickAppContextPopup.open()
+        quickAppContext.openFor(anchor, title, position)
+    }
+    function closeQuickAppContext(restoreFocus): void {
+        if (!quickAppContextPopup.visible && !quickAppContext.visible) return
+        const anchor = root.quickAppContextAnchor
+        const reason = quickAppContext.initialFocusReason
+        root.quickAppContextDesktopId = ""
+        root.quickAppContextAnchor = null
+        quickAppContext.close(false)
+        quickAppContextPopup.close()
+        if (restoreFocus !== false) {
+            if (anchor && anchor.visible && anchor.enabled)
+                anchor.forceActiveFocus(reason)
+            else if (root.controlsCard && typeof root.controlsCard.focusFirst === "function")
+                root.controlsCard.focusFirst()
+        }
+    }
     function closePopups(): void {
         root.cancelPendingTrayMenu()
+        root.closeQuickAppContext(false)
         notificationHistoryPopup.suppressFocusRestore = true
         notificationHistoryPopup.close()
         trayMenuPopup.suppressFocusRestore = true
@@ -317,6 +349,7 @@ Item {
     }
     function preparePopupSwitch(next: var): void {
         if (next !== trayMenuPopup) root.cancelPendingTrayMenu()
+        root.closeQuickAppContext(false)
         // A fading card stays mapped but must not take back the new card's focus.
         for (const popup of [menuPopup, quickControlsPopup, calendarPopup, entryPopup, trayMenuPopup, trayOverflowPopup, notificationHistoryPopup]) {
             if (popup === next || !popup.visible) continue
@@ -1018,6 +1051,7 @@ Item {
         id: quickControlsPopup
         objectName: "topBarQuickControlsPopup"
         keepOpen: root.controlCenterKeepOpen
+        escapeOwnedByChild: quickAppContextPopup.visible
         property var pendingCapture: null
         property bool pendingDisplayOsd: false
         parent: root
@@ -1164,8 +1198,10 @@ Item {
                         root.closePopups()
                         root.controlCenterQuickAppLaunchRequested(desktopId)
                     }
+                    onQuickAppContextRequested: function(desktopId, title, anchor, position, focusReason) {
+                        root.openQuickAppContext(desktopId, title, anchor, position, focusReason)
+                    }
                     onQuickAppPinRequested: desktopId => root.controlCenterQuickAppPinRequested(desktopId)
-                    onQuickAppRemoveRequested: desktopId => root.controlCenterQuickAppRemoveRequested(desktopId)
                     onSettingsRequested: function(module) {
                         root.closePopups()
                         root.settingsModuleRequested(module)
@@ -1174,6 +1210,7 @@ Item {
             }
         }
         onClosed: {
+            root.closeQuickAppContext(false)
             if (root.controlsCard) root.controlsCard.resetDetail()
             const recording = quickControlsPopup.pendingCapture
             quickControlsPopup.pendingCapture = null
@@ -1618,6 +1655,97 @@ Item {
                             notificationHistoryLoader.pendingActivationRequestId = reqId
                         }
                     }
+                }
+            }
+        }
+    }
+    Popup {
+        id: quickAppContextPopup
+        objectName: "controlCenterQuickAppContextPopup"
+        parent: root
+        x: 0
+        y: 0
+        width: root.width
+        height: root.height
+        padding: 0
+        modal: false
+        focus: true
+        background: null
+        closePolicy: Popup.NoAutoClose
+        enter: null
+        exit: null
+        contentItem: Item {
+            width: root.width
+            height: root.height
+            PunchiPopupAppContext {
+                id: quickAppContext
+                objectName: "controlCenterQuickAppContext"
+                anchors.fill: parent
+                motionEnabled: !root.reducedMotion
+                textShadow: false
+                actions: root.quickAppContextService ? root.quickAppContextService.actions : []
+                recentDocuments: root.quickAppContextService ? root.quickAppContextService.recentDocuments : null
+                places: root.quickAppContextService ? root.quickAppContextService.places : null
+                usesPlaces: !!(root.quickAppContextService && root.quickAppContextService.usesPlaces)
+                canLaunchNewWindow: !!(root.quickAppContextService && root.quickAppContextService.canLaunchNewWindow)
+                canPin: !!(root.quickAppContextService && root.quickAppContextService.canPin)
+                pinned: !!(root.quickAppContextService && root.quickAppContextService.pinned)
+                canEditApplication: !!(root.quickAppContextService && root.quickAppContextService.canEditApplication)
+                canRemoveFromControlCenter: root.quickAppContextDesktopId.length > 0
+                onClosed: root.closeQuickAppContext(true)
+                onSecondaryClickOutside: root.closeQuickAppContext(true)
+                onLaunchRequested: {
+                    const desktopId = root.quickAppContextDesktopId
+                    root.closePopups()
+                    if (desktopId.length > 0) root.controlCenterQuickAppLaunchRequested(desktopId)
+                }
+                onActionRequested: function(actionId) {
+                    const desktopId = root.quickAppContextDesktopId
+                    root.closePopups()
+                    if (desktopId.length > 0) root.controlCenterQuickAppActionRequested(desktopId, actionId)
+                }
+                onNewWindowRequested: {
+                    if (root.quickAppContextService) root.quickAppContextService.openNewWindow()
+                    root.closePopups()
+                }
+                onPlaceRequested: function(resource) {
+                    if (root.quickAppContextService) root.quickAppContextService.openPlace(resource)
+                    root.closePopups()
+                }
+                onMorePlacesRequested: {
+                    if (root.quickAppContextService) root.quickAppContextService.showMorePlaces()
+                }
+                onPlacesGroupRequested: function(group) {
+                    if (root.quickAppContextService) root.quickAppContextService.enterPlacesGroup(group)
+                }
+                onPlacesBackRequested: {
+                    if (root.quickAppContextService) root.quickAppContextService.leavePlacesGroup()
+                }
+                onRecentRequested: function(resource) {
+                    if (root.quickAppContextService) root.quickAppContextService.openRecent(resource)
+                    root.closePopups()
+                }
+                onForgetRecentRequested: {
+                    if (root.quickAppContextService) root.quickAppContextService.forgetRecent()
+                }
+                onPinRequested: {
+                    if (root.quickAppContextService) root.quickAppContextService.pin()
+                    root.closeQuickAppContext(true)
+                }
+                onUnpinRequested: {
+                    if (root.quickAppContextService) root.quickAppContextService.unpin()
+                    root.closeQuickAppContext(true)
+                }
+                onEditApplicationRequested: {
+                    if (root.quickAppContextService) root.quickAppContextService.editApplication()
+                    root.closePopups()
+                }
+                onRemoveFromControlCenterRequested: {
+                    const desktopId = root.quickAppContextDesktopId
+                    root.closeQuickAppContext(false)
+                    if (desktopId.length > 0) root.controlCenterQuickAppRemoveRequested(desktopId)
+                    if (root.controlsCard && typeof root.controlsCard.focusFirst === "function")
+                        root.controlsCard.focusFirst()
                 }
             }
         }

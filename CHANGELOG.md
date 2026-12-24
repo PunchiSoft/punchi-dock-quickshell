@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Replace immediate removal on right-click or Menu key for Control centre
+  quick-launch app tiles with the shared native application context menu
+  (`PunchiPopupAppContext`, `PunchiMenuAppContext`,
+  `PunchiApplicationContextService`), adding an explicit **Remove from Control
+  centre** action while keeping **Pin to Dock** / **Unpin from Dock** distinct.
+
 - Fix the **Keyboard layout**, **Camera**, **KDE Connect**, **Plasma Vault** and
   **Printers** balloons, which showed no entries because their services rejected
   the lists from the native adapters.
