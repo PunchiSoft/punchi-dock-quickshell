@@ -407,6 +407,29 @@ TestCase {
         compare(note.text, "")
     }
 
+    function test_languageSelectorEditsTheDraftAndRespectsCancel(): void {
+        const window = openWindow()
+        window.settings.availableLanguages = [{code: "es", label: "Español"}]
+        window.settings.activeLanguage = "es"
+        const view = control(window, "dockSettingsView")
+        const selector = control(window, "languageModeSelector")
+        const note = control(window, "languageModeNote")
+        verify(selector !== null && note !== null)
+        compare(selector.currentIndex, 0)
+        compare(selector.count, 3)
+        compare(note.visible, true)
+        selector.activated(2)
+        compare(view.settings.languageMode, "es")
+        compare(window.settings.languageMode, "auto")
+        compare(note.visible, false)
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.languageMode, "es")
+        selector.activated(1)
+        keyClick(Qt.Key_Escape)
+        tryCompare(window, "visible", false)
+        compare(window.settings.languageMode, "es")
+    }
+
     function test_applyAcceptCloseAndKeyboard(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")

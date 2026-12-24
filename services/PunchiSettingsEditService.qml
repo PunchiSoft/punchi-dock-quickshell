@@ -74,6 +74,7 @@ QtObject {
     }
     readonly property Connections changes: Connections {
         target: root.settings
+        function onLanguageModeChanged() { root.synchronize() }
         function onDownloadsViewChanged() { root.synchronize() }
         function onDockEdgeChanged() { root.synchronize() }
         function onEdgeMarginChanged() { root.synchronize() }
@@ -102,6 +103,16 @@ QtObject {
         function onMenuShowDockButtonChanged() { root.synchronize() }
         // A bulk restore emits one notification after every property settled.
         function onProfileApplied() { root.synchronize() }
+    }
+    readonly property Binding availableLanguagesMirror: Binding {
+        target: root.draft
+        property: "availableLanguages"
+        value: root.settings.availableLanguages
+    }
+    readonly property Binding activeLanguageMirror: Binding {
+        target: root.draft
+        property: "activeLanguage"
+        value: root.settings.activeLanguage
     }
     readonly property Connections draftChanges: Connections {
         target: root.draft

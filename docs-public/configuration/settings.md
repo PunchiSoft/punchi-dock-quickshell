@@ -12,7 +12,7 @@ hover the dock to check the pending zoom. The preview is not saved:
 | Category | Holds |
 | --- | --- |
 | **Items** | The pinned item list, Add Item, ordering, item configuration and removal |
-| **General** | Icon size, magnification, window-preview geometry, bounce, minimize reaction, reduced motion, position, visibility, screens and desktops, updates and autostart |
+| **General** | Startup, interface language, shared system updates, and animations |
 | **Windows** | The button that opens KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations, and the Fan shape |
 | **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
@@ -26,6 +26,12 @@ launch an application; only accepting the modal adds it to the pending draft.
 Removing a user folder removes its descriptor, never the directory or its
 contents. Up/down keyboard navigation selects list entries, and action activation
 changes the pending draft.
+
+**General -> Language** selects the interface language (`Automatic` by default,
+`English`, or any discovered catalog such as `Español`). In `Automatic` mode,
+regional variants such as `es_CL`, `es_AR`, `es_MX`, `es_ES`, and `es_419`
+resolve to the single universal Spanish catalog (`punchi_es.qm`), falling back to
+English when no catalog matches. Changes apply live without a restart.
 
 **General -> Window previews** chooses *Expand width and height* (default),
 *Expand width only*, or *Off* to disable in-dock window previews. The choice

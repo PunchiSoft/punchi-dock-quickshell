@@ -9,6 +9,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add auto-detecting runtime localization with a universal Spanish (`es`)
+  catalog, a `Language` selector in **Settings → General**, and strict catalog
+  validation (`TranslationController`, `PunchiDockLanguageSettings`,
+  `translations/punchi_es.ts`, `tests/localization_test.py`,
+  `tests/translation_controller_test.cpp`). In **Automatic** mode, regional
+  Spanish locales (`es_CL`, `es_AR`, `es_MX`, `es_ES`, `es_419`) resolve to the
+  single universal `punchi_es.qm` catalog and fall back to English when no
+  catalog matches. The validator rejects `i18n*()` calls, duplicate keys,
+  unfinished or empty entries, placeholder mismatches, and confirms line shifts
+  produce byte-identical `.qm` output.
+
 - Wait for the real backend reply when clicking **Media → Focus**, use a
   non-minimizing `WindowActivation::requestFocus()` request, and try the
   normalized player name once if the MPRIS `desktopEntry` returns `not-found`

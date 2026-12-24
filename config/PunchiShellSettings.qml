@@ -22,6 +22,16 @@ QtObject {
     readonly property var defaultProfile: PunchiDefaultProfile.fresh()
     property bool bulkChange: false
     signal profileApplied()
+    property string languageMode: defaultProfile.languageMode
+    onLanguageModeChanged: {
+        if (languageMode !== "auto" && languageMode !== "en"
+                && !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageMode))
+            languageMode = defaultProfile.languageMode
+    }
+    // Transient catalog metadata published by Native.TranslationController.
+    // Deliberately omitted from snapshot() and restore().
+    property var availableLanguages: []
+    property string activeLanguage: "en"
     property int sizePercent: defaultProfile.sizePercent
     // Transient appearance preview owned by the settings editor. These values
     // are deliberately not part of snapshot() or restore(): the dock can show
@@ -593,7 +603,7 @@ QtObject {
     }
 
     function snapshot(): var {
-        return {version: 24, downloadsView, containers, dockEdge, edgeMargin, panelMode, screenMode, selectedScreens,
+        return {version: 24, languageMode, downloadsView, containers, dockEdge, edgeMargin, panelMode, screenMode, selectedScreens,
             desktopMode, selectedDesktops, activityMode, selectedActivities, runningMarkersFollowDesktop,
             avoidInnerEdgeAutoHide, topBarEnabled, notificationFallbackEnabled,
             notificationFallbackHistoryEnabled, topBarVisibility, topBarOverMenu,
@@ -631,6 +641,12 @@ QtObject {
         let applied = false
         try {
             if (!data || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].indexOf(data.version) < 0) return false
+            if (typeof data.languageMode === "string"
+                    && (data.languageMode === "auto" || data.languageMode === "en"
+                        || /^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(data.languageMode)))
+                languageMode = data.languageMode
+            else if (data.languageMode === undefined)
+                languageMode = defaultProfile.languageMode
             const hasLegacyDownloadsView = PunchiDockItemIds.validLayout(data.downloadsView)
             const legacyDownloadsView = hasLegacyDownloadsView ? data.downloadsView : downloadsView
             if (PunchiDockItemIds.validContainers(data.containers)) {

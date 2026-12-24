@@ -49,6 +49,10 @@ const launchers = [
 
 const profile = {
     version: 24,
+    // Interface language: "auto" matches the desktop locale (normalizing
+    // regional Spanish variants like es_CL/es_AR/es_MX to punchi_es.qm), "en"
+    // forces English, or an explicit discovered catalog code such as "es".
+    languageMode: "auto",
     downloadsView: "grid",
     dockEdge: "bottom",
     // Distance in logical pixels between the dock and its screen edge. It moves

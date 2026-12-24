@@ -45,6 +45,22 @@ Scope {
     // The owned settings file goes through the same bounded, regular-file-only
     // reader as imported profiles; FileView remains the atomic writer.
     readonly property var reader: Native.ProfileFile {}
+    readonly property string translationsDir: {
+        const overrideDir = Quickshell.env("PUNCHI_TRANSLATIONS_DIR")
+        return overrideDir && overrideDir.length > 0
+            ? overrideDir
+            : Qt.resolvedUrl("../translations").toString()
+    }
+    readonly property var translator: Native.TranslationController {
+        translationsDir: root.translationsDir
+        languageMode: root.settings.languageMode
+        onAvailableLanguagesChanged: root.settings.availableLanguages = availableLanguages
+        onActiveLanguageChanged: root.settings.activeLanguage = activeLanguage
+        Component.onCompleted: {
+            root.settings.availableLanguages = availableLanguages
+            root.settings.activeLanguage = activeLanguage
+        }
+    }
     PersistentProperties {
         id: sessionState
         reloadableId: "punchi-shell-settings"
@@ -66,6 +82,7 @@ Scope {
     }
     readonly property Connections changes: Connections {
         target: root.settings
+        function onLanguageModeChanged() { root.save() }
         function onDownloadsViewChanged() { root.save() }
         function onDockEdgeChanged() { root.save() }
         function onEdgeMarginChanged() { root.save() }
