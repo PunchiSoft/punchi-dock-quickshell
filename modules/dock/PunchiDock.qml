@@ -107,6 +107,12 @@ PanelWindow {
             height: root.windowAllowed && !root.menuCovered ? Math.ceil(inputArea.height) : 0
         }
         Region {
+            x: edgeDrop.enabled ? Math.floor(edgeDrop.x) : 0
+            y: edgeDrop.enabled ? Math.floor(edgeDrop.y) : 0
+            width: edgeDrop.enabled ? Math.ceil(edgeDrop.width) : 0
+            height: edgeDrop.enabled ? Math.ceil(edgeDrop.height) : 0
+        }
+        Region {
             x: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
                 ? Math.floor((root.width - view.restingWidth) / 2
                     + view.previewInputFrame.x - view.previewFinalLeftExtra) : 0
@@ -226,16 +232,28 @@ PanelWindow {
         enabled: root.windowAllowed && visibilityController.edgeMode
         onEntered: visibilityController.reveal()
     }
-    // A file dragged to the edge reveals the hidden dock.
+    // A file dragged to the edge reveals the hidden dock. It uses its own edge
+    // strip because inputArea collapses to width 0 when nativeEdge is active
+    // on KWin Wayland, and KWin's screen-edge protocol does not fire during DnD.
     DropArea {
         id: edgeDrop
-        x: inputArea.x
-        y: inputArea.y
-        width: inputArea.width
-        height: inputArea.height
-        enabled: root.windowAllowed && visibilityController.edgeMode && !visibilityController.surfaceVisible
-        keys: ["text/uri-list"]
-        onEntered: function(drag) { visibilityController.reveal(); drag.accepted = false }
+        readonly property real thickness: Math.max(4, root.settings.metrics.padding)
+        readonly property real stripLength: root.vertical
+            ? Math.min(root.height, Math.max(root.baseLength, root.settings.itemSize))
+            : Math.min(root.width, Math.max(root.baseLength, root.settings.itemSize))
+        x: root.settings.dockEdge === "right" ? Math.max(0, root.width - thickness)
+            : root.vertical ? 0 : Math.max(0, (root.width - stripLength) / 2)
+        y: root.settings.dockEdge === "bottom" ? Math.max(0, root.height - thickness)
+            : Math.max(0, (root.height - stripLength) / 2)
+        width: root.vertical ? thickness : stripLength
+        height: root.vertical ? stripLength : thickness
+        enabled: root.windowAllowed && !root.menuCovered
+            && visibilityController.edgeMode && !visibilityController.surfaceVisible
+        onEntered: function(drag) {
+            if (!drag.hasUrls) { drag.accepted = false; return }
+            visibilityController.reveal()
+            drag.accepted = false
+        }
     }
     PunchiDockPanelPolicy {
         id: panelPolicy
