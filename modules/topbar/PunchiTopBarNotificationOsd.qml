@@ -20,8 +20,8 @@ PanelWindow {
 
     readonly property bool hasAppIcon: root.appIcon.length > 0
     readonly property string labelText: root.appName.trim().length > 0
-        ? qsTr("%1 is not open.").arg(root.appName.trim())
-        : qsTr("App is not open.")
+        ? qsTr("No open window found for %1.").arg(root.appName.trim())
+        : qsTr("No open window found.")
     readonly property real cardMaxWidth: Math.round(Kirigami.Units.gridUnit * 16)
     readonly property real cardMinSize: Math.round(Kirigami.Units.gridUnit * 7.5)
 
