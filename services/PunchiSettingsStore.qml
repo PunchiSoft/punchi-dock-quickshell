@@ -109,6 +109,9 @@ Scope {
         function onControlCenterModeChanged() { root.save() }
         function onControlCenterCustomChanged() { root.save() }
         function onControlCenterScaleChanged() { root.save() }
+        function onTopBarShowBatteryPercentageChanged() { root.save() }
+        function onTopBarWeatherUnitChanged() { root.save() }
+        function onTopBarWeatherLocationChanged() { root.save() }
         function onSizePercentChanged() { root.save() }
         function onMaximumIconScaleChanged() { root.save() }
         function onMagnificationEnabledChanged() { root.save() }

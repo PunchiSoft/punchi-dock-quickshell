@@ -1649,8 +1649,9 @@ TestCase {
         const view=createTemporaryObject(fixture,test,{reducedMotion:true,controlCenterLayout:"compact"})
         openControls(view)
         verify(!view.controlCenterSize.split)
-        verify(findItem(view,"panelIndicator-media").visible)
-        verify(!findItem(view,"topBarMediaSection").visible)
+        // Design A keeps automatic Media in Control centre (hidden from top bar).
+        verify(!findItem(view,"panelIndicator-media").visible)
+        verify(findItem(view,"topBarMediaSection").visible)
         verify(findItem(view,"panelIndicator-clipboard").visible)
         compare(findItem(view,"controlCenterTile-clipboard"), null)
         compare(findItem(view,"panelIndicator-dnd"), null)
@@ -1659,6 +1660,16 @@ TestCase {
         verify(findItem(view,"controlCenterTile-storage").visible)
         for(const id of ["topBarWifiSection","topBarBrightnessSection","topBarVolumeSection"])
             verify(findItem(view,id).visible)
+        // Design B flips symmetry: automatic Media moves to the top bar,
+        // Notifications stays in Control centre, and the bell hides.
+        view.controlCenterLayout="split"
+        verify(waitForRendering(view))
+        verify(findItem(view,"panelIndicator-media").visible)
+        verify(!findItem(view,"topBarMediaSection").visible)
+        verify(findItem(view,"controlCenterNotificationsSection").visible)
+        verify(!findItem(view,"topBarNotifications").visible)
+        view.controlCenterLayout="compact"
+        verify(waitForRendering(view))
         view.width=380
         verify(waitForRendering(view))
         compare(findItem(view,"topBarMediaSection").visible,!findItem(view,"panelIndicator-media").visible)
@@ -1668,7 +1679,7 @@ TestCase {
         view.width=1280
         view.panelItemModes={media:"shown",storage:"hidden",dnd:"shown",clipboard:"hidden"}
         verify(waitForRendering(view))
-        verify(findItem(view,"topBarMediaSection").visible)
+        verify(findItem(view,"panelIndicator-media").visible)
         for(const id of ["dnd","storage"])
             verify(findItem(view,"controlCenterTile-"+id).visible)
     }
@@ -1722,14 +1733,15 @@ TestCase {
         const mediaSection = findItem(view, "topBarMediaSection")
         const dndTile = findItem(view, "controlCenterTile-dnd")
         const storageTile = findItem(view, "controlCenterTile-storage")
-        verify(!mediaSection.visible)
+        // Design A keeps automatic Media in Control centre by default.
+        verify(mediaSection.visible)
         verify(dndTile.visible && storageTile.visible)
         view.controlCenterItemModes = {media: "shown", dnd: "shown"}
         tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         compare(storageTile.visible, true)
         view.controlCenterItemModes = ({})
-        tryCompare(mediaSection, "visible", false)
+        tryCompare(mediaSection, "visible", true)
         tryCompare(dndTile, "visible", true)
         compare(view.controlCenterSize.split, false)
         view.controlCenterShowAll = true

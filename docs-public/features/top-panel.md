@@ -777,11 +777,13 @@ Media uses playback status icons
 
 **A · Compact** and **B · Notifications** (stored under the existing
 `controlCenterLayout: "split"` key for profile compatibility) remain independent
-of size and panel placement. Design A keeps contextual Media (MPRIS) below the
-sliders when active. Design B hides Media and the standalone top-panel
-notification bell, shows the unread badge on the Control centre trigger, and
-embeds the shared `PunchiNotificationHistoryContent` list vertically below the
-sliders with a KDE `kcm_notifications` settings button, an explicit
+of size and panel placement. In **Automatic** placement, Design A keeps Media
+(MPRIS) inside Control centre (hiding it from the top bar) while notifications
+stay on the top-bar bell; Design B hides Media and the standalone bell from
+Control centre / top bar respectively, placing Media on the top bar when active
+and embedding the shared `PunchiNotificationHistoryContent` list vertically
+below the sliders (with the unread badge on the Control centre trigger).
+Design B includes a KDE `kcm_notifications` settings button, an explicit
 **Show notifications here** button when notifications are not yet enabled in
 Punchi, and a plain-language notice (without a button) when enabled in Punchi
 while KDE Plasma is still showing notifications.

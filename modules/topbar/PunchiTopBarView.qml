@@ -373,6 +373,7 @@ Item {
         controls: root.controls
         modes: root.panelItemModes
         showAll: root.panelShowAll
+        mediaInControlCenter: !root.controlCenterNotificationsMode
     }
     readonly property var centreOmissions: PanelItems.centreOmissions(root.panelItemModes,
         root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))

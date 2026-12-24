@@ -8,6 +8,7 @@ QtObject {
     property var controls: null
     property var modes: ({})
     property bool showAll: false
+    property bool mediaInControlCenter: false
     readonly property var network: controls ? controls.network : null
     readonly property var bluetooth: controls ? controls.bluetooth : null
     readonly property var audio: controls ? controls.audio : null
@@ -39,7 +40,8 @@ QtObject {
         {id: "volume", text: qsTr("Volume"), icon: audio ? audio.iconName : "audio-volume-muted",
             relevant: !!(audio && audio.ready), status: audio ? audio.description : ""},
         {id: "media", text: qsTr("Media"), icon: media ? media.iconName : "media-playback-stopped",
-            relevant: !!(media && media.available && media.playbackStatus !== "stopped"), status: media ? media.title : ""},
+            relevant: !root.mediaInControlCenter
+                && !!(media && media.available && media.playbackStatus !== "stopped"), status: media ? media.title : ""},
         {id: "storage", text: qsTr("Removable storage"), icon: "device-notifier",
             relevant: !!(storage && (storage.devices.length > 0 || storage.lastOperation.length > 0)),
             status: !storage || !storage.devices || storage.devices.length === 0 ? ""
