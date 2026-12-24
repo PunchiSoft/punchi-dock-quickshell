@@ -107,6 +107,12 @@ PanelWindow {
             height: root.windowAllowed && !root.menuCovered ? Math.ceil(inputArea.height) : 0
         }
         Region {
+            x: edgeDrop.enabled ? Math.floor(edgeDrop.x) : 0
+            y: edgeDrop.enabled ? Math.floor(edgeDrop.y) : 0
+            width: edgeDrop.enabled ? Math.ceil(edgeDrop.width) : 0
+            height: edgeDrop.enabled ? Math.ceil(edgeDrop.height) : 0
+        }
+        Region {
             x: root.windowAllowed && !root.menuCovered && view.previewIndex >= 0
                 ? Math.floor((root.width - view.restingWidth) / 2
                     + view.previewInputFrame.x - view.previewFinalLeftExtra) : 0
@@ -182,6 +188,7 @@ PanelWindow {
         showingDesktop: overlap.showingDesktop
         configuring: root.configuring
         pointerInside: inputArea.hovered || nativeEdge.pointerInside || view.previewHovered
+            || view.fileDragActive || edgeDrop.containsDrag
         menuOpen: root.menuOpen || view.contextMenuOpen
             || (root.folderPopup ? root.folderPopup.visible || root.folderPopup.preparingToShow : false)
             || (root.recentPopup ? root.recentPopup.visible || root.recentPopup.preparingToShow : false)
@@ -224,6 +231,29 @@ PanelWindow {
         edgeThickness: Math.max(2, root.settings.metrics.padding)
         enabled: root.windowAllowed && visibilityController.edgeMode
         onEntered: visibilityController.reveal()
+    }
+    // A file dragged to the edge reveals the hidden dock. It uses its own edge
+    // strip because inputArea collapses to width 0 when nativeEdge is active
+    // on KWin Wayland, and KWin's screen-edge protocol does not fire during DnD.
+    DropArea {
+        id: edgeDrop
+        readonly property real thickness: Math.max(4, root.settings.metrics.padding)
+        readonly property real stripLength: root.vertical
+            ? Math.min(root.height, Math.max(root.baseLength, root.settings.itemSize))
+            : Math.min(root.width, Math.max(root.baseLength, root.settings.itemSize))
+        x: root.settings.dockEdge === "right" ? Math.max(0, root.width - thickness)
+            : root.vertical ? 0 : Math.max(0, (root.width - stripLength) / 2)
+        y: root.settings.dockEdge === "bottom" ? Math.max(0, root.height - thickness)
+            : Math.max(0, (root.height - stripLength) / 2)
+        width: root.vertical ? thickness : stripLength
+        height: root.vertical ? stripLength : thickness
+        enabled: root.windowAllowed && !root.menuCovered
+            && visibilityController.edgeMode && !visibilityController.surfaceVisible
+        onEntered: function(drag) {
+            if (!drag.hasUrls) { drag.accepted = false; return }
+            visibilityController.reveal()
+            drag.accepted = false
+        }
     }
     PunchiDockPanelPolicy {
         id: panelPolicy
@@ -356,6 +386,57 @@ PanelWindow {
         // every location opened from the folder popup while the menu was
         // closed. The window content item is always in the scene.
         activationItem: root.contentItem
+        onFileOperationFailed: function(operation) {
+            if (operation === "move to trash") root.showDropError(qsTr("Could not move files to Trash."))
+            else if (operation === "copy") root.showDropError(qsTr("Could not copy files."))
+            else if (operation === "move") root.showDropError(qsTr("Could not move files."))
+            else root.showDropError(qsTr("Could not complete file operation."))
+        }
+    }
+    property bool dropErrorOsdVisible: false
+    property string dropErrorOsdMessage: ""
+    property int dropErrorOsdRevision: 0
+    function showDropError(message: string): void {
+        root.dropErrorOsdMessage = message
+        root.dropErrorOsdRevision += 1
+        root.dropErrorOsdVisible = true
+    }
+    readonly property var dropErrorOsdItem: dropErrorOsdLoader.item
+    LazyLoader {
+        id: dropErrorOsdLoader
+        active: root.dropErrorOsdVisible && root.screen !== null
+        // Load by source URL so offscreen hosts without a PanelWindow backend
+        // (and normal startups with zero errors) never resolve the overlay eagerly.
+        source: "PunchiDockStatusOsd.qml"
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "screen"
+        value: root.screen
+        when: root.dropErrorOsdItem !== null
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "messageText"
+        value: root.dropErrorOsdMessage
+        when: root.dropErrorOsdItem !== null
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "triggerRevision"
+        value: root.dropErrorOsdRevision
+        when: root.dropErrorOsdItem !== null
+    }
+    Binding {
+        target: root.dropErrorOsdItem
+        property: "reducedMotion"
+        value: root.settings.reducedMotion
+        when: root.dropErrorOsdItem !== null
+    }
+    Connections {
+        target: root.dropErrorOsdItem
+        ignoreUnknownSignals: true
+        function onFinished() { root.dropErrorOsdVisible = false }
     }
     PunchiApplicationLaunchService {
         id: contextLauncher
@@ -741,5 +822,73 @@ PanelWindow {
                 console.warn("Punchi Dock Quickshell: window action request rejected:", "close")
         }
         onCloseRequested: if (!root.configuring) root.requestedVisible = false
+
+        // File drops
+        dropAcceptor: function(appId, urls) { return root.dropAccepts(appId, urls) }
+        dropAcceptanceBatch: function(appIds, urls) { return root.dropAcceptsBatch(appIds, urls) }
+        onFilesDropped: function(appId, urls) { root.dropFiles(appId, urls) }
+        onDropDwellActivationRequested: function(appId) {
+            const desktopId = activation.desktopIdFor(appId)
+            if (desktopId.length > 0) root.services.runningApplications.activatePreviewWindow("", desktopId)
+        }
+    }
+    function dropFolderUrl(appId: string): url {
+        const container = root.settings.container(appId)
+        if (!container) return ""
+        return contextApplicationAdapter.folderUrl(String(container.id || ""), String(container.path || ""))
+    }
+    function dropAcceptsBatch(appIds, urls): var {
+        const result = {}
+        const desktopIds = []
+        const appsByDesktopId = ({})
+        const trashOk = appIds.indexOf("item:trash") >= 0
+            ? contextApplicationAdapter.canTrashUrls(urls) : false
+        for (let i = 0; i < appIds.length; ++i) {
+            const appId = String(appIds[i] || "")
+            if (appId === "item:trash") {
+                result[appId] = trashOk
+            } else if (root.settings.container(appId)) {
+                result[appId] = contextApplicationAdapter.canTransferUrls(urls, root.dropFolderUrl(appId))
+            } else if (appId.startsWith("item:")) {
+                result[appId] = false
+            } else {
+                const desktopId = activation.desktopIdFor(appId)
+                if (desktopId.length > 0) {
+                    if (!appsByDesktopId[desktopId]) {
+                        appsByDesktopId[desktopId] = []
+                        desktopIds.push(desktopId)
+                    }
+                    appsByDesktopId[desktopId].push(appId)
+                }
+                result[appId] = false
+            }
+        }
+        if (desktopIds.length > 0) {
+            const accepted = contextApplicationAdapter.openableDesktopIds(desktopIds, urls)
+            for (let j = 0; j < accepted.length; ++j) {
+                const list = appsByDesktopId[accepted[j]] || []
+                for (let k = 0; k < list.length; ++k) result[list[k]] = true
+            }
+        }
+        return result
+    }
+    function dropAccepts(appId: string, urls): bool {
+        if (appId === "item:trash") return contextApplicationAdapter.canTrashUrls(urls)
+        if (root.settings.container(appId))
+            return contextApplicationAdapter.canTransferUrls(urls, root.dropFolderUrl(appId))
+        if (appId.startsWith("item:")) return false
+        const desktopId = activation.desktopIdFor(appId)
+        return desktopId.length > 0 && contextApplicationAdapter.canOpenUrls(desktopId, urls)
+    }
+    function dropFiles(appId: string, urls): void {
+        let ok = false
+        if (appId === "item:trash") ok = contextApplicationAdapter.trashUrls(urls)
+        else if (root.settings.container(appId))
+            ok = contextApplicationAdapter.transferUrls(urls, root.dropFolderUrl(appId))
+        else {
+            const desktopId = activation.desktopIdFor(appId)
+            ok = desktopId.length > 0 && contextApplicationAdapter.openUrls(desktopId, urls)
+        }
+        if (!ok) console.warn("Punchi Dock Quickshell: drop rejected for", appId)
     }
 }

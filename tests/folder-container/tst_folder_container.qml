@@ -1406,6 +1406,36 @@ TestCase {
         window.close()
     }
 
+    function test_draggingAnEntryOutClosesWithoutOpening_data(): var {
+        return [
+            {tag: "grid", entry: "folderGridEntry-0"},
+            {tag: "list", entry: "folderListEntry-0"},
+            {tag: "fan", entry: "folderFanEntry-0"}
+        ]
+    }
+    function test_draggingAnEntryOutClosesWithoutOpening(data: var): void {
+        // The offscreen platform has no drop target; this covers the gesture.
+        const window = openWindow("bottom")
+        const popup = window.popup
+        verify(window.settings.setContainerLayout("item:downloads", data.tag))
+        tryCompare(popup.contentItem, "viewMode", data.tag)
+        let entry = null
+        tryVerify(function() {
+            entry = findChild(popup.contentItem, data.entry)
+            return entry !== null && entry.visible
+        })
+        if (data.tag === "fan")
+            tryCompare(findChild(popup.contentItem, "folderFanView"), "safeRevealProgress", 1)
+        const x = data.tag === "fan" ? entry.iconX + entry.iconSize / 2 : entry.width / 2
+        mousePress(entry, x, entry.height / 2)
+        // The popup may close between two moves, so it stops receiving them.
+        for (let step = 1; step <= 6 && popup.opened; ++step)
+            mouseMove(entry, x - step * 10, entry.height / 2 - step * 10, 10, Qt.LeftButton)
+        mouseRelease(window.contentItem, 1, 1)
+        tryCompare(popup, "visible", false)
+        compare(window.opener.calls.length, 0)
+        window.close()
+    }
     function test_gridAndFanSkipListWidthMeasurements(): void {
         const window = openWindow("bottom")
         const view = window.popup.contentItem

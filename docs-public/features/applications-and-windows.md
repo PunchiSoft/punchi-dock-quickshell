@@ -136,10 +136,26 @@ KWin's editor.
 
 To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.
 
+## Dropping files
+
+Drag files from a file manager or another application onto the dock:
+
+- An **application** opens them when its desktop entry declares their file
+  types. A file manager shows a file selected in its folder and opens a folder.
+- **Trash** moves local files to the trash.
+- A **folder container** moves the files when they come from the same
+  filesystem and copies them otherwise. An existing name gets a new one, so
+  nothing is overwritten. Ctrl and Shift do not change the operation: on
+  Wayland the dock never receives keyboard focus during a drag.
+
+Items that cannot take the files dim while the drag is over the dock. Holding a
+file over a running application for a moment raises its window, and dragging a
+file to the edge reveals a hidden dock. Failures show a brief centered notice
+and are logged; the shell has no undo action.
+
 ## Not included
 
 Task/window management beyond the documented actions is not ported. Close, Move
 and More require the dedicated window-detection backend and are not implied by the
-current menu. Drag-to-pin, drop targets and a separate task manager remain future
-work; see [Features](README.md#not-implemented-yet). Window previews use
+current menu. Drag-to-pin and a separate task manager remain future work; see [Features](README.md#not-implemented-yet). Window previews use
 static captures. Live window streaming remains unimplemented.

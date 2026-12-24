@@ -11,9 +11,9 @@ motion. PunchiUpdateBadge paints the update count as a tile child, so the
 magnification scale and translate carry it with the icon; it is laid out at the
 maximum magnification and counter-scaled so the digits are never upscaled.
 
-PunchiEntryButton, PunchiEntryMarqueeLabel, PunchiEntryLayout, PunchiFanView,
-PunchiFanRow, PunchiFanGeometry, PunchiPopupHeader and PunchiPopupShadowLabel are
-the container presentation: two confirmed consumers (the folder container and the
+PunchiEntryButton, PunchiEntryDragHandler, PunchiEntryMarqueeLabel,
+PunchiEntryLayout, PunchiFanView, PunchiFanRow, PunchiFanGeometry,
+PunchiPopupHeader and PunchiPopupShadowLabel are the container presentation: two confirmed consumers (the folder container and the
 recent-applications container) share one Grid/List/Detail/Fan language instead of
 two drifting copies. They take their model rows, metrics and pointer/keyboard
 ownership as inputs and never reach a service or an adapter themselves.

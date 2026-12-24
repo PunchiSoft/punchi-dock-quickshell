@@ -79,6 +79,14 @@ Item {
     // The model appends the location action to the listing, so every
     // presentation ends with the same way out of the popup.
     Native.FolderEntriesModel { id: entries; contents: root.controller.contents }
+    Native.FileDragSource { id: fileDrag }
+    // The popup closes so it does not cover the place the file is taken to.
+    function startEntryDrag(index: int): void {
+        const entry = root.controller.contents.get(index)
+        if (root.listingBlocked || !entry || !entry.entryUrl) return
+        fileDrag.start(entry.entryUrl, entry.entryIcon || "")
+        root.closeRequested()
+    }
     FontMetrics { id: nameMetrics; font: Kirigami.Theme.defaultFont }
     // The popup never imports Quickshell itself: the dock injects the clipboard
     // service, and an absent one leaves Copy Path disabled.
@@ -424,6 +432,10 @@ Item {
                     onContextRequested: function(anchor) {
                         root.openEntryMenu(anchor, root.controller.contents.get(gridEntry.index))
                     }
+                    PunchiEntryDragHandler {
+                        enabled: !gridEntry.locationAction
+                        onDragStarted: root.startEntryDrag(gridEntry.index)
+                    }
                     Keys.onLeftPressed: root.selectGrid(Math.max(0, gridEntry.index - 1))
                     Keys.onRightPressed: root.selectGrid(Math.min(gridView.count - 1, gridEntry.index + 1))
                     Keys.onUpPressed: root.selectGrid(Math.max(0, gridEntry.index - root.columns))
@@ -483,6 +495,10 @@ Item {
                     onContextRequested: function(anchor) {
                         root.openEntryMenu(anchor, root.controller.contents.get(listEntry.index))
                     }
+                    PunchiEntryDragHandler {
+                        enabled: !listEntry.locationAction
+                        onDragStarted: root.startEntryDrag(listEntry.index)
+                    }
                     Keys.onUpPressed: root.selectRow(Math.max(0, listEntry.index - 1))
                     Keys.onDownPressed: root.selectRow(Math.min(list.count - 1, listEntry.index + 1))
                 }
@@ -508,6 +524,8 @@ Item {
                 fontSize: Kirigami.Theme.defaultFont.pointSize
                 motionEnabled: root.motionEnabled
                 opened: root.surfaceVisible
+                entryDragEnabled: true
+                onDragRequested: function(index) { root.startEntryDrag(index) }
                 onActivateRequested: function(index) {
                     if (root.listingBlocked) return
                     root.controller.select(index)

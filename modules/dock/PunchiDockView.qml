@@ -254,6 +254,97 @@ Control {
     signal settingsRequested()
     property bool contextMenuOpen: false
     signal contextMenuRequested(Item sourceItem, string appId, string title, point position)
+
+    // File drops. The dock provides dropAcceptor(appId, urls) -> bool or a
+    // batched dropAcceptanceBatch(appIds, urls) -> ({appId: bool}) so MIME
+    // lookups run once per drag instead of once per dock item.
+    property var dropAcceptor: null
+    property var dropAcceptanceBatch: null
+    signal filesDropped(string appId, var urls)
+    // Holding a file over a running application raises its window.
+    signal dropDwellActivationRequested(string appId)
+    readonly property bool fileDragActive: fileDrop.containsDrag
+    property string dropAppId: ""
+    property var dropAcceptance: ({})
+    function acceptsDrop(appId: string): bool { return dropAcceptance[appId] === true }
+    function computeDropAcceptance(urls): void {
+        const appIds = []
+        for (let row = 0; row < root.entries.count; ++row) {
+            const id = String(root.entries.get(row).appId || "")
+            if (id.length > 0) appIds.push(id)
+        }
+        if (typeof root.dropAcceptanceBatch === "function") {
+            root.dropAcceptance = root.dropAcceptanceBatch(appIds, urls) || ({})
+            return
+        }
+        const result = {}
+        for (let i = 0; i < appIds.length; ++i) {
+            const id = appIds[i]
+            result[id] = typeof root.dropAcceptor === "function"
+                && root.dropAcceptor(id, urls) === true
+        }
+        root.dropAcceptance = result
+    }
+    function updateFileDrag(drag): void {
+        const position = Qt.point(drag.x, drag.y)
+        // The magnification wave follows the file as it follows the pointer.
+        lastPointerX = vertical ? position.y + scrollOffset : position.x
+        pointerEngaged = true
+        const tile = root.launcherAt(position)
+        const id = tile ? tile.appId : ""
+        if (id !== root.dropAppId) {
+            root.dropAppId = id
+            dropDwell.restart()
+        }
+        const accepted = id.length > 0 && root.acceptsDrop(id)
+        // Always report "copy" to the source: the dock performs the real operation,
+        // so no source application deletes its own copy.
+        if (accepted) drag.accept(Qt.CopyAction)
+        else drag.accepted = false
+    }
+    function clearFileDrag(): void {
+        dropDwell.stop()
+        root.dropAppId = ""
+        root.dropAcceptance = ({})
+        pointerEngaged = pointer.hovered
+        root.updatePointerInteraction()
+    }
+    Timer {
+        id: dropDwell
+        interval: 700
+        onTriggered: {
+            const id = root.dropAppId
+            if (id.length === 0 || id.startsWith("item:") || !root.applicationState) return
+            if (root.applicationState.isRunning(id)) root.dropDwellActivationRequested(id)
+        }
+    }
+    DropArea {
+        id: fileDrop
+        parent: root
+        anchors.fill: parent
+        z: 1000
+        onEntered: function(drag) {
+            if (!drag.hasUrls) { drag.accepted = false; return }
+            root.computeDropAcceptance(drag.urls)
+            root.updateFileDrag(drag)
+            // Qt keeps sending moves and the drop only after an accepted enter:
+            // always accept it and let each position decide which item takes the files.
+            drag.accept(Qt.CopyAction)
+        }
+        onPositionChanged: function(drag) { root.updateFileDrag(drag) }
+        onExited: root.clearFileDrag()
+        onDropped: function(drop) {
+            const tile = root.launcherAt(Qt.point(drop.x, drop.y))
+            const id = tile ? tile.appId : ""
+            if (id.length > 0 && drop.hasUrls && root.acceptsDrop(id)) {
+                drop.accept(Qt.CopyAction)
+                // On Wayland the dock has no keyboard focus and never sees Ctrl/Shift,
+                // so a folder decides by itself: move on one disk, copy across disks.
+                root.filesDropped(id, drop.urls)
+            }
+            root.clearFileDrag()
+        }
+    }
     readonly property bool keyboardFocused: currentIndex >= 0 && currentIndex < tiles.count
         && tiles.itemAt(currentIndex).activeFocus
     TapHandler {
@@ -1071,7 +1162,9 @@ Control {
         model: root.entries
         delegate: PunchiDockTile {
             id: tile
-            tooltipsEnabled: !root.contextMenuOpen && !root.previewActive
+            tooltipsEnabled: !root.contextMenuOpen && !root.previewActive && !root.fileDragActive
+            dropTarget: root.fileDragActive && root.dropAppId === appId && root.acceptsDrop(appId)
+            dropRejected: root.fileDragActive && !root.acceptsDrop(appId)
             required property int index
             onIndexChanged: if (activeFocus) root.currentIndex = index
             onActiveFocusChanged: {
