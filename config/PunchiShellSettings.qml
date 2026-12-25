@@ -226,8 +226,8 @@ QtObject {
     property string topBarMenuButtonIcon: defaultProfile.topBarMenuButtonIcon
     onTopBarMenuButtonIconChanged: {
         const maximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
-        if (topBarMenuButtonIcon.length > maximum
-                || /[\u0000-\u001f\u007f]/.test(topBarMenuButtonIcon))
+        if (!PunchiDockItemIds.validIconName(topBarMenuButtonIcon)
+                || topBarMenuButtonIcon.length > maximum)
             topBarMenuButtonIcon = defaultProfile.topBarMenuButtonIcon
     }
     property bool topBarMenuButtonShowText: defaultProfile.topBarMenuButtonShowText
@@ -775,9 +775,8 @@ QtObject {
                 ? PunchiTrayItems.normalize(data.topBarTrayItemModes) : ({})
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
             const menuButtonTextMaximum = PunchiDefaultProfile.limits.menuButtonText.maximum
-            topBarMenuButtonIcon = typeof data.topBarMenuButtonIcon === "string"
+            topBarMenuButtonIcon = PunchiDockItemIds.validIconName(data.topBarMenuButtonIcon)
                 && data.topBarMenuButtonIcon.length <= menuButtonIconMaximum
-                && !/[\u0000-\u001f\u007f]/.test(data.topBarMenuButtonIcon)
                 ? data.topBarMenuButtonIcon : defaultProfile.topBarMenuButtonIcon
             topBarMenuButtonShowText = typeof data.topBarMenuButtonShowText === "boolean"
                 ? data.topBarMenuButtonShowText : defaultProfile.topBarMenuButtonShowText

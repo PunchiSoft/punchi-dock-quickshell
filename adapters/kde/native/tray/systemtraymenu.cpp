@@ -60,7 +60,8 @@ QVariantMap parseDBusMenuNode(const QDBusArgument &nodeArg, int depth, int &budg
     const QString toggleType = props.value(QStringLiteral("toggle-type")).toString();
     const int toggleState = props.value(QStringLiteral("toggle-state"), -1).toInt();
 
-    QString iconSource = props.value(QStringLiteral("icon-name")).toString().trimmed();
+    QString iconSource = TrayParser::sanitizeIconSource(
+        props.value(QStringLiteral("icon-name")).toString());
     if (iconSource.isEmpty() && props.contains(QStringLiteral("icon-data"))) {
         iconSource = TrayParser::encodePngBytesToDataUri(
             props.value(QStringLiteral("icon-data")).toByteArray());

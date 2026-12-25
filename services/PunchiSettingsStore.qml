@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQml
 import Quickshell
-import Quickshell.Io
 import Punchi.Kde as Native
 import "../config"
 import "../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
@@ -21,8 +20,11 @@ Scope {
     // A profile written by a newer build is kept untouched instead of being
     // replaced by this build's defaults on the next save.
     property bool writeBlocked: false
-    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME")
-        || Quickshell.env("HOME") + "/.config"
+    readonly property string configHome: {
+        const configured = Quickshell.env("XDG_CONFIG_HOME")
+        return configured && configured.charAt(0) === "/"
+            ? configured : Quickshell.env("HOME") + "/.config"
+    }
     // A trial run exports an absolute profile directory so it never reads or
     // writes the profile an installed copy owns.
     readonly property string profileDir: {
@@ -35,16 +37,8 @@ Scope {
     readonly property string legacyPath: profileDir.length > 0
         ? profileDir + "/punchi-shell.json"
         : configHome + "/punchi-shell.json"
-    readonly property FileView file: FileView {
-        path: root.path
-        preload: false
-        blockLoading: true
-        atomicWrites: true
-        printErrors: false
-        onSaveFailed: console.warn("Punchi Dock Quickshell: settings save failed")
-    }
-    // The owned settings file goes through the same bounded, regular-file-only
-    // reader as imported profiles; FileView remains the atomic writer.
+    // The owned settings file goes through the same bounded, regular-file-only,
+    // atomic 0600 reader/writer as imported and exported profiles.
     readonly property var reader: Native.ProfileFile {}
     readonly property string translationsDir: {
         const overrideDir = Quickshell.env("PUNCHI_TRANSLATIONS_DIR")
@@ -69,6 +63,12 @@ Scope {
         property string snapshot: ""
         onLoaded: root.initialize(sessionState.snapshot)
     }
+    function writeStored(text: string): bool {
+        const result = reader.writePath(root.path, text, PunchiProfileDocument.maximumBytes)
+        if (result && result.ok) return true
+        console.warn("Punchi Dock Quickshell: settings save failed")
+        return false
+    }
     function save(): void {
         if (!ready || writeBlocked || settings.bulkChange) return
         const snapshot = JSON.stringify(settings.snapshot(), null, 2)
@@ -80,7 +80,7 @@ Scope {
             return
         }
         sessionState.snapshot = snapshot
-        file.setText(snapshot)
+        writeStored(snapshot)
     }
     readonly property Connections changes: Connections {
         target: root.settings
@@ -224,7 +224,7 @@ Scope {
                         writeBlocked = true
                         console.warn("Punchi Dock Quickshell: settings profile could not be read; keeping it and using defaults")
                     } else {
-                        if (migrateLegacy) file.setText(text)
+                        if (migrateLegacy) writeStored(text)
                         // A profile that stored only the numeric control-centre
                         // scale is rewritten with its migrated Custom profile, so
                         // the next start reads the current shape instead of

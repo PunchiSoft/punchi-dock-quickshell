@@ -33,6 +33,7 @@ bool isBuiltinPlasmaItem(const QString &itemId, const QString &title, const QStr
 bool shouldDisplayStatus(const QString &status);
 QString encodePixmapsToDataUri(const QList<TrayPixmapData> &pixmaps, int preferredSize = 64, PixmapCache *cache = nullptr);
 QString encodePngBytesToDataUri(const QByteArray &pngBytes);
+QString sanitizeIconSource(const QString &raw);
 QString cleanDisplayText(const QString &raw, int maxLength = 128);
 QString unescapeMenuMnemonic(const QString &raw, int maxLength = 128);
 QString formatMenuShortcut(const QVariant &rawShortcut);

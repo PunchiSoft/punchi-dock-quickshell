@@ -117,6 +117,17 @@ void ProfileFileTest::writesAtomicallyWithOwnerOnlyPermissions()
         QFileDevice::ReadOwner | QFileDevice::WriteOwner);
     QVERIFY(!(permissions & (QFileDevice::ReadGroup | QFileDevice::ReadOther)));
     QVERIFY(!(permissions & (QFileDevice::WriteGroup | QFileDevice::WriteOther)));
+
+    const QString nestedPath = directory.filePath(QStringLiteral("nested/live-settings.json"));
+    const QVariantMap pathResult = file.writePath(nestedPath, QStringLiteral("{\"version\":24}"), 4096);
+    QVERIFY2(pathResult.value(QStringLiteral("ok")).toBool(), qPrintable(errorOf(pathResult)));
+    const QFile::Permissions nestedPermissions = QFileInfo(nestedPath).permissions();
+    QCOMPARE(nestedPermissions & (QFileDevice::ReadOwner | QFileDevice::WriteOwner),
+        QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    QVERIFY(!(nestedPermissions & (QFileDevice::ReadGroup | QFileDevice::ReadOther)));
+    QVERIFY(!(nestedPermissions & (QFileDevice::WriteGroup | QFileDevice::WriteOther)));
+    QCOMPARE(errorOf(file.writePath(QStringLiteral("relative/settings.json"), QStringLiteral("{}"), 4096)),
+        QStringLiteral("not-local"));
 }
 
 void ProfileFileTest::refusesToOverwriteSymlink()
@@ -131,9 +142,23 @@ void ProfileFileTest::refusesToOverwriteSymlink()
     ProfileFile file;
     QCOMPARE(errorOf(file.write(QUrl::fromLocalFile(link), QStringLiteral("replacement"), 4096)),
         QStringLiteral("symlink"));
+    QCOMPARE(errorOf(file.writePath(link, QStringLiteral("replacement"), 4096)),
+        QStringLiteral("symlink"));
     QFile unchanged(target);
     QVERIFY(unchanged.open(QIODevice::ReadOnly));
     QCOMPARE(unchanged.readAll(), QByteArray("original"));
+
+    // Dangling symlinks must also be refused before QFileInfo::exists() runs.
+    const QString missingTarget = directory.filePath(QStringLiteral("missing-target.json"));
+    const QString danglingLink = directory.filePath(QStringLiteral("dangling.json"));
+    QVERIFY(QFile::link(missingTarget, danglingLink));
+    QVERIFY(QFileInfo(danglingLink).isSymLink());
+    QVERIFY(!QFileInfo(danglingLink).exists());
+    QCOMPARE(errorOf(file.write(QUrl::fromLocalFile(danglingLink), QStringLiteral("replacement"), 4096)),
+        QStringLiteral("symlink"));
+    QCOMPARE(errorOf(file.writePath(danglingLink, QStringLiteral("replacement"), 4096)),
+        QStringLiteral("symlink"));
+    QVERIFY(!QFileInfo::exists(missingTarget));
 }
 
 void ProfileFileTest::keepsExistingFileWhenWriteFails()

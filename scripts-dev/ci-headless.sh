@@ -72,9 +72,9 @@ if [[ "${EUID}" -eq 0 ]]; then
         bash "$workspace/scripts-dev/ci-headless.sh" || status=$?
     # The tests wrote their report inside the copy, and the mounted checkout is
     # where the workflow collects it, so it comes back here.
-    if [[ -n "${PUNCHI_JUNIT:-}" && -f "$workspace/$PUNCHI_JUNIT" ]]; then
-        mkdir -p "$repo_root/${PUNCHI_JUNIT%/*}"
-        cp "$workspace/$PUNCHI_JUNIT" "$repo_root/$PUNCHI_JUNIT"
+    if [[ -n "${PUNCHI_JUNIT:-}" && -f "$workspace/$PUNCHI_JUNIT" && ! -L "$workspace/$PUNCHI_JUNIT" ]]; then
+        mkdir -p -- "$repo_root/${PUNCHI_JUNIT%/*}"
+        cp --no-dereference -- "$workspace/$PUNCHI_JUNIT" "$repo_root/$PUNCHI_JUNIT"
     fi
     exit "$status"
 fi

@@ -207,6 +207,12 @@ TestCase {
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonIcon: "bad\nicon"})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "https://example.invalid/icon.png"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "file:///etc/passwd"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "../escape"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonShowText: 1})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonText: "x".repeat(129)})).reason, "invalid-field")
@@ -218,6 +224,9 @@ TestCase {
             windowMinimizeReaction: 5})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
             {id: "folder-1", path: "/tmp/a\nb", title: "A", icon: "folder"}]})).reason,
+            "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
+            {id: "folder-1", path: "/tmp", title: "A", icon: "https://example.invalid/x.png"}]})).reason,
             "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
             {id: "folder-1", path: "/tmp/a", title: "x".repeat(129), icon: "folder"}]})).reason,

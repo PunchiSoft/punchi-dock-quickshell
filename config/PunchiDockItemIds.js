@@ -90,7 +90,7 @@ function validContainerTitle(title) {
     return validContainerText(title, maximumContainerTitle)
 }
 function validContainerIcon(icon) {
-    return validContainerText(icon, maximumContainerIcon)
+    return validIconName(icon) && icon.length <= maximumContainerIcon
 }
 function validContainers(containers) {
     if (!Array.isArray(containers) || containers.length === 0 || containers.length > maximumPins) return false

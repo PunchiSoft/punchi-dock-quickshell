@@ -228,6 +228,9 @@ TestCase {
         wait(0)
         compare(label.elide, Text.ElideRight)
         compare(label.textFormat, Text.PlainText)
+        const tooltip = findChild(button, "topBarButtonTooltip")
+        verify(tooltip !== null)
+        compare(tooltip.textFormat, Text.PlainText)
         compare(button.font, Kirigami.Theme.defaultFont)
         verify(label.width <= view.menuButtonMaximumLabelWidth + 1, "the label is truncated")
         verify(button.width <= button.iconSize + view.menuButtonMaximumLabelWidth
