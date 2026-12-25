@@ -30,6 +30,7 @@ ColumnLayout {
             color: Kirigami.Theme.textColor
         }
         ToolButton {
+            id: volumeOsdButton
             objectName: "topBarVolumeOsd"
             PunchiPointerCursor {}
             readonly property var preferences: root.control ? root.control.preferences : null
@@ -39,15 +40,31 @@ ColumnLayout {
             Accessible.name: preferences && preferences.osdVisible
                 ? qsTr("Hide Plasma volume indicator") : qsTr("Show Plasma volume indicator")
             onClicked: if (preferences) preferences.setOsdVisible(!preferences.osdVisible)
+            PunchiBalloonTooltip {
+                objectName: "topBarVolumeOsdTooltip"
+                targetItem: volumeOsdButton
+                text: volumeOsdButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: volumeOsdButton.hovered && !volumeOsdButton.pressed
+            }
         }
         ToolButton {
+            id: volumeSettingsButton
             objectName: "topBarVolumeSettings"
             PunchiPointerCursor {}
             icon.name: "settings-configure"
             Accessible.name: qsTr("Sound settings")
             onClicked: root.settingsRequested()
+            PunchiBalloonTooltip {
+                objectName: "topBarVolumeSettingsTooltip"
+                targetItem: volumeSettingsButton
+                text: volumeSettingsButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: volumeSettingsButton.hovered && !volumeSettingsButton.pressed
+            }
         }
         ToolButton {
+            id: muteButton
             objectName: "topBarMute"
             PunchiPointerCursor {}
             enabled: root.ready
@@ -56,6 +73,13 @@ ColumnLayout {
             icon.width: Kirigami.Units.iconSizes.smallMedium
             icon.height: Kirigami.Units.iconSizes.smallMedium
             onClicked: if (root.control) root.control.toggleMute()
+            PunchiBalloonTooltip {
+                objectName: "topBarMuteTooltip"
+                targetItem: muteButton
+                text: muteButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: muteButton.hovered && !muteButton.pressed
+            }
         }
     }
     Slider {

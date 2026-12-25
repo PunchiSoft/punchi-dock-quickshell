@@ -9,6 +9,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add `PunchiBalloonTooltip` hints to icon-only Control centre buttons
+  (Volume OSD/settings/mute, Theme, Wi-Fi, and Bluetooth), correct the
+  weather-unit `System locale` translation in `es`/`pt_BR`/`de`, replace the
+  passive power-profile color swatches with a clickable circular color picker
+  (`PunchiColorModeControl`, supporting both semantic presets and opaque
+  `#RRGGBB` hex colors), and fix the `Detected recursive rearrange` layout
+  warning in `PunchiControlCenterTiles`.
+
 - Match KDE Plasma notification expiration and click behavior, and keep the
   Design B **Notifications** scroll inside the notification list only
   (`notificationfallbackserver.{h,cpp}`, `PunchiTopBarServices`,
@@ -35,9 +43,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   `PunchiDockAppearanceSettings`, `PunchiDockSettingsPage`), matching the
   **Recent applications** section layout.
 - Add auto-detecting runtime localization with universal Spanish (`es`, labeled
-  Brazilian Portuguese (`pt_BR`), and German (`de`) catalogs, a `Language`
-  selector in **Settings → General**, and strict semantic + line-shift catalog
-  validation (`TranslationController`, `PunchiDockLanguageSettings`,
+  `Español (Latam)`), Brazilian Portuguese (`pt_BR`), and German (`de`) catalogs,
+  a `Language` selector in **Settings → General**, and strict semantic +
+  line-shift catalog validation (`TranslationController`, `PunchiDockLanguageSettings`,
   `translations/punchi_es.ts`, `translations/punchi_pt_BR.ts`,
   `translations/punchi_de.ts`, `tests/localization_test.py`,
   `tests/translation_controller_test.cpp`). In **Automatic** mode, regional

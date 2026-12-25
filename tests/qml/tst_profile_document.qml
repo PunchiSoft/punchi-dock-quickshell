@@ -422,6 +422,24 @@ TestCase {
         compare(valid.profile.topBarWeatherUnit, "celsius")
         compare(valid.profile.topBarClockMediaArtworkStyle, "cassette")
         compare(valid.profile.topBarPerformanceColor, "red")
+        const customHex = PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarPowerSaverColor: "#1A2b3C",
+            topBarBalancedColor: "#00ff88",
+            topBarPerformanceColor: "#ff3355"
+        }))
+        verify(customHex.ok)
+        compare(customHex.profile.topBarPowerSaverColor, "#1A2b3C")
+        compare(customHex.profile.topBarBalancedColor, "#00ff88")
+        compare(customHex.profile.topBarPerformanceColor, "#ff3355")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarPowerSaverColor: "#fff"
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarPowerSaverColor: "#11223344"
+        })).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({
             version: 24,
             topBarClockMediaArtworkStyle: "vinyl"

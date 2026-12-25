@@ -38,6 +38,7 @@ ColumnLayout {
         detailsName: qsTr("Bluetooth details")
         onDetailsRequested: root.detailsRequested()
         ToolButton {
+            id: bluetoothPairButton
             objectName: "topBarBluetoothPair"
             PunchiPointerCursor {}
             text: root.compact ? "" : qsTr("Pair")
@@ -50,8 +51,16 @@ ColumnLayout {
             enabled: visible && !root.control.blocked
             Accessible.name: qsTr("Pair Bluetooth device")
             onClicked: root.pairRequested()
+            PunchiBalloonTooltip {
+                objectName: "topBarBluetoothPairTooltip"
+                targetItem: bluetoothPairButton
+                text: bluetoothPairButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: root.compact && bluetoothPairButton.hovered && !bluetoothPairButton.pressed
+            }
         }
         ToolButton {
+            id: bluetoothSettingsButton
             objectName: "topBarBluetoothSettings"
             PunchiPointerCursor {}
             icon.name: "settings-configure"
@@ -60,6 +69,13 @@ ColumnLayout {
             padding: root.compact ? 0 : Kirigami.Units.smallSpacing
             Accessible.name: qsTr("Bluetooth settings")
             onClicked: root.settingsRequested()
+            PunchiBalloonTooltip {
+                objectName: "topBarBluetoothSettingsTooltip"
+                targetItem: bluetoothSettingsButton
+                text: bluetoothSettingsButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: bluetoothSettingsButton.hovered && !bluetoothSettingsButton.pressed
+            }
         }
         Switch {
             id: toggle
