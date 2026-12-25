@@ -24,6 +24,9 @@ ColumnLayout {
         id: startupSettings
         autostart: root.autostart
     }
+    PunchiDockLanguageSettings {
+        settings: root.settings
+    }
     PunchiDockUpdatesSettings {
         id: updatesSettings
         settings: root.settings

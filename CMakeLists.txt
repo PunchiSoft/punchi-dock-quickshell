@@ -80,6 +80,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/windows/virtualdesktopcontrol.h adapters/kde/native/windows/virtualdesktopcontrol.cpp
         adapters/kde/native/windows/desktoppeekcontrol.h adapters/kde/native/windows/desktoppeekcontrol.cpp
         adapters/kde/native/profile/profilefile.h adapters/kde/native/profile/profilefile.cpp
+        adapters/kde/native/profile/translationcontroller.h adapters/kde/native/profile/translationcontroller.cpp
         adapters/kde/native/profile/distributioninfo.h adapters/kde/native/profile/distributioninfo.cpp
         adapters/kde/native/brightness/screenbrightnesscontrol.h adapters/kde/native/brightness/screenbrightnesscontrol.cpp
         adapters/kde/native/brightness/keyboardbrightnesscontrol.h adapters/kde/native/brightness/keyboardbrightnesscontrol.cpp
@@ -203,6 +204,28 @@ install(FILES assets/icons/punchi-dock-quickshell.svg
     DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
 install(FILES README.md LICENSE NOTICE.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
     DESTINATION "${PUNCHI_INSTALL_DATADIR}")
+
+find_program(LRELEASE_EXECUTABLE NAMES lrelease-qt6 lrelease lrelease6
+    HINTS /usr/lib64/qt6/bin /usr/lib/qt6/bin)
+file(GLOB PUNCHI_TS_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/translations/punchi_*.ts")
+set(PUNCHI_QM_FILES)
+if(PUNCHI_TS_FILES AND LRELEASE_EXECUTABLE)
+    set(PUNCHI_TRANSLATIONS_BUILD_DIR "${CMAKE_BINARY_DIR}/translations")
+    file(MAKE_DIRECTORY "${PUNCHI_TRANSLATIONS_BUILD_DIR}")
+    foreach(ts_file ${PUNCHI_TS_FILES})
+        get_filename_component(ts_name "${ts_file}" NAME_WE)
+        set(qm_file "${PUNCHI_TRANSLATIONS_BUILD_DIR}/${ts_name}.qm")
+        add_custom_command(OUTPUT "${qm_file}"
+            COMMAND "${LRELEASE_EXECUTABLE}" -silent -nounfinished "${ts_file}" -qm "${qm_file}"
+            DEPENDS "${ts_file}"
+            VERBATIM)
+        list(APPEND PUNCHI_QM_FILES "${qm_file}")
+    endforeach()
+    add_custom_target(punchi_translations ALL DEPENDS ${PUNCHI_QM_FILES})
+    install(FILES ${PUNCHI_QM_FILES} DESTINATION "${PUNCHI_INSTALL_DATADIR}/translations")
+elseif(PUNCHI_TS_FILES)
+    message(STATUS "lrelease not found; translation catalogs will not be compiled")
+endif()
 
 configure_file("${CMAKE_SOURCE_DIR}/cmake/cmake_uninstall.cmake.in"
     "${CMAKE_BINARY_DIR}/cmake_uninstall.cmake" @ONLY)
@@ -386,6 +409,23 @@ if(BUILD_TESTING)
     add_executable(profile_file_test tests/profile_file_test.cpp adapters/kde/native/profile/profilefile.cpp)
     target_include_directories(profile_file_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(profile_file_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml)
+    add_executable(translation_controller_test tests/translation_controller_test.cpp
+        adapters/kde/native/profile/translationcontroller.cpp)
+    target_include_directories(translation_controller_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(translation_controller_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml)
+    target_compile_definitions(translation_controller_test PRIVATE
+        PUNCHI_TEST_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/translations")
+    if(TARGET punchi_translations)
+        add_dependencies(translation_controller_test punchi_translations)
+    endif()
+    add_test(NAME translation_controller COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:translation_controller_test>)
+    set_tests_properties(translation_controller PROPERTIES TIMEOUT 45)
+    add_test(NAME localization_contract COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/localization_test.py)
+    set_tests_properties(localization_contract PROPERTIES TIMEOUT 45)
     add_executable(distribution_info_test tests/distribution_info_test.cpp adapters/kde/native/profile/distributioninfo.cpp)
     target_include_directories(distribution_info_test PRIVATE ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
@@ -505,7 +545,7 @@ if(BUILD_TESTING)
     add_test(NAME qml_lint COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/validate-qml.py ${QMLLINT_EXECUTABLE})
     add_test(NAME dock_components COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --deadline 120 --
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --deadline 180 --
         ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_SOURCE_DIR}/tests/qml)
     add_test(NAME folder_container COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
@@ -737,10 +777,9 @@ if(BUILD_TESTING)
     add_test(NAME cmake_install COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/cmake_install_test.py ${CMAKE_BINARY_DIR})
     set_tests_properties(qml_lint dock_components launch_runtime popup_runtime recent_documents places_runtime application_items settings_theme_runtime configuration_runtime placement_runtime running_state running_marker_runtime settings_reload window_capability project_foundation architecture_contract component_naming user_setup_scripts build_dir_ownership shell_removal autostart_runtime recent_applications_model recent_applications_tracking PROPERTIES TIMEOUT 45)
-    # The aggregate QML tree (70 test files) legitimately runs for about 82
-    # seconds; the runner deadline above it stays at 120 and this CTest timeout
-    # leaves room for a slower CI host without hiding a hang.
-    set_tests_properties(dock_components PROPERTIES TIMEOUT 150)
+    # The aggregate QML tree (70 test files) legitimately takes over 100 s on
+    # shared CI hosts; give the runner and CTest headroom without hiding a hang.
+    set_tests_properties(dock_components PROPERTIES TIMEOUT 210)
     # setup.sh --install configures and builds build/build-<distro> from scratch
     # in CI (~130-200 s on shared runners), so keep CTest's timeout above the
     # 240 s install subprocess budget plus uninstall checks.
@@ -788,6 +827,8 @@ if(BUILD_TESTING)
         recent_applications_tracking
         autohide_edge
         profile_file
+        translation_controller
+        localization_contract
         distribution_info
         telemetry_parser
         weather_parser

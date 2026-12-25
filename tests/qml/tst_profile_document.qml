@@ -27,6 +27,23 @@ TestCase {
             controlCenterKeepOpen: true})).ok)
     }
 
+    function test_languageModeValidation() {
+        verify(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            languageMode: "auto"})).ok)
+        verify(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            languageMode: "en"})).ok)
+        verify(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            languageMode: "es"})).ok)
+        verify(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            languageMode: "pt_BR"})).ok)
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            languageMode: "../es"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            languageMode: "es_cl"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            languageMode: 42})).reason, "invalid-field")
+    }
+
     function test_trayItemModesValidation() {
         verify(PunchiProfileDocument.parse(JSON.stringify({
             version: 24,

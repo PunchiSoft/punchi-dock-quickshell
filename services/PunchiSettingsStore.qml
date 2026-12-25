@@ -7,6 +7,7 @@ import "../config"
 import "../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "../config/PunchiPanelModes.js" as PunchiPanelModes
 import "../config/PunchiProfileDocument.js" as PunchiProfileDocument
+import "PunchiNativeLists.js" as PunchiNativeLists
 // Scope (a non-visual ReloadPropagator) instead of QtObject: the persistent
 // session must be a real child. A PersistentProperties held as a property value
 // is not matched by Quickshell's reloader, so its `loaded` signal fires with no
@@ -45,6 +46,23 @@ Scope {
     // The owned settings file goes through the same bounded, regular-file-only
     // reader as imported profiles; FileView remains the atomic writer.
     readonly property var reader: Native.ProfileFile {}
+    readonly property string translationsDir: {
+        const overrideDir = Quickshell.env("PUNCHI_TRANSLATIONS_DIR")
+        return overrideDir && overrideDir.length > 0
+            ? overrideDir
+            : Qt.resolvedUrl("../translations").toString()
+    }
+    readonly property var translator: Native.TranslationController {
+        translationsDir: root.translationsDir
+        languageMode: root.settings.languageMode
+        onAvailableLanguagesChanged: root.settings.availableLanguages
+            = PunchiNativeLists.toArray(availableLanguages)
+        onActiveLanguageChanged: root.settings.activeLanguage = activeLanguage
+        Component.onCompleted: {
+            root.settings.availableLanguages = PunchiNativeLists.toArray(availableLanguages)
+            root.settings.activeLanguage = activeLanguage
+        }
+    }
     PersistentProperties {
         id: sessionState
         reloadableId: "punchi-shell-settings"
@@ -66,6 +84,7 @@ Scope {
     }
     readonly property Connections changes: Connections {
         target: root.settings
+        function onLanguageModeChanged() { root.save() }
         function onDownloadsViewChanged() { root.save() }
         function onDockEdgeChanged() { root.save() }
         function onEdgeMarginChanged() { root.save() }

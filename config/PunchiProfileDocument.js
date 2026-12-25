@@ -90,6 +90,12 @@ function validShortcut(value) {
     return true
 }
 
+function validLanguageMode(value) {
+    if (typeof value !== "string") return false
+    if (value === "auto" || value === "en") return true
+    return /^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(value)
+}
+
 function validate(profile) {
     if (!objectValue(profile)) return "not-profile"
     for (const key of Object.keys(profile))
@@ -97,6 +103,8 @@ function validate(profile) {
     const profileVersion = profile.version
     if (!Number.isInteger(profileVersion) || profileVersion < 1) return "not-profile"
     if (profileVersion > PunchiDefaultProfile.profile.version) return "newer"
+    if (own(profile, "languageMode") && !validLanguageMode(profile.languageMode))
+        return "invalid-field"
     if (own(profile, "downloadsView") && !PunchiDockItemIds.validLayout(profile.downloadsView))
         return "invalid-field"
     if (own(profile, "containers") && !PunchiDockItemIds.validContainers(profile.containers))

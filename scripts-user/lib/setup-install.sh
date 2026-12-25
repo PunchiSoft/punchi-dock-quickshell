@@ -132,6 +132,11 @@ punchi_copy_runtime_tree() {
     cp -a -- "$build_dir/qml/Punchi" "$staging/build/qml/"
     cp -a -- "$build_dir/libpunchikde.so" "$staging/build/"
     cp -a -- "$build_dir/punchi-window-state" "$staging/build/"
+    if [[ -d "$build_dir/translations" ]]; then
+        mkdir -p "$staging/translations"
+        find "$build_dir/translations" -maxdepth 1 -type f -name 'punchi_*.qm' \
+            -exec cp -a -- {} "$staging/translations/" \;
+    fi
     cp -a -- "$punchi_project_root/scripts-user" "$staging/"
     for file in README.md LICENSE NOTICE.md CHANGELOG.md CONTRIBUTING.md SECURITY.md; do
         [[ -f "$punchi_project_root/$file" ]] \

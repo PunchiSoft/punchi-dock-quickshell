@@ -407,6 +407,35 @@ TestCase {
         compare(note.text, "")
     }
 
+    function test_languageSelectorEditsTheDraftAndRespectsCancel(): void {
+        const window = openWindow()
+        // Simulate a Qt 6 C++ QVariantList sequence where Array.isArray() is false.
+        window.settings.availableLanguages = {
+            length: 3,
+            0: {code: "de", label: "Deutsch"},
+            1: {code: "es", label: "Español (Latam)"},
+            2: {code: "pt_BR", label: "Português (Brasil)"}
+        }
+        window.settings.activeLanguage = "es"
+        const view = control(window, "dockSettingsView")
+        const selector = control(window, "languageModeSelector")
+        const note = control(window, "languageModeNote")
+        verify(selector !== null && note !== null)
+        compare(selector.currentIndex, 0)
+        compare(selector.count, 5)
+        compare(note.visible, true)
+        selector.activated(3)
+        compare(view.settings.languageMode, "es")
+        compare(window.settings.languageMode, "auto")
+        compare(note.visible, false)
+        mouseClick(control(window, "applyDockSettings"))
+        compare(window.settings.languageMode, "es")
+        selector.activated(1)
+        keyClick(Qt.Key_Escape)
+        tryCompare(window, "visible", false)
+        compare(window.settings.languageMode, "es")
+    }
+
     function test_applyAcceptCloseAndKeyboard(): void {
         const window = openWindow()
         const view = control(window, "dockSettingsView")

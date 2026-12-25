@@ -35,6 +35,9 @@ ColumnLayout {
         id: appearanceSettings
         settings: root.settings
     }
+    PunchiDockWindowPreviewsSettings {
+        settings: root.settings
+    }
     PunchiDockRecentApplicationsSettings {
         settings: root.settings
         recentApplications: root.recentApplications

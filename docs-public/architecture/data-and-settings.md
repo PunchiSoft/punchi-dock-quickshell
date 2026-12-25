@@ -227,7 +227,9 @@ migration:
 
 Version 24 also accepts three optional fields for every Fan: `popupFanRowLimit`
 (3 to 12, default 6), `popupFanRowAngle` (−3 to 3, default 1.3) and
-`popupFanSpeedPercent` (50 to 200, default 100).
+`popupFanSpeedPercent` (50 to 200, default 100), plus the optional
+`languageMode` field (`"auto"` default, `"en"`, or a discovered catalog code
+such as `"es"`).
 
 Schemas 1 to 6 remain readable, with one-time Trash/Downloads migrations when
 capacity permits. Missing fields in older profiles default to enabled, five

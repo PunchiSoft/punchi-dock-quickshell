@@ -243,6 +243,13 @@ if [[ ! -x "$backend" ]]; then
     exit 1
 fi
 export QML_IMPORT_PATH="$qml_root${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+if [[ -z "${PUNCHI_TRANSLATIONS_DIR:-}" ]]; then
+    if [[ -d "$build_dir/translations" ]]; then
+        export PUNCHI_TRANSLATIONS_DIR="$build_dir/translations"
+    elif [[ -d "$project_root/translations" ]]; then
+        export PUNCHI_TRANSLATIONS_DIR="$project_root/translations"
+    fi
+fi
 "$backend" --register
 export PUNCHI_WINDOW_BACKEND="$backend"
 exec qs --path "$project_root" --no-duplicate
