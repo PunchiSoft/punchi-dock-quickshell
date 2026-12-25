@@ -397,6 +397,23 @@ ShellRoot {
                 bad_h = [h for h in state['history'] if h['id'] == bad_de_id][0]
                 assert bad_h['desktopEntry'] == '' and bad_h['canActivate'] is False, (hostile_de, bad_h)
                 iface.CloseNotification(bad_de_id)
+            # 7c. Plasma-parity expiry: actionable non-transient notifications
+            # leave activePopups on timeout while staying live in history so
+            # clicking them later can still invoke their default action.
+            exp_action_id = int(iface.Notify(
+                'Discover', 0, 'plasmadiscover', 'Updates ready', 'Body',
+                ['default', 'Open'], {'desktop-entry': 'org.kde.discover.notifier'}, 1000))
+            exp_transient_id = int(iface.Notify(
+                'TransientApp', 0, '', 'Ephemeral', 'Body',
+                ['default', 'Open'], {'transient': True}, 1000))
+            wait_for(shell, lambda s: any(p['id'] == exp_action_id for p in s['popups']))
+            state = wait_for(shell, lambda s: not any(
+                p['id'] in (exp_action_id, exp_transient_id) for p in s['popups']), 4.0)
+            hist_action = [h for h in state['history'] if h['id'] == exp_action_id][0]
+            hist_transient = [h for h in state['history'] if h['id'] == exp_transient_id][0]
+            assert hist_action['isLive'] is True and hist_action['canActivate'] is True, hist_action
+            assert hist_transient['isLive'] is False, hist_transient
+            iface.CloseNotification(exp_action_id)
             # Lock clears both history and unreadCount.
             screensaver.ActiveChanged(True)
             state = wait_for(shell, lambda s: s['screenLocked'] is True and s['historyCount'] == 0)

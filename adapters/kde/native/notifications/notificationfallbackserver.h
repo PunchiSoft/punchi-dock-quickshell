@@ -155,6 +155,9 @@ private:
         bool appIconIsFile = false;
         QString desktopEntry;
         bool hasDefaultAction = false;
+        bool hasActions = false;
+        bool transient = false;
+        bool popupExpired = false;
         QString summary;
         QString body;
         QList<ActionEntry> actions;
@@ -198,6 +201,7 @@ private:
     void rescheduleExpiry();
     void appendHistory(const LiveItem &item, bool isReplacement);
     void removeLiveAt(int index, uint closeReason);
+    void evictExpiredLiveIfNeeded(int incomingBytes);
     void finalizeInvokeAction(uint id, const QString &actionKey, const QString &token);
     bool hasLiveId(uint id) const;
     bool hasHistoryId(uint id) const;

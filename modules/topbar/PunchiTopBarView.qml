@@ -1191,6 +1191,20 @@ Item {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             active: root.controlsCardRequested || quickControlsPopup.visible || quickControlsPopup.openRequested
+            property bool awaitingNotificationActivation: false
+            Connections {
+                target: root.controls
+                ignoreUnknownSignals: true
+                function onNotificationAppActivated() {
+                    if (controlsCardLoader.awaitingNotificationActivation) {
+                        controlsCardLoader.awaitingNotificationActivation = false
+                        quickControlsPopup.close()
+                    }
+                }
+                function onNotificationAppUnavailable() {
+                    controlsCardLoader.awaitingNotificationActivation = false
+                }
+            }
             function focusFirst(): void {
                 if (item && typeof item.focusFirst === "function") item.focusFirst()
             }
@@ -1239,6 +1253,7 @@ Item {
                             quickControlsPopup.close()
                         } else if (desktopEntry.length > 0 && root.controls
                             && typeof root.controls.activateNotificationApplication === "function") {
+                            controlsCardLoader.awaitingNotificationActivation = true
                             root.controls.activateNotificationApplication(
                                 desktopEntry, appName, appIcon, appIconIsFile)
                         }
@@ -1671,18 +1686,18 @@ Item {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             active: notificationHistoryPopup.visible || notificationHistoryPopup.openRequested
-            property int pendingActivationRequestId: 0
+            property bool awaitingNotificationActivation: false
             Connections {
                 target: root.controls
                 ignoreUnknownSignals: true
                 function onNotificationAppActivated() {
-                    if (notificationHistoryLoader.pendingActivationRequestId > 0) {
-                        notificationHistoryLoader.pendingActivationRequestId = 0
+                    if (notificationHistoryLoader.awaitingNotificationActivation) {
+                        notificationHistoryLoader.awaitingNotificationActivation = false
                         notificationHistoryPopup.close()
                     }
                 }
                 function onNotificationAppUnavailable() {
-                    notificationHistoryLoader.pendingActivationRequestId = 0
+                    notificationHistoryLoader.awaitingNotificationActivation = false
                 }
             }
             function focusFirst(): void {
@@ -1709,9 +1724,9 @@ Item {
                             notificationHistoryPopup.close()
                         } else if (desktopEntry.length > 0 && root.controls
                             && typeof root.controls.activateNotificationApplication === "function") {
-                            const reqId = root.controls.activateNotificationApplication(
+                            notificationHistoryLoader.awaitingNotificationActivation = true
+                            root.controls.activateNotificationApplication(
                                 desktopEntry, appName, appIcon, appIconIsFile)
-                            notificationHistoryLoader.pendingActivationRequestId = reqId
                         }
                     }
                 }

@@ -169,6 +169,7 @@ QVariantList NotificationFallbackServer::activePopups() const
     // Show the newest visible items first so fresh messages are always seen.
     for (int i = m_live.size() - 1; i >= 0 && result.size() < count; --i) {
         const auto &item = m_live.at(i);
+        if (item.popupExpired) continue;
         QVariantList actions;
         for (const auto &action : item.actions) {
             actions.append(QVariantMap{
@@ -732,6 +733,9 @@ uint NotificationFallbackServer::handleNotify(const QString &appName, uint repla
     // when named actions (e.g. "show") exist, avoid duplicating the button.
     if (item.actions.isEmpty() && item.hasDefaultAction && !defaultAction.label.isEmpty())
         item.actions.append(defaultAction);
+    item.hasActions = item.hasDefaultAction || !item.actions.isEmpty();
+    item.transient = hints.value(QStringLiteral("transient"), false).toBool();
+    item.popupExpired = false;
     item.urgency = std::clamp(hints.value(QStringLiteral("urgency"), 1).toInt(), 0, 2);
     item.resident = hints.value(QStringLiteral("resident"), false).toBool();
     item.createdMs = QDateTime::currentMSecsSinceEpoch();
@@ -767,6 +771,8 @@ uint NotificationFallbackServer::handleNotify(const QString &appName, uint repla
         m_liveBytes = nextBytes;
         m_live[existingIndex] = item;
     } else {
+        if (m_live.size() >= kMaxLiveItems || m_liveBytes + item.byteSize > kMaxLiveBytes)
+            evictExpiredLiveIfNeeded(item.byteSize);
         if (m_live.size() >= kMaxLiveItems || m_liveBytes + item.byteSize > kMaxLiveBytes) {
             ++m_rejectedCount;
             emit rejectedCountChanged();
@@ -935,6 +941,12 @@ void NotificationFallbackServer::removeHistoryItem(uint id)
             --m_unreadCount;
             unreadChanged = true;
         }
+        for (int j = m_live.size() - 1; j >= 0; --j) {
+            if (m_live.at(j).id == id && m_live.at(j).popupExpired) {
+                removeLiveAt(j, kCloseDismissedByUser);
+                break;
+            }
+        }
         emit historyChanged();
         if (unreadChanged) emit unreadCountChanged();
         return;
@@ -952,7 +964,37 @@ void NotificationFallbackServer::markHistoryRead()
 
 void NotificationFallbackServer::clearHistory()
 {
+    bool liveDirty = false;
+    for (int i = m_live.size() - 1; i >= 0; --i) {
+        if (!m_live.at(i).popupExpired) continue;
+        const LiveItem removed = m_live.takeAt(i);
+        m_liveBytes = std::max(0, m_liveBytes - removed.byteSize);
+        if (m_owning) emit m_adaptor->NotificationClosed(removed.id, kCloseDismissedByUser);
+        liveDirty = true;
+    }
     clearHistoryInternal();
+    if (liveDirty) emit liveChanged();
+}
+
+void NotificationFallbackServer::evictExpiredLiveIfNeeded(int incomingBytes)
+{
+    bool liveDirty = false;
+    bool historyDirty = false;
+    for (int i = 0; i < m_live.size(); ) {
+        if (m_live.size() < kMaxLiveItems && m_liveBytes + incomingBytes <= kMaxLiveBytes)
+            break;
+        if (!m_live.at(i).popupExpired) {
+            ++i;
+            continue;
+        }
+        const LiveItem removed = m_live.takeAt(i);
+        m_liveBytes = std::max(0, m_liveBytes - removed.byteSize);
+        if (m_historyEnabled && hasHistoryId(removed.id)) historyDirty = true;
+        if (m_owning) emit m_adaptor->NotificationClosed(removed.id, kCloseExpired);
+        liveDirty = true;
+    }
+    if (liveDirty) emit liveChanged();
+    if (historyDirty) emit historyChanged();
 }
 
 void NotificationFallbackServer::removeLiveAt(int index, uint closeReason)
@@ -1043,16 +1085,29 @@ void NotificationFallbackServer::rescheduleExpiry()
 void NotificationFallbackServer::onExpiryTimeout()
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    bool liveDirty = false;
     bool historyDirty = false;
     for (int i = m_live.size() - 1; i >= 0; --i) {
-        if (m_live.at(i).expiresAtMs > 0 && m_live.at(i).expiresAtMs <= now) {
+        auto &entry = m_live[i];
+        if (entry.popupExpired || entry.expiresAtMs <= 0 || entry.expiresAtMs > now)
+            continue;
+        if (entry.resident || (entry.hasActions && !entry.transient)) {
+            // Mirror KDE Plasma (Globals.qml onExpired): hide the floating
+            // popup while keeping the notification alive so its actions stay
+            // invokable from history.
+            entry.popupExpired = true;
+            entry.expiresAtMs = 0;
+            liveDirty = true;
+            if (m_historyEnabled && hasHistoryId(entry.id)) historyDirty = true;
+        } else {
             const LiveItem removed = m_live.takeAt(i);
             m_liveBytes = std::max(0, m_liveBytes - removed.byteSize);
             if (m_historyEnabled && hasHistoryId(removed.id)) historyDirty = true;
             if (m_owning) emit m_adaptor->NotificationClosed(removed.id, kCloseExpired);
+            liveDirty = true;
         }
     }
     rescheduleExpiry();
-    emit liveChanged();
+    if (liveDirty) emit liveChanged();
     if (historyDirty) emit historyChanged();
 }

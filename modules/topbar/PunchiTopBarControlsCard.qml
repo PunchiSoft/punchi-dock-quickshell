@@ -272,7 +272,26 @@ RowLayout {
         ScrollBar.vertical: PunchiVerticalScrollBar {
             id: flickScrollBar
             objectName: "topBarControlsScrollBar"
-            policy: flick.drawerActiveOrAnimating ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+            readonly property bool notificationsOwnsScroll: root.split
+                && notificationsSection.visible
+                && flick.nonNotificationHeight <= root.maximumHeight
+            policy: (flick.drawerActiveOrAnimating || notificationsOwnsScroll)
+                ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+        }
+        readonly property real nonNotificationHeight: {
+            let used = 0
+            if (connectivityGrid.visible) used += connectivityGrid.implicitHeight + body.spacing
+            if (tiles.visible) used += tiles.implicitHeight + body.spacing
+            if (themeSection.visible) used += themeSection.implicitHeight + body.spacing
+            if (brightnessSection.visible) used += brightnessSection.implicitHeight + body.spacing
+            if (volumeSection.visible) used += volumeSection.implicitHeight + body.spacing
+            if (settingsButton.visible) used += settingsButton.implicitHeight + body.spacing
+            return used
+        }
+        readonly property real notificationsMaxListHeight: {
+            const chrome = controlCenterNotifications.chromeHeight + notificationsSection.padding * 2
+            const remaining = root.maximumHeight - flick.nonNotificationHeight - chrome
+            return Math.max(Kirigami.Units.gridUnit * 4, Math.floor(remaining))
         }
         ColumnLayout {
             id: body
@@ -403,6 +422,7 @@ RowLayout {
                 enabled: !root.storageDrawerOpen && root.detailSection.length === 0
 
                 PunchiTopBarSection {
+                    id: themeSection
                     objectName: "topBarThemeSection"
                     visible: !!(root.controls && root.controls.themeMode && root.controls.themeMode.available)
                     Layout.fillWidth: true
@@ -450,9 +470,7 @@ RowLayout {
                         unreadCount: root.notificationUnreadCount
                         active: root.split && root.notificationsActive
                         reducedMotion: root.reducedMotion
-                        maxListHeight: Math.max(Kirigami.Units.gridUnit * 6,
-                            Math.min(Kirigami.Units.gridUnit * 14,
-                                Math.round(Math.max(0, root.maximumHeight) * 0.45)))
+                        maxListHeight: flick.notificationsMaxListHeight
                         onSettingsRequested: root.settingsRequested("notifications")
                         onEnableFallbackRequested: root.enableNotificationFallbackRequested()
                         onRemoveRequested: id => root.notificationRemoveRequested(id)

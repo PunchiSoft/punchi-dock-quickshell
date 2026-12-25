@@ -216,6 +216,9 @@ QtObject {
     signal notificationAppActivated(string desktopId)
     signal playerWindowActivated(string desktopId)
     signal playerWindowUnavailable()
+    // Injected by PunchiTopBarHost from a visible bar window so Wayland
+    // xdg-activation tokens can be obtained when launching a closed app.
+    property var notificationLauncher: null
     property var pendingNotificationActivations: ({})
     property var pendingPlayerActivations: ({})
     // Focus an existing player window without minimizing it if already active.
@@ -253,23 +256,61 @@ QtObject {
         root.pendingPlayerActivations = next
         return requestId
     }
-    // Activate an existing window for a notification's sanitized desktop-entry
-    // hint. Never launches closed applications; reports unavailable/not-found
-    // via notificationAppUnavailable so the panel host can show its OSD.
+    // Map background notifier helpers that have no window of their own to the
+    // real user-facing application desktop entry.
+    function normalizeNotificationDesktopId(desktopId: string): string {
+        const clean = String(desktopId || "").trim()
+        if (clean.length === 0) return ""
+        const lower = clean.toLowerCase()
+        if (lower === "org.kde.discover.notifier" || lower === "org.kde.discover.notifier.desktop")
+            return "org.kde.discover"
+        return clean
+    }
+    // Launch a validated installed .desktop entry when focusing an open window
+    // finds none. Never executes raw commands; DesktopLauncher verifies via
+    // KService.
+    function tryLaunchNotificationApplication(desktopId: string): bool {
+        const launcher = root.notificationLauncher
+        if (!launcher || typeof launcher.launch !== "function")
+            return false
+        const clean = root.normalizeNotificationDesktopId(desktopId)
+        if (clean.length === 0 || clean.indexOf("..") >= 0 || clean.indexOf("/") >= 0)
+            return false
+        const candidate = clean.endsWith(".desktop") ? clean : clean + ".desktop"
+        if (launcher.launch(candidate)) {
+            root.notificationAppActivated(candidate)
+            return true
+        }
+        return false
+    }
+    // Focus an existing window for a notification's sanitized desktop-entry
+    // hint (never minimizing if already active), and launch the installed
+    // application when no open window is found. Reports failure via
+    // notificationAppUnavailable only when neither focus nor launch succeeds.
     function activateNotificationApplication(
         desktopId: string, appName: string, appIcon: string, appIconIsFile: bool): int {
-        const id = String(desktopId || "").trim()
+        const id = root.normalizeNotificationDesktopId(desktopId)
         const safeName = String(appName || "")
         const safeIcon = String(appIcon || "")
         const safeIsFile = appIconIsFile === true
-        const activation = root.runningApplications ? root.runningApplications.windowActivation : null
-        if (!id || !activation || typeof activation.requestActivate !== "function") {
+        if (!id) {
             root.notificationAppUnavailable(safeName, safeIcon, safeIsFile)
             return 0
         }
-        const requestId = activation.requestActivate(id)
+        const activation = root.runningApplications ? root.runningApplications.windowActivation : null
+        const useFocus = activation && typeof activation.requestFocus === "function"
+        const useActivate = activation && typeof activation.requestActivate === "function"
+        if (!useFocus && !useActivate) {
+            if (!root.tryLaunchNotificationApplication(id))
+                root.notificationAppUnavailable(safeName, safeIcon, safeIsFile)
+            return 0
+        }
+        const requestId = useFocus
+            ? activation.requestFocus(id)
+            : activation.requestActivate(id)
         if (requestId <= 0) {
-            root.notificationAppUnavailable(safeName, safeIcon, safeIsFile)
+            if (!root.tryLaunchNotificationApplication(id))
+                root.notificationAppUnavailable(safeName, safeIcon, safeIsFile)
             return 0
         }
         const next = Object.assign({}, root.pendingNotificationActivations)
@@ -301,9 +342,9 @@ QtObject {
             const next = Object.assign({}, root.pendingNotificationActivations)
             delete next[requestId]
             root.pendingNotificationActivations = next
-            if (status === "activated" || status === "requested") {
+            if (status === "activated" || status === "requested" || status === "starting") {
                 root.notificationAppActivated(desktopId || intent.desktopId)
-            } else {
+            } else if (!root.tryLaunchNotificationApplication(intent.desktopId)) {
                 root.notificationAppUnavailable(intent.appName, intent.appIcon, intent.appIconIsFile)
             }
         }

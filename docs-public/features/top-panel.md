@@ -467,19 +467,22 @@ the KDE pairing wizard.
   (`PunchiNotificationHistoryContent`) sized dynamically to `workArea` with
   per-item dismissal, **Clear all**, in-place `replacesId` updates, an unread
   count badge cleared on open/clear/lock, and a single 60-second timestamp
-  timer active only while the balloon is open. Clicking a live popup or a live
-  history card that declares a `"default"` action requests a Wayland
+  timer active only while the balloon is open. When a popup times out,
+  `resident` and non-`transient` actionable notifications leave the floating
+  popup stack while staying alive for history activation (matching Plasma's
+  `Globals.qml`); retained expired entries are evicted first under the 32-item
+  / 256 KiB cap and cleared on dismiss or **Clear all**. Clicking a live popup
+  or a live history card that declares a `"default"` action requests a Wayland
   `xdg-activation` token (`ActivationToken(id, token)`) before emitting
   `ActionInvoked(id, "default")` so KWin can raise and focus the originating
   window. Notifications carrying a sanitized `desktop-entry` hint also allow
-  clicking the popup body or history card to focus an existing window of that
-  application via `WindowActivation::requestActivate` without launching closed
-  apps; if an expired history item has no open window (`not-found` or
-  `unavailable`), a click-through centered OSD (`No open window found for %1.`
-  / `No open window found.`) matches the Caps/Num Lock overlay and keeps the
-  item in history.
-  Because senders typically drop message callbacks after `NotificationClosed`,
-  expired history items cannot guarantee reopening a specific past message.
+  clicking the popup body or history card to focus an existing window via
+  non-minimizing `WindowActivation::requestFocus` and, when no open window is
+  found, launch the validated installed `.desktop` entry through the visible
+  top-bar `applicationLauncher` (mapping background `org.kde.discover.notifier`
+  to `org.kde.discover.desktop`). If neither focus nor launch succeeds, a
+  click-through centered OSD (`No open window found for %1.` / `No open window
+  found.`) matches the Caps/Num Lock overlay and keeps the item in history.
   Disabling the setting reverts to passive observation without restarting
   Plasma.
 - Standard WPA/PSK/SAE passphrase connections use NetworkManager's
