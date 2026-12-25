@@ -253,16 +253,27 @@ ColumnLayout {
             textFormat: Text.PlainText
         }
 
-        Button {
+        ToolButton {
             id: clearAllButton
             objectName: "notificationHistoryClearAll"
             PunchiPointerCursor {}
             visible: root.fallbackEnabled && historyModel.count > 0
             enabled: root.fallbackEnabled && historyModel.count > 0
-            text: qsTr("Clear all")
+            display: AbstractButton.IconOnly
             flat: true
             focusPolicy: Qt.StrongFocus
+            icon.name: "edit-clear-all-symbolic"
+            icon.width: Kirigami.Units.iconSizes.small
+            icon.height: Kirigami.Units.iconSizes.small
+            Accessible.name: qsTr("Clear all")
             onClicked: root.clearAllRequested()
+            PunchiBalloonTooltip {
+                objectName: "notificationHistoryClearAllTooltip"
+                targetItem: clearAllButton
+                text: clearAllButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: clearAllButton.hovered && !clearAllButton.pressed
+            }
         }
 
         ToolButton {

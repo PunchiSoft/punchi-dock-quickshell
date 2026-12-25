@@ -19,6 +19,11 @@ ColumnLayout {
     function focusFirst(): void { slider.forceActiveFocus(Qt.PopupFocusReason) }
     PunchiTopBarControlRow {
         iconName: root.control ? root.control.iconName : "audio-volume-muted"
+        iconClickable: true
+        iconEnabled: root.ready
+        iconObjectName: "topBarMute"
+        iconTooltip: root.control && root.control.muted ? qsTr("Unmute") : qsTr("Mute")
+        onIconClicked: if (root.control) root.control.toggleMute()
         title: qsTr("Volume")
         statusText: !root.control ? qsTr("Unavailable")
             : !root.control.ready ? qsTr("No audio output")
@@ -61,24 +66,6 @@ ColumnLayout {
                 text: volumeSettingsButton.Accessible.name
                 textFormat: Text.PlainText
                 visible: volumeSettingsButton.hovered && !volumeSettingsButton.pressed
-            }
-        }
-        ToolButton {
-            id: muteButton
-            objectName: "topBarMute"
-            PunchiPointerCursor {}
-            enabled: root.ready
-            Accessible.name: root.control && root.control.muted ? qsTr("Unmute") : qsTr("Mute")
-            icon.name: root.control && root.control.muted ? "audio-volume-muted" : "audio-volume-high"
-            icon.width: Kirigami.Units.iconSizes.smallMedium
-            icon.height: Kirigami.Units.iconSizes.smallMedium
-            onClicked: if (root.control) root.control.toggleMute()
-            PunchiBalloonTooltip {
-                objectName: "topBarMuteTooltip"
-                targetItem: muteButton
-                text: muteButton.Accessible.name
-                textFormat: Text.PlainText
-                visible: muteButton.hovered && !muteButton.pressed
             }
         }
     }

@@ -26,10 +26,20 @@ QtObject {
     // already there, and keeps it stable while the pointer drags.
     property int providedCeiling: 100
     readonly property int maximumPercent: Math.max(root.preferences && root.preferences.boostEnabled ? 150 : 100, root.providedCeiling)
-    readonly property string iconName: root.muted ? "audio-volume-muted"
-        : root.percent <= 0 ? "audio-volume-muted"
-        : root.percent < 34 ? "audio-volume-low"
-        : root.percent < 67 ? "audio-volume-medium" : "audio-volume-high"
+    readonly property string formFactor: root.ready ? String(root.provider.formFactor || "").toLowerCase() : ""
+    readonly property string deviceIconName: root.ready ? String(root.provider.deviceIconName || "") : ""
+    readonly property string iconName: {
+        if (root.muted || root.percent <= 0) return "audio-volume-muted"
+        if (root.formFactor.indexOf("headset") >= 0 || root.formFactor.indexOf("hands-free") >= 0)
+            return "audio-headset"
+        if (root.formFactor.indexOf("headphone") >= 0)
+            return "audio-headphones"
+        const rawIcon = root.deviceIconName.toLowerCase()
+        if (rawIcon.indexOf("headset") >= 0) return "audio-headset"
+        if (rawIcon.indexOf("headphone") >= 0) return "audio-headphones"
+        return root.percent < 34 ? "audio-volume-low"
+            : root.percent < 67 ? "audio-volume-medium" : "audio-volume-high"
+    }
     function captureCeiling(): void {
         root.providedCeiling = Math.max(100, Math.ceil(root.volume * 100))
     }

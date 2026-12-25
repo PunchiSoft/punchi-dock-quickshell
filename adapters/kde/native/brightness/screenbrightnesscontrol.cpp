@@ -278,6 +278,13 @@ void ScreenBrightnessControl::onCommitTimeout()
     setPending(false);
 }
 
+void ScreenBrightnessControl::setShowOsd(bool showOsd)
+{
+    if (m_showOsd == showOsd) return;
+    m_showOsd = showOsd;
+    emit showOsdChanged();
+}
+
 void ScreenBrightnessControl::writeDisplay(const QString &displayId, int percent)
 {
     const QVariantMap display = findDisplay(displayId);
@@ -286,9 +293,10 @@ void ScreenBrightnessControl::writeDisplay(const QString &displayId, int percent
     const int target = qRound(maximum * percent / 100.0);
     QDBusMessage message = QDBusMessage::createMethodCall(kService, displayPath(displayId),
         kDisplayInterface, QStringLiteral("SetBrightness"));
-    // The second argument is PowerDevil's flags field; zero keeps its own
-    // indicator behaviour untouched.
-    message << target << 0u;
+    // PowerDevil's flags field: 0 shows the Plasma indicator, 1 sets
+    // SuppressIndicator for updates initiated from Punchi.
+    const quint32 flags = m_showOsd ? 0u : 1u;
+    message << target << flags;
     const QDBusMessage reply = m_bus.call(message, QDBus::Block, 1000);
     if (reply.type() == QDBusMessage::ErrorMessage) {
         finishOperation(displayId, percent, false, errorCode(reply.errorName()));

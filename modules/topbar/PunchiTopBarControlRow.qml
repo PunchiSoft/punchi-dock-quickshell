@@ -11,6 +11,10 @@ import "../../components"
 RowLayout {
     id: root
     property string iconName: ""
+    property bool iconClickable: false
+    property bool iconEnabled: true
+    property string iconTooltip: ""
+    property string iconObjectName: "topBarControlIconButton"
     property string title: ""
     property string statusText: ""
     property bool statusActive: false
@@ -23,6 +27,7 @@ RowLayout {
     // paints when the pointer is elsewhere.
     property bool pointerEmphasis: detailsButton.hovered
     signal detailsRequested()
+    signal iconClicked()
     default property alias trailing: trailingRow.data
     spacing: root.compact ? Kirigami.Units.smallSpacing : Kirigami.Units.mediumSpacing
     function focusDetails(): void { detailsButton.forceActiveFocus(Qt.PopupFocusReason) }
@@ -34,6 +39,7 @@ RowLayout {
             spacing: root.spacing
             Kirigami.Icon {
                 objectName: "topBarControlIcon"
+                visible: !root.iconClickable
                 source: root.iconName
                 Layout.preferredWidth: root.compact ? Kirigami.Units.iconSizes.small
                     : Kirigami.Units.iconSizes.smallMedium
@@ -41,6 +47,38 @@ RowLayout {
                 Layout.alignment: Qt.AlignVCenter
                 color: Kirigami.Theme.textColor
                 Accessible.ignored: true
+            }
+            ToolButton {
+                id: iconButton
+                objectName: root.iconObjectName
+                visible: root.iconClickable
+                enabled: root.iconEnabled
+                display: AbstractButton.IconOnly
+                flat: true
+                padding: 0
+                leftPadding: 0
+                rightPadding: 0
+                topPadding: 0
+                bottomPadding: 0
+                implicitWidth: root.compact ? Kirigami.Units.iconSizes.small + 4
+                    : Kirigami.Units.iconSizes.smallMedium + 6
+                implicitHeight: implicitWidth
+                icon.name: root.iconName
+                icon.width: root.compact ? Kirigami.Units.iconSizes.small
+                    : Kirigami.Units.iconSizes.smallMedium
+                icon.height: icon.width
+                Accessible.name: root.iconTooltip
+                Layout.alignment: Qt.AlignVCenter
+                PunchiPointerCursor {}
+                onClicked: root.iconClicked()
+                PunchiBalloonTooltip {
+                    objectName: root.iconObjectName + "Tooltip"
+                    targetItem: iconButton
+                    text: root.iconTooltip
+                    textFormat: Text.PlainText
+                    visible: root.iconClickable && root.iconTooltip.length > 0
+                        && iconButton.hovered && !iconButton.pressed
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true

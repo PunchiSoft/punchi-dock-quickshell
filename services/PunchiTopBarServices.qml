@@ -113,6 +113,10 @@ QtObject {
     }
     readonly property PunchiBrightnessControlService brightness: PunchiBrightnessControlService {
         provider: root.brightnessProvider
+        osdVisible: root.settings.topBarBrightnessOsdVisible
+        onOsdVisibleRequested: function(value) {
+            root.settings.topBarBrightnessOsdVisible = value
+        }
     }
     readonly property PunchiAudioPreferencesAdapter audioPreferences: PunchiAudioPreferencesAdapter {}
     readonly property PunchiAudioControlService audio: PunchiAudioControlService {
@@ -389,7 +393,10 @@ QtObject {
     readonly property LazyLoader brightnessLoader: LazyLoader {
         active: root.active
         component: Component {
-            PunchiBrightnessAdapter { active: true }
+            PunchiBrightnessAdapter {
+                active: true
+                showOsd: root.settings.topBarBrightnessOsdVisible
+            }
         }
     }
     readonly property LazyLoader audioLoader: LazyLoader {

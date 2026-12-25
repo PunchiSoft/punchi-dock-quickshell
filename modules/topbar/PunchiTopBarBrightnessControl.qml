@@ -29,6 +29,25 @@ ColumnLayout {
             font: Kirigami.Theme.defaultFont
             color: Kirigami.Theme.textColor
         }
+        ToolButton {
+            id: brightnessOsdButton
+            objectName: "topBarBrightnessOsd"
+            PunchiPointerCursor {}
+            visible: root.control !== null && root.ready
+            enabled: root.ready
+            icon.name: root.control && root.control.osdVisible ? "view-visible" : "view-hidden"
+            Accessible.name: root.control && root.control.osdVisible
+                ? qsTr("Hide brightness indicator in Punchi")
+                : qsTr("Show brightness indicator in Punchi")
+            onClicked: if (root.control) root.control.setOsdVisible(!root.control.osdVisible)
+            PunchiBalloonTooltip {
+                objectName: "topBarBrightnessOsdTooltip"
+                targetItem: brightnessOsdButton
+                text: brightnessOsdButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: brightnessOsdButton.hovered && !brightnessOsdButton.pressed
+            }
+        }
     }
     Slider {
         id: slider

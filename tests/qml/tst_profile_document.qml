@@ -440,6 +440,16 @@ TestCase {
             version: 24,
             topBarPowerSaverColor: "#11223344"
         })).reason, "invalid-field")
+        const brightnessOsd = PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarBrightnessOsdVisible: false
+        }))
+        verify(brightnessOsd.ok)
+        compare(brightnessOsd.profile.topBarBrightnessOsdVisible, false)
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarBrightnessOsdVisible: "no"
+        })).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({
             version: 24,
             topBarClockMediaArtworkStyle: "vinyl"

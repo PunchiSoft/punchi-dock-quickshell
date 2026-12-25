@@ -9,6 +9,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Replace the Notifications **Clear all** text button with an icon-only broom
+  (`edit-clear-all-symbolic`) and tooltip, add a brightness OSD eye toggle
+  using PowerDevil's `SuppressIndicator` flag for adjustments made from Punchi
+  (`topBarBrightnessOsdVisible`), pause floating notification popups while any
+  top-bar popup is open, wire top-panel middle-click mute on Volume, make the
+  Volume row's left icon the single clickable mute button, and show dynamic
+  headphone/headset icons from PipeWire `device.form-factor` /
+  `device.icon-name` (`PunchiAudioAdapter`, `PunchiAudioControlService`).
+
 - Add `PunchiBalloonTooltip` hints to icon-only Control centre buttons
   (Volume OSD/settings/mute, Theme, Wi-Fi, and Bluetooth), correct the
   weather-unit `System locale` translation in `es`/`pt_BR`/`de`, replace the

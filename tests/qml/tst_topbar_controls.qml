@@ -2390,8 +2390,16 @@ TestCase {
         const control = fakeControls.brightness
         const slider = findItem(view, "topBarBrightnessSlider")
         const value = findItem(view, "topBarBrightnessValue")
-        verify(slider !== null && value !== null)
+        const osdEye = findItem(view, "topBarBrightnessOsd")
+        verify(slider !== null && value !== null && osdEye !== null)
         compare(control.hasControl, true)
+        const osdSpy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "osdVisibleRequested" }', test)
+        osdSpy.target = control
+        compare(control.osdVisible, true)
+        osdEye.clicked()
+        compare(osdSpy.count, 1)
+        compare(osdSpy.signalArguments[0][0], false)
         compare(control.statusText, "Built-in display")
         compare(slider.value, 40)
         compare(value.text, "40%")
@@ -2448,6 +2456,13 @@ TestCase {
         mute.clicked()
         compare(audioProvider.lastMuted, true)
         compare(audioProvider.volume, 0.72)
+        // Top-panel Volume button supports middle-click mute toggle.
+        const volumeIndicator = findItem(view, "topBarIndicator-volume")
+        if (volumeIndicator) {
+            audioProvider.muted = true
+            volumeIndicator.middleClicked()
+            compare(audioProvider.lastMuted, false)
+        }
         // A sink that changes during a drag refuses the late value.
         const audio = fakeControls.audio
         audio.beginGesture()

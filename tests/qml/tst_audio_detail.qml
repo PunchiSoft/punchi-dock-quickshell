@@ -89,6 +89,8 @@ TestCase {
         property string description: "Output"
         property real volume: 0.4
         property bool muted: false
+        property string formFactor: ""
+        property string deviceIconName: ""
         function setVolume(value) { volume=value;return true }
         function setMuted(value) { muted=value;return true }
     }
@@ -205,6 +207,24 @@ TestCase {
         compare(findChild(detail,"audioOsdToggle").icon.name,"view-hidden")
         mouseClick(findChild(detail,"audioOsdToggle"))
         compare(eye.icon.name,"view-visible")
+    }
+    function test_dynamicHeadphoneAndMuteIcons(): void {
+        compactProvider.muted = false
+        compactProvider.volume = 0.7
+        compactProvider.formFactor = ""
+        compactProvider.deviceIconName = "audio-card-analog"
+        compare(compactControl.iconName, "audio-volume-high")
+        compactProvider.formFactor = "headphone"
+        compare(compactControl.iconName, "audio-headphones")
+        compactProvider.formFactor = "headset"
+        compare(compactControl.iconName, "audio-headset")
+        compactProvider.muted = true
+        compare(compactControl.iconName, "audio-volume-muted")
+        compactProvider.muted = false
+        compactProvider.formFactor = ""
+        compactProvider.deviceIconName = "audio-headphones-bluetooth"
+        compare(compactControl.iconName, "audio-headphones")
+        compactProvider.deviceIconName = ""
     }
     function test_emptyModelsExposeStatusAndRecoverReactively(): void {
         outputModel.clear();inputModel.clear();playbackModel.clear()

@@ -10,6 +10,8 @@ QtObject {
     property var provider: null
     property bool gestureActive: false
     property string gestureDisplayId: ""
+    property bool osdVisible: true
+    signal osdVisibleRequested(bool value)
     readonly property bool available: root.provider !== null
         && root.provider.available === true
     readonly property var displays: root.provider !== null
@@ -37,6 +39,9 @@ QtObject {
     function endGesture(): void {
         root.gestureActive = false
         root.gestureDisplayId = ""
+    }
+    function setOsdVisible(value: bool): void {
+        root.osdVisibleRequested(value)
     }
     function setPercent(value: real): bool {
         if (!root.hasControl) return false
