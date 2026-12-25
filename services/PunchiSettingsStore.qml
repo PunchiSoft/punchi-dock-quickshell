@@ -7,6 +7,7 @@ import "../config"
 import "../config/PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "../config/PunchiPanelModes.js" as PunchiPanelModes
 import "../config/PunchiProfileDocument.js" as PunchiProfileDocument
+import "PunchiNativeLists.js" as PunchiNativeLists
 // Scope (a non-visual ReloadPropagator) instead of QtObject: the persistent
 // session must be a real child. A PersistentProperties held as a property value
 // is not matched by Quickshell's reloader, so its `loaded` signal fires with no
@@ -54,10 +55,11 @@ Scope {
     readonly property var translator: Native.TranslationController {
         translationsDir: root.translationsDir
         languageMode: root.settings.languageMode
-        onAvailableLanguagesChanged: root.settings.availableLanguages = availableLanguages
+        onAvailableLanguagesChanged: root.settings.availableLanguages
+            = PunchiNativeLists.toArray(availableLanguages)
         onActiveLanguageChanged: root.settings.activeLanguage = activeLanguage
         Component.onCompleted: {
-            root.settings.availableLanguages = availableLanguages
+            root.settings.availableLanguages = PunchiNativeLists.toArray(availableLanguages)
             root.settings.activeLanguage = activeLanguage
         }
     }

@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Validate Qt translation catalogs and guard against line-shift regressions.
+"""Validate Qt translation catalogs and guard against line-shift/semantic bugs.
 
-Checks:
-1. No Plasma i18n*() calls exist in runtime QML (Quickshell uses qsTr/qsTranslate).
-2. Every translations/punchi_*.ts is valid UTF-8 XML with matching language code.
-3. Zero duplicate (context, source, comment) entries.
-4. Zero empty, unfinished, vanished, or obsolete translations.
-5. Exact placeholder (%1..%9, %n) and basic HTML tag parity.
-6. Clean lrelease compilation with -nounfinished.
-7. Shifting every <location line="..."> number produces the exact same .qm binary,
-   confirming Qt lookup uses (context, source) and cannot desynchronize on edits.
+Checks (adapted from the Punchi Dock Remastered plasmoid validator for Qt TS):
+1. Self-tests the contamination, placeholder, and non-English-source detectors
+   on in-memory fixtures before scanning the repository.
+2. No Plasma i18n*() calls exist in runtime QML (Quickshell uses qsTr/qsTranslate).
+3. Every translations/punchi_*.ts is valid UTF-8 XML with matching language code.
+4. Zero duplicate (context, source, comment) entries.
+5. Zero empty, unfinished, vanished, or obsolete translations.
+6. Zero translations accidentally prefixed with their own source/context string.
+7. Zero stray/missing placeholders (%1..%9, %n) with exact multiplicity (Counter)
+   and basic HTML tag parity.
+8. Zero non-English UI words accidentally placed in <source> text.
+9. Identical (context, source, comment, numerus) key set across all catalogs.
+10. Clean lrelease compilation with -nounfinished.
+11. Shifting every <location line="..."> number produces the exact same .qm binary,
+    confirming Qt lookup uses (context, source) and cannot desynchronize on edits.
 """
 
+from collections import Counter
 from pathlib import Path
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -27,6 +33,11 @@ FILENAME_RE = re.compile(r'^punchi_([a-z]{2,3}(?:_[A-Z]{2})?)\.ts$')
 PLASMA_I18N_RE = re.compile(r'\bi18n(?:c|p|cp)?\s*\(')
 PLACEHOLDER_RE = re.compile(r'%([1-9n])')
 TAG_RE = re.compile(r'</?[a-zA-Z0-9]+>')
+# Non-English UI words that must never appear as runtime source text.
+NON_ENGLISH_SOURCE_RE = re.compile(
+    r'\b(Aplicación|Configuración|Configurações|Einstellungen|Papelera|Lixeira|Papierkorb|'
+    r'Vaciar|Esvaziar|Añadir|Adicionar|Hinzufügen|Eliminar|Excluir|Entfernen|Español|Deutsch)\b'
+)
 
 
 def find_lrelease() -> str:
@@ -58,15 +69,62 @@ def check_no_plasma_i18n() -> None:
         raise AssertionError('Plasma i18n*() call(s) found in runtime QML:\n' + '\n'.join(offenders))
 
 
-def placeholders(text: str) -> list[str]:
-    return sorted(PLACEHOLDER_RE.findall(text))
+def placeholder_counts(text: str) -> Counter[str]:
+    return Counter(PLACEHOLDER_RE.findall(text))
 
 
 def html_tags(text: str) -> list[str]:
     return TAG_RE.findall(text)
 
 
-def validate_catalog(ts_path: Path, lrelease: str) -> int:
+def find_contamination_prefix(translation: str, context: str, source: str) -> str | None:
+    """Return a source/context prefix accidentally prepended to a translation.
+
+    Always flags `<context><source>...`, `<source><source>...`, and multi-word
+    sources prepended directly to a translation. For a single-word source, only
+    flags concatenation when the next character starts a new capitalized word
+    (e.g. `StateEstado` or `StopStoppen`), avoiding false positives on valid
+    cognates such as German `List` -> `Liste` or `Detail` -> `Details`.
+    """
+    if not source:
+        return None
+    if context:
+        ctx_prefix = context + source
+        if translation.startswith(ctx_prefix) and len(translation) > len(ctx_prefix):
+            return ctx_prefix
+    if translation.startswith(source) and len(translation) > len(source):
+        remainder = translation[len(source):]
+        if (' ' in source or '\n' in source) or remainder.startswith(source) or remainder[0].isupper():
+            return source
+    return None
+
+
+def has_non_english_source(source: str) -> bool:
+    return bool(NON_ENGLISH_SOURCE_RE.search(source))
+
+
+def self_test() -> None:
+    """Verify the semantic detectors catch contamination, placeholders, and non-English source."""
+    assert find_contamination_prefix('When enabledCuando está activado', 'Ctx', 'When enabled') == 'When enabled'
+    assert find_contamination_prefix('CtxStateEstado actual', 'Ctx', 'State') == 'CtxState'
+    assert find_contamination_prefix('StopStoppen', 'Ctx', 'Stop') == 'Stop'
+    assert find_contamination_prefix('Liste', 'Ctx', 'List') is None
+    assert find_contamination_prefix('Details', 'Ctx', 'Detail') is None
+    assert find_contamination_prefix('Estado actual', 'Ctx', 'State') is None
+    assert find_contamination_prefix('Downloads', 'Ctx', 'Downloads') is None
+
+    assert placeholder_counts('%1 %1') != placeholder_counts('%1')
+    assert placeholder_counts('Media controls') != placeholder_counts('Controles %1')
+    assert placeholder_counts('The max is %1.') == placeholder_counts('El máx. es %1.')
+    assert placeholder_counts('%n device(s)') == placeholder_counts('%n dispositivo')
+
+    assert has_non_english_source('Configuración')
+    assert has_non_english_source('Lixeira')
+    assert has_non_english_source('Papierkorb')
+    assert not has_non_english_source('Settings')
+
+
+def validate_catalog(ts_path: Path, lrelease: str) -> tuple[int, set[tuple[str, str, str, bool]]]:
     match = FILENAME_RE.match(ts_path.name)
     assert match, f'Invalid catalog filename (expected punchi_<code>.ts): {ts_path.name}'
     expected_lang = match.group(1)
@@ -81,7 +139,7 @@ def validate_catalog(ts_path: Path, lrelease: str) -> int:
         f'{ts_path.name}: language attribute {actual_lang!r} does not match filename code {expected_lang!r}'
     )
 
-    seen_keys: set[tuple[str, str, str]] = set()
+    seen_keys: set[tuple[str, str, str, bool]] = set()
     message_count = 0
     errors: list[str] = []
 
@@ -94,11 +152,16 @@ def validate_catalog(ts_path: Path, lrelease: str) -> int:
             message_count += 1
             src = msg.findtext('source') or ''
             cmt = msg.findtext('comment') or ''
-            key = (ctx_name, src, cmt)
+            is_numerus = msg.get('numerus') == 'yes'
+            key = (ctx_name, src, cmt, is_numerus)
             if key in seen_keys:
                 errors.append(f'{ts_path.name}: duplicate key {key!r}')
                 continue
             seen_keys.add(key)
+
+            if has_non_english_source(src):
+                errors.append(f'{ts_path.name}: [{ctx_name}] non-English source text: {src!r}')
+                continue
 
             tr = msg.find('translation')
             if tr is None:
@@ -109,10 +172,10 @@ def validate_catalog(ts_path: Path, lrelease: str) -> int:
                 errors.append(f'{ts_path.name}: [{ctx_name}] {tr_type} translation for {src!r}')
                 continue
 
-            src_placeholders = placeholders(src)
+            src_placeholders = placeholder_counts(src)
             src_tags = html_tags(src)
 
-            if msg.get('numerus') == 'yes':
+            if is_numerus:
                 forms = tr.findall('numerusform')
                 if len(forms) < 2:
                     errors.append(f'{ts_path.name}: [{ctx_name}] expected >=2 numerusform entries for {src!r}')
@@ -122,7 +185,14 @@ def validate_catalog(ts_path: Path, lrelease: str) -> int:
                     if not text.strip():
                         errors.append(f'{ts_path.name}: [{ctx_name}] empty numerusform[{idx}] for {src!r}')
                         continue
-                    if placeholders(text) != src_placeholders:
+                    prefix = find_contamination_prefix(text, ctx_name, src)
+                    if prefix:
+                        errors.append(
+                            f'{ts_path.name}: [{ctx_name}] contaminated numerusform[{idx}] starts with '
+                            f'source/context {prefix!r}: {text!r}'
+                        )
+                        continue
+                    if placeholder_counts(text) != src_placeholders:
                         errors.append(
                             f'{ts_path.name}: [{ctx_name}] placeholder mismatch in numerusform[{idx}] '
                             f'for {src!r}: {text!r}'
@@ -137,7 +207,14 @@ def validate_catalog(ts_path: Path, lrelease: str) -> int:
                 if not text.strip():
                     errors.append(f'{ts_path.name}: [{ctx_name}] empty translation for {src!r}')
                     continue
-                if placeholders(text) != src_placeholders:
+                prefix = find_contamination_prefix(text, ctx_name, src)
+                if prefix:
+                    errors.append(
+                        f'{ts_path.name}: [{ctx_name}] contaminated translation starts with '
+                        f'source/context {prefix!r}: {text!r}'
+                    )
+                    continue
+                if placeholder_counts(text) != src_placeholders:
                     errors.append(
                         f'{ts_path.name}: [{ctx_name}] placeholder mismatch for {src!r}: {text!r}'
                     )
@@ -178,18 +255,35 @@ def validate_catalog(ts_path: Path, lrelease: str) -> int:
             f'{ts_path.name}: shifting <location> line numbers altered compiled .qm output'
         )
 
-    return message_count
+    return message_count, seen_keys
 
 
 def main() -> int:
+    self_test()
     check_no_plasma_i18n()
     lrelease = find_lrelease()
     catalogs = sorted((ROOT / 'translations').glob('punchi_*.ts'))
-    assert catalogs, 'Expected at least one translations/punchi_*.ts catalog'
+    expected_codes = {'es', 'pt_BR', 'de'}
+    found_codes = {FILENAME_RE.match(p.name).group(1) for p in catalogs if FILENAME_RE.match(p.name)}
+    missing = expected_codes - found_codes
+    assert not missing, f'Missing expected catalog(s): {sorted(missing)}'
+
+    reference_name = None
+    reference_keys = None
     total = 0
     for catalog in catalogs:
-        count = validate_catalog(catalog, lrelease)
-        print(f'OK: {catalog.name} ({count} messages, line-shift invariant)')
+        count, keys = validate_catalog(catalog, lrelease)
+        if reference_keys is None:
+            reference_name = catalog.name
+            reference_keys = keys
+        elif keys != reference_keys:
+            only_ref = sorted(reference_keys - keys)[:5]
+            only_cur = sorted(keys - reference_keys)[:5]
+            raise AssertionError(
+                f'Key-set mismatch between {reference_name} and {catalog.name}: '
+                f'missing={only_ref!r}, extra={only_cur!r}'
+            )
+        print(f'OK: {catalog.name} ({count} messages, semantic + line-shift invariant)')
         total += count
     print(f'Localization contract passed: {len(catalogs)} catalog(s), {total} messages.')
     return 0

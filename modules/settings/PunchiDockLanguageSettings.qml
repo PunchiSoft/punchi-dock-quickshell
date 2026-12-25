@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../config"
+import "../../services/PunchiNativeLists.js" as PunchiNativeLists
 
 PunchiSettingsCard {
     id: root
@@ -15,8 +16,7 @@ PunchiSettingsCard {
             {code: "auto", label: qsTr("Automatic")},
             {code: "en", label: qsTr("English")}
         ]
-        const discovered = Array.isArray(root.settings.availableLanguages)
-            ? root.settings.availableLanguages : []
+        const discovered = PunchiNativeLists.toArray(root.settings.availableLanguages)
         for (let i = 0; i < discovered.length; ++i) {
             const entry = discovered[i]
             if (!entry || typeof entry.code !== "string" || entry.code.length === 0)

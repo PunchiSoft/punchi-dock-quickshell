@@ -9,16 +9,26 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
-- Add auto-detecting runtime localization with a universal Spanish (`es`)
-  catalog, a `Language` selector in **Settings → General**, and strict catalog
+- Move window-preview controls (**Window previews**, **Show side arrows**, and
+  the scroll hint) into their own **Window thumbnails** card in
+  **Settings → Dock** (`PunchiDockWindowPreviewsSettings`,
+  `PunchiDockAppearanceSettings`, `PunchiDockSettingsPage`), matching the
+  **Recent applications** section layout.
+- Add auto-detecting runtime localization with universal Spanish (`es`, labeled
+  Brazilian Portuguese (`pt_BR`), and German (`de`) catalogs, a `Language`
+  selector in **Settings → General**, and strict semantic + line-shift catalog
   validation (`TranslationController`, `PunchiDockLanguageSettings`,
-  `translations/punchi_es.ts`, `tests/localization_test.py`,
+  `translations/punchi_es.ts`, `translations/punchi_pt_BR.ts`,
+  `translations/punchi_de.ts`, `tests/localization_test.py`,
   `tests/translation_controller_test.cpp`). In **Automatic** mode, regional
-  Spanish locales (`es_CL`, `es_AR`, `es_MX`, `es_ES`, `es_419`) resolve to the
-  single universal `punchi_es.qm` catalog and fall back to English when no
-  catalog matches. The validator rejects `i18n*()` calls, duplicate keys,
-  unfinished or empty entries, placeholder mismatches, and confirms line shifts
-  produce byte-identical `.qm` output.
+  Spanish (`es_CL`, `es_AR`, `es_MX`, `es_ES`, `es_419`) and German (`de_DE`,
+  `de_AT`, `de_CH`) locales resolve to their universal base catalog while
+  `pt_BR` matches Brazilian Portuguese, falling back to English when no catalog
+  matches. The validator mirrors the plasmoid checks: self-tests its detectors,
+  forbids `i18n*()` calls and non-English source strings, rejects duplicate keys,
+  unfinished/empty/vanished/obsolete entries, source-prefix contamination,
+  placeholder mismatches (with multiplicity), and cross-catalog key drift, and
+  confirms line shifts produce byte-identical `.qm` output.
 
 - Wait for the real backend reply when clicking **Media → Focus**, use a
   non-minimizing `WindowActivation::requestFocus()` request, and try the

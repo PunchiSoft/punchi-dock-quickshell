@@ -28,10 +28,12 @@ contents. Up/down keyboard navigation selects list entries, and action activatio
 changes the pending draft.
 
 **General -> Language** selects the interface language (`Automatic` by default,
-`English`, or any discovered catalog such as `Español`). In `Automatic` mode,
-regional variants such as `es_CL`, `es_AR`, `es_MX`, `es_ES`, and `es_419`
-resolve to the single universal Spanish catalog (`punchi_es.qm`), falling back to
-English when no catalog matches. Changes apply live without a restart.
+`English`, or any discovered catalog such as `Español (Latam)`, `Português (Brasil)`,
+or `Deutsch`). In `Automatic` mode, regional variants such as `es_CL`, `es_AR`,
+`es_MX`, `es_ES`, and `es_419` resolve to the single universal Spanish catalog
+(`punchi_es.qm`); `de_DE`, `de_AT`, and `de_CH` resolve to `punchi_de.qm`; and
+`pt_BR` resolves to `punchi_pt_BR.qm`, falling back to English when no catalog
+matches. Changes apply live without a restart.
 
 **General -> Window previews** chooses *Expand width and height* (default),
 *Expand width only*, or *Off* to disable in-dock window previews. The choice

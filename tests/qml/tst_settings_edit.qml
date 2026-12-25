@@ -409,16 +409,22 @@ TestCase {
 
     function test_languageSelectorEditsTheDraftAndRespectsCancel(): void {
         const window = openWindow()
-        window.settings.availableLanguages = [{code: "es", label: "Español"}]
+        // Simulate a Qt 6 C++ QVariantList sequence where Array.isArray() is false.
+        window.settings.availableLanguages = {
+            length: 3,
+            0: {code: "de", label: "Deutsch"},
+            1: {code: "es", label: "Español (Latam)"},
+            2: {code: "pt_BR", label: "Português (Brasil)"}
+        }
         window.settings.activeLanguage = "es"
         const view = control(window, "dockSettingsView")
         const selector = control(window, "languageModeSelector")
         const note = control(window, "languageModeNote")
         verify(selector !== null && note !== null)
         compare(selector.currentIndex, 0)
-        compare(selector.count, 3)
+        compare(selector.count, 5)
         compare(note.visible, true)
-        selector.activated(2)
+        selector.activated(3)
         compare(view.settings.languageMode, "es")
         compare(window.settings.languageMode, "auto")
         compare(note.visible, false)

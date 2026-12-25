@@ -267,11 +267,19 @@ QStringList TranslationController::effectiveUiLanguages() const
 
 QString TranslationController::displayNameForCode(const QString &code)
 {
+    if (code == QStringLiteral("es"))
+        return QStringLiteral("Español (Latam)");
     const QLocale locale(code);
     QString native = locale.nativeLanguageName();
     if (native.isEmpty() || native == QStringLiteral("C"))
         return code;
-    return capitalizeLabel(native);
+    native = capitalizeLabel(native);
+    if (code.contains(QLatin1Char('_'))) {
+        const QString territory = locale.nativeTerritoryName();
+        if (!territory.isEmpty())
+            return QStringLiteral("%1 (%2)").arg(native, territory);
+    }
+    return native;
 }
 
 void TranslationController::discoverLanguages()

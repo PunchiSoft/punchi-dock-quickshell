@@ -6,7 +6,7 @@
         <message>
             <location filename="../modules/settings/PunchiAddDockItemHeader.qml" line="+20" />
             <source>Add item to Dock</source>
-            <translation>Añadir elemento al dock</translation>
+            <translation>Agregar elemento al dock</translation>
         </message>
         <message>
             <location line="+10" />
@@ -16,7 +16,7 @@
         <message>
             <location line="+6" />
             <source>Add</source>
-            <translation>Añadir</translation>
+            <translation>Agregar</translation>
         </message>
         <message>
             <location line="+7" />
@@ -631,7 +631,7 @@
         <message>
             <location line="+2" />
             <source>Checking Do Not Disturb status…</source>
-            <translation>Comprobando el estado de No molestar…</translation>
+            <translation>Revisando el estado de No molestar…</translation>
         </message>
         <message>
             <location line="+2" />
@@ -788,7 +788,7 @@
             <location line="+38" />
             <location line="+4" />
             <source>Add</source>
-            <translation>Añadir</translation>
+            <translation>Agregar</translation>
         </message>
         <message>
             <location line="+48" />
@@ -949,7 +949,7 @@
         <message>
             <location line="+1" />
             <source>System Settings</source>
-            <translation>Preferencias del sistema</translation>
+            <translation>Configuración del sistema</translation>
         </message>
         <message>
             <location line="+1" />
@@ -982,7 +982,7 @@
         <message>
             <location filename="../services/PunchiDoNotDisturbService.qml" line="+35" />
             <source>Checking</source>
-            <translation>Comprobando</translation>
+            <translation>Revisando</translation>
         </message>
         <message>
             <location line="+1" />
@@ -1072,38 +1072,6 @@
             <location line="+1" />
             <source>No</source>
             <translation>No</translation>
-        </message>
-        <message>
-            <location line="+15" />
-            <location line="+7" />
-            <source>Window previews</source>
-            <translation>Vistas previas de ventana</translation>
-        </message>
-        <message>
-            <location line="-2" />
-            <source>Expand width and height</source>
-            <translation>Expandir ancho y alto</translation>
-        </message>
-        <message>
-            <location line="+0" />
-            <source>Expand width only</source>
-            <translation>Expandir solo ancho</translation>
-        </message>
-        <message>
-            <location line="+0" />
-            <source>Off</source>
-            <translation>Desactivado</translation>
-        </message>
-        <message>
-            <location line="+11" />
-            <location line="+6" />
-            <source>Show side arrows</source>
-            <translation>Mostrar flechas laterales</translation>
-        </message>
-        <message>
-            <location line="+12" />
-            <source>You can also browse windows with the wheel or with two fingers.</source>
-            <translation>También puedes recorrer las ventanas con la rueda o con dos dedos.</translation>
         </message>
         <message>
             <location line="+9" />
@@ -1606,7 +1574,7 @@
         <message>
             <location line="+27" />
             <source>&lt;b&gt;Note:&lt;/b&gt; Choose what the dock shows and in what order. &lt;b&gt;Add Item&lt;/b&gt; places an element; selecting it lets you configure, reorder, or remove it.</source>
-            <translation>&lt;b&gt;Nota:&lt;/b&gt; Elige qué muestra el dock y en qué orden. &lt;b&gt;Añadir elemento&lt;/b&gt; agrega un ítem; al seleccionarlo puedes configurarlo, reordenarlo o quitarlo.</translation>
+            <translation>&lt;b&gt;Nota:&lt;/b&gt; Elige qué muestra el dock y en qué orden. &lt;b&gt;Agregar elemento&lt;/b&gt; agrega un ítem; al seleccionarlo puedes configurarlo, reordenarlo o quitarlo.</translation>
         </message>
     </context>
     <context>
@@ -1627,7 +1595,7 @@
         <message>
             <location line="+33" />
             <source>Add Item</source>
-            <translation>Añadir elemento</translation>
+            <translation>Agregar elemento</translation>
         </message>
         <message>
             <location line="+7" />
@@ -2248,7 +2216,7 @@
         <message>
             <location line="+17" />
             <source>KDE is not saving application history. Set System Settings → Recent Files to remember applications to fill this list.</source>
-            <translation>KDE no está guardando el historial de aplicaciones. Activa Preferencias del sistema → Archivos recientes para recordar aplicaciones y llenar esta lista.</translation>
+            <translation>KDE no está guardando el historial de aplicaciones. Activa Configuración del sistema → Archivos recientes para recordar aplicaciones y llenar esta lista.</translation>
         </message>
     </context>
     <context>
@@ -2429,7 +2397,7 @@
         <message>
             <location line="+14" />
             <source>Opens KWin's native tiling editor, where you can split, move or remove custom tiles and choose the direction and place of each one. KWin saves the layout. To place a window in a tile, drag its title bar with the left mouse button, hold Shift while dragging, and release the mouse button over the desired tile.</source>
-            <translation>Abre el editor nativo de mosaico de KWin, donde puedes dividir, mover o eliminar mosaicos personalizados y elegir la dirección y posición de cada uno. KWin guarda la disposición. Para colocar una ventana en un mosaico, arrastra su barra de título con el botón izquierdo, mantén pulsado Mayús mientras arrastras y suelta el botón sobre el mosaico deseado.</translation>
+            <translation>Abre el editor nativo de mosaico de KWin, donde puedes dividir, mover o eliminar mosaicos personalizados y elegir la dirección y posición de cada uno. KWin guarda la disposición. Para colocar una ventana en un mosaico, arrastra su barra de título con el botón izquierdo, mantén presionada la tecla Shift mientras arrastras y suelta el botón sobre el mosaico deseado.</translation>
         </message>
         <message>
             <location line="+10" />
@@ -2609,7 +2577,7 @@
         <message>
             <location line="+1" />
             <source>Open this folder in the file manager</source>
-            <translation>Abrir esta carpeta en el gestor de archivos</translation>
+            <translation>Abrir esta carpeta en el administrador de archivos</translation>
         </message>
     </context>
     <context>
@@ -2617,7 +2585,7 @@
         <message>
             <location filename="../components/PunchiFanRow.qml" line="+98" />
             <source>Open this folder in the file manager</source>
-            <translation>Abrir esta carpeta en el gestor de archivos</translation>
+            <translation>Abrir esta carpeta en el administrador de archivos</translation>
         </message>
         <message>
             <location line="+2" />
@@ -2664,7 +2632,7 @@
         <message>
             <location filename="../modules/folders/PunchiFolderEntryContextMenu.qml" line="+114" />
             <source>Open in File Manager</source>
-            <translation>Abrir en el gestor de archivos</translation>
+            <translation>Abrir en el administrador de archivos</translation>
         </message>
         <message>
             <location line="+13" />
@@ -5307,7 +5275,7 @@
         <message>
             <location line="+1" />
             <source>Enter password to connect</source>
-            <translation>Introduce la contraseña para conectar</translation>
+            <translation>Ingresa la contraseña para conectar</translation>
         </message>
         <message>
             <location line="+1" />
@@ -5322,12 +5290,12 @@
         <message>
             <location line="+71" />
             <source>Enter %1 password…</source>
-            <translation>Introduce la contraseña de %1…</translation>
+            <translation>Ingresa la contraseña de %1…</translation>
         </message>
         <message>
             <location line="+1" />
             <source>Enter password…</source>
-            <translation>Introduce la contraseña…</translation>
+            <translation>Ingresa la contraseña…</translation>
         </message>
         <message>
             <location line="+2" />
@@ -5362,7 +5330,7 @@
         <message>
             <location line="+2" />
             <source>Minimum 8 characters · Press Enter to connect</source>
-            <translation>Mínimo 8 caracteres · Pulsa Intro para conectar</translation>
+            <translation>Mínimo 8 caracteres · Presiona Enter para conectar</translation>
         </message>
         <message>
             <location line="+10" />
@@ -5884,7 +5852,7 @@
         <message>
             <location line="+9" />
             <source>System Settings…</source>
-            <translation>Preferencias del sistema…</translation>
+            <translation>Configuración del sistema…</translation>
         </message>
         <message>
             <location line="+9" />
@@ -6190,7 +6158,7 @@
         <message>
             <location line="+6" />
             <source>Add quick app</source>
-            <translation>Añadir aplicación rápida</translation>
+            <translation>Agregar aplicación rápida</translation>
         </message>
         <message>
             <location line="+7" />
@@ -6210,7 +6178,7 @@
         <message>
             <location line="+43" />
             <source>Already added</source>
-            <translation>Ya añadido</translation>
+            <translation>Ya agregado</translation>
         </message>
         <message>
             <location line="+34" />
@@ -6616,12 +6584,12 @@
         <message>
             <location line="+28" />
             <source>Check for errors on %1</source>
-            <translation>Comprobar errores en %1</translation>
+            <translation>Revisar errores en %1</translation>
         </message>
         <message>
             <location line="+12" />
             <source>Check for errors</source>
-            <translation>Comprobar errores</translation>
+            <translation>Revisar errores</translation>
         </message>
     </context>
     <context>
@@ -6854,12 +6822,12 @@
         <message>
             <location line="+97" />
             <source>Open %1 in file manager</source>
-            <translation>Abrir %1 en el gestor de archivos</translation>
+            <translation>Abrir %1 en el administrador de archivos</translation>
         </message>
         <message>
             <location line="+2" />
             <source>Open in file manager</source>
-            <translation>Abrir en el gestor de archivos</translation>
+            <translation>Abrir en el administrador de archivos</translation>
         </message>
         <message>
             <location line="+13" />
@@ -7331,6 +7299,46 @@
             <location line="+1" />
             <source>Unavailable</source>
             <translation>No disponible</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiDockWindowPreviewsSettings</name>
+        <message>
+            <location filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" line="18" />
+            <source>Window thumbnails</source>
+            <translation>Miniaturas de ventanas</translation>
+        </message>
+        <message>
+            <location line="+15" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <location line="+7" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <source>Window previews</source>
+            <translation>Vistas previas de ventana</translation>
+        </message>
+        <message>
+            <location line="-2" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <source>Expand width and height</source>
+            <translation>Expandir ancho y alto</translation>
+        </message>
+        <message>
+            <location line="+0" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <source>Expand width only</source>
+            <translation>Expandir solo ancho</translation>
+        </message>
+        <message>
+            <location line="+0" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <source>Off</source>
+            <translation>Desactivado</translation>
+        </message>
+        <message>
+            <location line="+11" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <location line="+6" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <source>Show side arrows</source>
+            <translation>Mostrar flechas laterales</translation>
+        </message>
+        <message>
+            <location line="+12" filename="../modules/settings/PunchiDockWindowPreviewsSettings.qml" />
+            <source>You can also browse windows with the wheel or with two fingers.</source>
+            <translation>También puedes recorrer las ventanas con la rueda o con dos dedos.</translation>
         </message>
     </context>
 </TS>
