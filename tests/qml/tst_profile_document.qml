@@ -450,6 +450,22 @@ TestCase {
             version: 24,
             topBarBrightnessOsdVisible: "no"
         })).reason, "invalid-field")
+        const holidayCfg = PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarCalendarHolidaysEnabled: false,
+            topBarCalendarHolidayRegion: "cl_es"
+        }))
+        verify(holidayCfg.ok)
+        compare(holidayCfg.profile.topBarCalendarHolidaysEnabled, false)
+        compare(holidayCfg.profile.topBarCalendarHolidayRegion, "cl_es")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarCalendarHolidaysEnabled: "yes"
+        })).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24,
+            topBarCalendarHolidayRegion: "../bad"
+        })).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({
             version: 24,
             topBarClockMediaArtworkStyle: "vinyl"

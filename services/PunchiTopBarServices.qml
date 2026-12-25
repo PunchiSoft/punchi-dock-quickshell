@@ -118,6 +118,12 @@ QtObject {
             root.settings.topBarBrightnessOsdVisible = value
         }
     }
+    readonly property PunchiHolidayService holidays: PunchiHolidayService {
+        enabled: root.settings.topBarCalendarHolidaysEnabled
+        regionSetting: root.settings.topBarCalendarHolidayRegion
+        weatherCountry: root.settings.topBarWeatherLocation
+            ? String(root.settings.topBarWeatherLocation.country || "") : ""
+    }
     readonly property PunchiAudioPreferencesAdapter audioPreferences: PunchiAudioPreferencesAdapter {}
     readonly property PunchiAudioControlService audio: PunchiAudioControlService {
         provider: root.audioProvider

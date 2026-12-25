@@ -484,6 +484,41 @@ TestCase {
         mouseClick(findChild(cal, "topBarCalendarToday"))
         compare(cal.displayedMonth, 11)
 
+        // Holiday styling: regular holidays use negativeTextColor, while today+holiday
+        // keeps highlightedTextColor with a red border ring and tooltip text.
+        const todayIso = cal.isoDate(cal.now)
+        cal.holidays = ({
+            "2026-12-08": ["Inmaculada Concepción"],
+            [todayIso]: ["Navidad"]
+        })
+        let foundDec8 = false
+        let foundToday = false
+        for (let i = 0; i < 42; ++i) {
+            const cell = findChild(cal, "topBarCalendarDay-" + i)
+            if (!cell) continue
+            const cellIso = cal.isoDate(cell.cellDate)
+            if (cellIso === "2026-12-08") {
+                foundDec8 = true
+                verify(cell.isHoliday)
+                compare(findChild(cal, "topBarCalendarDayLabel-" + i).color,
+                    Kirigami.Theme.negativeTextColor)
+                compare(cell.holidayText, "Inmaculada Concepción")
+                compare(cell.Accessible.description, "Inmaculada Concepción")
+            } else if (cellIso === todayIso) {
+                foundToday = true
+                verify(cell.today && cell.isHoliday)
+                const ring = findChild(cal, "topBarCalendarDayRing-" + i)
+                compare(ring.border.width, 2)
+                compare(ring.border.color, Kirigami.Theme.negativeTextColor)
+                compare(findChild(cal, "topBarCalendarDayLabel-" + i).color,
+                    Kirigami.Theme.highlightedTextColor)
+                compare(cell.holidayText, "Navidad")
+                compare(cell.Accessible.description, "Navidad")
+            }
+        }
+        verify(foundDec8 && foundToday)
+        cal.holidays = ({})
+
         // Tab buttons and Dashboard quick links switch tabs cleanly.
         mouseClick(findChild(balloon, "clockDashboardOpenPerformance"))
         verify(waitForRendering(balloon))

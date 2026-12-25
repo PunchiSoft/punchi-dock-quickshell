@@ -53,6 +53,7 @@ const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor",
     "topBarClockShowWeatherPill", "topBarPowerProfileColorEnabled", "topBarThirdPartyTrayEnabled",
     "topBarShowBatteryPercentage", "topBarBrightnessOsdVisible",
+    "topBarCalendarHolidaysEnabled",
     "menuBackgroundBlurEnabled",
     "menuShowDistributionName",
     "menuShowScrollBar", "menuShowLabels", "menuShowDock", "menuShowDockButton",
@@ -213,6 +214,13 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "topBarWeatherUnit")
             && !PunchiWeatherLocation.validUnit(profile.topBarWeatherUnit))
+        return "invalid-field"
+    if (own(profile, "topBarCalendarHolidayRegion")
+            && (typeof profile.topBarCalendarHolidayRegion !== "string"
+                || profile.topBarCalendarHolidayRegion.trim().length === 0
+                || profile.topBarCalendarHolidayRegion.length > 32
+                || /[\u0000-\u001f\u007f\/\\]/.test(profile.topBarCalendarHolidayRegion)
+                || profile.topBarCalendarHolidayRegion.indexOf("..") >= 0))
         return "invalid-field"
     if (own(profile, "topBarWeatherLocation")
             && !PunchiWeatherLocation.validLocation(profile.topBarWeatherLocation))

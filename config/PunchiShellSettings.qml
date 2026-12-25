@@ -172,6 +172,15 @@ QtObject {
     }
     property bool topBarShowBatteryPercentage: defaultProfile.topBarShowBatteryPercentage
     property bool topBarBrightnessOsdVisible: defaultProfile.topBarBrightnessOsdVisible
+    property bool topBarCalendarHolidaysEnabled: defaultProfile.topBarCalendarHolidaysEnabled
+    property string topBarCalendarHolidayRegion: defaultProfile.topBarCalendarHolidayRegion
+    onTopBarCalendarHolidayRegionChanged: {
+        const value = topBarCalendarHolidayRegion
+        if (typeof value !== "string" || value.trim().length === 0 || value.length > 32
+                || /[\u0000-\u001f\u007f\/\\]/.test(value) || value.indexOf("..") >= 0) {
+            topBarCalendarHolidayRegion = defaultProfile.topBarCalendarHolidayRegion
+        }
+    }
     property bool topBarPowerProfileColorEnabled: defaultProfile.topBarPowerProfileColorEnabled
     property string topBarPowerSaverColor: defaultProfile.topBarPowerSaverColor
     onTopBarPowerSaverColorChanged: {
@@ -618,7 +627,7 @@ QtObject {
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
             topBarThirdPartyTrayEnabled, topBarTrayItemModes, topBarShowBatteryPercentage,
-            topBarBrightnessOsdVisible,
+            topBarBrightnessOsdVisible, topBarCalendarHolidaysEnabled, topBarCalendarHolidayRegion,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, controlCenterPinnedApps, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry, windowPreviewShowArrows,
@@ -744,6 +753,14 @@ QtObject {
                 ? data.topBarShowBatteryPercentage : defaultProfile.topBarShowBatteryPercentage
             topBarBrightnessOsdVisible = typeof data.topBarBrightnessOsdVisible === "boolean"
                 ? data.topBarBrightnessOsdVisible : defaultProfile.topBarBrightnessOsdVisible
+            topBarCalendarHolidaysEnabled = typeof data.topBarCalendarHolidaysEnabled === "boolean"
+                ? data.topBarCalendarHolidaysEnabled : defaultProfile.topBarCalendarHolidaysEnabled
+            topBarCalendarHolidayRegion = typeof data.topBarCalendarHolidayRegion === "string"
+                && data.topBarCalendarHolidayRegion.trim().length > 0
+                && data.topBarCalendarHolidayRegion.length <= 32
+                && !/[\u0000-\u001f\u007f\/\\]/.test(data.topBarCalendarHolidayRegion)
+                && data.topBarCalendarHolidayRegion.indexOf("..") < 0
+                ? data.topBarCalendarHolidayRegion : defaultProfile.topBarCalendarHolidayRegion
             topBarPowerProfileColorEnabled = typeof data.topBarPowerProfileColorEnabled === "boolean"
                 ? data.topBarPowerProfileColorEnabled : defaultProfile.topBarPowerProfileColorEnabled
             topBarPowerSaverColor = PunchiPowerProfileColors.validColor(data.topBarPowerSaverColor)

@@ -9,6 +9,16 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Add offline public holidays to the Dashboard and standalone calendars using
+  `KF6::Holidays` (`HolidayProvider`, `PunchiHolidayAdapter`,
+  `PunchiHolidayService`), adding `kf6-kholidays-devel` / `libkf6holidays-dev` /
+  `kholidays` to `scripts-user/lib/setup-deps.sh`. Adds a **Calendar**
+  subsection under **Settings → Panel → Clock & Dashboard → Dashboard & Media**
+  (`topBarCalendarHolidaysEnabled`, `topBarCalendarHolidayRegion`), detects
+  the country from `topBarWeatherLocation`, system timezone, and system region,
+  renders holiday day numbers in theme-aware red, adds a red ring when a
+  holiday falls on today, and shows holiday names in a hover tooltip.
+
 - Replace the Notifications **Clear all** text button with an icon-only broom
   (`edit-clear-all-symbolic`) and tooltip, add a brightness OSD eye toggle
   using PowerDevil's `SuppressIndicator` flag for adjustments made from Punchi

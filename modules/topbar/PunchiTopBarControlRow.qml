@@ -66,7 +66,8 @@ RowLayout {
                 icon.name: root.iconName
                 icon.width: root.compact ? Kirigami.Units.iconSizes.small
                     : Kirigami.Units.iconSizes.smallMedium
-                icon.height: icon.width
+                icon.height: root.compact ? Kirigami.Units.iconSizes.small
+                    : Kirigami.Units.iconSizes.smallMedium
                 Accessible.name: root.iconTooltip
                 Layout.alignment: Qt.AlignVCenter
                 PunchiPointerCursor {}

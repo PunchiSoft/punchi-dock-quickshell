@@ -1441,6 +1441,7 @@ Item {
                         Kirigami.Theme.backgroundColor.hslLightness < 0.5)
                     : ""
                 energy: root.controls && root.controls.energy ? root.controls.energy : null
+                holidays: root.controls && root.controls.holidays ? root.controls.holidays : null
                 powerProfileShortcut: root.shortcutHints && root.shortcutHints.powerProfile
                     ? String(root.shortcutHints.powerProfile) : ""
                 powerProfileColorEnabled: root.powerProfileColorEnabled
@@ -1497,6 +1498,7 @@ Item {
             id: classicCalendarComponent
             PunchiTopBarCalendar {
                 now: root.now
+                holidayService: root.controls && root.controls.holidays ? root.controls.holidays : null
             }
         }
     }

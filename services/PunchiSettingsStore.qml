@@ -130,6 +130,8 @@ Scope {
         function onControlCenterScaleChanged() { root.save() }
         function onTopBarShowBatteryPercentageChanged() { root.save() }
         function onTopBarBrightnessOsdVisibleChanged() { root.save() }
+        function onTopBarCalendarHolidaysEnabledChanged() { root.save() }
+        function onTopBarCalendarHolidayRegionChanged() { root.save() }
         function onTopBarWeatherUnitChanged() { root.save() }
         function onTopBarWeatherLocationChanged() { root.save() }
         function onSizePercentChanged() { root.save() }
