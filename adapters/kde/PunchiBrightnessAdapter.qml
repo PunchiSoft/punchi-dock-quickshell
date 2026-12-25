@@ -8,8 +8,10 @@ import Punchi.Kde as Native
 QtObject {
     id: root
     property bool active: false
+    property bool showOsd: true
     readonly property Native.ScreenBrightnessControl control: Native.ScreenBrightnessControl {
         monitoring: root.active
+        showOsd: root.showOsd
         onOperationFinished: function(displayId, percent, success, error) {
             root.operationFinished(displayId, percent, success, error)
         }

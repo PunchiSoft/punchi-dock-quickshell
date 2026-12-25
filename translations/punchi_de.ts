@@ -4093,6 +4093,16 @@
             <translation>Helligkeit</translation>
         </message>
         <message>
+            <location line="+0" />
+            <source>Hide brightness indicator in Punchi</source>
+            <translation>Helligkeitsanzeige in Punchi ausblenden</translation>
+        </message>
+        <message>
+            <location line="+1" />
+            <source>Show brightness indicator in Punchi</source>
+            <translation>Helligkeitsanzeige in Punchi einblenden</translation>
+        </message>
+        <message>
             <location line="-21" />
             <source>Unavailable</source>
             <translation>Nicht verfügbar</translation>

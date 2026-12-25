@@ -127,7 +127,13 @@ TestCase {
         compare(removeSpy.count, 1)
         compare(removeSpy.signalArguments[0][0], 11)
 
-        findChild(view, "notificationHistoryClearAll").clicked()
+        const clearButton = findChild(view, "notificationHistoryClearAll")
+        const clearTooltip = findChild(view, "notificationHistoryClearAllTooltip")
+        verify(clearButton !== null && clearTooltip !== null)
+        compare(clearButton.icon.name, "edit-clear-all-symbolic")
+        compare(clearButton.Accessible.name, "Clear all")
+        compare(clearTooltip.text, "Clear all")
+        clearButton.clicked()
         compare(clearSpy.count, 1)
     }
 

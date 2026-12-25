@@ -769,6 +769,8 @@ Item {
                                 root.powerControl.toggleManualInhibition()
                             else if (modelData === "keyboard" && root.controls && root.controls.keyboardLayout)
                                 root.controls.keyboardLayout.switchToNextLayout()
+                            else if (modelData === "volume" && root.controls && root.controls.audio)
+                                root.controls.audio.toggleMute()
                         }
                         WheelHandler {
                             enabled: indicator.modelData === "keyboard"

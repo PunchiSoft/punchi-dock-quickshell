@@ -195,11 +195,21 @@ Item {
                 readonly property var fallbackPopups: runtime.activeServices
                     && runtime.activeServices.notificationFallback
                     ? runtime.activeServices.notificationFallback.activePopups : []
+                readonly property bool anyBarPopupOpen: {
+                    const list = runtime.bars.instances
+                    if (!list) return false
+                    for (let i = 0; i < list.length; ++i) {
+                        const bar = list[i]
+                        if (bar && (bar.popupOpen || bar.popupBusy)) return true
+                    }
+                    return false
+                }
                 readonly property LazyLoader notificationFallbackPopupLoader: LazyLoader {
                     active: root.settings.topBarEnabled
                         && root.settings.notificationFallbackEnabled
                         && runtime.osdScreen !== null
                         && runtime.fallbackPopups.length > 0
+                        && !runtime.anyBarPopupOpen
                     component: Component {
                         PunchiNotificationPopupStack {
                             screen: runtime.osdScreen

@@ -22,6 +22,9 @@ QtObject {
         ? String(root.sink.description || root.sink.nickname || root.sink.name || "") : ""
     readonly property real volume: root.ready ? Number(root.sink.audio.volume) : 0
     readonly property bool muted: root.ready ? root.sink.audio.muted === true : false
+    readonly property var nodeProperties: root.ready && root.sink.properties ? root.sink.properties : ({})
+    readonly property string formFactor: String(root.nodeProperties["device.form-factor"] || "").toLowerCase()
+    readonly property string deviceIconName: String(root.nodeProperties["device.icon-name"] || "")
     signal changed()
 
     function setVolume(value: real): bool {

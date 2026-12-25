@@ -122,6 +122,7 @@ const profile = {
     topBarWeatherUnit: "system",
     topBarPowerProfileColorEnabled: true,
     topBarShowBatteryPercentage: false,
+    topBarBrightnessOsdVisible: true,
     topBarPowerSaverColor: "blue",
     topBarBalancedColor: "normal",
     topBarPerformanceColor: "red",

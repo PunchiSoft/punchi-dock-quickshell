@@ -4093,6 +4093,16 @@
             <translation>Brilho</translation>
         </message>
         <message>
+            <location line="+0" />
+            <source>Hide brightness indicator in Punchi</source>
+            <translation>Ocultar indicador de brilho no Punchi</translation>
+        </message>
+        <message>
+            <location line="+1" />
+            <source>Show brightness indicator in Punchi</source>
+            <translation>Mostrar indicador de brilho no Punchi</translation>
+        </message>
+        <message>
             <location line="-21" />
             <source>Unavailable</source>
             <translation>Indisponível</translation>

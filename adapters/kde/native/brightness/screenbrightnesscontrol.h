@@ -20,6 +20,7 @@ class ScreenBrightnessControl : public QObject
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(bool monitoring READ monitoring WRITE setMonitoring NOTIFY monitoringChanged)
+    Q_PROPERTY(bool showOsd READ showOsd WRITE setShowOsd NOTIFY showOsdChanged)
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
     Q_PROPERTY(QVariantList displays READ displays NOTIFY displaysChanged)
     Q_PROPERTY(bool pending READ pending NOTIFY pendingChanged)
@@ -32,6 +33,8 @@ public:
 
     bool monitoring() const { return m_monitoring; }
     void setMonitoring(bool monitoring);
+    bool showOsd() const { return m_showOsd; }
+    void setShowOsd(bool showOsd);
     bool available() const { return m_available; }
     QVariantList displays() const { return m_displays; }
     bool pending() const { return m_pending; }
@@ -45,6 +48,7 @@ public:
 
 signals:
     void monitoringChanged();
+    void showOsdChanged();
     void availableChanged();
     void displaysChanged();
     void pendingChanged();
@@ -84,6 +88,7 @@ private:
     QHash<QString, int> m_requested;
     QVariantList m_displays;
     bool m_monitoring = false;
+    bool m_showOsd = true;
     bool m_available = false;
     bool m_pending = false;
     QString m_lastTarget;
