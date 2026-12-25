@@ -68,7 +68,8 @@ public:
     Q_INVOKABLE int closeExactWindow(const QString &desktopId, const QString &winId);
     // Resting icon rectangles of one screen. Only what changed for applications
     // with open windows reaches the backend, in lines it accepts.
-    Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries);
+    Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries,
+        bool vertical = false);
     // One bounded static capture request. The reply is asynchronous and carries
     // an opaque image token, never a window handle, title or PID.
     Q_INVOKABLE int requestThumbnail(const QString &desktopId, int maxWidth, int maxHeight);
@@ -111,6 +112,7 @@ private:
     using IconRects = QHash<QString, QRect>;
     QHash<QString, IconRects> m_iconRects;
     QHash<QString, IconRects> m_sentIconRects;
+    QSet<QString> m_verticalScreens;
     QString m_executable;
     QByteArray m_buffer;
     QSet<QString> m_ids;

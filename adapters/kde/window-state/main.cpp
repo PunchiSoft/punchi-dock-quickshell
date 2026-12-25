@@ -145,7 +145,8 @@ public:
         if (request.value(QStringLiteral("type")).toString() == QLatin1String("minimize-geometry")) {
             m_minimizeGeometry->updateScreen(request.value(QStringLiteral("screen")).toString(),
                 request.value(QStringLiteral("entries")).toArray().toVariantList(),
-                request.value(QStringLiteral("removed")).toArray().toVariantList());
+                request.value(QStringLiteral("removed")).toArray().toVariantList(),
+                request.value(QStringLiteral("vertical")).toBool());
             return;
         }
         if (request.value(QStringLiteral("type")).toString() == QLatin1String("thumbnail")) {

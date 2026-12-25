@@ -1014,7 +1014,7 @@ Control {
             if (x < 0 || y < 0) continue
             entries.push({desktopId, x, y, width, height})
         }
-        root.applicationState.publishMinimizeGeometry(root.screenName, entries)
+        root.applicationState.publishMinimizeGeometry(root.screenName, entries, root.vertical)
     }
     Timer {
         id: geometryTimer

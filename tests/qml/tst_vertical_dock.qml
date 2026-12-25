@@ -18,6 +18,16 @@ TestCase {
     Component { id: viewFixture; PunchiDockView { entries: PunchiDockFixtureModel {} waveEnterDuration: 0; waveLeaveDuration: 0 } }
     Component { id: areaFixture; PunchiDockInputArea { hostWidth: 1000; hostHeight: 1000; contentBounds: Qt.rect(100, 200, 300, 400) } }
     Component { id: regionFixture; PunchiDockRestingGeometry { screenX: -800; screenY: 50; screenWidth: 800; screenHeight: 600; bodyWidth: 60; bodyHeight: 300; edgeMargin: 5; bottomClearance: 3 } }
+    Component {
+        id: geometryStateFixture
+        QtObject {
+            property int revision: 0
+            property var entries: []
+            property bool vertical: false
+            function isRunning(appId) { return false }
+            function publishMinimizeGeometry(screen, icons, side) { entries = icons; vertical = side }
+        }
+    }
     Component { id: settingsFixture; PunchiShellSettings {} }
     Component { id: editorFixture; PunchiSettingsEditService {} }
     Component { id: windowFixture; PunchiSettingsWindow { settings: PunchiShellSettings {} } }
@@ -84,6 +94,21 @@ TestCase {
         compare(first.y, second.y)
         keyClick(Qt.Key_Right)
         compare(view.currentIndex, 1)
+    }
+    // KWin needs the icons of a side dock in one column, marked as vertical.
+    function test_minimizeGeometryIsOneVerticalColumn_data(): var { return [{tag:"left",edge:"left",vertical:true},{tag:"right",edge:"right",vertical:true},{tag:"bottom",edge:"bottom",vertical:false}] }
+    function test_minimizeGeometryIsOneVerticalColumn(data: var): void {
+        const view = createTemporaryObject(viewFixture, test, {dockEdge:data.edge, screenName:"DP-1", screenOriginY:48})
+        const state = createTemporaryObject(geometryStateFixture, test)
+        view.applicationState = state
+        view.publishMinimizeGeometry()
+        compare(state.vertical, data.vertical)
+        verify(state.entries.length > 2)
+        const axis = data.vertical ? "x" : "y"
+        verify(state.entries.every(entry => entry[axis] === state.entries[0][axis]))
+        const files = findChild(view, "launcher-files")
+        const entry = state.entries.find(item => item.desktopId === "org.kde.dolphin")
+        fuzzyCompare(entry.y, 48 + files.y + (files.height - view.iconSize) / 2, 1)
     }
     function test_scrollingKeepsAllItemsReachable(): void {
         const view = createTemporaryObject(viewFixture, test, {dockEdge:"left", availableLength:300, reducedMotion:true})

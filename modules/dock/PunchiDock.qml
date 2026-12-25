@@ -24,6 +24,9 @@ PanelWindow {
     property var screenPolicy: null
     property var desktopPolicy: null
     property bool requestedVisible: true
+    // Height reserved by the top panel. Wayland never tells a surface where it
+    // is, and a side dock starts below that panel.
+    property real topReserve: 0
     // The fullscreen menu names the screen it owns; the shell binds the
     // visibility hold (`menuOpen`) and whether the menu surface is still mapped
     // (`menuMapped`, which includes the closing fade).
@@ -772,8 +775,9 @@ PanelWindow {
         reducedMotion: root.settings.effectiveReducedMotion
         windowMinimizeReaction: root.settings.windowMinimizeReaction
         screenName: root.panelScreen ? root.panelScreen.name : ""
-        screenOriginX: view.x
-        screenOriginY: root.vertical ? view.y
+        screenOriginX: view.x + root.dockMargins.left - root.dockMargins.right
+        screenOriginY: root.vertical ? view.y + Math.min(root.topReserve,
+                root.panelScreen ? Math.max(0, root.panelScreen.height - root.height) : 0)
             : (root.panelScreen ? root.panelScreen.height - view.height - root.edgeClearance : view.y)
         maximumIconScale: root.settings.effectiveMaximumIconScale
         waveEnterDuration: root.settings.waveEnterDuration

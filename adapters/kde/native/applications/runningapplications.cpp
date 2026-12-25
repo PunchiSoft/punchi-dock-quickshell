@@ -327,7 +327,8 @@ bool RunningApplications::acceptThumbnailResult(const QJsonObject &object)
     return true;
 }
 
-void RunningApplications::setMinimizeGeometry(const QString &screen, const QVariantList &entries)
+void RunningApplications::setMinimizeGeometry(const QString &screen, const QVariantList &entries,
+    bool vertical)
 {
     if (screen.isEmpty() || screen.size() > 128) return;
     IconRects rects;
@@ -343,6 +344,8 @@ void RunningApplications::setMinimizeGeometry(const QString &screen, const QVari
         rects.insert(id, QRect(x, y, width, height));
     }
     m_iconRects.insert(screen, rects);
+    if (vertical) m_verticalScreens.insert(screen);
+    else m_verticalScreens.remove(screen);
     syncMinimizeGeometry();
 }
 void RunningApplications::syncMinimizeGeometry()
@@ -359,7 +362,8 @@ void RunningApplications::syncMinimizeGeometry()
             if (payload == 0) return;
             const QJsonObject request{{QStringLiteral("type"), QStringLiteral("minimize-geometry")},
                 {QStringLiteral("screen"), screen.key()}, {QStringLiteral("entries"), entries},
-                {QStringLiteral("removed"), removed}};
+                {QStringLiteral("removed"), removed},
+                {QStringLiteral("vertical"), m_verticalScreens.contains(screen.key())}};
             m_process.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
             entries = {};
             removed = {};

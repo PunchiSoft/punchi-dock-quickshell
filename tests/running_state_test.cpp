@@ -641,6 +641,12 @@ private slots:
         provider.setMinimizeGeometry(QStringLiteral("DP-1"), icons);
         QTRY_COMPARE_WITH_TIMEOUT(replayedIcons(commands()).value(running.at(3)), 9000, 3000);
         QCOMPARE(replayedIcons(commands().mid(before)).size(), 1);
+        QVERIFY(!commands().contains("\"vertical\":true"));
+
+        // The backend shapes its surface after the edge of the dock.
+        icons[4] = iconRect(running.at(4), 13);
+        provider.setMinimizeGeometry(QStringLiteral("DP-1"), icons, true);
+        QTRY_VERIFY_WITH_TIMEOUT(commands().contains("\"vertical\":true"), 3000);
 
         provider.setMinimizeGeometry(QStringLiteral("DP-1"), {});
         QTRY_VERIFY_WITH_TIMEOUT(replayedIcons(commands()).isEmpty(), 3000);

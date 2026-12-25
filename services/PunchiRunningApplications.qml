@@ -135,9 +135,9 @@ QtObject {
     }
     // The dock publishes its resting icon rectangles so KWin can animate a
     // minimized window to the matching icon. The helper owns the protocol.
-    function publishMinimizeGeometry(screen: string, entries): void {
+    function publishMinimizeGeometry(screen: string, entries, vertical): void {
         if (!root.configured) return
-        backend.setMinimizeGeometry(screen, entries)
+        backend.setMinimizeGeometry(screen, entries, vertical === true)
     }
     function windowActions(desktopId: string): var { return backend.windowActions(desktopId) }
 }

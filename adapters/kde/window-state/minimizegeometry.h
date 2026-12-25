@@ -24,9 +24,10 @@ struct org_kde_plasma_window;
 // effects animate a window to that rectangle.
 //
 // The helper cannot pass the dock's own wl_surface (Wayland objects never cross
-// client connections), so it creates one transparent 1x1 layer-shell marker at
-// the origin of each output. KWin adds the published rectangle to the position
-// of the marker, so one marker serves every icon of that output.
+// client connections), so it creates one transparent layer-shell marker per
+// output. KWin adds the published rectangle to the position of the marker, so one
+// marker serves every icon of that output: a pixel in the corner or, for a side
+// dock, a line through its icons (see createMarker).
 class MinimizeGeometryPublisher : public QObject
 {
     Q_OBJECT
@@ -37,7 +38,7 @@ public:
     void start(wl_display *display);
     // Applies one batch of changes; icons it does not name keep their rectangle.
     void updateScreen(const QString &screen, const QVariantList &entries,
-        const QVariantList &removed);
+        const QVariantList &removed, bool vertical);
 
 private:
     struct Marker {
@@ -46,7 +47,9 @@ private:
         wl_surface *surface = nullptr;
         wl_buffer *buffer = nullptr;
         zwlr_layer_surface_v1 *layer = nullptr;
-        bool configured = false;
+        // Left edge of the icons of a side dock, or -1 for the corner pixel.
+        int column = -1;
+        int height = 0;
     };
     struct Window {
         MinimizeGeometryPublisher *owner = nullptr;
@@ -92,5 +95,6 @@ private:
     QHash<QString, wl_output *> m_outputs;
     QHash<QString, Marker *> m_markers;
     QHash<QString, QHash<QString, QRect>> m_screens;
+    QHash<QString, int> m_columns;
     QList<Window *> m_windows;
 };
