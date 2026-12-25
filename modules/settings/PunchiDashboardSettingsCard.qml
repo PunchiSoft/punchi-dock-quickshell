@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "../../components"
 import "../../config"
 import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
 
@@ -108,35 +109,17 @@ PunchiSettingsCard {
             showSeparator: index < 2
             enabled: root.settings.topBarPowerProfileColorEnabled
 
-            RowLayout {
-                spacing: Kirigami.Units.smallSpacing
-
-                Rectangle {
-                    implicitWidth: Math.round(Kirigami.Units.gridUnit * 0.85)
-                    implicitHeight: implicitWidth
-                    radius: width / 2
-                    color: colorRow.colorTinted
-                        ? PowerProfileColors.resolveThemeColor(colorRow.currentColorId, Kirigami.Theme)
-                        : Qt.alpha(Kirigami.Theme.textColor, 0.16)
-                    border.width: 1
-                    border.color: colorRow.colorTinted
-                        ? PowerProfileColors.resolveThemeColor(colorRow.currentColorId, Kirigami.Theme)
-                        : Qt.alpha(Kirigami.Theme.textColor, 0.35)
-                    opacity: colorRow.enabled ? 1.0 : 0.45
-                    Layout.alignment: Qt.AlignVCenter
-                    Accessible.ignored: true
-                }
-
-                ComboBox {
-                    objectName: colorRow.modelData.obj
-                    Accessible.name: colorRow.modelData.label
-                    enabled: colorRow.enabled
-                    model: root.profileColorOptions.map(option => option.text)
-                    currentIndex: root.optionIndex(root.profileColorOptions,
-                        colorRow.currentColorId)
-                    onActivated: function(selectedIndex) {
-                        root.settings[colorRow.modelData.prop] = root.profileColorOptions[selectedIndex].value
-                    }
+            PunchiColorModeControl {
+                colorValue: colorRow.currentColorId
+                label: colorRow.modelData.label
+                presetOptions: root.profileColorOptions
+                buttonObjectName: colorRow.modelData.obj + "Swatch"
+                comboObjectName: colorRow.modelData.obj
+                tinted: colorRow.colorTinted
+                swatchColor: PowerProfileColors.resolveThemeColor(colorRow.currentColorId, Kirigami.Theme)
+                enabled: colorRow.enabled
+                onColorSelected: function(value) {
+                    root.settings[colorRow.modelData.prop] = value
                 }
             }
         }

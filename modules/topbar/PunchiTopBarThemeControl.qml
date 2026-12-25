@@ -57,10 +57,18 @@ RowLayout {
     }
 
     ToolButton {
+        id: themeSettingsButton
         objectName: "topBarThemeSettings"
         PunchiPointerCursor {}
         icon.name: "settings-configure"
         Accessible.name: qsTr("Theme settings")
         onClicked: root.settingsRequested()
+        PunchiBalloonTooltip {
+            objectName: "topBarThemeSettingsTooltip"
+            targetItem: themeSettingsButton
+            text: themeSettingsButton.Accessible.name
+            textFormat: Text.PlainText
+            visible: themeSettingsButton.hovered && !themeSettingsButton.pressed
+        }
     }
 }

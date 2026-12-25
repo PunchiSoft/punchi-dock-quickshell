@@ -43,6 +43,7 @@ ColumnLayout {
             ? qsTr("Wi-Fi details") : qsTr("Network settings")
         onDetailsRequested: root.activatePrimary()
         ToolButton {
+            id: wifiSettingsButton
             objectName: "topBarWifiSettings"
             PunchiPointerCursor {}
             icon.name: "settings-configure"
@@ -51,6 +52,13 @@ ColumnLayout {
             padding: root.compact ? 0 : Kirigami.Units.smallSpacing
             Accessible.name: qsTr("Network settings")
             onClicked: root.settingsRequested()
+            PunchiBalloonTooltip {
+                objectName: "topBarWifiSettingsTooltip"
+                targetItem: wifiSettingsButton
+                text: wifiSettingsButton.Accessible.name
+                textFormat: Text.PlainText
+                visible: wifiSettingsButton.hovered && !wifiSettingsButton.pressed
+            }
         }
         Switch {
             id: toggle

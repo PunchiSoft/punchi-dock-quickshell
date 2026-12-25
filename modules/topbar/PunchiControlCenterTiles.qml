@@ -606,34 +606,40 @@ ColumnLayout {
         }
     }
 
-    RowLayout {
-        objectName: "controlCenterTilePages"
-        Layout.alignment: Qt.AlignHCenter
+    Item {
+        objectName: "controlCenterTilePagesContainer"
+        Layout.fillWidth: true
+        implicitHeight: root.pageCount > 1 ? Kirigami.Units.gridUnit : 0
         visible: root.pageCount > 1
-        spacing: 0
-        Repeater {
-            model: root.pageCount > 1 ? root.pageCount : 0
-            delegate: Button {
-                id: page
-                required property int index
-                readonly property bool selected: index === root.currentPage
-                objectName: "controlCenterTilePage-" + index
-                PunchiPointerCursor {}
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 1.25
-                Layout.preferredHeight: Kirigami.Units.gridUnit
-                flat: true
-                padding: 0
-                Accessible.name: qsTr("Page %1 of %2").arg(index + 1).arg(root.pageCount)
-                Accessible.selected: selected
-                onClicked: root.currentPage = index
-                contentItem: Item {
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: page.selected ? Kirigami.Units.smallSpacing * 4 : height
-                        height: Kirigami.Units.smallSpacing
-                        radius: height / 2
-                        color: page.selected ? Kirigami.Theme.highlightColor
-                            : Qt.alpha(Kirigami.Theme.textColor, 0.36)
+        Row {
+            objectName: "controlCenterTilePages"
+            anchors.centerIn: parent
+            visible: root.pageCount > 1
+            spacing: 0
+            Repeater {
+                model: root.pageCount > 1 ? root.pageCount : 0
+                delegate: Button {
+                    id: page
+                    required property int index
+                    readonly property bool selected: index === root.currentPage
+                    objectName: "controlCenterTilePage-" + index
+                    PunchiPointerCursor {}
+                    width: Kirigami.Units.gridUnit * 1.25
+                    height: Kirigami.Units.gridUnit
+                    flat: true
+                    padding: 0
+                    Accessible.name: qsTr("Page %1 of %2").arg(index + 1).arg(root.pageCount)
+                    Accessible.selected: selected
+                    onClicked: root.currentPage = index
+                    contentItem: Item {
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: page.selected ? Kirigami.Units.smallSpacing * 4 : height
+                            height: Kirigami.Units.smallSpacing
+                            radius: height / 2
+                            color: page.selected ? Kirigami.Theme.highlightColor
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.36)
+                        }
                     }
                 }
             }

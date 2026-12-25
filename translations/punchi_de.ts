@@ -372,6 +372,24 @@
         </message>
     </context>
     <context>
+        <name>PunchiColorModeControl</name>
+        <message>
+            <location filename="../components/PunchiColorModeControl.qml" line="+30" />
+            <source>Custom</source>
+            <translation>Benutzerdefiniert</translation>
+        </message>
+        <message>
+            <location line="+2" />
+            <source>Choose color for %1</source>
+            <translation>Farbe für %1 wählen</translation>
+        </message>
+        <message>
+            <location line="+0" />
+            <source>Choose color</source>
+            <translation>Farbe wählen</translation>
+        </message>
+    </context>
+    <context>
         <name>PunchiContainerItemFields</name>
         <message>
             <location filename="../modules/settings/PunchiContainerItemFields.qml" line="+37" />
@@ -806,7 +824,7 @@
         <message>
             <location line="+3" />
             <source>System locale</source>
-            <translation>Systemsprache</translation>
+            <translation>Systemregion</translation>
         </message>
         <message>
             <location line="+1" />
