@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config"
 import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
+import "../../services"
 
 // Dashboard and Media tab preferences inside Settings -> Panel -> Clock & Dashboard:
 // temperature unit, active power-profile colors, artwork style, and audio spectrum.
@@ -36,6 +37,27 @@ PunchiSettingsCard {
         {value: "cassette", text: qsTr("90s Cassette")},
         {value: "cd", text: qsTr("2000s CD")}
     ]
+
+    readonly property PunchiHolidayService holidayService: PunchiHolidayService {
+        enabled: root.settings.topBarCalendarHolidaysEnabled
+        regionSetting: root.settings.topBarCalendarHolidayRegion
+        weatherCountry: root.settings.topBarWeatherLocation
+            ? String(root.settings.topBarWeatherLocation.country || "") : ""
+    }
+
+    readonly property var holidayRegionOptions: {
+        const detected = root.holidayService.effectiveRegionName
+        const autoLabel = detected && detected.length > 0
+            ? qsTr("Automatic (%1)").arg(detected) : qsTr("Automatic")
+        const options = [{value: "auto", text: autoLabel}]
+        const list = root.holidayService.availableRegions || []
+        for (let i = 0; i < list.length; ++i) {
+            const entry = list[i]
+            if (!entry || typeof entry.code !== "string" || entry.code.length === 0) continue
+            options.push({value: entry.code, text: String(entry.name || entry.code)})
+        }
+        return options
+    }
 
     function optionIndex(options, value): int {
         for (let index = 0; index < options.length; ++index)
@@ -68,6 +90,46 @@ PunchiSettingsCard {
                 root.settings.topBarWeatherUnit)
             onActivated: function(index) {
                 root.settings.topBarWeatherUnit = root.weatherUnitOptions[index].value
+            }
+        }
+    }
+
+    Label {
+        text: qsTr("Calendar")
+        font.weight: Font.DemiBold
+        color: Kirigami.Theme.textColor
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Show holidays in calendar")
+        Switch {
+            objectName: "dashboardCalendarHolidaysEnabled"
+            Accessible.name: qsTr("Show holidays in calendar")
+            checked: root.settings.topBarCalendarHolidaysEnabled
+            onCheckedChanged: root.settings.topBarCalendarHolidaysEnabled = checked
+        }
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Holiday region")
+        showSeparator: true
+        enabled: root.settings.topBarCalendarHolidaysEnabled
+        ComboBox {
+            id: holidayRegionCombo
+            objectName: "dashboardCalendarHolidayRegion"
+            Accessible.name: qsTr("Holiday region")
+            enabled: root.settings.topBarCalendarHolidaysEnabled
+            model: root.holidayRegionOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.holidayRegionOptions,
+                root.settings.topBarCalendarHolidayRegion)
+            onActivated: function(index) {
+                const chosen = root.holidayRegionOptions[index]
+                if (chosen) root.settings.topBarCalendarHolidayRegion = chosen.value
             }
         }
     }

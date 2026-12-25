@@ -45,6 +45,7 @@ punchi_fedora_build_packages() {
         kf6-kcoreaddons-devel \
         kf6-kconfig-devel \
         kf6-kglobalaccel-devel \
+        kf6-kholidays-devel \
         kf6-kwindowsystem-devel \
         plasma-activities-devel \
         plasma-activities-stats-devel \
@@ -119,6 +120,7 @@ punchi_debian_build_packages() {
         libkf6coreaddons-dev \
         libkf6config-dev \
         libkf6globalaccel-dev \
+        libkf6holidays-dev \
         libkf6windowsystem-dev \
         libplasmaactivities-dev \
         libplasmaactivitiesstats-dev \
@@ -167,6 +169,7 @@ punchi_arch_build_packages() {
         kcoreaddons \
         kconfig \
         kglobalaccel \
+        kholidays \
         kwindowsystem \
         plasma-activities \
         plasma-activities-stats \

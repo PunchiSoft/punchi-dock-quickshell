@@ -24,6 +24,7 @@ ColumnLayout {
     property var applicationCatalog: null
     property string wallpaperSource: ""
     property var energy: null
+    property var holidays: null
     property string powerProfileShortcut: ""
     property bool powerProfileColorEnabled: true
     property string powerSaverColor: "blue"
@@ -213,6 +214,7 @@ ColumnLayout {
             hostInfo: root.hostInfo
             telemetry: root.telemetry
             energy: root.energy
+            holidays: root.holidays
             powerProfileShortcut: root.powerProfileShortcut
             powerProfileColorEnabled: root.powerProfileColorEnabled
             powerSaverColor: root.powerSaverColor

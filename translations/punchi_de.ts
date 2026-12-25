@@ -837,6 +837,31 @@
             <translation>Fahrenheit (°F)</translation>
         </message>
         <message>
+            <location line="+20" />
+            <source>Automatic (%1)</source>
+            <translation>Automatisch (%1)</translation>
+        </message>
+        <message>
+            <location line="+0" />
+            <source>Automatic</source>
+            <translation>Automatisch</translation>
+        </message>
+        <message>
+            <location line="+48" />
+            <source>Calendar</source>
+            <translation>Kalender</translation>
+        </message>
+        <message>
+            <location line="+8" />
+            <source>Show holidays in calendar</source>
+            <translation>Feiertage im Kalender anzeigen</translation>
+        </message>
+        <message>
+            <location line="+12" />
+            <source>Holiday region</source>
+            <translation>Feiertagsregion</translation>
+        </message>
+        <message>
             <location line="+4" />
             <source>Normal</source>
             <translation>Normal</translation>

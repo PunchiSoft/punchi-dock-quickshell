@@ -13,6 +13,7 @@ find_package(KF6Service REQUIRED)
 find_package(KF6CoreAddons REQUIRED)
 find_package(KF6Config REQUIRED)
 find_package(KF6GlobalAccel REQUIRED)
+find_package(KF6Holidays REQUIRED)
 find_package(KF6WindowSystem 6.13 REQUIRED)
 find_package(PlasmaActivitiesStats REQUIRED)
 find_package(PlasmaActivities REQUIRED)
@@ -117,8 +118,9 @@ qt_add_qml_module(punchikde
         adapters/kde/native/tray/systemtrayhostcontrol.h adapters/kde/native/tray/systemtrayhostcontrol.cpp
         adapters/kde/native/tray/systemtraymenu.cpp
         adapters/kde/native/weather/weatherparser.h adapters/kde/native/weather/weatherparser.cpp
-        adapters/kde/native/weather/weatherclient.h adapters/kde/native/weather/weatherclient.cpp)
-target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent Qt6::Network KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::CoreAddons KF6::GlobalAccel Plasma::ActivitiesStats Plasma::Activities)
+        adapters/kde/native/weather/weatherclient.h adapters/kde/native/weather/weatherclient.cpp
+        adapters/kde/native/calendar/holidayprovider.h adapters/kde/native/calendar/holidayprovider.cpp)
+target_link_libraries(punchikde PRIVATE Qt6::Quick Qt6::DBus Qt6::Concurrent Qt6::Network KF6::KIOGui KF6::KIOFileWidgets KF6::Service KF6::WindowSystem KF6::ConfigCore KF6::CoreAddons KF6::GlobalAccel KF6::Holidays Plasma::ActivitiesStats Plasma::Activities)
 # The QML plugin loads the implementation library from a relative path so that
 # the user-local copy and the packaging layout never resolve it through the
 # source build directory, which is replaced on every rebuild.
@@ -132,6 +134,7 @@ set(PUNCHI_NATIVE_INCLUDE_DIRS
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/appearance
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/applications
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/brightness
+    ${CMAKE_SOURCE_DIR}/adapters/kde/native/calendar
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/desktop
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/files
     ${CMAKE_SOURCE_DIR}/adapters/kde/native/media
@@ -469,6 +472,15 @@ if(BUILD_TESTING)
     add_test(NAME night_light_control COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:night_light_control_test>)
     set_tests_properties(night_light_control PROPERTIES TIMEOUT 45)
+    add_executable(holiday_provider_test tests/holiday_provider_test.cpp
+        adapters/kde/native/calendar/holidayprovider.cpp)
+    target_include_directories(holiday_provider_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(holiday_provider_test PRIVATE Qt6::Test Qt6::Core Qt6::Qml KF6::Holidays)
+    add_test(NAME holiday_provider COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:holiday_provider_test>)
+    set_tests_properties(holiday_provider PROPERTIES TIMEOUT 45)
     add_executable(kde_tool_launcher_test tests/kde_tool_launcher_test.cpp
         adapters/kde/native/desktop/kdetoollauncher.cpp)
     target_include_directories(kde_tool_launcher_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -853,6 +865,7 @@ if(BUILD_TESTING)
         kwin_minimize_effect
         kwin_tiling_editor
         virtual_desktop_control
+        holiday_provider
         keyboard_layout_control
         kde_connect_control
         plasma_vault_control

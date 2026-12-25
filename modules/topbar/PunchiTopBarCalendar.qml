@@ -17,6 +17,8 @@ ColumnLayout {
     property var locale: Qt.locale()
     property bool compact: false
     property bool fillHeight: false
+    property var holidayService: null
+    property var holidays: ({})
     property int displayedYear: root.now.getFullYear()
     property int displayedMonth: root.now.getMonth()
     objectName: "topBarCalendar"
@@ -39,7 +41,22 @@ ColumnLayout {
                 start.getDate() + index))
         return result
     }
+    readonly property var effectiveHolidays: root.holidayService
+        ? root.holidayService.holidaysForGrid(root.cells)
+        : (root.holidays || ({}))
     spacing: Kirigami.Units.smallSpacing
+    function isoDate(date): string {
+        const y = String(date.getFullYear()).padStart(4, "0")
+        const m = String(date.getMonth() + 1).padStart(2, "0")
+        const d = String(date.getDate()).padStart(2, "0")
+        return y + "-" + m + "-" + d
+    }
+    function holidaysForDate(date): var {
+        const map = root.effectiveHolidays
+        if (!map) return []
+        const list = map[root.isoDate(date)]
+        return list && list.length > 0 ? list : []
+    }
     function focusFirst(): void { previous.forceActiveFocus(Qt.PopupFocusReason) }
     function openCurrentMonth(): void {
         root.displayedYear = root.now.getFullYear()
@@ -223,23 +240,49 @@ ColumnLayout {
                     readonly property bool inMonth: cellDate.getMonth() === root.displayedMonth
                         && cellDate.getFullYear() === root.displayedYear
                     readonly property bool today: root.isToday(cellDate)
+                    readonly property var dayHolidays: root.holidaysForDate(cellDate)
+                    readonly property bool isHoliday: dayHolidays.length > 0
+                    readonly property string holidayText: isHoliday ? dayHolidays.join("\n") : ""
+                    objectName: "topBarCalendarDay-" + cellItem.index
                     implicitWidth: root.cellWidth
                     implicitHeight: root.cellHeight
+                    Accessible.description: cellItem.isHoliday ? cellItem.dayHolidays.join(", ") : ""
                     Rectangle {
+                        objectName: "topBarCalendarDayRing-" + cellItem.index
                         anchors.centerIn: parent
                         width: Math.min(parent.width, parent.height)
                         height: width
                         radius: width / 2
                         color: cellItem.today ? Kirigami.Theme.highlightColor : "transparent"
+                        border.width: cellItem.today && cellItem.isHoliday ? 2 : 0
+                        border.color: Kirigami.Theme.negativeTextColor
                         Accessible.ignored: true
                     }
                     Label {
+                        objectName: "topBarCalendarDayLabel-" + cellItem.index
                         anchors.centerIn: parent
                         text: cellItem.cellDate.getDate()
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont
                         color: cellItem.today ? Kirigami.Theme.highlightedTextColor
-                            : cellItem.inMonth ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                            : cellItem.isHoliday
+                                ? (cellItem.inMonth
+                                    ? Kirigami.Theme.negativeTextColor
+                                    : Qt.alpha(Kirigami.Theme.negativeTextColor, 0.55))
+                                : cellItem.inMonth
+                                    ? Kirigami.Theme.textColor
+                                    : Kirigami.Theme.disabledTextColor
+                    }
+                    HoverHandler {
+                        id: holidayHover
+                        enabled: cellItem.isHoliday
+                    }
+                    PunchiBalloonTooltip {
+                        objectName: "topBarCalendarHolidayTooltip-" + cellItem.index
+                        targetItem: cellItem
+                        text: cellItem.holidayText
+                        textFormat: Text.PlainText
+                        visible: cellItem.isHoliday && holidayHover.hovered
                     }
                 }
             }

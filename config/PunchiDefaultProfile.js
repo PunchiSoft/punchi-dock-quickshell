@@ -123,6 +123,8 @@ const profile = {
     topBarPowerProfileColorEnabled: true,
     topBarShowBatteryPercentage: false,
     topBarBrightnessOsdVisible: true,
+    topBarCalendarHolidaysEnabled: true,
+    topBarCalendarHolidayRegion: "auto",
     topBarPowerSaverColor: "blue",
     topBarBalancedColor: "normal",
     topBarPerformanceColor: "red",

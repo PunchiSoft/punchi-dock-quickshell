@@ -17,6 +17,7 @@ ColumnLayout {
     property var hostInfo: null
     property var telemetry: null
     property var energy: null
+    property var holidays: null
     property string powerProfileShortcut: ""
     property bool powerProfileColorEnabled: true
     property string powerSaverColor: "blue"
@@ -274,6 +275,7 @@ ColumnLayout {
                 PunchiTopBarCalendar {
                     id: calendar
                     now: root.now
+                    holidayService: root.holidays
                     compact: true
                     fillHeight: root.wideLayout
                     Layout.fillWidth: true
