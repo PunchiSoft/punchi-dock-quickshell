@@ -70,6 +70,7 @@ PanelWindow {
     readonly property int reservedHeight: view.barHeight
     readonly property bool popupOpen: view.popupOpen
     readonly property bool popupBusy: view.popupOpen || view.activePopup !== null
+    readonly property alias appLauncher: applicationLauncher
     visible: root.windowAllowed && !root.fullscreenCovered && !root.dodgeHidden
     anchors.top: root.windowAllowed
     anchors.left: root.windowAllowed

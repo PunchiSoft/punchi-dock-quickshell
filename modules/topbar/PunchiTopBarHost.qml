@@ -99,6 +99,17 @@ Item {
                 }
                 readonly property var activeServices: root.services !== null
                     ? root.services : runtime.ownedServices
+                readonly property var primaryAppLauncher: {
+                    const list = runtime.bars.instances || []
+                    const primary = list.find(entry => entry && entry.primaryBar) || list[0]
+                    return primary ? primary.appLauncher : null
+                }
+                readonly property Binding notificationLauncherBinding: Binding {
+                    target: runtime.activeServices ? runtime.activeServices : null
+                    property: "notificationLauncher"
+                    value: runtime.primaryAppLauncher
+                    when: runtime.activeServices !== null && runtime.primaryAppLauncher !== null
+                }
                 readonly property PunchiPanelScreenPolicy panelScreenPolicy: PunchiPanelScreenPolicy {
                     settings: root.settings
                     dockSettings: root.settings

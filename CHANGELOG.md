@@ -9,6 +9,26 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Match KDE Plasma notification expiration and click behavior, and keep the
+  Design B **Notifications** scroll inside the notification list only
+  (`notificationfallbackserver.{h,cpp}`, `PunchiTopBarServices`,
+  `PunchiTopBar`, `PunchiTopBarHost`, `PunchiTopBarView`,
+  `PunchiTopBarControlsCard`, `tests/notification_fallback_test.py`):
+  - Keep `resident` or non-`transient` actionable notifications alive in
+    history after their floating popup times out (matching Plasma's
+    `Globals.qml`), evicting the oldest expired-but-retained entries first
+    when hitting the 32-item / 256 KiB cap and freeing them on dismiss or clear.
+  - Focus open windows with non-minimizing `WindowActivation::requestFocus()`
+    and fall back to launching the validated installed `.desktop` entry via the
+    visible top-bar `applicationLauncher` when no window is open (mapping
+    `org.kde.discover.notifier` to `org.kde.discover.desktop`); show the
+    centered OSD only when neither focus nor launch succeeds.
+  - Close the Control centre (Design B) and history popup when a notification
+    activates or launches an application.
+  - Bound `notificationsMaxListHeight` to the remaining vertical height below
+    the fixed controls in Design B and keep the outer scrollbar hidden so only
+    the Notifications list scrolls.
+
 - Move window-preview controls (**Window previews**, **Show side arrows**, and
   the scroll hint) into their own **Window thumbnails** card in
   **Settings → Dock** (`PunchiDockWindowPreviewsSettings`,
