@@ -9,6 +9,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Protect unreadable, corrupted, oversized, future-version, and empty
+  settings profiles from being overwritten by defaults across edits and soft
+  reloads (while allowing an empty file to migrate from a valid legacy
+  `punchi-shell.json`), and preserve existing custom dock containers by
+  normalizing only incompatible legacy icon paths to `"folder"` during restore.
+- Make screen brightness, keyboard brightness, and Night Light D-Bus queries
+  asynchronous with explicit timeouts and `NoAutoStart` so slow services do not
+  block the UI thread; make light/dark theme switching non-blocking with error
+  handling and a timeout; and replace cross-thread `QPointer` captures in the
+  printer and camera workers with explicit lifetime flags.
+
 - Add offline public holidays to the Dashboard and standalone calendars using
   `KF6::Holidays` (`HolidayProvider`, `PunchiHolidayAdapter`,
   `PunchiHolidayService`), adding `kf6-kholidays-devel` / `libkf6holidays-dev` /

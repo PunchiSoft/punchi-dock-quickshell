@@ -219,6 +219,7 @@ class PrinterControl::Backend
 public:
     explicit Backend(PrinterControl *owner)
         : m_owner(owner)
+        , m_alive(std::make_shared<std::atomic_bool>(true))
     {
     }
 
@@ -233,18 +234,18 @@ public:
             return;
         }
         joinFinished();
-        m_thread.reset(QThread::create([this]() {
+        PrinterControl *ownerPtr = m_owner;
+        std::shared_ptr<std::atomic_bool> alive = m_alive;
+        m_thread.reset(QThread::create([this, ownerPtr, alive]() {
             CupsSnapshot snap = queryCupsSnapshot(m_api);
-            m_busy.store(false);
-            QPointer<PrinterControl> owner = m_owner;
-            if (!owner) {
-                return;
+            if (alive->load(std::memory_order_acquire)) {
+                QMetaObject::invokeMethod(ownerPtr, [ownerPtr, alive, snap = std::move(snap)]() {
+                    if (alive->load(std::memory_order_acquire)) {
+                        ownerPtr->applySnapshot(snap.available, snap.printers, snap.jobs, snap.errorMessage);
+                    }
+                }, Qt::QueuedConnection);
             }
-            QMetaObject::invokeMethod(owner.data(), [owner, snap = std::move(snap)]() {
-                if (owner) {
-                    owner->applySnapshot(snap.available, snap.printers, snap.jobs, snap.errorMessage);
-                }
-            }, Qt::QueuedConnection);
+            m_busy.store(false, std::memory_order_release);
         }));
         m_thread->start();
     }
@@ -255,7 +256,9 @@ public:
             return;
         }
         joinFinished();
-        m_thread.reset(QThread::create([this, printerName, jobId]() {
+        PrinterControl *ownerPtr = m_owner;
+        std::shared_ptr<std::atomic_bool> alive = m_alive;
+        m_thread.reset(QThread::create([this, ownerPtr, alive, printerName, jobId]() {
             QString error;
             if (!QFileInfo::exists(QString::fromLatin1(kCupsSocketPath)) || !m_api.ensureLoaded()) {
                 error = QStringLiteral("Printing service is unavailable.");
@@ -280,22 +283,21 @@ public:
             if (!error.isEmpty()) {
                 snap.errorMessage = error;
             }
-            m_busy.store(false);
-            QPointer<PrinterControl> owner = m_owner;
-            if (!owner) {
-                return;
+            if (alive->load(std::memory_order_acquire)) {
+                QMetaObject::invokeMethod(ownerPtr, [ownerPtr, alive, snap = std::move(snap)]() {
+                    if (alive->load(std::memory_order_acquire)) {
+                        ownerPtr->applySnapshot(snap.available, snap.printers, snap.jobs, snap.errorMessage);
+                    }
+                }, Qt::QueuedConnection);
             }
-            QMetaObject::invokeMethod(owner.data(), [owner, snap = std::move(snap)]() {
-                if (owner) {
-                    owner->applySnapshot(snap.available, snap.printers, snap.jobs, snap.errorMessage);
-                }
-            }, Qt::QueuedConnection);
+            m_busy.store(false, std::memory_order_release);
         }));
         m_thread->start();
     }
 
     void stop()
     {
+        m_alive->store(false, std::memory_order_release);
         if (m_thread) {
             m_thread->wait();
             m_thread.reset();
@@ -311,7 +313,8 @@ private:
         }
     }
 
-    QPointer<PrinterControl> m_owner;
+    PrinterControl *m_owner = nullptr;
+    std::shared_ptr<std::atomic_bool> m_alive;
     CupsApi m_api;
     std::atomic_bool m_busy { false };
     std::unique_ptr<QThread> m_thread;

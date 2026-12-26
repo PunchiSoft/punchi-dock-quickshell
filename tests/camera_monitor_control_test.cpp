@@ -121,12 +121,14 @@ private slots:
     {
         qputenv("PIPEWIRE_REMOTE", QByteArrayLiteral("nonexistent-punchi-test-socket"));
         CameraMonitorControl control;
-        control.setActive(true);
-        QCOMPARE(control.active(), true);
-        control.setActive(false);
-        QCOMPARE(control.active(), false);
-        QCOMPARE(control.available(), false);
-        QCOMPARE(control.inUse(), false);
+        for (int cycle = 0; cycle < 3; ++cycle) {
+            control.setActive(true);
+            QCOMPARE(control.active(), true);
+            control.setActive(false);
+            QCOMPARE(control.active(), false);
+            QCOMPARE(control.available(), false);
+            QCOMPARE(control.inUse(), false);
+        }
     }
 };
 
