@@ -3,14 +3,32 @@
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QDBusArgument>
+#include <QFileInfo>
 #include <QImage>
+#include <QImageReader>
 #include <QRegularExpression>
+#include <QUrl>
 #include <QtEndian>
 #include <algorithm>
 
 namespace {
 constexpr int kMaxTrayPixmapOutput = 64;
 constexpr qsizetype kMaxPngIconBytes = 262144;
+constexpr int kMaxIconSourceChars = 512;
+constexpr qint64 kMaxIconFileBytes = 2 * 1024 * 1024;
+
+bool hasAllowedTrayIconExtension(const QString &path)
+{
+    const QString lower = path.toLower();
+    return lower.endsWith(QLatin1String(".png"))
+        || lower.endsWith(QLatin1String(".svg"))
+        || lower.endsWith(QLatin1String(".svgz"))
+        || lower.endsWith(QLatin1String(".jpg"))
+        || lower.endsWith(QLatin1String(".jpeg"))
+        || lower.endsWith(QLatin1String(".webp"))
+        || lower.endsWith(QLatin1String(".xpm"))
+        || lower.endsWith(QLatin1String(".ico"));
+}
 
 const QStringList &builtinNeedles()
 {
@@ -162,12 +180,67 @@ QString TrayParser::encodePngBytesToDataUri(const QByteArray &pngBytes)
 {
     if (pngBytes.isEmpty() || pngBytes.size() > kMaxPngIconBytes)
         return {};
-    QImage img = QImage::fromData(pngBytes, "PNG");
+    QByteArray bufferBytes = pngBytes;
+    QBuffer buffer(&bufferBytes);
+    if (!buffer.open(QIODevice::ReadOnly))
+        return {};
+    QImageReader reader(&buffer, "PNG");
+    const QSize declaredSize = reader.size();
+    if (!declaredSize.isValid() || declaredSize.width() <= 0 || declaredSize.height() <= 0
+        || declaredSize.width() > TrayParser::maxPixmapDimension
+        || declaredSize.height() > TrayParser::maxPixmapDimension) {
+        return {};
+    }
+    const QImage img = reader.read();
     if (img.isNull() || img.width() <= 0 || img.height() <= 0
         || img.width() > TrayParser::maxPixmapDimension || img.height() > TrayParser::maxPixmapDimension) {
         return {};
     }
     return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(pngBytes.toBase64());
+}
+
+QString TrayParser::sanitizeIconSource(const QString &raw)
+{
+    const QString trimmed = raw.trimmed();
+    if (trimmed.isEmpty() || trimmed.size() > kMaxIconSourceChars)
+        return {};
+    for (const QChar ch : trimmed) {
+        if (ch.unicode() < 0x20 || ch.unicode() == 0x7f)
+            return {};
+    }
+
+    QString localPath;
+    if (trimmed.startsWith(QLatin1String("file://"), Qt::CaseInsensitive)) {
+        const QUrl url(trimmed);
+        if (!url.isValid() || !url.isLocalFile() || !url.host().isEmpty())
+            return {};
+        localPath = url.toLocalFile();
+    } else if (trimmed.contains(QLatin1Char(':'))) {
+        // Reject remote and internal URI schemes (http:, https:, qrc:, data:, etc.).
+        return {};
+    } else if (trimmed.startsWith(QLatin1Char('/'))) {
+        localPath = trimmed;
+    } else {
+        static const QRegularExpression themeNamePattern(
+            QStringLiteral("^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,255}$"));
+        if (trimmed.contains(QLatin1String(".."))
+            || !themeNamePattern.match(trimmed).hasMatch()) {
+            return {};
+        }
+        return trimmed;
+    }
+
+    if (!localPath.startsWith(QLatin1Char('/')))
+        return {};
+    const QFileInfo info(localPath);
+    if (!info.exists() || !info.isFile() || !info.isReadable())
+        return {};
+    if (info.size() <= 0 || info.size() > kMaxIconFileBytes)
+        return {};
+    const QString canonical = info.canonicalFilePath();
+    if (canonical.isEmpty() || !hasAllowedTrayIconExtension(canonical))
+        return {};
+    return QUrl::fromLocalFile(canonical).toString();
 }
 
 bool TrayParser::isValidPixmap(int width, int height, qsizetype byteCount)

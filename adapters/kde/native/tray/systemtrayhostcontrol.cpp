@@ -395,7 +395,7 @@ void SystemTrayHostControl::updateItem(const QString &key, TrayRecord &record, c
 
     const auto icon = [&props](QLatin1StringView nameKey, QLatin1StringView pixmapKey,
                                QString &name, TrayParser::PixmapCache &cache, int size) {
-        name = props.value(nameKey).toString().left(4096).trimmed();
+        name = TrayParser::sanitizeIconSource(props.value(nameKey).toString());
         if (!name.isEmpty()) {
             cache = {};
             return name;

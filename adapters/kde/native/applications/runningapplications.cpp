@@ -3,6 +3,7 @@
 #include "desktopentry.h"
 #include "../../window-state/taskidentity.h"
 #include "../windows/thumbnailimageprovider.h"
+#include <QBuffer>
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QTimer>
@@ -114,9 +115,15 @@ bool RunningApplications::acceptAppIcon(const QJsonObject &object)
     const QString data = object.value(QStringLiteral("data")).toString();
     if (!tokenPattern.match(token).hasMatch() || mime != QLatin1String("image/png")
         || data.isEmpty() || data.size() > 90000) return false;
-    const QByteArray png = QByteArray::fromBase64(data.toLatin1());
+    QByteArray png = QByteArray::fromBase64(data.toLatin1());
     if (png.isEmpty() || png.size() > 65536) return false;
-    const QImage image = QImage::fromData(png, "PNG");
+    QBuffer buffer(&png);
+    if (!buffer.open(QIODevice::ReadOnly)) return false;
+    QImageReader reader(&buffer, "PNG");
+    const QSize declaredSize = reader.size();
+    if (!declaredSize.isValid() || declaredSize.width() <= 0 || declaredSize.height() <= 0
+        || declaredSize.width() > 128 || declaredSize.height() > 128) return false;
+    const QImage image = reader.read();
     if (image.isNull() || image.width() <= 0 || image.height() <= 0
         || image.width() > 128 || image.height() > 128) return false;
     if (!m_appIconTokens.contains(token) && m_appIconTokens.size() >= 128) return false;

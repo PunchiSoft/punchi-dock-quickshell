@@ -193,7 +193,7 @@ CupsSnapshot queryCupsSnapshot(CupsApi &api)
         rec.printerName = dest;
         rec.title = j.title ? PrinterControl::sanitizeLabel(QString::fromUtf8(j.title), 160) : QString();
         rec.user = j.user ? PrinterControl::sanitizeLabel(QString::fromUtf8(j.user), 80) : QString();
-        rec.sizeBytes = qMax(0, j.size * 1024);
+        rec.sizeBytes = j.size > 0 ? static_cast<qint64>(j.size) * 1024 : 0;
         switch (j.state) {
         case 4: rec.state = PrinterControl::JobState::Held; break;
         case 5: rec.state = PrinterControl::JobState::Processing; break;
@@ -581,7 +581,7 @@ void PrinterControl::applySnapshot(bool available,
         row.insert(QStringLiteral("user"), user);
         row.insert(QStringLiteral("state"), jobStateKey(j.state));
         row.insert(QStringLiteral("stateText"), jobStateText(j.state));
-        row.insert(QStringLiteral("sizeBytes"), qMax(0, j.sizeBytes));
+        row.insert(QStringLiteral("sizeBytes"), qMax<qint64>(0, j.sizeBytes));
         nextJobs.append(row);
     }
 

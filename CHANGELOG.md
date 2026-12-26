@@ -1307,6 +1307,28 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   dock or hangs when it cannot inspect the lock holder. The headless adapter
   probe also tolerates the container-only KDE workspace session-backend setup
   message instead of failing on it.
+- Flush the KWin `reconfigure` D-Bus call synchronously (with a 2-second bound)
+  when restoring owned KWin minimize settings on shutdown or via
+  `scripts-user/restore-kde.sh`, and avoid 32-bit integer overflow when scaling
+  CUPS print-job sizes.
+
+### Security
+
+- Require user ownership and non-symlink checks in `scripts-user/restore-kde.sh`
+  and runtime lock cleanup before reading `instance.path` or executing a
+  window-state backend, harden desktop-entry `Exec` quoting and temporary-file
+  creation in setup scripts, validate distribution IDs used in build paths, and
+  prevent symlink dereference when copying CI JUnit reports.
+- Default balloon tooltips to plain text so untrusted window titles, Wi-Fi
+  names, and tray tooltips cannot inject rich text.
+- Restrict tray, DBusMenu, menu-button, and folder-container icon inputs to
+  validated theme icon names (or bounded local image files for tray items),
+  check declared PNG header dimensions before decoding untrusted tray and app
+  icons, and reject cleartext `http:`, `qrc:`, control characters, and remote
+  `file://` hosts in MPRIS artwork URLs.
+- Write the live settings profile atomically with owner-only (`0600`)
+  permissions, reject dangling symbolic links and disable direct-write fallback
+  when writing profiles, and require absolute `XDG_CONFIG_HOME` paths.
 
 ## 0.2.0-beta.1 — 2026-11-11
 

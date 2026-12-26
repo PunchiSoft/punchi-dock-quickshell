@@ -235,10 +235,9 @@ function validate(profile) {
             && !PunchiPowerProfileColors.validColor(profile.topBarPerformanceColor))
         return "invalid-field"
     if (own(profile, "topBarMenuButtonIcon")
-            && (typeof profile.topBarMenuButtonIcon !== "string"
+            && (!PunchiDockItemIds.validIconName(profile.topBarMenuButtonIcon)
                 || profile.topBarMenuButtonIcon.length
-                    > PunchiDefaultProfile.limits.menuButtonIconName.maximum
-                || /[\u0000-\u001f\u007f]/.test(profile.topBarMenuButtonIcon)))
+                    > PunchiDefaultProfile.limits.menuButtonIconName.maximum))
         return "invalid-field"
     if (own(profile, "topBarMenuButtonText")
             && (typeof profile.topBarMenuButtonText !== "string"

@@ -226,8 +226,8 @@ QtObject {
     property string topBarMenuButtonIcon: defaultProfile.topBarMenuButtonIcon
     onTopBarMenuButtonIconChanged: {
         const maximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
-        if (topBarMenuButtonIcon.length > maximum
-                || /[\u0000-\u001f\u007f]/.test(topBarMenuButtonIcon))
+        if (!PunchiDockItemIds.validIconName(topBarMenuButtonIcon)
+                || topBarMenuButtonIcon.length > maximum)
             topBarMenuButtonIcon = defaultProfile.topBarMenuButtonIcon
     }
     property bool topBarMenuButtonShowText: defaultProfile.topBarMenuButtonShowText
@@ -660,9 +660,9 @@ QtObject {
                 languageMode = defaultProfile.languageMode
             const hasLegacyDownloadsView = PunchiDockItemIds.validLayout(data.downloadsView)
             const legacyDownloadsView = hasLegacyDownloadsView ? data.downloadsView : downloadsView
-            if (PunchiDockItemIds.validContainers(data.containers)) {
+            if (PunchiDockItemIds.validStoredContainers(data.containers)) {
                 containers = data.containers.map(entry => ({id: entry.id, path: entry.path,
-                    title: entry.title, icon: entry.icon,
+                    title: entry.title, icon: PunchiDockItemIds.sanitizeContainerIcon(entry.icon),
                     layout: PunchiDockItemIds.validLayout(entry.layout)
                         ? entry.layout : (entry.id === "downloads"
                             ? (hasLegacyDownloadsView ? legacyDownloadsView : "grid") : "grid"),
@@ -775,9 +775,8 @@ QtObject {
                 ? PunchiTrayItems.normalize(data.topBarTrayItemModes) : ({})
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum
             const menuButtonTextMaximum = PunchiDefaultProfile.limits.menuButtonText.maximum
-            topBarMenuButtonIcon = typeof data.topBarMenuButtonIcon === "string"
+            topBarMenuButtonIcon = PunchiDockItemIds.validIconName(data.topBarMenuButtonIcon)
                 && data.topBarMenuButtonIcon.length <= menuButtonIconMaximum
-                && !/[\u0000-\u001f\u007f]/.test(data.topBarMenuButtonIcon)
                 ? data.topBarMenuButtonIcon : defaultProfile.topBarMenuButtonIcon
             topBarMenuButtonShowText = typeof data.topBarMenuButtonShowText === "boolean"
                 ? data.topBarMenuButtonShowText : defaultProfile.topBarMenuButtonShowText

@@ -7,29 +7,42 @@ if [[ -r "$project_root/scripts-user/lib/build-dir.sh" ]]; then
     source "$project_root/scripts-user/lib/build-dir.sh"
 fi
 
-punchi_instance_path() {
+punchi_runtime_lock_dir() {
     local runtime_root="${PUNCHI_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-}}"
     if [[ -z "$runtime_root" || ! -d "$runtime_root" ]]; then
         runtime_root="${TMPDIR:-/tmp}"
     fi
-    printf '%s/punchi-dock-quickshell-%s/instance.path\n' "$runtime_root" "$UID"
+    printf '%s/punchi-dock-quickshell-%s\n' "$runtime_root" "$UID"
+}
+
+punchi_owned_by_user_or_root() {
+    local target="${1:-}"
+    [[ -n "$target" ]] || return 1
+    [[ -O "$target" ]] && return 0
+    local owner=""
+    owner="$(stat -c '%u' -- "$target" 2>/dev/null || true)"
+    [[ "$owner" == "0" ]]
 }
 
 punchi_owned_root() {
     local path="${1:-}"
     [[ -n "$path" && "$path" == /* && -d "$path" && ! -L "$path" ]] || return 1
-    [[ -f "$path/shell.qml" ]] || return 1
+    punchi_owned_by_user_or_root "$path" || return 1
+    [[ -f "$path/shell.qml" && ! -L "$path/shell.qml" ]] || return 1
     grep -q 'modules/dock' "$path/shell.qml" 2>/dev/null || return 1
-    [[ -f "$path/scripts-user/restore-kde.sh" \
-        || -f "$path/.punchi-dock-quickshell-install" ]] || return 1
+    [[ ( -f "$path/scripts-user/restore-kde.sh" && ! -L "$path/scripts-user/restore-kde.sh" ) \
+        || ( -f "$path/.punchi-dock-quickshell-install" && ! -L "$path/.punchi-dock-quickshell-install" ) ]] || return 1
     printf '%s\n' "$path"
 }
 
 punchi_active_root() {
+    local lock_dir=""
     local instance_file=""
     local path=""
-    instance_file="$(punchi_instance_path)"
-    [[ -r "$instance_file" ]] || return 1
+    lock_dir="$(punchi_runtime_lock_dir)"
+    [[ -d "$lock_dir" && ! -L "$lock_dir" && -O "$lock_dir" ]] || return 1
+    instance_file="$lock_dir/instance.path"
+    [[ -f "$instance_file" && ! -L "$instance_file" && -O "$instance_file" && -r "$instance_file" ]] || return 1
     IFS= read -r path < "$instance_file" || return 1
     [[ -n "$path" && "$path" != "$project_root" ]] || return 1
     punchi_owned_root "$path"
@@ -48,6 +61,12 @@ punchi_running_path() {
     return 0
 }
 
+punchi_usable_backend() {
+    local candidate="${1:-}"
+    [[ -n "$candidate" && -f "$candidate" && ! -L "$candidate" && -x "$candidate" ]] || return 1
+    punchi_owned_by_user_or_root "$candidate"
+}
+
 punchi_backend_for() {
     local root=""
     local build=""
@@ -59,7 +78,7 @@ punchi_backend_for() {
         if declare -F punchi_build_dir_candidates >/dev/null 2>&1; then
             while IFS= read -r build; do
                 candidate="$build/punchi-window-state"
-                if [[ -x "$candidate" ]]; then
+                if punchi_usable_backend "$candidate"; then
                     printf '%s\n' "$candidate"
                     return 0
                 fi
@@ -69,7 +88,7 @@ punchi_backend_for() {
             "$root/build/punchi-window-state" \
             "$root/../../libexec/punchi-dock-quickshell/punchi-window-state" \
             "$root/../../lib/punchi-dock-quickshell/punchi-window-state"; do
-            if [[ -n "$candidate" && -x "$candidate" ]]; then
+            if punchi_usable_backend "$candidate"; then
                 printf '%s\n' "$candidate"
                 return 0
             fi
