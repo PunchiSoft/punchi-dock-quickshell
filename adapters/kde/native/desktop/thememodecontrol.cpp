@@ -90,7 +90,7 @@ bool ThemeModeControl::toggle()
             if (m_process && m_process->state() != QProcess::NotRunning)
                 m_process->kill();
             m_pending = false;
-            m_lastError = QStringLiteral("plasma-apply-lookandfeel timed out");
+            m_lastError = tr("plasma-apply-lookandfeel timed out");
             emit pendingChanged();
             emit stateChanged();
         });
@@ -113,7 +113,7 @@ bool ThemeModeControl::toggle()
                     const QByteArray rawError = m_process->readAllStandardError().left(kMaxStderrBytes);
                     m_lastError = QString::fromUtf8(rawError).trimmed();
                     if (m_lastError.isEmpty())
-                        m_lastError = QStringLiteral("plasma-apply-lookandfeel failed");
+                        m_lastError = tr("plasma-apply-lookandfeel failed");
                     emit stateChanged();
                 }
             });
@@ -126,7 +126,7 @@ bool ThemeModeControl::toggle()
                 if (error == QProcess::FailedToStart || error == QProcess::Crashed
                         || error == QProcess::Timedout) {
                     m_pending = false;
-                    m_lastError = QStringLiteral("Failed to launch plasma-apply-lookandfeel");
+                    m_lastError = tr("Failed to launch plasma-apply-lookandfeel");
                     emit pendingChanged();
                     emit stateChanged();
                 }

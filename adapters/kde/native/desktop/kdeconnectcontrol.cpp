@@ -427,9 +427,9 @@ void KdeConnectControl::rebuildView()
     if (reachable == 1)
         m_statusText = firstReachableSummary;
     else if (reachable > 1)
-        m_statusText = QStringLiteral("%1 connected").arg(reachable);
+        m_statusText = tr("%1 connected").arg(reachable);
     else if (!m_devices.isEmpty())
-        m_statusText = QStringLiteral("No connected devices");
+        m_statusText = tr("No connected devices");
     else
         m_statusText.clear();
     emit stateChanged();

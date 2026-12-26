@@ -6,8 +6,8 @@ saved visibility mode for one run.
 
 ## Placement
 
-- **Bottom** is the first-run edge. **Left** and **Right** are also supported; no
-  custom top bar exists yet.
+- **Bottom** is the first-run edge. **Left** and **Right** are also supported;
+  an optional top panel (`topBarEnabled`) can be enabled from **Settings → Panel**.
 - Orientation follows the selected edge. A side dock presents a stored Fan
   container as Grid because the arc needs a top or bottom edge.
 - The magnification wave, tooltips, context menus, arrow-key navigation, running
@@ -28,8 +28,10 @@ The settings and the start script expose four modes:
 | **Windows go below** (`overlay`) | The dock stays above windows without reserving space |
 
 All modes use the Top layer and declare scope `dock`, which KWin uses for
-desktop-shell classification separately from the Top/Bottom layers. The default
-reserves no space; reserve mode excludes the transparent top allocation.
+desktop-shell classification separately from the Top/Bottom layers. The
+first-run default (`reserve`) reserves only the dock's base-space allocation
+and excludes the transparent top headroom; the other three modes reserve no
+space.
 
 `PunchiDockIpc` changes the policy live for every screen, so an explicit mode
 switches a running instance. The dock accepts on-demand keyboard focus rather

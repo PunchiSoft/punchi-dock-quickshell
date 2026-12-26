@@ -11,6 +11,9 @@ the shell, and nothing here is imported by `shell.qml`.
 | `check-version.py` | Compares every tracked version declaration with the newest dated changelog heading | `project_version` |
 | `check-emphasis.py` | Verifies the one-emphasis-band contract on every row that paints a band | `emphasis_contract` |
 | `validate-qml.py` | Lints the QML tree and compares the result with the accepted upstream diagnostics in `tests/qmllint-upstream.json` | `qml_lint` |
+| `check-flaky-quarantine.py` | Verifies the quarantined-test file stays valid and non-stale | `flaky_quarantine` |
+| `report-junit-failures.py` | Prints failing test names from a CTest JUnit XML report | CI |
+| `audit-agent-context.py` | Audits agent context and skill footprint | manual |
 
 ## Isolated harnesses
 

@@ -55,7 +55,7 @@ maintainer's session; <strong>List</strong> is not shown for a folder container.
 
 ### Keeping folders in memory
 
-In **Settings → Dock items**, select a folder and choose **Keep in memory**.
+In **Settings → Items**, select a folder and choose **Keep in memory**.
 Punchi Dock can keep the names and metadata of the folder's direct children
 ready for the next opening. File contents are not copied.
 

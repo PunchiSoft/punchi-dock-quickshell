@@ -40,16 +40,21 @@ sets, so no header reaches another group with a `../` chain.
 | --- | --- |
 | `applications/` | `PunchiApplicationCatalog`, `DockApplicationsModel`, `DockItemCatalog`, `PunchiRecentApplicationsAdapter`, `RecentApplicationsModel`, `DesktopEntry`, `DesktopLauncher`, `PunchiRunningApplications` |
 | `windows/` | `WindowActivation`, `WindowVisibilityState`, `ScreenInfo`, `KWinMinimizeEffect`, `KWinTilingEditor`, `AutoHideEdge` |
-| `files/` | `FilePlaces`, `FolderContents`, `RecentDocuments`, `TrashState` |
-| `appearance/` | `IconThemeCatalog`, `IconThemeRefresh`, `PopupBlurController` |
-| `brightness/` | `ScreenBrightnessControl` |
-| `desktop/` | `KdeToolLauncher` |
-| `notifications/` | `NotificationStateControl` |
-| `power/` | `EnergyControl` |
-| `profile/` | `ProfileFile` |
-| `shortcuts/` | `MenuShortcutController` |
-| `storage/` | `StorageControl` |
+| `files/` | `FilePlaces`, `FolderContents`, `RecentDocuments`, `TrashState`, `FileDragSource` |
+| `appearance/` | `IconThemeCatalog`, `IconThemeRefresh`, `PopupBlurController`, `DecorationButtonProvider` |
+| `brightness/` | `ScreenBrightnessControl`, `KeyboardBrightnessControl`, `NightLightControl` |
+| `calendar/` | `HolidayProvider` |
+| `desktop/` | `KdeToolLauncher`, `CameraMonitorControl`, `ClipboardControl`, `KdeConnectControl`, `KeyboardLayoutControl`, `KeyboardLocksControl`, `NetworkRadioControl`, `PlasmaVaultControl`, `PrinterControl`, `RuntimeMemoryControl`, `ThemeModeControl`, `WifiConnector` |
+| `media/` | `AudioMixerControl`, `AudioSpectrumControl`, `PipeWireAudioBackend`, `SpectrumAnalyzer` |
+| `notifications/` | `NotificationStateControl`, `NotificationFallbackServer`, `NotificationHistoryLauncher` |
+| `power/` | `EnergyControl`, `EnergyParser`, `InhibitionLease` |
+| `profile/` | `ProfileFile`, `TranslationController`, `DistributionInfo` |
+| `shortcuts/` | `MenuShortcutController`, `GlobalShortcutHints` |
+| `storage/` | `StorageControl`, `StorageParser` |
+| `telemetry/` | `SystemTelemetryControl`, `TelemetryParser` |
+| `tray/` | `SystemTrayHostControl`, `SystemTrayMenu`, `TrayParser` |
 | `updates/` | `UpdateState` |
+| `weather/` | `WeatherClient`, `WeatherParser` |
 
 ## Other
 
