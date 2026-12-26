@@ -539,4 +539,17 @@ TestCase {
                 {popupFanSpeedPercent: 0}, {popupFanSpeedPercent: 201}])
             verify(!parse(fields).ok, JSON.stringify(fields))
     }
+    function test_validates_containerIconsStrictlyOnImport(): void {
+        const baseContainer = icon => ({
+            id: "docs", path: "/tmp", title: "Docs", icon: icon, layout: "grid"
+        })
+        verify(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24, containers: [baseContainer("folder-documents")]
+        })).ok)
+        for (const badIcon of ["/tmp/custom.png", "https://example.com/a.png", "file:///tmp/a.png", "../evil"]) {
+            compare(PunchiProfileDocument.parse(JSON.stringify({
+                version: 24, containers: [baseContainer(badIcon)]
+            })).reason, "invalid-field", badIcon)
+        }
+    }
 }
