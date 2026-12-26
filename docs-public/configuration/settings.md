@@ -13,7 +13,8 @@ hover the dock to check the pending zoom. The preview is not saved:
 | --- | --- |
 | **Items** | The pinned item list, Add Item, ordering, item configuration and removal |
 | **General** | Startup, interface language, shared system updates, and animations |
-| **Windows** | The button that opens KWin's native tiling editor |
+| **Dock** | Dock edge, distance from edge, visibility mode, icon size, magnification, and placement |
+| **Windows** | Window previews, minimize effect selection (`owned-settings.json` recovery), and KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations, and the Fan shape |
 | **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
 | **Panel** | Four tabs organizing top-panel chrome and placement (**Top panel**), built-in indicators and third-party tray apps (**System tray**), control-centre layout/size and quick launch apps (**Control centre**), and clock formats, standby pills, weather, power-profile colors, and media spectrum (**Clock & Dashboard**) |
@@ -45,7 +46,10 @@ global shortcut (`Meta+T` by default) opens — through KGlobalAccel. In that ed
 you can split, move or remove custom tiles and choose the direction and place of
 each one. The button is disabled while KWin or the action is unavailable. KWin
 owns the layout, spacing and persistence of everything changed in that editor;
-this page writes no tiling setting and creates no recovery record.
+this page writes no tiling setting for tiling itself. The **Minimizing** card
+lets you choose KWin's minimize effect within `exclusiveGroup=minimize`,
+recording original values in `owned-settings.json` so they are restored on clean
+shutdown and via `scripts-user/restore-kde.sh`.
 
 **Popups** applies size, height and icon size to the folder containers. The grid,
 the list/detail rows and the fan keep independent glyph sizes. The **Fan** card
@@ -72,7 +76,7 @@ recent applications included.
   system tray apps**, the live dynamic list of registered SNI apps with their
   icons and `Automatic` / `Always show` / `Always hidden` selectors persisted in
   `topBarTrayItemModes`, and **Reset all to automatic**).
-- **Control centre**: chooses Compact or Split design (with a live schematic
+- **Control centre**: chooses **A · Media** or **B · Notifications** design (stored as `compact` / `split` for profile compatibility, with a live schematic
   preview), size profiles (`Auto`, `Small`, `Medium`, `Large`, `Full height`)
   plus a **Custom** switch and `75–150 %` width slider (older profiles storing
   only the numeric percentage open as Custom with that value; see
@@ -84,7 +88,8 @@ recent applications included.
   **Compact calendar**, and all three standby clock pills (**Weather**, **CPU**,
   and **Media equalizer**). **Dashboard & Media** configures the weather
   temperature unit, active **Power profile** tint colors, **Media artwork
-  style**, and the **Audio spectrum in Media tab** and **Multicolor audio
+  style**, offline **Calendar** public holidays (`KF6::Holidays`, region
+  auto-detected or manually selected), and the **Audio spectrum in Media tab** and **Multicolor audio
   spectrum** switches (with the explanatory note that the PipeWire audio monitor
   is capture-only and does not activate any microphone).
 
@@ -173,9 +178,9 @@ hidden (centre-only). The old fields remain readable for profile compatibility.
 Format 24 preserves the Keep open preference (`controlCenterKeepOpen`)
 controlled from the control-centre header.
 
-The independent controlCenterLayout preset selects compact (default) or split,
+The independent `controlCenterLayout` preset selects **A · Media** (`compact`, default) or **B · Notifications** (`split`),
 with a live schematic preview using the active Kirigami palette. Size and custom
-scale remain separate; narrow Split stacks content inline.
+scale remain separate; narrow **B · Notifications** stacks content inline.
 
 In **System indicators**, each entry exposes a responsive segmented selector
 (**Automatic**, **Always show**, **Only in control centre**) that stacks below its

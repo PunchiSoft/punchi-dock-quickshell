@@ -5,13 +5,13 @@ with a label, and CI runs only the labels a compositor-free Fedora host can sati
 
 ## Labels
 
-64 entries: 18 `qml`, 42 `unit`, 4 `session`.
+96 entries: 18 `qml`, 73 `unit`, 5 `session`.
 
 | Label | Needs | Entries | Selected by |
 | --- | --- | --- | --- |
-| `unit` | nothing beyond the built artifacts | 42 registered unit entries; see `PUNCHI_UNIT_TESTS` in `CMakeLists.txt` | `ctest --preset headless`, CI |
+| `unit` | nothing beyond the built artifacts | 73 registered unit entries; see `PUNCHI_UNIT_TESTS` in `CMakeLists.txt` | `ctest --preset headless`, CI |
 | `qml` | `qmltestrunner` or `qs`, offscreen | `qml_lint`, 3 QML runner entries and 14 Quickshell probes over `runtime/` fixtures, including `dock_context_legibility` | `ctest --preset headless`, CI |
-| `session` | a live Plasma/KWin Wayland session | `settings_reload`, `topbar_runtime`, `brightness_runtime`, `dnd_runtime` | a developer, never CI |
+| `session` | a live Plasma/KWin Wayland session | `settings_reload`, `topbar_runtime`, `brightness_runtime`, `energy_runtime`, `dnd_runtime` | a developer, never CI |
 
 `session` results belong to a real desktop. A passing `unit` or `qml` run is not visual
 or KWin validation: the 14 offscreen Quickshell probes verify lifecycle, models and
@@ -54,10 +54,15 @@ than one component's behavior. They must keep failing when their rule is broken:
   `shell.qml`, using `architecture-allowlist.json`.
 - `component_naming`: the `Punchi` prefix, reserved Qt names and the empty
   `naming-baseline.json`.
+- `localization_contract`: XML validity, placeholder/tag parity, line-shift
+  invariance and 100% source→catalog parity across QML, JavaScript and C++.
+- `settings_persistence_contract`: every editable settings key in `snapshot()`
+  is observed by `PunchiSettingsStore` and `PunchiSettingsEditService`.
 - `project_version` / `changelog_contract`: tracked version declarations and the
   Unreleased format against the newest changelog heading.
-- `emphasis_contract` / `test_timing_contract` / `flaky_quarantine`: one selection
-  band, delegate-wait budgets and the empty quarantine list.
+- `emphasis_contract` / `motion_contract` / `test_timing_contract` / `flaky_quarantine`:
+  one selection band, motion invariants, delegate-wait budgets and the empty
+  quarantine list.
 - `build_dir_ownership` / `build_selection` / `shell_removal`: a build tree is
   removed only when this checkout owns it, the intended build is selected, and a
   removal keeps the installed contract.

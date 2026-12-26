@@ -75,7 +75,8 @@ start reports the active path and its restore script. Stop with Ctrl+C or run
 `./scripts-user/restore-kde.sh`. Neither script edits or restarts Plasma. The
 installed copy exposes the same `start.sh`, `restore-kde.sh` and `settings.sh`
 under its install root. The install manifest also carries the runtime helpers
-those scripts source (`build-dir.sh`, `session-detect.sh`, `notice-dialog.sh`).
+those scripts source (`build-dir.sh`, `distro.sh`, `qml-modules.sh`,
+`session-detect.sh`, `notice-dialog.sh`).
 The `cmake_install` test invokes the installed `start.sh` and `restore-kde.sh`
 from a temporary prefix and proves that startup resolves the installed QML
 plugin and backend instead of the developer build tree.
@@ -177,8 +178,10 @@ Wayland client development headers/library (`wayland-devel` on Fedora), Qt's
 public native Wayland interface and the installed KDE taskmanager QML module.
 No direct LibTaskManager C++ development target or private Qt API is introduced.
 The native launch module additionally requires a C++17 compiler, Qt 6 Quick/QML
-development packages, and KF6 KIO, Service, WindowSystem and GlobalAccel
+development packages, and KF6 KIO, Service, WindowSystem, GlobalAccel and
+Holidays (`KF6::Holidays`, required for offline Calendar public holidays)
 development packages. GlobalAccel backs the configurable menu shortcut.
+`libpipewire-0.3` is optional for the PipeWire audio monitor and camera monitor.
 The context menu and recent applications also require Plasma Activities Stats and
 Plasma Activities development packages (`plasma-activities-stats-devel` and
 `plasma-activities-devel` on the observed Fedora system, version 6.7.5).
@@ -202,7 +205,7 @@ overrides the location. `cmake --preset dev` keeps the generic `build/dev` path
 that CI uses, so it is the single-distribution route.
 
 `ctest -L 'unit|qml'` selects the `unit` and `qml` labels without a
-compositor; `qml` also covers the 14 Quickshell probes that load the shell
+compositor; `qml` also covers the 15 Quickshell probes that load the shell
 offscreen. The full command adds the five `session` probes
 (`settings_reload`, `dnd_runtime`, `brightness_runtime`, `energy_runtime`,
 `topbar_runtime`) that
@@ -538,8 +541,9 @@ The documented lint baseline remains unchanged.
 Qt 6.11.2, libplasma 6.7.5 and KF6 6.30 reproduced a cross-thread KDE
 language-watcher warning and a PlasmaQuick::Dialog visible-property override.
 The menu now uses a Qt Quick Controls item popup in the dock window. No private PlasmaQuick C++ wrapper, early-load bootstrap, warning
-filter, or modified system library is used. English fallback remains the only
-supported project language. Real Wayland behavior still requires manual checks.
+filter, or modified system library is used. Shipped Qt catalogs provide
+Latin American Spanish (`es`), Brazilian Portuguese (`pt_BR`) and German (`de`)
+alongside English source strings. Real Wayland behavior still requires manual checks.
 
 ## Native auto-hide edge
 

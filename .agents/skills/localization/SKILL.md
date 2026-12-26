@@ -6,10 +6,10 @@ license: GPL-3.0-or-later
 
 # Quickshell localization
 
-Before the first runtime string, inspect or establish the actual translation
-mechanism. Quickshell is not a Plasma applet: plain QML cannot assume the
-injected `i18n` functions exist, and only the English fallback is supported
-today.
+Before adding or revising a runtime string, verify it against the repository's
+Qt translation mechanism (`TranslationController`, `punchi_translations`,
+`translations/punchi_{es,pt_BR,de}.ts`). Quickshell is not a Plasma applet:
+plain QML cannot assume the injected `i18n` functions exist.
 
 ## Flow
 
@@ -53,10 +53,11 @@ support with incomplete catalogs or confuse English engineering docs with UI tex
 
 ## Gotchas
 
-- No catalog exists in this repository: `qsTr` calls across QML files fall back
-  to English (measure the current inventory with the `rg` command below rather
-  than hard-coding a count). Adding a language starts with choosing catalog
-  loading and packaging, not with adding more `qsTr` calls.
+- Shipped catalogs live in `translations/punchi_es.ts` (Latin American
+  Spanish), `translations/punchi_pt_BR.ts` (Brazilian Portuguese) and
+  `translations/punchi_de.ts` (German). `localization_contract` verifies XML
+  validity, placeholders, line-shift invariance and 100% source→catalog parity
+  via `lupdate` across QML, JavaScript and native C++.
 - `i18n()` and `i18nc()` belong to the Plasma applet runtime. They are undefined
   in Quickshell and fail when the file loads, not when the string is shown.
 - A view created behind a `Loader` keeps the language it was created with
@@ -70,7 +71,7 @@ support with incomplete catalogs or confuse English engineering docs with UI tex
 
 ```bash
 rg -n 'qsTr|qsTranslate|i18n\(' --glob '*.qml' -g '!build/**'
-ctest --test-dir build --output-on-failure -R 'qml_lint|dock_components'
+ctest --test-dir build/dev --output-on-failure -R 'localization_contract|translation_controller|qml_lint'
 ```
 
 State the mechanism, the catalogs reviewed, and whether loading was verified in

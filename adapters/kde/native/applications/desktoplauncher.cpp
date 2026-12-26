@@ -202,7 +202,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
         disconnect(watcher, nullptr, this, nullptr);
         watcher->deleteLater();
         --m_pending;
-        emit launchFinished(desktopId, false, QStringLiteral("Wayland activation request timed out"));
+        emit launchFinished(desktopId, false, tr("Wayland activation request timed out"));
     });
     connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, timeout, service, desktopId, action, urls, highlight] {
         timeout->stop();
@@ -211,7 +211,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
         watcher->deleteLater();
         if (token.isEmpty()) {
             --m_pending;
-            emit launchFinished(desktopId, false, QStringLiteral("Wayland activation token was unavailable"));
+            emit launchFinished(desktopId, false, tr("Wayland activation token was unavailable"));
             return;
         }
         startJob(service, desktopId, token.toUtf8(), action, urls, highlight);
@@ -233,7 +233,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
             cleanup();
             if (token.isEmpty()) {
                 --m_pending;
-                emit launchFinished(desktopId, false, QStringLiteral("Wayland activation token was unavailable"));
+                emit launchFinished(desktopId, false, tr("Wayland activation token was unavailable"));
                 return;
             }
             startJob(service, desktopId, token.toUtf8(), action, urls, highlight);
@@ -241,7 +241,7 @@ bool DesktopLauncher::enqueue(const KService::Ptr &service, const QString &deskt
     connect(timeout, &QTimer::timeout, this, [this, cleanup, desktopId] {
         cleanup();
         --m_pending;
-        emit launchFinished(desktopId, false, QStringLiteral("Wayland activation request timed out"));
+        emit launchFinished(desktopId, false, tr("Wayland activation request timed out"));
     });
     timeout->start(2000);
     KWaylandExtras::requestXdgActivationToken(window, serial, service->desktopEntryName());

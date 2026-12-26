@@ -93,7 +93,7 @@ Clicking **+** opens an inline searchable application picker to pin installed
 applications into Control Centre (resolving each pinned desktop entry's full-color
 icon and display name by exact `desktopId` via `DockItemCatalog::applicationByDesktopId`);
 left-clicking a pinned app launches it, and
-right-clicking (or pressing Menu / Shift+F10) removes it (also manageable from
+right-clicking (or pressing Menu / Shift+F10) opens its native context menu (including pin removal, also manageable from
 **Settings → Panel → Control centre**). Users can switch pages with mouse-wheel
 or touchpad scrolling using the shared elastic transition (reduced motion settles
 immediately), clicking the page dots, or moving focused tiles with the arrow,
@@ -323,7 +323,7 @@ the same clamping and focus policy as the calendar and the Punchi menu.
 
 ### Menu button
 
-Settings → Top panel → **Menu button** customizes the left trigger:
+Settings → Panel → Top panel → **Menu button** customizes the left trigger:
 
 - **Icon** shows a live preview and **Choose…** opens the reused
   `PunchiIconChooser`, with the active Plasma theme's categories and search.
@@ -556,7 +556,7 @@ session evidence comes from one Fedora 45 machine with Plasma/KWin 6.8.3, KF6
 
 ## Related pages
 
-- [Settings](../configuration/settings.md#categories): the General switch and its
+- [Settings](../configuration/settings.md#categories): the **Panel** switch and its
   first-run default.
 - [Desktop integration](desktop-integration.md): coexistence with Plasma.
 
@@ -840,12 +840,12 @@ seek the new track accidentally. Only visible consumers of a playing track with
 known duration enable shared one-second position monitoring; hidden cards stop requesting artwork. Reduced motion settles the primary control's shape immediately.
 
 Automatic placement is temporarily exclusive only for the expandable Media card:
-its centre card and empty split column are omitted while the media indicator is
+its centre card and empty secondary column are omitted while the media indicator is
 visible in the bar and return when it overflows or stops playing. Pinned
 control-centre action tiles (Do Not Disturb, storage, Clipboard and Power and
 battery) remain anchored in Control Centre even while their active indicator is
 shown on the panel bar, unless explicitly disabled. Explicit control-centre
-overrides (`shown` and `showAll`, unless `disabled`) retain the split media
+overrides (`shown` and `showAll`, unless `disabled`) retain the secondary media
 column when media is forced. The four continuous Wi-Fi/Bluetooth/brightness/volume
 controls retain their current policy. Focus on unaffected controls is preserved
 when contextual placement changes.

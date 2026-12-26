@@ -1,6 +1,6 @@
 # Support
 
-Punchi Dock Quickshell is alpha software maintained on a best-effort basis. There
+Punchi Dock Quickshell is beta software (`0.2.0-beta.1` prepared) maintained on a best-effort basis. There
 is no stable release, long-term support branch, response time or fix guarantee.
 
 ## Where to ask
@@ -47,5 +47,5 @@ before pasting logs or screenshots.
 - Non-KDE compositors and desktops.
 - Distribution combinations that are not listed as validated. They need their own
   Quickshell/Qt build and their own testing.
-- Composer, window-manager or Plasma bugs caused outside this project; report
+- Compositor, window-manager or Plasma bugs caused outside this project; report
   those upstream.

@@ -804,7 +804,7 @@ if(BUILD_TESTING)
     add_test(NAME cmake_install COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/cmake_install_test.py ${CMAKE_BINARY_DIR})
     set_tests_properties(qml_lint dock_components launch_runtime popup_runtime recent_documents places_runtime application_items settings_theme_runtime configuration_runtime placement_runtime running_state running_marker_runtime settings_reload window_capability project_foundation architecture_contract settings_persistence_contract component_naming user_setup_scripts build_dir_ownership shell_removal autostart_runtime recent_applications_model recent_applications_tracking PROPERTIES TIMEOUT 45)
-    # The aggregate QML tree (70 test files) legitimately takes over 100 s on
+    # The aggregate QML tree (79 test files) legitimately takes over 100 s on
     # shared CI hosts; give the runner and CTest headroom without hiding a hang.
     set_tests_properties(dock_components PROPERTIES TIMEOUT 210)
     # setup.sh --install configures and builds build/build-<distro> from scratch

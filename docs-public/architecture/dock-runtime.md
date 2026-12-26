@@ -83,9 +83,10 @@ modes retain the existing physical-edge policy.
 `PunchiDockPanelPolicy` validates four native visibility modes and selects
 base-space reservation; `PunchiDockVisibilityController` handles auto-hide and
 window dodge. All modes use the Top layer. `PunchiPanelModes` normalizes the
-retired desktop ID to `dodge-windows`. The default reserves no space; reserve mode
-excludes the transparent top allocation. `PunchiDockIpc` changes the policy live
-for every screen.
+retired desktop ID to `dodge-windows`. The first-run default (`reserve`)
+reserves only the dock's base-space allocation and excludes the transparent top
+allocation; the other three modes reserve no space. `PunchiDockIpc` changes the
+policy live for every screen.
 
 ```mermaid
 flowchart TD

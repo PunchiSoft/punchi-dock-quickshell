@@ -188,20 +188,20 @@ QString KeyboardLocksControl::formatStatus(bool available, bool capsLock, bool n
                                            const QString &inputMethod)
 {
     if (!available) {
-        return QStringLiteral("Keyboard lock LEDs unavailable");
+        return tr("Keyboard lock LEDs unavailable");
     }
     QStringList parts;
     if (capsLock) {
-        parts.append(QStringLiteral("Caps Lock on"));
+        parts.append(tr("Caps Lock on"));
     }
     if (numLock) {
-        parts.append(QStringLiteral("Num Lock on"));
+        parts.append(tr("Num Lock on"));
     }
     if (parts.isEmpty()) {
-        parts.append(QStringLiteral("Locks off"));
+        parts.append(tr("Locks off"));
     }
     if (!inputMethod.isEmpty()) {
-        parts.append(inputMethod + QStringLiteral(" active"));
+        parts.append(tr("%1 active").arg(inputMethod));
     }
     return parts.join(QStringLiteral(" · "));
 }

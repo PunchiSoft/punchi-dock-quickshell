@@ -261,20 +261,20 @@ public:
         m_thread.reset(QThread::create([this, ownerPtr, alive, printerName, jobId]() {
             QString error;
             if (!QFileInfo::exists(QString::fromLatin1(kCupsSocketPath)) || !m_api.ensureLoaded()) {
-                error = QStringLiteral("Printing service is unavailable.");
+                error = PrinterControl::tr("Printing service is unavailable.");
             } else {
                 void *http = m_api.httpConnect2(kCupsSocketPath, kCupsPort, nullptr,
                                                 AF_UNSPEC, kHttpEncryptionIfRequested,
                                                 1, kCupsConnectTimeoutMs, nullptr);
                 if (!http) {
-                    error = QStringLiteral("Could not connect to CUPS.");
+                    error = PrinterControl::tr("Could not connect to CUPS.");
                 } else {
                     const QByteArray destUtf8 = printerName.toUtf8();
                     const int status = m_api.cancelJob2(http, destUtf8.constData(), jobId, 0);
                     if (status >= 0x0400) {
                         const char *msg = m_api.lastErrorString();
                         error = msg ? PrinterControl::sanitizeLabel(QString::fromUtf8(msg), 160)
-                                    : QStringLiteral("Failed to cancel print job.");
+                                    : PrinterControl::tr("Failed to cancel print job.");
                     }
                     m_api.httpClose(http);
                 }
@@ -482,15 +482,15 @@ QString PrinterControl::printerStateKey(PrinterState state)
 QString PrinterControl::printerStateText(PrinterState state, bool acceptingJobs)
 {
     if (state == PrinterState::Stopped) {
-        return QStringLiteral("Stopped");
+        return tr("Stopped");
     }
     if (!acceptingJobs) {
-        return QStringLiteral("Paused");
+        return tr("Paused");
     }
     if (state == PrinterState::Printing) {
-        return QStringLiteral("Printing");
+        return tr("Printing");
     }
-    return QStringLiteral("Idle");
+    return tr("Idle");
 }
 
 QString PrinterControl::jobStateKey(JobState state)
@@ -510,14 +510,14 @@ QString PrinterControl::jobStateKey(JobState state)
 QString PrinterControl::jobStateText(JobState state)
 {
     switch (state) {
-    case JobState::Held: return QStringLiteral("Held");
-    case JobState::Processing: return QStringLiteral("Printing");
-    case JobState::Stopped: return QStringLiteral("Stopped");
-    case JobState::Canceled: return QStringLiteral("Canceled");
-    case JobState::Aborted: return QStringLiteral("Aborted");
-    case JobState::Completed: return QStringLiteral("Completed");
+    case JobState::Held: return tr("Held");
+    case JobState::Processing: return tr("Printing");
+    case JobState::Stopped: return tr("Stopped");
+    case JobState::Canceled: return tr("Canceled");
+    case JobState::Aborted: return tr("Aborted");
+    case JobState::Completed: return tr("Completed");
     case JobState::Pending:
-    default: return QStringLiteral("Pending");
+    default: return tr("Pending");
     }
 }
 
@@ -580,7 +580,7 @@ void PrinterControl::applySnapshot(bool available,
         QVariantMap row;
         row.insert(QStringLiteral("id"), j.id);
         row.insert(QStringLiteral("printerName"), dest);
-        row.insert(QStringLiteral("title"), title.isEmpty() ? QStringLiteral("Print job #%1").arg(j.id) : title);
+        row.insert(QStringLiteral("title"), title.isEmpty() ? tr("Print job #%1").arg(j.id) : title);
         row.insert(QStringLiteral("user"), user);
         row.insert(QStringLiteral("state"), jobStateKey(j.state));
         row.insert(QStringLiteral("stateText"), jobStateText(j.state));
@@ -591,19 +591,19 @@ void PrinterControl::applySnapshot(bool available,
     const int nextActiveJobs = static_cast<int>(nextJobs.size());
     QString nextStatus;
     if (!available) {
-        nextStatus = QStringLiteral("CUPS unavailable");
+        nextStatus = tr("CUPS unavailable");
     } else if (nextActiveJobs > 0) {
         nextStatus = nextActiveJobs == 1
-            ? QStringLiteral("1 active job")
-            : QStringLiteral("%1 active jobs").arg(nextActiveJobs);
+            ? tr("1 active job")
+            : tr("%1 active jobs").arg(nextActiveJobs);
     } else if (hasError) {
-        nextStatus = QStringLiteral("Printer attention");
+        nextStatus = tr("Printer attention");
     } else if (nextPrinters.isEmpty()) {
-        nextStatus = QStringLiteral("No printers");
+        nextStatus = tr("No printers");
     } else {
         nextStatus = nextPrinters.size() == 1
-            ? QStringLiteral("1 printer ready")
-            : QStringLiteral("%1 printers ready").arg(nextPrinters.size());
+            ? tr("1 printer ready")
+            : tr("%1 printers ready").arg(nextPrinters.size());
     }
 
     const QString nextError = sanitizeLabel(errorMessage, 160);

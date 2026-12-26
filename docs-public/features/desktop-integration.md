@@ -59,8 +59,11 @@ everything. See [Install and run](../getting-started/install.md#uninstall).
 
 ## What is not owned
 
-The dock does not implement a task manager, a notification server, a tray host, a
-polkit agent or a session manager. Capabilities stay inside what Plasma already
-provides through KDE Frameworks and supported KWin interfaces. Features that would
-require replacing one of those services need a separate explicit decision and
-their own validation.
+The dock does not implement a task manager, a polkit agent or a session manager.
+Capabilities stay inside what Plasma already provides through KDE Frameworks
+and supported KWin interfaces. An opt-in notification fallback server
+(`NotificationFallbackServer`, enabled only via `notificationFallbackEnabled`)
+and a StatusNotifierItem tray host (`SystemTrayHostControl`, inside the optional
+top panel) run without replacing Plasma's own services. Features that would
+require replacing a session service need a separate explicit decision and their
+own validation.

@@ -195,9 +195,10 @@ para ejecutar desde el checkout sin instalar nada. Plasma sigue en ejecución
 durante todo el proceso; el proyecto nunca reemplaza paneles ni servicios de
 sesión.
 
-El soporte en español es parcial. Las variantes de español comparten la
-traducción del menú del asistente y del selector de ramas. La interfaz del
-dock, la salida de los comandos y la ayuda detallada siguen en inglés.
+La interfaz del dock incluye catálogos de traducción para español
+latinoamericano (`es`), portugués brasileño (`pt_BR`) y alemán (`de`) junto con
+las cadenas fuente en inglés, con detección automática y cambio en vivo. El menú
+del asistente y el selector de ramas también comparten traducción al español.
 
 Inicia el dock en primer plano con `./scripts-user/start.sh` y vuelve a una
 interfaz KDE normal con `./scripts-user/restore-kde.sh`. Las instrucciones
@@ -244,12 +245,23 @@ Wayland real. Lee [AGENTS.md](AGENTS.md) para las reglas del proyecto,
 superficie, `components/` las primitivas compartidas, `services/` los datos y la
 coordinación, y `adapters/kde/` el límite nativo con KDE. Una vista emite
 intención, un servicio decide, un adaptador habla con el escritorio y el estado
-reactivo vuelve a la vista. El mapa completo y la dirección de dependencias están
-en [Arquitectura](docs-public/architecture/overview.md).
+```mermaid
+flowchart TD
+    Root["shell.qml"] --> Modules["modules/<br/>dock, topbar, menu, recent, folders, settings"]
+    Modules --> Components["components/"]
+    Modules --> Services["services/"]
+    Services --> Adapters["adapters/kde/"]
+    Adapters --> Native["Punchi.Kde y punchi-window-state"]
+    Native --> Desktop["KDE Frameworks, KWin, Wayland"]
+    Services -. "estado reactivo" .-> Modules
+```
 
-El inglés es el idioma fuente. En esta etapa solo se admiten cadenas de reserva en
-inglés, y los ajustes actualizan las superficies existentes mediante estado
-reactivo.
+El mapa completo y la dirección de dependencias están en
+[Arquitectura](docs-public/architecture/overview.md).
+
+El inglés es el idioma fuente. Los catálogos Qt incluidos (`es`, `pt_BR` y `de`)
+cubren las cadenas en tiempo de ejecución de QML, JavaScript y C++ nativo, y los
+ajustes actualizan las superficies existentes mediante estado reactivo.
 
 ## Autoría y asistencia de desarrollo
 
