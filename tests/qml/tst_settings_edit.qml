@@ -1878,4 +1878,28 @@ TestCase {
         verify(!control(window, "itemDetailsTitle").visible)
         window.close()
     }
+    function test_externalChangesSyncLiveWithoutClobberingPendingEdit(): void {
+        const service = createTemporaryObject(serviceFixture, test)
+        service.begin()
+        service.draft.sizePercent = 130
+        compare(service.settings.appearancePreviewActive, true)
+        compare(service.settings.previewSizePercent, 130)
+        // Mutate live-edited keys outside Settings while the editor is open.
+        service.settings.topBarBrightnessOsdVisible = false
+        service.settings.topBarShowBatteryPercentage = false
+        service.settings.topBarWeatherUnit = "fahrenheit"
+        compare(service.draft.topBarBrightnessOsdVisible, false)
+        compare(service.draft.topBarShowBatteryPercentage, false)
+        compare(service.draft.topBarWeatherUnit, "fahrenheit")
+        // Pending edit stays intact.
+        compare(service.draft.sizePercent, 130)
+        compare(service.dirty, true)
+        // Cancel clears only the pending draft and appearance preview.
+        service.cancel()
+        compare(service.settings.appearancePreviewActive, false)
+        compare(service.draft.sizePercent, 100)
+        compare(service.settings.topBarBrightnessOsdVisible, false)
+        compare(service.settings.topBarShowBatteryPercentage, false)
+        compare(service.settings.topBarWeatherUnit, "fahrenheit")
+    }
 }

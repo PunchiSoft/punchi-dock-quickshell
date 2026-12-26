@@ -63,6 +63,16 @@ ShellRoot {
             settings.sizePercent = value
             return true
         }
+        function setPreviewArrows(value: bool): bool {
+            settings.windowPreviewShowArrows = value
+            return true
+        }
+        function applyBatch(margin: int, showArrows: bool): bool {
+            const next = settings.snapshot()
+            next.edgeMargin = margin
+            next.windowPreviewShowArrows = showArrows
+            return settings.restore(next)
+        }
     }
 }
 ''')
@@ -360,6 +370,42 @@ ShellRoot {
         restarted = run_shell(lambda value: value['settings']['edgeMargin'] == 18)
         assert [c['id'] for c in restarted['settings']['containers']] == ['legacy_docs', 'music_box']
         assert restarted['settings']['pinnedIds'] == legacy_pins
+
+        # Direct mutation of a previously unobserved key persists across restarts.
+        def set_arrows_false():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'setPreviewArrows', 'false'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['windowPreviewShowArrows'] is False
+                          and json.loads(current.read_text()).get('windowPreviewShowArrows') is False,
+                          action=set_arrows_false)
+        assert state['settings']['windowPreviewShowArrows'] is False
+        restarted = run_shell(lambda value: value['settings']['windowPreviewShowArrows'] is False)
+        assert restarted['settings']['windowPreviewShowArrows'] is False
+
+        # Batch restore writes a single updated snapshot atomically.
+        def apply_batch():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'applyBatch', '22', 'true'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['edgeMargin'] == 22
+                          and value['settings']['windowPreviewShowArrows'] is True
+                          and json.loads(current.read_text()).get('edgeMargin') == 22
+                          and json.loads(current.read_text()).get('windowPreviewShowArrows') is True,
+                          action=apply_batch)
+        saved_batch = json.loads(current.read_text())
+        assert saved_batch['edgeMargin'] == 22 and saved_batch['windowPreviewShowArrows'] is True
+
+        # Direct mutation of windowPreviewShowArrows stays blocked on protected files.
+        newer_bytes = json.dumps({'version': 25, 'windowPreviewShowArrows': True}).encode()
+        current.write_bytes(newer_bytes)
+        state = run_shell(lambda value: value['settings']['windowPreviewShowArrows'] is False,
+                          action=set_arrows_false)
+        time.sleep(0.2)
+        assert state['writeBlocked'] is True, state
+        assert current.read_bytes() == newer_bytes, 'Protected profile overwritten by windowPreviewShowArrows'
 
         print('Owned settings file: bounded read, legacy migration and newer-profile preservation passed')
     return 0

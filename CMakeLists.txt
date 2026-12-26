@@ -772,6 +772,8 @@ if(BUILD_TESTING)
     set_tests_properties(motion_contract PROPERTIES TIMEOUT 45)
     add_test(NAME architecture_contract COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/architecture_test.py)
+    add_test(NAME settings_persistence_contract COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/settings_persistence_test.py)
     add_test(NAME component_naming COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/naming_test.py)
     add_test(NAME project_version COMMAND ${Python3_EXECUTABLE}
@@ -797,7 +799,7 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/tests/user_setup_install_test.py)
     add_test(NAME cmake_install COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/cmake_install_test.py ${CMAKE_BINARY_DIR})
-    set_tests_properties(qml_lint dock_components launch_runtime popup_runtime recent_documents places_runtime application_items settings_theme_runtime configuration_runtime placement_runtime running_state running_marker_runtime settings_reload window_capability project_foundation architecture_contract component_naming user_setup_scripts build_dir_ownership shell_removal autostart_runtime recent_applications_model recent_applications_tracking PROPERTIES TIMEOUT 45)
+    set_tests_properties(qml_lint dock_components launch_runtime popup_runtime recent_documents places_runtime application_items settings_theme_runtime configuration_runtime placement_runtime running_state running_marker_runtime settings_reload window_capability project_foundation architecture_contract settings_persistence_contract component_naming user_setup_scripts build_dir_ownership shell_removal autostart_runtime recent_applications_model recent_applications_tracking PROPERTIES TIMEOUT 45)
     # The aggregate QML tree (70 test files) legitimately takes over 100 s on
     # shared CI hosts; give the runner and CTest headroom without hiding a hang.
     set_tests_properties(dock_components PROPERTIES TIMEOUT 210)
@@ -891,6 +893,7 @@ if(BUILD_TESTING)
         window_capability
         project_foundation
         architecture_contract
+        settings_persistence_contract
         component_naming
         project_version
         changelog_contract

@@ -9,6 +9,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Observe every editable settings key in both `PunchiSettingsStore` and
+  `PunchiSettingsEditService` (103/103 keys, closing 17 missing persistence
+  handlers and 77 missing live-sync handlers), backed by the new
+  `settings_persistence_contract` check.
 - Schedule the existing idle heap trim after the Settings view unloads so
   closing Settings releases freed pages on the same lifecycle as the menu and
   top panel.

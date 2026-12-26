@@ -113,10 +113,24 @@ Scope {
         function onTopBarSelectedActivitiesChanged() { root.save() }
         function onTopBarOpacityChanged() { root.save() }
         function onTopBarFloatingChanged() { root.save() }
+        function onTopBarFloatingAttachOnContactChanged() { root.save() }
         function onTopBarHeightChanged() { root.save() }
         function onTopBarIconSizeChanged() { root.save() }
         function onTopBarClockTimeFormatChanged() { root.save() }
         function onTopBarClockDateFormatChanged() { root.save() }
+        function onTopBarClockAlignmentChanged() { root.save() }
+        function onTopBarClockPopupModeChanged() { root.save() }
+        function onTopBarClockShowCpuPillChanged() { root.save() }
+        function onTopBarClockShowMediaPillChanged() { root.save() }
+        function onTopBarClockMediaSpectrumEnabledChanged() { root.save() }
+        function onTopBarClockMediaSpectrumMulticolorChanged() { root.save() }
+        function onTopBarClockMediaArtworkStyleChanged() { root.save() }
+        function onTopBarClockShowWeatherPillChanged() { root.save() }
+        function onTopBarPowerProfileColorEnabledChanged() { root.save() }
+        function onTopBarPowerSaverColorChanged() { root.save() }
+        function onTopBarBalancedColorChanged() { root.save() }
+        function onTopBarPerformanceColorChanged() { root.save() }
+        function onTopBarThirdPartyTrayEnabledChanged() { root.save() }
         function onTopBarMenuButtonIconChanged() { root.save() }
         function onTopBarMenuButtonShowTextChanged() { root.save() }
         function onTopBarMenuButtonTextChanged() { root.save() }
@@ -143,6 +157,7 @@ Scope {
         function onMaximumIconScaleChanged() { root.save() }
         function onMagnificationEnabledChanged() { root.save() }
         function onWindowPreviewGeometryChanged() { root.save() }
+        function onWindowPreviewShowArrowsChanged() { root.save() }
         function onReducedMotionChanged() { root.save() }
         function onBounceEnabledChanged() { root.save() }
         function onRecentApplicationsEnabledChanged() { root.save() }
@@ -167,6 +182,7 @@ Scope {
         function onMenuBackgroundOpacityChanged() { root.save() }
         function onMenuBackgroundBlurEnabledChanged() { root.save() }
         function onMenuShowDistributionNameChanged() { root.save() }
+        function onMenuPresentationChanged() { root.save() }
         function onMenuApplicationOrderChanged() { root.save() }
         function onMenuShowScrollBarChanged() { root.save() }
         function onMenuShowLabelsChanged() { root.save() }
@@ -176,6 +192,7 @@ Scope {
         function onMenuIconScaleChanged() { root.save() }
         function onMenuCloseButtonPositionChanged() { root.save() }
         function onMenuShortcutChanged() { root.save() }
+        function onMenuIgnoreShortcutInFullscreenChanged() { root.save() }
         function onMenuHoverAnimationChanged() { root.save() }
         function onProfileApplied() { root.save() }
     }
