@@ -50,7 +50,12 @@ RunningApplications::RunningApplications(QObject *parent)
         qWarning() << "Punchi window backend: exited unexpectedly with code" << code;
         scheduleRestart();
     });
-    connect(&m_process, &QProcess::errorOccurred, this, [this]() { update(false); });
+    connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        update(false);
+        if (error != QProcess::FailedToStart || m_stopping) return;
+        qWarning() << "Punchi window backend: could not start";
+        scheduleRestart();
+    });
 }
 RunningApplications::~RunningApplications() { stop(); }
 
@@ -478,7 +483,12 @@ void RunningApplications::launch()
 {
     stop();
     const QFileInfo file(m_executable);
-    if (!m_enabled || !file.isAbsolute() || !file.isFile() || !file.isExecutable()) return;
+    if (!m_enabled) return;
+    if (!file.isAbsolute() || !file.isFile() || !file.isExecutable()) {
+        // An update can remove the file for a moment while a restart is pending.
+        if (m_restartAttempts > 0) scheduleRestart();
+        return;
+    }
     m_process.setProgram(file.canonicalFilePath());
     m_process.setArguments({});
     m_process.start();

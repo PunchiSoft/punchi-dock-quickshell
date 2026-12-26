@@ -674,6 +674,24 @@ private slots:
         QTest::qWait(1500);
         QCOMPARE(contents(directory, QStringLiteral("starts")).size(), 2);
     }
+    // An update replaces the backend file while its restart is pending.
+    void backendRestartsOnceItsFileIsBack() {
+        QTemporaryDir directory;
+        write(directory.filePath(QStringLiteral("state")), windowStateSnapshot(true, {}));
+        RunningApplications provider;
+        const QString executable = recorder(directory);
+        provider.setExecutable(executable);
+        provider.setEnabled(true);
+        provider.componentComplete();
+        QTRY_VERIFY_WITH_TIMEOUT(provider.available(), 5000);
+        QVERIFY(QFile::rename(executable, executable + QStringLiteral(".old")));
+        write(directory.filePath(QStringLiteral("die")), "x");
+        QTRY_VERIFY_WITH_TIMEOUT(!provider.available(), 3000);
+        QTest::qWait(1500);
+        QVERIFY(QFile::rename(executable + QStringLiteral(".old"), executable));
+        QTRY_VERIFY_WITH_TIMEOUT(provider.available(), 6000);
+        provider.setEnabled(false);
+    }
     void backendUnavailableAndEofExit() {
         QProcess backend;
         backend.start(QStringLiteral(PUNCHI_TEST_BACKEND), {});

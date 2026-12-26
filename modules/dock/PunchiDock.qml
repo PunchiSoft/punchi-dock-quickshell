@@ -778,7 +778,8 @@ PanelWindow {
         screenOriginX: view.x + root.dockMargins.left - root.dockMargins.right
         screenOriginY: root.vertical ? view.y + Math.min(root.topReserve,
                 root.panelScreen ? Math.max(0, root.panelScreen.height - root.height) : 0)
-            : (root.panelScreen ? root.panelScreen.height - view.height - root.edgeClearance : view.y)
+            : (root.panelScreen ? root.panelScreen.height - view.height - root.edgeClearance
+                - root.dockMargins.bottom : view.y)
         maximumIconScale: root.settings.effectiveMaximumIconScale
         waveEnterDuration: root.settings.waveEnterDuration
         waveLeaveDuration: root.settings.waveLeaveDuration

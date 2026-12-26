@@ -45,9 +45,10 @@ open windows, split into lines the helper accepts. The registration declares
 both interfaces; when either is unavailable the shell keeps working and KWin
 falls back to its default minimize animation.
 
-The marker is one pixel in the corner of the output, or a one-pixel line through
-the icons of a side dock: KWin's Magic Lamp takes the direction of the animation
-from the shape of the panel under the icon. Wayland does not tell the dock where
+The marker is a one-pixel line through the icons, along the dock. KWin's Magic Lamp
+takes the direction of the animation from the shape of the panel under the icon,
+and when Plasma's task manager also publishes an icon, KWin uses the panel closest
+to the window. Wayland does not tell the dock where
 its surface is, so a side dock adds the height that Punchi's top panel reserves.
 A Plasma panel at the top edge is not detected and shifts the target by its height.
 

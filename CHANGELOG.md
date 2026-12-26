@@ -954,7 +954,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   replaces the one per icon.
 - Fix windows minimizing away from their icon on a left or right dock. The
   positions ignored the top panel and the edge distance, and KWin's Magic Lamp
-  folded the window up or down instead of sideways.
+  folded the window up or down instead of sideways. A bottom dock now counts its
+  edge distance too.
 - Restart the window helper when it exits unexpectedly or sends invalid data, up
   to five times in a row, and log the reason. The dock used to stay without
   running windows until it was restarted.
