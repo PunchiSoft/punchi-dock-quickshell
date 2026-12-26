@@ -1,6 +1,6 @@
 # Security policy
 
-Punchi Dock Quickshell is alpha software. Only the current `main` branch is
+Punchi Dock Quickshell is beta software (`0.2.0-beta.1` prepared). Only the current `main` branch is
 maintained; there is no stable release, long-term support branch or security
 response SLA.
 

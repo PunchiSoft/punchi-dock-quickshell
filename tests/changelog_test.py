@@ -39,6 +39,9 @@ def check_categories(body, section_name):
     category_heads = [(index, line[4:]) for index, line in enumerate(body)
                       if line.startswith('### ')]
     assert category_heads, f'{section_name} has no change categories'
+    preamble = body[:category_heads[0][0]]
+    assert all(not line.strip() for line in preamble), (
+        f'{section_name} contains uncategorized content before {category_heads[0][1]!r}')
     names = [name for _, name in category_heads]
     assert len(names) == len(set(names)), f'{section_name} repeats a category'
     assert all(name in CATEGORIES for name in names), \
@@ -66,7 +69,16 @@ def check_categories(body, section_name):
         assert item_count, f'{section_name}/{name} is empty'
 
 
+def self_test():
+    try:
+        check_categories(['- Uncategorized entry', '', '### Added', '- Good entry'], 'Unreleased')
+    except AssertionError:
+        return
+    raise AssertionError('check_categories failed to reject uncategorized entries before ### Added')
+
+
 def main():
+    self_test()
     text = CHANGELOG.read_text(encoding='utf-8')
     lines = text.splitlines()
     assert lines and lines[0] == '# Changelog', 'CHANGELOG.md must start with # Changelog'

@@ -8,7 +8,7 @@
 # the five compositor-bound `session` probes are not selected here.
 #
 # Local run, without leaving root-owned files in the checkout:
-#   podman run --rm -v "$PWD:/src:ro" fedora:44 \
+#   podman run --rm -v "$PWD:/src:ro" fedora:45 \
 #       bash -c 'mkdir /work && tar -C /src -cf - . | tar -xf - -C /work &&
 #                 bash /work/scripts-dev/ci-headless.sh'
 #

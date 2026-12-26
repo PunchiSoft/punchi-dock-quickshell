@@ -2,12 +2,13 @@
 #include "cameramonitorcontrol.h"
 
 #include <QMetaObject>
-#include <QPointer>
 #include <QSet>
 #include <QVariantMap>
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <unordered_map>
 
@@ -21,6 +22,7 @@ class CameraMonitorControl::Backend
 public:
     explicit Backend(CameraMonitorControl *owner)
         : m_owner(owner)
+        , m_alive(std::make_shared<std::atomic_bool>(true))
     {
     }
 
@@ -34,6 +36,7 @@ public:
 #ifdef PUNCHI_HAS_PIPEWIRE
         if (m_threadLoop)
             return true;
+        m_alive = std::make_shared<std::atomic_bool>(true);
 
         pw_init(nullptr, nullptr);
         m_pwInitialized = true;
@@ -95,6 +98,7 @@ public:
 
     void stop()
     {
+        m_alive->store(false, std::memory_order_release);
 #ifdef PUNCHI_HAS_PIPEWIRE
         if (m_threadLoop && m_loopStarted) {
             pw_thread_loop_stop(m_threadLoop);
@@ -197,10 +201,13 @@ private:
         for (const auto &entry : m_records)
             snapshot.append(entry.second);
         const bool connected = m_connected;
-        QPointer<CameraMonitorControl> owner = m_owner;
-        QMetaObject::invokeMethod(m_owner, [owner, connected, snapshot]() {
-            if (owner && owner->active())
-                owner->applySnapshot(connected, snapshot);
+        CameraMonitorControl *ownerPtr = m_owner;
+        std::shared_ptr<std::atomic_bool> alive = m_alive;
+        if (!alive->load(std::memory_order_acquire))
+            return;
+        QMetaObject::invokeMethod(ownerPtr, [ownerPtr, alive, connected, snapshot]() {
+            if (alive->load(std::memory_order_acquire) && ownerPtr->active())
+                ownerPtr->applySnapshot(connected, snapshot);
         }, Qt::QueuedConnection);
     }
 
@@ -334,7 +341,8 @@ private:
     std::unordered_map<std::uint32_t, std::unique_ptr<BoundNode>> m_boundNodes;
 #endif
 
-    QPointer<CameraMonitorControl> m_owner;
+    CameraMonitorControl *m_owner = nullptr;
+    std::shared_ptr<std::atomic_bool> m_alive;
 };
 
 CameraMonitorControl::CameraMonitorControl(QObject *parent)

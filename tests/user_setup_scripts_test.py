@@ -208,21 +208,26 @@ def check_single_instance_guard(root: Path, start: Path) -> None:
         instance_path.unlink()
         applications = home / 'data' / 'applications'
         applications.mkdir(parents=True)
-        (applications / 'org.punchi.Shell.WindowState.desktop').write_text(
-            '[Desktop Entry]\n'
-            'Type=Application\n'
-            'Name=Punchi Dock Quickshell Window State\n'
-            'NoDisplay=true\n'
-            'Terminal=false\n'
-            'Exec="/tmp/punchi-other/build/punchi-window-state"\n'
-            'X-KDE-Wayland-Interfaces=org_kde_plasma_window_management\n')
-        detected = subprocess.run(
-            ['bash', str(start)], cwd=root, env=environment,
-            capture_output=True, text=True, check=False, timeout=10)
-        combined = detected.stdout + detected.stderr
-        assert detected.returncode != 0
-        assert 'already running from' in combined
-        assert '/tmp/punchi-other' in combined
+        for exec_path in (
+            '/tmp/punchi-other/build/punchi-window-state',
+            '/tmp/punchi-other/build/build-fedora/punchi-window-state',
+            '/tmp/punchi-other/build/dev/punchi-window-state',
+        ):
+            (applications / 'org.punchi.Shell.WindowState.desktop').write_text(
+                '[Desktop Entry]\n'
+                'Type=Application\n'
+                'Name=Punchi Dock Quickshell Window State\n'
+                'NoDisplay=true\n'
+                'Terminal=false\n'
+                f'Exec="{exec_path}"\n'
+                'X-KDE-Wayland-Interfaces=org_kde_plasma_window_management\n')
+            detected = subprocess.run(
+                ['bash', str(start)], cwd=root, env=environment,
+                capture_output=True, text=True, check=False, timeout=10)
+            combined = detected.stdout + detected.stderr
+            assert detected.returncode != 0, exec_path
+            assert 'already running from' in combined, (exec_path, combined)
+            assert '/tmp/punchi-other' in combined, (exec_path, combined)
 
 
 def check_instance_lock_error(root: Path, start: Path) -> None:

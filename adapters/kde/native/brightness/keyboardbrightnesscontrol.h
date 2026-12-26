@@ -42,6 +42,7 @@ private slots:
 private:
     QDBusConnection m_bus;
     QDBusServiceWatcher *m_watcher = nullptr;
+    quint64 m_refreshGeneration = 0;
     bool m_monitoring = false;
     bool m_available = false;
     int m_brightness = 0;

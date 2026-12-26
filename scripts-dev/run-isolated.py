@@ -69,6 +69,7 @@ def main():
                 if not destination.exists() and not destination.is_symlink():
                     destination.symlink_to(entry)
         env['XDG_DATA_DIRS'] = os.pathsep.join((str(root / 'data'), data_dirs))
+        env['XDG_CONFIG_DIRS'] = str(root / 'config')
         env['QT_QUICK_CONTROLS_STYLE'] = 'Basic'
         # Child probes and the shell scripts they launch must use the same tree
         # as this runner, not the first complete distribution build on disk.

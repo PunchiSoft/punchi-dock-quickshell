@@ -155,7 +155,7 @@ and are logged; the shell has no undo action.
 
 ## Not included
 
-Task/window management beyond the documented actions is not ported. Close, Move
-and More require the dedicated window-detection backend and are not implied by the
-current menu. Drag-to-pin and a separate task manager remain future work; see [Features](README.md#not-implemented-yet). Window previews use
-static captures. Live window streaming remains unimplemented.
+Task/window management beyond the documented actions (including the context
+menu's **Close**, **Move** and **More** window actions) is not ported.
+Drag-to-pin and a separate task manager remain future work; see [Features](README.md#not-implemented-yet). Window previews use
+static captures (with a multi-window carousel when more than one window is open). Live window streaming remains unimplemented.

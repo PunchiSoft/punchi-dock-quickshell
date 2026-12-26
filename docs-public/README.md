@@ -3,9 +3,10 @@
 Published documentation for Punchi Dock Quickshell. These pages describe the code
 as it is now; dated engineering evidence is kept outside the published tree.
 
-English is the source language. Only English fallback strings are supported at this
-stage, so the interface and these documents are English while
-[README.es.md](../README.es.md) is the documentation translation.
+English is the source language for code and these documents;
+[README.es.md](../README.es.md) is the Spanish landing-page translation. The
+runtime interface ships Qt translation catalogs for Latin American Spanish
+(`es`), Brazilian Portuguese (`pt_BR`) and German (`de`).
 
 ## Document types
 
@@ -28,7 +29,7 @@ does not prove a visual or KWin result.
 | Section | Audience | Pages |
 | --- | --- | --- |
 | [Getting started](getting-started/README.md) | Someone evaluating or installing the dock | Install and run, compatibility |
-| [Features](features/README.md) | A user or reviewer checking behavior | Applications and windows, containers, PunchiMenu, media and updates, appearance and motion, desktop integration |
+| [Features](features/README.md) | A user or reviewer checking behavior | Applications and windows, containers, top panel, PunchiMenu, media and updates, appearance and motion, desktop integration |
 | [Configuration](configuration/README.md) | A user changing the dock | Settings, dock modes, profiles |
 | [Architecture](architecture/README.md) | A contributor changing the code | Overview, dock runtime, native backend, data and settings |
 | [Development](development.md) | A contributor building and testing | Runtime, editor setup, developer checks, evidence levels |

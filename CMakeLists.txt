@@ -470,8 +470,19 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(night_light_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml KF6::ConfigCore)
     add_test(NAME night_light_control COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:night_light_control_test>)
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:night_light_control_test>)
     set_tests_properties(night_light_control PROPERTIES TIMEOUT 45)
+    add_executable(screen_brightness_control_test tests/screen_brightness_control_test.cpp
+        adapters/kde/native/brightness/screenbrightnesscontrol.cpp
+        adapters/kde/native/brightness/keyboardbrightnesscontrol.cpp)
+    target_include_directories(screen_brightness_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(screen_brightness_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
+    add_test(NAME screen_brightness_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:screen_brightness_control_test>)
+    set_tests_properties(screen_brightness_control PROPERTIES TIMEOUT 45)
     add_executable(holiday_provider_test tests/holiday_provider_test.cpp
         adapters/kde/native/calendar/holidayprovider.cpp)
     target_include_directories(holiday_provider_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -487,7 +498,8 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(kde_tool_launcher_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus)
     add_test(NAME kde_tool_launcher COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kde_tool_launcher_test>)
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kde_tool_launcher_test>)
     set_tests_properties(kde_tool_launcher PROPERTIES TIMEOUT 45)
     add_executable(wifi_connector_test tests/wifi_connector_test.cpp
         adapters/kde/native/desktop/wificonnector.cpp
@@ -496,7 +508,8 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/adapters/kde/native)
     target_link_libraries(wifi_connector_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
     add_test(NAME wifi_connector COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:wifi_connector_test>)
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:wifi_connector_test>)
     set_tests_properties(wifi_connector PROPERTIES TIMEOUT 45)
     add_executable(runtime_memory_control_test tests/runtime_memory_control_test.cpp
         adapters/kde/native/desktop/runtimememorycontrol.cpp)
@@ -763,6 +776,8 @@ if(BUILD_TESTING)
     set_tests_properties(motion_contract PROPERTIES TIMEOUT 45)
     add_test(NAME architecture_contract COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/architecture_test.py)
+    add_test(NAME settings_persistence_contract COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/settings_persistence_test.py)
     add_test(NAME component_naming COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/naming_test.py)
     add_test(NAME project_version COMMAND ${Python3_EXECUTABLE}
@@ -788,8 +803,8 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/tests/user_setup_install_test.py)
     add_test(NAME cmake_install COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/tests/cmake_install_test.py ${CMAKE_BINARY_DIR})
-    set_tests_properties(qml_lint dock_components launch_runtime popup_runtime recent_documents places_runtime application_items settings_theme_runtime configuration_runtime placement_runtime running_state running_marker_runtime settings_reload window_capability project_foundation architecture_contract component_naming user_setup_scripts build_dir_ownership shell_removal autostart_runtime recent_applications_model recent_applications_tracking PROPERTIES TIMEOUT 45)
-    # The aggregate QML tree (70 test files) legitimately takes over 100 s on
+    set_tests_properties(qml_lint dock_components launch_runtime popup_runtime recent_documents places_runtime application_items settings_theme_runtime configuration_runtime placement_runtime running_state running_marker_runtime settings_reload window_capability project_foundation architecture_contract settings_persistence_contract component_naming user_setup_scripts build_dir_ownership shell_removal autostart_runtime recent_applications_model recent_applications_tracking PROPERTIES TIMEOUT 45)
+    # The aggregate QML tree (79 test files) legitimately takes over 100 s on
     # shared CI hosts; give the runner and CTest headroom without hiding a hang.
     set_tests_properties(dock_components PROPERTIES TIMEOUT 210)
     # setup.sh --install configures and builds build/build-<distro> from scratch
@@ -865,6 +880,7 @@ if(BUILD_TESTING)
         kwin_minimize_effect
         kwin_tiling_editor
         virtual_desktop_control
+        screen_brightness_control
         holiday_provider
         keyboard_layout_control
         kde_connect_control
@@ -881,6 +897,7 @@ if(BUILD_TESTING)
         window_capability
         project_foundation
         architecture_contract
+        settings_persistence_contract
         component_naming
         project_version
         changelog_contract

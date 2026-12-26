@@ -125,7 +125,8 @@ serial, times it out, decodes the image into a short-lived
 to QML. The dock discards a result whose serial or desktop ID no longer matches,
 releases the token when the preview closes, and clears the provider when the
 backend stops. Snapshots now also include a bounded per-application
-`windowCount`; the one-window preview opens only when that count is exactly one.
+`windowCount`; applications with one or more eligible windows open the
+dock preview carousel.
 
 This is a static frame, not a live stream. It does not add a PipeWire pipeline,
 Plasma `ScreencastingRequest`, X11 thumbnail path, or generic Quickshell

@@ -29,8 +29,8 @@ portable profiles live under [Configuration](../configuration/README.md).
 ## Not implemented yet
 
 - Remaining top-panel controls beyond the documented set: application global
-  menu, airplane mode, Wi-Fi hotspot, embedded unread notification history and
-  additional widgets.
+  menu and additional widgets (airplane mode, Wi-Fi hotspot and opt-in
+  notification history are implemented).
 - Drag and drop: reordering by dragging and pinning from the desktop or a menu.
   Dropping files onto an item is documented in
   [Applications and windows](applications-and-windows.md#dropping-files).

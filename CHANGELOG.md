@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+### Added
+
+- Localize native C++ status, error, and shortcut strings across the shipped
+  Latin American Spanish (`es`), Brazilian Portuguese (`pt_BR`), and German
+  (`de`) catalogs, and verify source-to-catalog parity across QML, JavaScript,
+  and C++.
 - Add offline public holidays to the Dashboard and standalone calendars using
   `KF6::Holidays` (`HolidayProvider`, `PunchiHolidayAdapter`,
   `PunchiHolidayService`), adding `kf6-kholidays-devel` / `libkf6holidays-dev` /
@@ -18,16 +24,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   the country from `topBarWeatherLocation`, system timezone, and system region,
   renders holiday day numbers in theme-aware red, adds a red ring when a
   holiday falls on today, and shows holiday names in a hover tooltip.
-
-- Replace the Notifications **Clear all** text button with an icon-only broom
-  (`edit-clear-all-symbolic`) and tooltip, add a brightness OSD eye toggle
-  using PowerDevil's `SuppressIndicator` flag for adjustments made from Punchi
-  (`topBarBrightnessOsdVisible`), pause floating notification popups while any
-  top-bar popup is open, wire top-panel middle-click mute on Volume, make the
-  Volume row's left icon the single clickable mute button, and show dynamic
-  headphone/headset icons from PipeWire `device.form-factor` /
-  `device.icon-name` (`PunchiAudioAdapter`, `PunchiAudioControlService`).
-
 - Add `PunchiBalloonTooltip` hints to icon-only Control centre buttons
   (Volume OSD/settings/mute, Theme, Wi-Fi, and Bluetooth), correct the
   weather-unit `System locale` translation in `es`/`pt_BR`/`de`, replace the
@@ -35,32 +31,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   (`PunchiColorModeControl`, supporting both semantic presets and opaque
   `#RRGGBB` hex colors), and fix the `Detected recursive rearrange` layout
   warning in `PunchiControlCenterTiles`.
-
-- Match KDE Plasma notification expiration and click behavior, and keep the
-  Design B **Notifications** scroll inside the notification list only
-  (`notificationfallbackserver.{h,cpp}`, `PunchiTopBarServices`,
-  `PunchiTopBar`, `PunchiTopBarHost`, `PunchiTopBarView`,
-  `PunchiTopBarControlsCard`, `tests/notification_fallback_test.py`):
-  - Keep `resident` or non-`transient` actionable notifications alive in
-    history after their floating popup times out (matching Plasma's
-    `Globals.qml`), evicting the oldest expired-but-retained entries first
-    when hitting the 32-item / 256 KiB cap and freeing them on dismiss or clear.
-  - Focus open windows with non-minimizing `WindowActivation::requestFocus()`
-    and fall back to launching the validated installed `.desktop` entry via the
-    visible top-bar `applicationLauncher` when no window is open (mapping
-    `org.kde.discover.notifier` to `org.kde.discover.desktop`); show the
-    centered OSD only when neither focus nor launch succeeds.
-  - Close the Control centre (Design B) and history popup when a notification
-    activates or launches an application.
-  - Bound `notificationsMaxListHeight` to the remaining vertical height below
-    the fixed controls in Design B and keep the outer scrollbar hidden so only
-    the Notifications list scrolls.
-
-- Move window-preview controls (**Window previews**, **Show side arrows**, and
-  the scroll hint) into their own **Window thumbnails** card in
-  **Settings → Dock** (`PunchiDockWindowPreviewsSettings`,
-  `PunchiDockAppearanceSettings`, `PunchiDockSettingsPage`), matching the
-  **Recent applications** section layout.
 - Add auto-detecting runtime localization with universal Spanish (`es`, labeled
   `Español (Latam)`), Brazilian Portuguese (`pt_BR`), and German (`de`) catalogs,
   a `Language` selector in **Settings → General**, and strict semantic +
@@ -76,79 +46,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   unfinished/empty/vanished/obsolete entries, source-prefix contamination,
   placeholder mismatches (with multiplicity), and cross-catalog key drift, and
   confirms line shifts produce byte-identical `.qm` output.
-
-- Wait for the real backend reply when clicking **Media → Focus**, use a
-  non-minimizing `WindowActivation::requestFocus()` request, and try the
-  normalized player name once if the MPRIS `desktopEntry` returns `not-found`
-  or `rejected` (`windowactivation.h`, `windowactivation.cpp`,
-  `PunchiTopBarServices`, `PunchiTopBar`).
-
-- Stretch the Fan out of its dock icon when it opens and fold it back when it
-  closes. Folder rows leave and enter the icon itself, which shows an open folder
-  while its container is open. The old opening could not be seen: it ran before
-  the folder was listed.
 - Add a **Fan** card to **Settings → Popups**: maximum items (3 to 12), curve
   angle (−3° to 3° per item, negative to the left) and animation speed (50 % to
   200 %). They apply to every fan; `popupFanRowLimit`, `popupFanRowAngle` and
   `popupFanSpeedPercent` are optional profile fields whose defaults keep the
   previous arc.
-- Redesign Control centre Design **B · Notifications** (replacing the beta
-  side-by-side **B · Split** Media demo): keep one unified vertical card with
-  the shared `PunchiNotificationHistoryContent` list embedded below the sliders,
-  hide Media (MPRIS) and the standalone top-bar bell in Design B while showing
-  the unread badge on the Control centre trigger, open KDE's `kcm_notifications`
-  from the Notifications header, show an explicit **Show notifications here**
-  action (enabling both fallback and history flags) when not yet enabled in
-  Punchi, show a plain-language hint without a button while KDE Plasma is still
-  showing notifications, persist direct changes to `controlCenterPinnedApps`,
-  `notificationFallbackEnabled`, `notificationFallbackHistoryEnabled`,
-  `topBarShowBatteryPercentage`, `topBarWeatherUnit`, and
-  `topBarWeatherLocation` in `PunchiSettingsStore`, place **Automatic** Media
-  symmetrically (inside Control centre in Design A, on the top panel in Design
-  B), and update the Settings preview (`PunchiControlCenterGeometry.js`,
-  `PunchiControlCenterDesignPreview`, `PunchiControlCenterSettingsCard`,
-  `PunchiNotificationHistoryContent`, `PunchiPanelEntries`,
-  `PunchiTopBarControlsCard`, `PunchiTopBarView`, `PunchiTopBar`,
-  `PunchiSettingsStore`).
-
-- Resolve notification and window-activation `desktop-entry` hints through
-  `IdentityCache` with case-insensitive matching so apps reporting short or
-  differently-cased IDs focus their open window reliably, and reword the
-  notification fallback OSD to **No open window found for %1.** / **No open
-  window found.** (`activationdecision.cpp`, `PunchiTopBarNotificationOsd`).
-
-- Replace immediate removal on right-click or Menu key for Control centre
-  quick-launch app tiles with the shared native application context menu
-  (`PunchiPopupAppContext`, `PunchiMenuAppContext`,
-  `PunchiApplicationContextService`), adding an explicit **Remove from Control
-  centre** action while keeping **Pin to Dock** / **Unpin from Dock** distinct.
-
-- Fix the **Keyboard layout**, **Camera**, **KDE Connect**, **Plasma Vault** and
-  **Printers** balloons, which showed no entries because their services rejected
-  the lists from the native adapters.
-- Replace the Control centre **Keep open** text button with an icon-only pin
-  toggle and add a **Control centre settings** gear beside it that opens
-  **Settings → Panel → Control centre** directly (`PunchiTopBarView`,
-  `PunchiTopBar`, `PunchiTopBarHost`, `PunchiPanelSettings`,
-  `PunchiSettingsView`, `PunchiSettingsWindow`, `shell.qml`).
-
 - Expose KWin's global window minimize effect under **Settings → Windows →
   Minimizing** reusing the shared `KWinMinimizeEffectController`, and reserve
   submenu chevron width in the dock context menu so **Minimize Windows Using**
   and **Position on Screen** no longer truncate (`PunchiDockWindowsSettings`,
   `PunchiSettingsView`, `PunchiSettingsWindow`, `shell.qml`,
   `PunchiDockContextContent`).
-
-- Accept files dragged onto the dock: an application that opens their type
-  receives them, Trash moves them to the trash, and a folder container moves
-  them (same filesystem) or copies them (across filesystems) without
-  overwriting. Items that cannot take the files dim, the target item is
-  highlighted, holding over a running application raises its window, failures
-  show a brief centered notice, and a file dragged to the edge reveals a hidden
-  dock.
-- Drag files out of a folder container, in every presentation, to another
-  application, the desktop or another dock item.
-
 - Add notification click-to-open and Wayland activation parity for the opt-in
   fallback notification server: emit D-Bus `ActivationToken(id, token)` via
   `KWaylandExtras::xdgActivationToken` before `ActionInvoked` with bounded
@@ -163,36 +71,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   `PunchiTopBarNotificationOsd`, `PunchiNotificationPopupCard`,
   `PunchiNotificationPopupStack`, `PunchiNotificationHistoryContent`,
   `PunchiTopBarServices`, `PunchiTopBarView`, `PunchiTopBarHost`).
-
-- Fix multi-window dock carousel (`A16`) bugs found in live testing and audit:
-  avoid premature empty `previewGroupChanged()` emissions on hover, render
-  explicit `Kirigami.Icon` arrow glyphs under the `org.kde.desktop` style, fit
-  each preview's solid backing, border, and rounded mask to the painted capture
-  (including during slides and loading placeholders), bind press/release window
-  identity to prevent closing or activating a sibling after removal, resolve
-  single-eligible-window groups without looping, recover `2 -> 1` and `1 -> 2`
-  transitions, enforce minimum carousel bounds in width-only mode, preserve
-  multi-step wheel bursts, cancel pending group/thumbnail requests completely,
-  add carousel keyboard navigation, soften carousel slide motion (`drawer`
-  curve, ~280 ms scaled with theme, 8 px slide gap, waiting for the incoming
-  live frame before sliding to eliminate blank flashes), and expose **Show side
-  arrows** under
-  **Settings → Dock → Window previews** (`PunchiDockWindowPreview`,
-  `PunchiDockView`, `PunchiDockAppearanceSettings`, `PunchiWindowPreviewGeometry.js`,
-  `PunchiPaging.js`, `RunningApplications`).
-
-- Exclude nested external Git checkouts from local `foundation_test.py` link
-  checks while continuing to check repository-owned documents, and align the
-  documented `session` test list (including `energy_runtime`) and localization
-  extraction note (`docs-public/development.md`, `scripts-dev/ci-headless.sh`,
-  `.agents/skills/localization/SKILL.md`).
-
-- Emit only app-icon payloads referenced by the final application snapshot so
-  closing a window with a distinct pixmap never leaves its sibling's token
-  unsent (`snapshot.h`), and replace the periodic `sleep 0.2` instance-lock
-  watcher in `scripts-user/start.sh` with blocking `os.pidfd_open` polling
-  keeping the Bash fallback when unavailable.
-
 - Add a bottom-dock multi-window preview carousel (`A16`) backed by exact
   window handles for group listing, capture, strict activation, and closing
   without falling back to sibling windows, extract shared wheel paging and
@@ -200,52 +78,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   previews and the ungrouped icon fallback (`PunchiDockView`,
   `PunchiDockWindowPreview`, `PunchiControlCenterTiles`, `RunningApplications`,
   `WindowActivation`, `punchi-window-state`).
-
-- Align the power-profile selector thumb to the active button's rendered
-  geometry in LTR and RTL, prioritize the active profile name in compact narrow
-  headers with tooltips, fix RTL caption clamping and add a second-row fallback
-  for narrow sliders, clean up teardown order in `tst_default_ui_polish.qml`,
-  and support coordinated horizontal and vertical wheel/touchpad paging on the
-  Control Centre quick-action tile row (`PunchiTopBarPowerProfileCard`,
-  `PunchiSettingsScaleControl`, `PunchiControlCenterTiles`).
-
-- Keep replaced fallback notifications at their existing position and unread
-  state in history, preserve scroll position across edits and deletions via an
-  incremental `ListModel`, derive popup body visibility from data instead of
-  child visibility, and clamp/scroll long or numerous popup action buttons with
-  plain-text elision and tooltips (`NotificationFallbackServer`,
-  `PunchiNotificationHistoryContent`, `PunchiNotificationPopupCard`,
-  `PunchiBalloonTooltip`).
-
-- Record in-flight KWin minimize effect transitions under an optional `pending`
-  map in `owned-settings.json` while keeping `written` at the last confirmed
-  disk state, so restoring after an interrupted second selection still recovers
-  original keys while preserving unrelated and external edits
-  (`KWinMinimizeEffectController`).
-
-- Fail closed on `org.freedesktop.ScreenSaver` handover and owner loss (with
-  generation guards and owner-targeted `GetActive` calls) so fallback popups,
-  history, and unread counts stay hidden during lock-service transitions, and
-  enforce D-Bus caller ownership on `UnInhibit` (`NotificationFallbackServer`).
-
-- Use a compact height with breathing room above non-first category headings
-  in **Punchi Menu** instead of reserving a full application row height, and
-  fix `openContextForCurrent()` row-index lookup (`PunchiMenuSections`).
-
-- Split dock-only controls (appearance, recent applications, and screen/desktop
-  placement) into a new **Dock** category in Settings while keeping **Startup**,
-  **System updates** (`Show available system updates`, preserving the existing
-  sources subtitle), and **Animations** under **General**, and rename the
-  window title to **Punchi Dock Quickshell — Settings** (`PunchiSettingsView`,
-  `PunchiDockSettingsPage`, `PunchiDockUpdatesSettings`).
-
-- Highlight the Control Centre Do Not Disturb absence warning triangle in
-  theme `negativeTextColor` and make it open the DND detail balloon without
-  changing the bell toggle, displaying plain-language copy with direct
-  **Turn on here** (explicitly enabling `notificationFallbackEnabled`) and
-  **KDE settings** buttons (`PunchiControlCenterTiles`,
-  `PunchiTopBarDoNotDisturbControl`).
-
 - Add guide ticks and `Recommended` markers uniformly across all Settings
   sliders (`PunchiSettingsScaleControl` and `PunchiSettingsIconSizeControl`
   now sharing one component for **Size**, **Edge distance**, **Popup size**,
@@ -253,7 +85,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   opacity**, **Menu icon size**, **Panel height**, **Top panel icon size**, and
   **Control centre custom width**; **Magnification** retains `No / Small / Large`
   ticks).
-
 - Add a subtle vertical recommended marker to **Panel height** and **Icon size**
   sliders (`PunchiSettingsScaleControl`, keeping the plain `Recommended`
   label), stack unconfigured Weather card actions into two non-clipping rows
@@ -262,7 +93,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   `battery-profile-balanced-symbolic` (keeping full labels in **Performance**),
   and show the configured menu shortcut dynamically in **Settings → Menu →
   Menu behaviour** (disabled when unset while preserving the saved toggle).
-
 - Add a lazy-loaded, `workArea`-clamped notification history balloon under the
   existing top-panel bell when the opt-in fallback server owns
   `org.freedesktop.Notifications` and in-memory history is enabled
@@ -270,93 +100,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   in-place `replacesId` updates, per-item `removeHistoryItem`, an `unreadCount`
   badge cleared on open/clear/lock, plain-text rendering with safe allowlisted
   icons, and a single 60-second timestamp timer that runs only while open.
-
-- Show fallback notification action buttons cleanly from nested
-  `QVariantList` entries, trigger `"default"` on clicking the popup body
-  without duplicating named buttons (e.g. `Show`), and validate/normalize
-  allowlisted local `appIcon` paths to `file://` URLs with full-color
-  rendering (`NotificationFallbackServer`, `PunchiNotificationPopupStack`).
-
-- Retry a transiently skipped `afterOpen` or `startup` folder once when the
-  user explicitly opens it again (`FolderPrefetch::noteOpened`), recovering
-  eligible restored paths without background polling or changing `Never` mode.
-
-- Release retained folder rows when closing a container whose `keepRows` is
-  `false` (`Never` mode, subfolders, or skipped roots) and when switching
-  `keepRows` off while closed (`FolderContents`), leaving `afterOpen` and
-  `startup` reuse intact.
-
-- Skip measuring `listNaturalWidth` when a folder container is in Grid or Fan
-  view and stop early once the resting label cap and chevron visibility are
-  settled (`PunchiFolderContainerContent`), cutting synthetic 1,001-entry Grid
-  opening from ~11.8 s to ~1.5 s in headless tests.
-- Evict retired window pixmap tokens before admitting replacements at the
-  128-icon cap by publishing the snapshot ahead of new `app-icon` payloads
-  and coalescing icon source refreshes (`RunningApplications`,
-  `punchi-window-state`), keeping all 128 active icons resolved across
-  rotations and shared-token closures without adding a second image cache.
-
-- Render bounded embedded window pixmap icons in the dock for third-party
-  running applications that expose no theme icon name or matching `.desktop`
-  entry (`encodeAppIconPng`, `punchi-app-icon` image provider reusing
-  `ThumbnailImageProvider`, `RunningApplications.iconSource`, and
-  `PunchiDockTile` `Image` fallback), preserving user overrides, theme icons
-  and the `application-x-executable` fallback.
-- Keep Punchi Menu on the Wayland Top layer (`PunchiPanelLayers.menuUsesTop`)
-  so Overlay surfaces such as Spectacle capture controls, notification popups
-  and the key-lock OSD render above it, close Punchi Menu automatically when a
-  normal managed window activates (`activeWindowToken`, covering `Alt+Tab` and
-  Spectacle's editor window), when showing the desktop (`Meta+D`) or when
-  switching virtual desktops, fix `Up`/`Down` arrow navigation inside the
-  application context menu (`ScrollView` `Keys.BeforeItem`), and add an opt-in
-  **Ignore menu shortcut in fullscreen** switch in **Settings → Menu**
-  (`menuIgnoreShortcutInFullscreen`, default `false`) that suppresses only
-  opening Punchi Menu via its shortcut when a fullscreen window covers the
-  target screen (`PunchiMenuShortcutService`).
-
-- Use monochrome theme-tinted symbolic icons for built-in rows in the
-  Punchi Menu application context menu (`PunchiMenuAppContext`, opt-in
-  `iconIsMask` on `PunchiPopupActionRow`), keeping full-color icons for
-  recent files, places, `.desktop` actions and the bottom dock context
-  menu, and switch directly to another application's context menu on a
-  single right-click (`secondaryClickOutside`, `requestContextAt`).
-
-- Clarify the **Keep in memory** folder selector labels in **Settings → Dock
-  items** (`Never (lowest RAM)`, `After first opening (balanced)`, `From startup
-  (more RAM)`).
-
-- Scroll the dock item details inside their card: a folder's controls no
-  longer paint over the settings footer, and a pane stacked under the item
-  list no longer squeezes that list to nothing.
-
-- Reuse rows when reopening a folder whose background listing is ready.
-  If the folder disappears, discard the stale rows, report the error and
-  free its slot for the next eligible folder.
-
-- Create the moving copy of an entry label on its first animated reveal.
-  Long names stay readable when motion preferences change during focus.
-
-- Reduce the number of rows created by hidden folder views when opening a
-  folder in Grid, List, Detail or Fan mode.
-
-- Keep the folder grid without a current cell while its listing loads, so the
-  rows arriving before the location cell no longer carry the current index to
-  the last row and make the grid build every entry on each opening.
-
-- Let each pinned folder choose **Never** (default), **After first opening**
-  or **From startup** in Settings → Dock items. Background listings share
-  a limit of four roots and 5,000 entries including hidden files. Each
-  shortcut remembers its own opening even when two point to the same folder.
-
-- Style fallback notification popups with `PunchiBalloonSurface` (solid
-  `Kirigami.Theme.Window` background, matching border contrast, negative border
-  for critical urgency, and top speech tail on the leading popup aligned below
-  the top panel).
-- Fix the fallback notification server releasing and unregistering
-  `/org/freedesktop/Notifications` when `NotificationStateControl` reported
-  `ownerState="present"` for our own D-Bus connection (`onServiceOwnerChanged`
-  now distinguishes foreign owners via `m_bus.baseService()`, with a wired
-  regression test in `notification_fallback`).
 - Add an opt-in, default-off, top-panel-only fallback
   `org.freedesktop.Notifications` server (`NotificationFallbackServer`,
   `PunchiNotificationFallbackAdapter`, `PunchiNotificationFallbackService`,
@@ -366,37 +109,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   queues (32 live / 256 KiB), caller-scoped KDE `Inhibit`/`UnInhibit`/`Inhibited`,
   and optional default-off in-memory session history (50 records / 512 KiB,
   cleared on lock, handover, opt-out, and shutdown).
-- Observe `org.freedesktop.Notifications` passively and asynchronously in
-  `NotificationStateControl` (`GetNameOwner` and `Properties.Get` targeting the
-  confirmed unique owner with `setAutoStartService(false)`, generation guards,
-  and a single cancellable absence-settling deadline), separating `ownerState`
-  (`unknown`, `checking`, `present`, `absent`, `bus-error`) and
-  `absenceSettled` without polling or claiming notification ownership.
-- Separate manual Do Not Disturb preference from confirmed effective inhibition
-  on the Control Centre tile (`PunchiDoNotDisturbService`,
-  `PunchiControlCenterTiles`): `Accessible.checked` reflects the saved
-  preference, theme accent appears only when both match as active, a single
-  static status mark distinguishes external inhibition, checking, unknown
-  status, and confirmed absence, and hover/keyboard tooltips match the
-  accessible description.
-
-- Fix top-panel popups (Wi-Fi and the other indicators, tray menus, quick
-  controls, calendar) reopening when their own trigger was clicked again: a
-  press on the trigger no longer closes the card ahead of the click, so the
-  second click closes it. A press anywhere else still closes it.
-- Detect folder entry MIME types lazily in `FolderContents`
-  (`setDelayedMimeTypes`), so opening a large folder container lists it without
-  reading every file's content first.
-- Fix the power profile buttons in the battery balloon clipping and spilling
-  their labels: they stay in one row only while every icon and label fits whole
-  and otherwise stack as full-width buttons.
-
-- Display theme-tinted symbolic icons inside a shared fixed-width leading slot
-  for all 15 built-in rows in **Settings → Panel → System tray → System
-  indicators** (`PunchiSettingsSegmentedSelector`,
-  `PunchiSystemTraySettingsCard`), preserving full-color icons for third-party
-  tray applications.
-
 - Add a passive top-panel **Keyboard locks & input** indicator, transient
   centered KDE symbolic OSD (`PunchiTopBarKeyLockOsd`, unloaded after fading
   out), and balloon (`KeyboardLocksControl`, `PunchiKeyboardLocksAdapter`,
@@ -405,11 +117,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   detecting running `Fcitx5`/`IBus` daemons passively, and providing native
   links to **Input Method Settings**, **Accessibility & Dwell Clicking**
   (`kcm_access`), and **Keyboard Settings** (`kcm_keyboard`).
-
-- Let APT select the PlasmaActivities runtime library on Debian and Ubuntu.
-  The detailed setup report shows the dependency detected for this system.
-  Adapted from Juan Pavon's contribution in PR #268 (`b97c2cf`).
-
 - Add a native top-panel **Printers** indicator and print-job balloon
   (`PrinterControl`, `PunchiPrinterAdapter`, `PunchiPrinterService`,
   `PunchiTopBarPrintersControl`) backed by runtime `libcups.so.2` over
@@ -417,22 +124,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   dependency), listing printer states and active jobs with **Cancel job** and
   links to `plasma-print-queue` and `kcm_printer_manager` (`Automatic` when
   printers or active jobs exist, `Always show`, or `Hidden`).
-
-- Center `PunchiTopBarWeatherPicker` adaptively over the Clock Balloon
-  Dashboard above a theme-aware flat translucent scrim (no offscreen blur),
-  switch its surface to a single-pass `Kirigami.ShadowedRectangle`, add an
-  explicit header close button, and keep header/search/footer pinned so only
-  the results list scrolls.
-
-- Extract the Clock Balloon Dashboard weather location search into an on-demand
-  anchored drop-down (`PunchiTopBarWeatherPicker`) hosted in a non-sizing
-  balloon overlay (`PunchiTopBarClockBalloon`, `PunchiTopBarView`,
-  `PunchiTopBarPopup`): keeps Dashboard and popup geometry stable across narrow
-  and wide layouts, wraps full city names with distinct `admin1 · country`
-  subtitles, reuses `PunchiBusyIndicator` during geocoding searches, supports
-  two-step Escape dismissal and backdrop no-click-through, and unloads all form
-  delegates and timers when dismissed.
-
 - Add a shared passive centered `PunchiBusyIndicator` component (pausing when
   hidden or inactive and switching to a static themed indicator under reduced
   motion) and integrate it into Dashboard weather initial/city-switch/unit-switch
@@ -440,20 +131,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   `PunchiWeatherService`) and shared dock folder containers (distinguishing
   initial load and navigation from incremental live updates via
   `FolderContents::ready`).
-
-- Fix Control Centre pinned quick-launch app tiles and **Settings → Panel →
-  Control centre** chips resolving icons and display names by exact `desktopId`
-  (`DockItemCatalog::applicationByDesktopId`) instead of dock-item `appId`,
-  preserving full-color icons, labels, and tooltips for both discovered and
-  preset desktop entries.
-
 - Add a passive top-panel **Camera** privacy indicator and status balloon
   (`CameraMonitorControl`, `PunchiCameraMonitorAdapter`,
   `PunchiCameraMonitorService`, `PunchiTopBarCameraControl`) observing PipeWire
   `Video/Source` and `Stream/Input/Video` node metadata (excluding
   `media.role=Screen` screencasts and never opening camera hardware), lighting
   up in `Automatic` mode only while a camera is actively streaming.
-
 - Add a native top-panel **Plasma Vault** indicator and vault balloon
   (`PlasmaVaultControl`, `PunchiPlasmaVaultAdapter`, `PunchiPlasmaVaultService`,
   `PunchiTopBarVaultControl`) over `org.kde.kded6` (`/modules/plasmavault`,
@@ -461,23 +144,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   **Open in file manager**, **Configure**, **Lock all**, **Import**, and
   **Create new vault** actions (`Automatic` when vaults exist, `Always show`,
   or `Hidden`).
-
-- Reorganize **Settings → Panel** (`PunchiPanelSettings`) into four focused
-  tabs — **Top panel**, **System tray** (`PunchiSystemTraySettingsCard` +
-  `PunchiTopBarTraySettingsCard`), **Control centre**, and **Clock &
-  Dashboard** (`PunchiClockSettingsCard` + `PunchiDashboardSettingsCard`) —
-  showing live tray application icons alongside each entry and deriving stable
-  visibility keys from application titles when Chromium/Electron or AppIndicator
-  clients register generic numeric SNI IDs (`chrome_status_icon_*`,
-  `appindicator*`).
-
 - Add a native top-panel **KDE Connect** indicator and device balloon
   (`KdeConnectControl`, `PunchiKdeConnectAdapter`, `PunchiKdeConnectService`,
   `PunchiTopBarKdeConnectControl`) over `org.kde.kdeconnect` with paired device
   discovery, live battery updates, Ping, Find My Phone (ring), SFTP browsing,
   and `kdeconnect-app` launch (`Automatic` for reachable paired devices, `Always
   show`, or `Hidden`).
-
 - Add a native top-panel **Keyboard layout** indicator and switcher
   (`KeyboardLayoutControl`, `PunchiKeyboardLayoutAdapter`,
   `PunchiKeyboardLayoutService`, `PunchiTopBarKeyboardControl`) over KWin's
@@ -485,7 +157,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   showing a short-code badge (`Automatic` for 2+ layouts, `Always show`, or
   `Hidden` in Settings), layout-picker balloon with `kcm_keyboard` access, and
   middle-click/wheel layout cycling.
-
 - Add a top-panel hidden tray icons overflow chevron and lazy popup
   (`PunchiTopBarTrayOverflowContent`, `topBarTrayOverflowButton`) backed by
   `SystemTrayHostControl.allItems` for `Passive` and user-hidden SNI apps, with
@@ -493,20 +164,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   show, Always hidden), chevron attention indicator, one-click pin action, and a
   **System tray applications** card (`PunchiTopBarTraySettingsCard`) in
   **Settings → Panel → Top panel**.
-
-- Admit KDE's native Discover updates notifier (`org.kde.DiscoverNotifier` and
-  its localized-prefix form) into the top-panel tray strip while `Active` or
-  `NeedsAttention`, updating its icon and tooltip in place and removing it when
-  `Passive` or unregistered while keeping Plasma's watcher and other built-in
-  filters intact.
-
-- Unload top-panel windows and providers when the panel is turned off. Keep
-  the Punchi menu available and defer memory cleanup until its menu and all
-  top-panel popups have closed.
-- Restore previously enabled radios after turning the panel off and on during
-  Airplane Mode, and keep the previous radio state available for retry when a
-  restore request is rejected.
-
 - Add **Airplane Mode** (`PunchiAirplaneModeService`, `controlCenterTile-airplane`,
   coordinating Wi-Fi, Bluetooth, and NetworkManager `WwanEnabled` with prior radio
   snapshot restore and automatic hotspot teardown) and native **Wi-Fi Hotspot**
@@ -515,35 +172,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   `controlCenterTile-hotspot`, and an inline drawer and configurator inside
   `PunchiTopBarConnectivityDetail`) without shell calls or local passphrase
   persistence.
-
 - Add page dots, previous/next buttons, wheel paging, and automatic scroll to
   newly created desktops when more than 4 virtual desktops exist in the Clock
   Balloon **Desktops** strip (`PunchiTopBarClockDesktops`).
-
 - Add a subtle condition-reactive sky gradient and watermark backdrop to the
   Clock Balloon Dashboard **Weather** card (`PunchiTopBarWeatherCard`) using
   existing forecast state with `reducedMotion` support and zero extra memory or
   network cost.
-
-- Redesign the Clock Balloon **Desktops** tab as a horizontal workspace strip
-  with window geometry previews, thumbnail-sized Plasma desktop wallpaper
-  previews, open/minimized count chips, Plasma-style hover tooltips, an
-  interactive per-desktop window list with direct window activation
-  (`activate-window`), KWin **Overview** and **Cube** shortcut triggers
-  (`org.kde.kglobalaccel`), and a Virtual Desktops KCM launcher
-  (`kcm_kwin_virtualdesktops`); also bring MPRIS players to the front on
-  Wayland via `activateDesktopWindow`.
-
-- Keep Fedora 45 CI compatible with Qt 6.12 by resolving QML type and binding
-  diagnostics and synchronizing the offscreen native edge handoff test.
-
-- Use monochrome symbolic icons for the top-panel **Peek at Desktop** trigger
-  and Control Centre system tiles (`isMask: !tile.isApp` so pinned apps stay
-  full-color), add a responsive 3-column Dashboard layout in Clock Balloon with
-  radial **System Status** rings and vertical weather summary, bound balloon
-  width across narrow, wide, and ultra-wide screens, and keep centered popup
-  anchors aligned across output scale/resolution changes.
-
 - Add inline quick-launch app pinning (`controlCenterPinnedApps`, up to 10 apps)
   to Control Centre `+` slots via `PunchiTopBarQuickAppPicker` and
   `PunchiControlCenterSettingsCard`, a **Display Configuration** tile
@@ -552,84 +187,28 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   to smoothly dock the floating top panel into a full-width ribbon using Plasma's
   `SystemPalette.window` tone and animated adaptive opacity (`topBarOpacity`
   defaulting to `"adaptive"`).
-
 - Add the shared power profile selector to the Clock Balloon's Performance tab
   while keeping its content within the Dashboard height at the standard width.
-
-- Show KWin's configured tiling editor shortcut as keycaps beside the Settings
-  button and use KDE's Meta label across shortcut keycaps.
-
-- Tint the whole Dashboard power profile card using the active profile's
-  configured color.
-
-- Keep Do Not Disturb in Control Centre and add an independent panel bell
-  that opens the native Plasma history when its widget has a configured
-  activation shortcut.
-
 - Add battery status and shortcut hints to the energy balloon. Support middle
   click for manual sleep and lock inhibition, wheel input for power profiles,
   and a right-click balloon with energy information, an optional percentage
   chip next to the battery icon, and power settings.
-
-- Keep a direct Power and battery indicator in the panel whenever the
-  system exposes power controls or batteries.
-
-- Restore top-panel hover balloons, use the KDE Peek at Desktop icon and
-  state label, and remove the Clipboard shortcut from Control Centre.
-
 - Add Peek at Desktop to Control Centre, with an optional button at the panel's
   right edge. Show the window layout for each virtual desktop in Clock Balloon.
-- Keep animated third-party tray buttons stable across icon updates, preserve
-  elapsed-time tooltips and click handling for recording indicators, and skip
-  tray balloons when the app exports no enabled actions.
-- Reduce idle and peak shell memory usage: lazy-load and release top-panel popups
-  (`menu`, Control Centre, tray menu, and Clock Balloon) after a short closed
-  grace period, gate `PunchiVirtualDesktopAdapter` to the open **Desktops** tab,
-  remove redundant 4× MSAA FBO layers on dock window previews (`roundedMask` and
-  `content`), cap non-magnifying dock icon decode resolution to `iconSize`,
-  compact `ApplicationCatalog` rows from `QVariantMap` maps into a typed struct
-  with $O(1)$ `appId` lookup, share `PunchiDistributionInfo` across services,
-  and avoid periodic `ps` subprocess forks in the `flock` lock holder of
-  `scripts-user/start.sh`.
 - Add a decoration-themed top-right **Close window** button (`PunchiDecorationButton`,
   `role: "close"`, Aurorae theme SVG with contrasting `window-close` fallback) to
   closable single-window dock previews (`PunchiDockWindowPreview` /
   `PunchiDockView`), closing via `requestWindowAction(..., "close", null)` without
   activating the launcher.
-- Rename the Media balloon raise button from **Open** (`window-new`) to **Focus**
-  (`window-focus` with `view-restore` fallback, tooltip `Bring <player> to front`)
-  to reflect bringing an already-running MPRIS player window to the front.
 - Add a direct **Block sleep and screen locking** (`inhibit`) shortcut tile in
   Control Centre (`PunchiControlCenterTiles`) before **Screenshot**, toggling
   PowerDevil manual inhibition in one click like Do Not Disturb without closing
   the popup.
-- Reorganize the Clock Balloon **Dashboard** tab (`PunchiTopBarClockDashboard`)
-  to span the system info card across the full top row (`KERNEL`, `HOST`,
-  `COMPOSITOR`, `SHELL` in a 4-column row), remove the duplicate **Desktops**
-  card (keeping desktop management in the **Desktops** tab) so the lower
-  **Calendar** and right-hand **Telemetry** / **Power profile** / **Weather**
-  columns balance cleanly without stretching or empty space, and add a
-  contrasting ISO-8601 week column (`Wk`) and weekday header strip to
-  `PunchiTopBarCalendar` across both Dashboard and classic Calendar views.
-- Extend native GPU telemetry (`SystemTelemetryControl` / `TelemetryParser`)
-  to detect GPU vendor (`amd`, `intel`, `nvidia`) from `/sys/class/drm`, read
-  AMD/Intel/nouveau `hwmon` temperatures, and lazily query `libnvidia-ml.so.1`
-  (NVML) for active proprietary NVIDIA GPUs while skipping suspended `D3cold`
-  devices; keep all four rings (`CPU`, `RAM`, `GPU`, `Disk /`) in Performance
-  when a GPU sensor is available, show CPU/GPU temperatures in both Dashboard
-  and Performance, and tint GPU bars/gauges by vendor (`AMD`, `Intel`, `NVIDIA`).
-- Reserve three-digit (`100%`/`000%`) `TextMetrics` label width with right-aligned
-  text on the top-bar Clock Well CPU standby pill (`PunchiTopBarClockTrigger`)
-  so transitions across 1, 2, and 3 digits never resize the capsule.
 - Add selectable **Media** artwork styles (`topBarClockMediaArtworkStyle`:
   `rounded`, `cassette`, `cd`) in `PunchiTopBarMediaArtwork` (clipped in a
   single analytic SDF pass via `Kirigami.ShadowedTexture` and
   `Kirigami.ShadowedRectangle`, animated on playback unless hidden, paused, or
   reduced-motion, and configurable in **Settings → Panel → Dashboard**).
-- Fix UDisks2 `ObjectManager.GetManagedObjects` (`a{oa{sa{sv}}}`) D-Bus
-  demarshaling and NUL-terminated `MountPoints`/`PreferredDevice` byte arrays
-  in `PunchiStorage` so removable USB drives and mount actions populate in
-  Control Centre.
 - Add colorful native icons, a per-volume **`...`** expandable actions drawer
   (**Check for errors** via `UDisks2.Filesystem.Check` and installed
   `solid/actions/*.desktop` device actions launched via `KIO::CommandLauncherJob`),
@@ -647,50 +226,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   (`topBarClockShowWeatherPill`), temperature unit (`topBarWeatherUnit`), and
   native KDE launchers (`plasmawindowed org.kde.plasma.weather`,
   `kcm_regionandlang`, `kcm_clock`, optional `kweather`).
-- Keep pinned **Control Centre** action tiles (`dnd`, `storage`, `clipboard`,
-  `energy`) anchored when active indicators appear on the top bar, add shared
-  speech-balloon tooltips (`PunchiBalloonTooltip` backed by
-  `PunchiBalloonSurface`) across Control Centre and Top Panel controls, use the
-  monochrome native `device-notifier-symbolic` icon with device-count badge and
-  an inline fixed-height scrollable **USB storage drawer** (`PunchiTopBarStorageDrawer`)
-  in Control Centre that displaces lower controls out of the viewport, and
-  extend **Removable storage** (`StorageControl`, `PunchiStorageAdapter`,
-  `PunchiTopBarStorageControl`) with `ConnectionBus: usb` discovery, live
-  `QStorageInfo` mounted capacity bars, hotplug top-bar balloon auto-open,
-  readable unlabelled partition fallbacks, per-volume **Mount and open**
-  (`KIO::OpenUrlJob`), **Mount**, **Open**, and **Unmount** controls, and panel
-  status summaries.
-- Polish the **Clock Well** and **Dashboard** (`PunchiTopBarClockTrigger`,
-  `PunchiTopBarClockDashboard`, `DistributionInfo`): adaptive vertical margin
-  and capsule sizing across manual panel heights (`36–96 px`), readable dark/light
-  translucent selection contrast (`PunchiTopBarButton`), universal OS/Plasma
-  session metadata (`sessionSummary`, `kernelVersion`, `hostName`,
-  `compositorLabel`, `shellLabel`), clickable `up <time>` System Monitor pill,
-  and a 2×2 host details grid.
-- Upgrade passive third-party SNI tray interaction (`SystemTrayHostControl`,
-  `TrayParser`, `PunchiTopBarTrayStrip`, `PunchiTopBarTrayMenuContent`) with
-  recursive `com.canonical.dbusmenu` submenus, `AboutToShow` refresh,
-  separators, disabled rows, lateral submenu balloons, wheel `Scroll`,
-  `ContextMenu` fallback, `OverlayIcon`/`NeedsAttention` awareness, and clean
-  focus-borderless tray buttons.
-- Upgrade **MPRIS** controls in the Clock Balloon **Media** tab
-  (`PunchiTopBarClockMedia`, `PunchiMprisAdapter`, `PunchiMediaControlService`)
-  and PipeWire visualizer (`PipeWireAudioBackend`, `PunchiTopBarSettingsCard`):
-  add active player chip with multi-player switching, capability-gated **Open**
-  trigger (`canRaise` + Wayland desktop-entry fallback), capability-gated
-  **Shuffle** and 3-state **Repeat** (**None** / **Track** / **Playlist**),
-  `trackAlbum` metadata, `4×15 px` scrubber handle with `6 px` clearance,
-  `topBarClockMediaSpectrumEnabled` opt-out toggle, `PW_KEY_APP_NAME` stream
-  attribution, and clarifying settings notices for the passive output monitor.
-- Unify the **Wi-Fi** passphrase card and expand the **Bluetooth** detail view
-  (`PunchiTopBarConnectivityDetail`, `WifiConnector`,
-  `PunchiNetworkControlService`, `PunchiBluetoothControlService`): single
-  integrated card with embedded show/hide toggle, length hint/counter,
-  **Auto-connect** (`autoconnect`), **Authenticating…** state, preserved
-  passphrase + reduced-motion-safe error shake, and active-card **Disconnect**;
-  plus Bluetooth header search/discovery/pair-wizard/settings actions, adapter
-  power `Switch`, sorted device list with icons and battery %, and inline
-  **Disconnect** / **Connect** / **Forget** / **Pair & Connect** controls.
 - Add the centered **Clock Well** trigger (`PunchiTopBarClockTrigger`) with
   optional live CPU `%` and active MPRIS equalizer standby pills and a
   4-tab **Clock Balloon** (`PunchiTopBarClockBalloon`: **Dashboard**,
@@ -712,247 +247,53 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   (`SystemTrayHostControl`) that leaves `org.kde.StatusNotifierWatcher` and
   Plasma's tray untouched and supports theme icons, `IconPixmap` data URIs,
   `Activate`, `SecondaryActivate`, and `DBusMenu`.
-
-- Group **Brightness and Color** (`PunchiTopBarBrightnessDetail`) into clean
-  cards with a multi-display **Sync** toggle, a header **Display configuration**
-  button (`kcm_kscreen`), and a semantic `neutralTextColor` Night Light card
-  featuring a warm gradient slider, **Schedule** / **Always On** / **Pause** mode
-  controls (`Mode = DarkLight | Constant` and KWin inhibition), and an expanded
-  Night Light settings button (`kcm_nightlight`).
-
-- Convert Control Centre quick tiles and `+` placeholder slots to clean
-  icon-only cards with centered high-resolution icons and hover tooltips (`Add`
-  on placeholders) replacing inline labels.
-
-- Switch the traveling MPRIS progress wave (`PunchiTopBarMediaProgressTrack`)
-  to Qt Quick Shapes' analytical `Shape.CurveRenderer` over cubic Bézier paths
-  so curved progress segments render smoothly without custom shaders or MSAA
-  layers.
-
-- Replace the **Panel height** and **Icon size** `SpinBox` controls in
-  **Dock settings → Panel → Top panel** with safe-range sliders displaying
-  **Minimum**, **Recommended**, and **Maximum** markers alongside live pixel
-  readouts.
-
-- Upgrade Control Centre quick tiles with theme-colored icons, `+` / **Add**
-  placeholder tiles filling remaining page slots toward future configuration,
-  and elastic mouse-wheel page switching.
-
 - Add a persistent manual Do Not Disturb toggle (`plasmanotifyrc`
   `[DoNotDisturb] Until` via `KConfigWatcher` / `KConfig::Notify`) inside the
   Do Not Disturb detail while preserving Plasma's `org.freedesktop.Notifications`
   ownership and leaving external app or fullscreen inhibitors untouched.
-
-- Share `PunchiVerticalScrollBar` across scrollable top-bar connectivity,
-  audio, entry, and Control Centre containers so right-aligned row status
-  labels and switches never overlap the vertical scrollbar track.
-
-- Prevent vertical scrollbars in the Sound volume detail from overlapping row
-  option buttons and percentage labels, and size device lists and rows cleanly
-  so standard output/input sets fit without clipping.
-
 - Enable connecting to unsaved Wi-Fi networks directly from **Available** rows
   in the shared Networks detail: open/OWE networks connect in one click,
   PSK/SAE networks prompt for a passphrase inline and invoke NetworkManager
   `AddAndActivateConnection` without storing secrets in logs or config files,
   and Enterprise/unsupported networks open KDE Network Settings.
-
-- Show consistent `Qt.PointingHandCursor` hover cursors on enabled
-  interactive top-panel, Control Centre, and detail popup controls via a shared
-  non-stealing `PunchiPointerCursor` handler, keeping `Qt.ArrowCursor` on
-  disabled controls.
-
-- Split the Panel settings category into **Top panel** and **Control centre**
-  tabs, grouping Top panel bar/clock/menu/placement controls separately from
-  Control centre layout, sizing, and entry visibility settings.
-
-- Keep the bottom dock's default inter-icon spacing on both sides of an open
-  window preview by scaling out the proximity wave as the preview expands and
-  measuring neighbour displacement from the resting icon footprint.
-
-- Respect `Kirigami.Units.toolTipDelay` on top-panel indicator tooltips and
-  cancel them whenever any Punchi popup is open or closing.
-
-- Arrange Control Centre shortcuts in a compact row of rectangular tiles with
-  accessible paging as space requires. Show the removable-drive count and add
-  optional region screenshot and recording actions through KDE Spectacle.
-
 - Enable switching to saved Wi-Fi networks directly from **Available** rows in
   the shared Networks detail by pointer or keyboard, with per-row pending
   progress, duplicate-request suppression, confirmed active-card updates, and
   explicit failure feedback with KDE Network Settings fallback.
-
-- Redesign the shared Wi-Fi detail (`Networks`) with a compact header,
-  confirmed radio switch and status subtitle, collapsible live search that
-  restores focus on dismiss, a distinct connected network card preserved while
-  filtering, and a filtered **Available** list with explicit off, missing
-  adapter, hardware-blocked, scanning, empty, and no-match states.
-
-- Deduplicate PowerDevil manual inhibition notices in **Power and battery** by
-  matching Punchi's paired sleep and screen-lock leases via verified caller
-  ownership instead of translated English reason strings, reading PowerDevil's
-  `what`/`who`/`why`/`active` fields directly and distinguishing sleep from
-  screen-lock external warnings.
-
-- Preserve existing KDE Night Light schedules when toggling on, keep Night
-  Light switch/status paused when an external resume is rejected, and group the
-  Night Light intensity slider and settings action cleanly across On, Off,
-  Paused, and Unavailable states.
-
-- Hide vertical tick marks on settings sliders (`Size`, `Magnification`, and
-  icon-size sliders) while preserving scale labels, replace **Edge distance**
-  with a `0–48 px` slider that previews live on the dock like **Size** (and
-  reverts on **Close**/**Escape**), and add **Off** to **Window previews**.
-
-- Improve fullscreen menu search and session controls contrast in dark themes
-  and hardcoded-fill icon themes (such as `Reversal`) by enabling `isMask`
-  tinting on monochrome glyphs and giving the search/session capsules an
-  elevated theme-tinted surface with a subtle resting outline.
-
 - Add a Night Light enable/disable toggle (`kwinrc [NightColor]` + KWin
   reconfigure) and a conditional intensity slider (`0–100%` mapped to
   `6500 K–1000 K` with live `KWin.NightLight` preview and teardown cleanup) in
   **Brightness and Color**, shown only while Night Light is active.
-
-- Keep multi-monitor single-window dock previews working on secondary screens
-  by preventing idle docks from releasing thumbnail tokens requested by another
-  monitor's dock.
-
-- Show single-window dock previews when the launcher ID includes a
-  `.desktop` suffix, matching the window backend's capture results.
-- Allow static single-window preview capture for minimized windows while
-  keeping capture-excluded windows blocked, and run `ScreenShot2` capture off
-  the `punchi-window-state` main event loop.
-- Reopen a closing single-window dock preview when the pointer returns
-  (with proportional duration and full-progress state guard), close cleanly
-  when leaving into empty dock padding, keep the Wayland input mask and
-  magnification wave aligned across preview animation, and accept clicks once
-  the thumbnail is visible.
-
 - Add explicit input-device microphone test controls (`MicrophoneTest` in
   `AudioMixer`, `PunchiAudioMixerService`, `PunchiTopBarAudioRow` and
   `PunchiTopBarAudioDetail`) with live level meter, record/playback/clear actions
   and automatic stream teardown on tab switch, device removal or close.
-
-- Document local Klipper access and clipboard privacy.
-
-- Replace per-entry **Panel entries** `ComboBox` rows with a responsive
-  segmented selector (`PunchiSettingsSegmentedSelector`), add an inline notice
-  while **Show all** is active, and upgrade the **Design** preview to a live
-  Kirigami schematic (`PunchiControlCenterDesignPreview`).
-
-- Render compact Punchi menu shortcut hints as discrete Breeze-themed keycap
-  pills joined by `+` (`PunchiShortcutTokens.js`, `PunchiTopBarMenuRow.qml`)
-  using symbolic icons for `Meta`/`Sleep` and compact key labels.
-
-- Expand **Brightness and Color** with per-display sliders, PowerDevil keyboard
-  backlight control (`KeyboardBrightnessControl`), KWin Night Light status,
-  pause/resume and `kcm_nightlight` launch, plus an extra **Dark mode**
-  LookAndFeel toggle (`ThemeModeControl`, `kcm_lookandfeel`) in the Control Centre.
-
-- Show `system-suspend-inhibited-symbolic` on the Power and battery panel
-  indicator and detail switch row whenever manual sleep and screen-locking
-  inhibition is active, including on battery-equipped laptops.
-
 - Add an **Abbreviated day and month** (`named-abbreviated`, e.g. `jue 3 dic`)
   top-panel clock date preset and use it as the intermediate narrow-bar
   fallback for `named-short`.
-
-- Display passive, right-aligned KDE global shortcut hints in the top-panel
-  compact Punchi menu via read-only `KGlobalAccel` lookup (`GlobalShortcutHints`,
-  `PunchiGlobalShortcutHintsAdapter`), keeping unassigned hints hidden and row
-  labels elided.
-
-- Streamline the top-panel compact Punchi menu by removing the redundant
-  available-updates and Applications rows, moving **Dock Settings…** below
-  **System Monitor…**, and showing an elided **Log Out &lt;user&gt;…** label
-  from `PunchiUserProfile`.
-
 - Add the **Power and battery** top-panel indicator, Control Centre tile fallback,
   and detail view (`PunchiTopBarEnergyControl`) with advertised power-profile
   selection, per-battery charge/health/threshold rows, manual sleep and
   screen-locking inhibition toggle (including panel middle-click), external-monitor
   lid note, active external inhibitions, and `kcm_powerdevilprofilesconfig`
   settings launch.
-
-- Connect a KDE PowerDevil and UPower energy/battery adapter and service model
-  (`EnergyControl`, `InhibitionLease`, `PunchiEnergyAdapter`, `PunchiEnergyService`)
-  exposing announced profile labels, battery state/health, charge thresholds,
-  lid-policy status, read-back-confirmed profile writes and dual Punchi-owned
-  sleep/screen-lock inhibition leases.
-
 - Add a decorative MPRIS progress wave while playing, retaining the native seek
   slider and stopping decorative motion for hidden, paused or reduced-motion cards.
-
-- Keep the sound-detail tabs and footer anchored when a device/application list
-  is empty or unavailable, with a centered status that recovers with native data.
-
-- Match Plasma's `klipper-symbolic` clipboard indicator, preserving native glyph
-  margins and palette recoloring without changing the shared panel icon size.
-
-- Enforce shared motion profiles across production QML/JavaScript while retaining
-  the exact native easing envelopes and elastic parameters of existing references.
-
-- Consolidate motion guidance into two skill entry points, remove recursive catalog
-  dependencies and enforce reproducible instruction-context budgets.
-
 - Add a persistent Keep open header toggle for both control-centre designs,
   preserving explicit close actions and nonexclusive keyboard focus.
-
-- Preserve visible control-centre keyboard focus during automatic Split-to-Compact
-  transitions, let explicit `shown` and `showAll` overrides win over automatic
-  panel omissions, and enforce automatic panel omissions in the live top-panel
-  host.
-
 - Add a square-artwork MPRIS card with capability-gated transport, real track
   position and guarded seeking. Automatic contextual controls use one visible
   location, returning to the centre when their panel indicator cannot fit.
-
 - Add a dedicated sound detail with native KDE device/application models,
   per-object volume and mute, default-device selection and native option menus.
   Keep tab geometry stable, restore rejected slider values, prevent stale drag
   transfers and validate native menu destinations before opening.
-- Restore the volume-indicator eye action from Remastered using Plasma's shared
-  OSD preference, plus the native maximum-volume preference.
-
-- Fix empty panel balloons by giving their clipping viewport the available width,
-  avoid competing hover highlights and duplicate control-centre tile labels.
 - Add panel and centre access to the running native Klipper popup, without
   duplicating clipboard ownership or history.
-
-- Correct tray-style panel placement: Always show creates panel indicators,
-  centre-only keeps functions accessible, per-entry balloons share providers,
-  and adaptive tiles replace Utilities navigation.
-
 - Add compact and split control-centre designs with a settings preview,
   adaptive secondary utilities and shared native providers.
-
 - Add per-section control-centre visibility and Show all with preserved exclusions,
   profile migration, contextual media/storage states and detail scan cleanup.
-
-- Launch the startup lock holder with Bash independently of the login shell,
-  and distinguish lock contention from startup lock failures.
-
-- Name a missing KDE QML module and its package before Quickshell loads, and
-  keep the dock running without its session actions when the module is absent
-  instead of failing the whole configuration. The dependency check reports the
-  modules as well, not only the packages that should provide them.
-
-- Separate the QML modules the shell cannot draw without from the optional ones:
-  a missing Kirigami, Kirigami Addons, QQC2 Desktop Style or KSvg module refuses
-  before Quickshell loads, while a missing session module only warns and starts.
-- Offer to reinstall the package that provides a missing KDE QML module when the
-  package itself is already installed, instead of ending the check with nothing
-  to install.
-
-- Treat the session QML module as a Plasma version gap instead of a broken
-  package: `org.kde.kworkspace` first ships with `plasma-workspace` 6.8.3, so
-  the dependency check names that release, does not fail for it, and install and
-  startup continue without the session controls. A truly required QML module
-  still fails the check.
-
-### Added
-
 - Add **Edge distance** to Settings → Dock → Appearance: the gap between the dock
   and its screen edge, adjustable live from 0 to 48 px and applied on the bottom,
   left and right edges. A fresh profile keeps 4 px and reserves its space
@@ -968,7 +309,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 - Translate the setup menu into Spanish for Spanish locales and add a numbered
   picker for local branches. Try a branch from its worktree, including local
   edits, and use the local `main` branch for interactive install and build.
-
 - Add a **Search button and session controls** choice to Settings → Menu.
   **Normal** keeps the reference header; **Compact** replaces it with a search
   circle and a session capsule (Suspend, Restart, Shut Down, Log Out). Starting a
@@ -1104,6 +444,442 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Changed
 
+- Stabilize `folder_container`'s fan emphasis test, isolate `XDG_CONFIG_DIRS`
+  in `run-isolated.py`, wrap the private-bus C++ tests with `run-isolated.py`,
+  add `folder_container` to the nightly stability workflow, narrow CI
+  `paths-ignore` so icon assets trigger builds, log version-dependent unemitted
+  entries in `validate-qml.py`, and detect `build/dev` and `build/build-*`
+  registrations in `scripts-user/start.sh`.
+- Observe every editable settings key in both `PunchiSettingsStore` and
+  `PunchiSettingsEditService` (103/103 keys, closing 17 missing persistence
+  handlers and 77 missing live-sync handlers), backed by the new
+  `settings_persistence_contract` check.
+- Schedule the existing idle heap trim after the Settings view unloads so
+  closing Settings releases freed pages on the same lifecycle as the menu and
+  top panel.
+- Make screen brightness, keyboard brightness, and Night Light D-Bus queries
+  asynchronous with explicit timeouts and `NoAutoStart` so slow services do not
+  block the UI thread; make light/dark theme switching non-blocking with error
+  handling and a timeout; and replace cross-thread `QPointer` captures in the
+  printer and camera workers with explicit lifetime flags.
+- Replace the Notifications **Clear all** text button with an icon-only broom
+  (`edit-clear-all-symbolic`) and tooltip, add a brightness OSD eye toggle
+  using PowerDevil's `SuppressIndicator` flag for adjustments made from Punchi
+  (`topBarBrightnessOsdVisible`), pause floating notification popups while any
+  top-bar popup is open, wire top-panel middle-click mute on Volume, make the
+  Volume row's left icon the single clickable mute button, and show dynamic
+  headphone/headset icons from PipeWire `device.form-factor` /
+  `device.icon-name` (`PunchiAudioAdapter`, `PunchiAudioControlService`).
+- Match KDE Plasma notification expiration and click behavior, and keep the
+  Design B **Notifications** scroll inside the notification list only
+  (`notificationfallbackserver.{h,cpp}`, `PunchiTopBarServices`,
+  `PunchiTopBar`, `PunchiTopBarHost`, `PunchiTopBarView`,
+  `PunchiTopBarControlsCard`, `tests/notification_fallback_test.py`):
+  Keep `resident` or non-`transient` actionable notifications alive in
+  history after their floating popup times out (matching Plasma's
+  `Globals.qml`), evicting the oldest expired-but-retained entries first
+  when hitting the 32-item / 256 KiB cap and freeing them on dismiss or clear.
+  Focus open windows with non-minimizing `WindowActivation::requestFocus()`
+  and fall back to launching the validated installed `.desktop` entry via the
+  visible top-bar `applicationLauncher` when no window is open (mapping
+  `org.kde.discover.notifier` to `org.kde.discover.desktop`); show the
+  centered OSD only when neither focus nor launch succeeds.
+  Close the Control centre (Design B) and history popup when a notification
+  activates or launches an application.
+  Bound `notificationsMaxListHeight` to the remaining vertical height below
+  the fixed controls in Design B and keep the outer scrollbar hidden so only
+  the Notifications list scrolls.
+- Move window-preview controls (**Window previews**, **Show side arrows**, and
+  the scroll hint) into their own **Window thumbnails** card in
+  **Settings → Dock** (`PunchiDockWindowPreviewsSettings`,
+  `PunchiDockAppearanceSettings`, `PunchiDockSettingsPage`), matching the
+  **Recent applications** section layout.
+- Wait for the real backend reply when clicking **Media → Focus**, use a
+  non-minimizing `WindowActivation::requestFocus()` request, and try the
+  normalized player name once if the MPRIS `desktopEntry` returns `not-found`
+  or `rejected` (`windowactivation.h`, `windowactivation.cpp`,
+  `PunchiTopBarServices`, `PunchiTopBar`).
+- Stretch the Fan out of its dock icon when it opens and fold it back when it
+  closes. Folder rows leave and enter the icon itself, which shows an open folder
+  while its container is open. The old opening could not be seen: it ran before
+  the folder was listed.
+- Redesign Control centre Design **B · Notifications** (replacing the beta
+  side-by-side **B · Split** Media demo): keep one unified vertical card with
+  the shared `PunchiNotificationHistoryContent` list embedded below the sliders,
+  hide Media (MPRIS) and the standalone top-bar bell in Design B while showing
+  the unread badge on the Control centre trigger, open KDE's `kcm_notifications`
+  from the Notifications header, show an explicit **Show notifications here**
+  action (enabling both fallback and history flags) when not yet enabled in
+  Punchi, show a plain-language hint without a button while KDE Plasma is still
+  showing notifications, persist direct changes to `controlCenterPinnedApps`,
+  `notificationFallbackEnabled`, `notificationFallbackHistoryEnabled`,
+  `topBarShowBatteryPercentage`, `topBarWeatherUnit`, and
+  `topBarWeatherLocation` in `PunchiSettingsStore`, place **Automatic** Media
+  symmetrically (inside Control centre in Design A, on the top panel in Design
+  B), and update the Settings preview (`PunchiControlCenterGeometry.js`,
+  `PunchiControlCenterDesignPreview`, `PunchiControlCenterSettingsCard`,
+  `PunchiNotificationHistoryContent`, `PunchiPanelEntries`,
+  `PunchiTopBarControlsCard`, `PunchiTopBarView`, `PunchiTopBar`,
+  `PunchiSettingsStore`).
+- Replace immediate removal on right-click or Menu key for Control centre
+  quick-launch app tiles with the shared native application context menu
+  (`PunchiPopupAppContext`, `PunchiMenuAppContext`,
+  `PunchiApplicationContextService`), adding an explicit **Remove from Control
+  centre** action while keeping **Pin to Dock** / **Unpin from Dock** distinct.
+- Replace the Control centre **Keep open** text button with an icon-only pin
+  toggle and add a **Control centre settings** gear beside it that opens
+  **Settings → Panel → Control centre** directly (`PunchiTopBarView`,
+  `PunchiTopBar`, `PunchiTopBarHost`, `PunchiPanelSettings`,
+  `PunchiSettingsView`, `PunchiSettingsWindow`, `shell.qml`).
+- Accept files dragged onto the dock: an application that opens their type
+  receives them, Trash moves them to the trash, and a folder container moves
+  them (same filesystem) or copies them (across filesystems) without
+  overwriting. Items that cannot take the files dim, the target item is
+  highlighted, holding over a running application raises its window, failures
+  show a brief centered notice, and a file dragged to the edge reveals a hidden
+  dock.
+- Drag files out of a folder container, in every presentation, to another
+  application, the desktop or another dock item.
+- Exclude nested external Git checkouts from local `foundation_test.py` link
+  checks while continuing to check repository-owned documents, and align the
+  documented `session` test list (including `energy_runtime`) and localization
+  extraction note (`docs-public/development.md`, `scripts-dev/ci-headless.sh`,
+  `.agents/skills/localization/SKILL.md`).
+- Emit only app-icon payloads referenced by the final application snapshot so
+  closing a window with a distinct pixmap never leaves its sibling's token
+  unsent (`snapshot.h`), and replace the periodic `sleep 0.2` instance-lock
+  watcher in `scripts-user/start.sh` with blocking `os.pidfd_open` polling
+  keeping the Bash fallback when unavailable.
+- Align the power-profile selector thumb to the active button's rendered
+  geometry in LTR and RTL, prioritize the active profile name in compact narrow
+  headers with tooltips, fix RTL caption clamping and add a second-row fallback
+  for narrow sliders, clean up teardown order in `tst_default_ui_polish.qml`,
+  and support coordinated horizontal and vertical wheel/touchpad paging on the
+  Control Centre quick-action tile row (`PunchiTopBarPowerProfileCard`,
+  `PunchiSettingsScaleControl`, `PunchiControlCenterTiles`).
+- Record in-flight KWin minimize effect transitions under an optional `pending`
+  map in `owned-settings.json` while keeping `written` at the last confirmed
+  disk state, so restoring after an interrupted second selection still recovers
+  original keys while preserving unrelated and external edits
+  (`KWinMinimizeEffectController`).
+- Fail closed on `org.freedesktop.ScreenSaver` handover and owner loss (with
+  generation guards and owner-targeted `GetActive` calls) so fallback popups,
+  history, and unread counts stay hidden during lock-service transitions, and
+  enforce D-Bus caller ownership on `UnInhibit` (`NotificationFallbackServer`).
+- Use a compact height with breathing room above non-first category headings
+  in **Punchi Menu** instead of reserving a full application row height, and
+  fix `openContextForCurrent()` row-index lookup (`PunchiMenuSections`).
+- Split dock-only controls (appearance, recent applications, and screen/desktop
+  placement) into a new **Dock** category in Settings while keeping **Startup**,
+  **System updates** (`Show available system updates`, preserving the existing
+  sources subtitle), and **Animations** under **General**, and rename the
+  window title to **Punchi Dock Quickshell — Settings** (`PunchiSettingsView`,
+  `PunchiDockSettingsPage`, `PunchiDockUpdatesSettings`).
+- Highlight the Control Centre Do Not Disturb absence warning triangle in
+  theme `negativeTextColor` and make it open the DND detail balloon without
+  changing the bell toggle, displaying plain-language copy with direct
+  **Turn on here** (explicitly enabling `notificationFallbackEnabled`) and
+  **KDE settings** buttons (`PunchiControlCenterTiles`,
+  `PunchiTopBarDoNotDisturbControl`).
+- Show fallback notification action buttons cleanly from nested
+  `QVariantList` entries, trigger `"default"` on clicking the popup body
+  without duplicating named buttons (e.g. `Show`), and validate/normalize
+  allowlisted local `appIcon` paths to `file://` URLs with full-color
+  rendering (`NotificationFallbackServer`, `PunchiNotificationPopupStack`).
+- Retry a transiently skipped `afterOpen` or `startup` folder once when the
+  user explicitly opens it again (`FolderPrefetch::noteOpened`), recovering
+  eligible restored paths without background polling or changing `Never` mode.
+- Release retained folder rows when closing a container whose `keepRows` is
+  `false` (`Never` mode, subfolders, or skipped roots) and when switching
+  `keepRows` off while closed (`FolderContents`), leaving `afterOpen` and
+  `startup` reuse intact.
+- Skip measuring `listNaturalWidth` when a folder container is in Grid or Fan
+  view and stop early once the resting label cap and chevron visibility are
+  settled (`PunchiFolderContainerContent`), cutting synthetic 1,001-entry Grid
+  opening from ~11.8 s to ~1.5 s in headless tests.
+- Evict retired window pixmap tokens before admitting replacements at the
+  128-icon cap by publishing the snapshot ahead of new `app-icon` payloads
+  and coalescing icon source refreshes (`RunningApplications`,
+  `punchi-window-state`), keeping all 128 active icons resolved across
+  rotations and shared-token closures without adding a second image cache.
+- Render bounded embedded window pixmap icons in the dock for third-party
+  running applications that expose no theme icon name or matching `.desktop`
+  entry (`encodeAppIconPng`, `punchi-app-icon` image provider reusing
+  `ThumbnailImageProvider`, `RunningApplications.iconSource`, and
+  `PunchiDockTile` `Image` fallback), preserving user overrides, theme icons
+  and the `application-x-executable` fallback.
+- Use monochrome theme-tinted symbolic icons for built-in rows in the
+  Punchi Menu application context menu (`PunchiMenuAppContext`, opt-in
+  `iconIsMask` on `PunchiPopupActionRow`), keeping full-color icons for
+  recent files, places, `.desktop` actions and the bottom dock context
+  menu, and switch directly to another application's context menu on a
+  single right-click (`secondaryClickOutside`, `requestContextAt`).
+- Clarify the **Keep in memory** folder selector labels in **Settings → Dock
+  items** (`Never (lowest RAM)`, `After first opening (balanced)`, `From startup
+  (more RAM)`).
+- Scroll the dock item details inside their card: a folder's controls no
+  longer paint over the settings footer, and a pane stacked under the item
+  list no longer squeezes that list to nothing.
+- Reuse rows when reopening a folder whose background listing is ready.
+  If the folder disappears, discard the stale rows, report the error and
+  free its slot for the next eligible folder.
+- Create the moving copy of an entry label on its first animated reveal.
+  Long names stay readable when motion preferences change during focus.
+- Reduce the number of rows created by hidden folder views when opening a
+  folder in Grid, List, Detail or Fan mode.
+- Let each pinned folder choose **Never** (default), **After first opening**
+  or **From startup** in Settings → Dock items. Background listings share
+  a limit of four roots and 5,000 entries including hidden files. Each
+  shortcut remembers its own opening even when two point to the same folder.
+- Style fallback notification popups with `PunchiBalloonSurface` (solid
+  `Kirigami.Theme.Window` background, matching border contrast, negative border
+  for critical urgency, and top speech tail on the leading popup aligned below
+  the top panel).
+- Observe `org.freedesktop.Notifications` passively and asynchronously in
+  `NotificationStateControl` (`GetNameOwner` and `Properties.Get` targeting the
+  confirmed unique owner with `setAutoStartService(false)`, generation guards,
+  and a single cancellable absence-settling deadline), separating `ownerState`
+  (`unknown`, `checking`, `present`, `absent`, `bus-error`) and
+  `absenceSettled` without polling or claiming notification ownership.
+- Separate manual Do Not Disturb preference from confirmed effective inhibition
+  on the Control Centre tile (`PunchiDoNotDisturbService`,
+  `PunchiControlCenterTiles`): `Accessible.checked` reflects the saved
+  preference, theme accent appears only when both match as active, a single
+  static status mark distinguishes external inhibition, checking, unknown
+  status, and confirmed absence, and hover/keyboard tooltips match the
+  accessible description.
+- Detect folder entry MIME types lazily in `FolderContents`
+  (`setDelayedMimeTypes`), so opening a large folder container lists it without
+  reading every file's content first.
+- Display theme-tinted symbolic icons inside a shared fixed-width leading slot
+  for all 15 built-in rows in **Settings → Panel → System tray → System
+  indicators** (`PunchiSettingsSegmentedSelector`,
+  `PunchiSystemTraySettingsCard`), preserving full-color icons for third-party
+  tray applications.
+- Let APT select the PlasmaActivities runtime library on Debian and Ubuntu.
+  The detailed setup report shows the dependency detected for this system.
+  Adapted from Juan Pavon's contribution in PR #268 (`b97c2cf`).
+- Center `PunchiTopBarWeatherPicker` adaptively over the Clock Balloon
+  Dashboard above a theme-aware flat translucent scrim (no offscreen blur),
+  switch its surface to a single-pass `Kirigami.ShadowedRectangle`, add an
+  explicit header close button, and keep header/search/footer pinned so only
+  the results list scrolls.
+- Extract the Clock Balloon Dashboard weather location search into an on-demand
+  anchored drop-down (`PunchiTopBarWeatherPicker`) hosted in a non-sizing
+  balloon overlay (`PunchiTopBarClockBalloon`, `PunchiTopBarView`,
+  `PunchiTopBarPopup`): keeps Dashboard and popup geometry stable across narrow
+  and wide layouts, wraps full city names with distinct `admin1 · country`
+  subtitles, reuses `PunchiBusyIndicator` during geocoding searches, supports
+  two-step Escape dismissal and backdrop no-click-through, and unloads all form
+  delegates and timers when dismissed.
+- Reorganize **Settings → Panel** (`PunchiPanelSettings`) into four focused
+  tabs — **Top panel**, **System tray** (`PunchiSystemTraySettingsCard` +
+  `PunchiTopBarTraySettingsCard`), **Control centre**, and **Clock &
+  Dashboard** (`PunchiClockSettingsCard` + `PunchiDashboardSettingsCard`) —
+  showing live tray application icons alongside each entry and deriving stable
+  visibility keys from application titles when Chromium/Electron or AppIndicator
+  clients register generic numeric SNI IDs (`chrome_status_icon_*`,
+  `appindicator*`).
+- Admit KDE's native Discover updates notifier (`org.kde.DiscoverNotifier` and
+  its localized-prefix form) into the top-panel tray strip while `Active` or
+  `NeedsAttention`, updating its icon and tooltip in place and removing it when
+  `Passive` or unregistered while keeping Plasma's watcher and other built-in
+  filters intact.
+- Unload top-panel windows and providers when the panel is turned off. Keep
+  the Punchi menu available and defer memory cleanup until its menu and all
+  top-panel popups have closed.
+- Redesign the Clock Balloon **Desktops** tab as a horizontal workspace strip
+  with window geometry previews, thumbnail-sized Plasma desktop wallpaper
+  previews, open/minimized count chips, Plasma-style hover tooltips, an
+  interactive per-desktop window list with direct window activation
+  (`activate-window`), KWin **Overview** and **Cube** shortcut triggers
+  (`org.kde.kglobalaccel`), and a Virtual Desktops KCM launcher
+  (`kcm_kwin_virtualdesktops`); also bring MPRIS players to the front on
+  Wayland via `activateDesktopWindow`.
+- Use monochrome symbolic icons for the top-panel **Peek at Desktop** trigger
+  and Control Centre system tiles (`isMask: !tile.isApp` so pinned apps stay
+  full-color), add a responsive 3-column Dashboard layout in Clock Balloon with
+  radial **System Status** rings and vertical weather summary, bound balloon
+  width across narrow, wide, and ultra-wide screens, and keep centered popup
+  anchors aligned across output scale/resolution changes.
+- Show KWin's configured tiling editor shortcut as keycaps beside the Settings
+  button and use KDE's Meta label across shortcut keycaps.
+- Tint the whole Dashboard power profile card using the active profile's
+  configured color.
+- Reduce idle and peak shell memory usage: lazy-load and release top-panel popups
+  (`menu`, Control Centre, tray menu, and Clock Balloon) after a short closed
+  grace period, gate `PunchiVirtualDesktopAdapter` to the open **Desktops** tab,
+  remove redundant 4× MSAA FBO layers on dock window previews (`roundedMask` and
+  `content`), cap non-magnifying dock icon decode resolution to `iconSize`,
+  compact `ApplicationCatalog` rows from `QVariantMap` maps into a typed struct
+  with $O(1)$ `appId` lookup, share `PunchiDistributionInfo` across services,
+  and avoid periodic `ps` subprocess forks in the `flock` lock holder of
+  `scripts-user/start.sh`.
+- Rename the Media balloon raise button from **Open** (`window-new`) to **Focus**
+  (`window-focus` with `view-restore` fallback, tooltip `Bring <player> to front`)
+  to reflect bringing an already-running MPRIS player window to the front.
+- Reorganize the Clock Balloon **Dashboard** tab (`PunchiTopBarClockDashboard`)
+  to span the system info card across the full top row (`KERNEL`, `HOST`,
+  `COMPOSITOR`, `SHELL` in a 4-column row), remove the duplicate **Desktops**
+  card (keeping desktop management in the **Desktops** tab) so the lower
+  **Calendar** and right-hand **Telemetry** / **Power profile** / **Weather**
+  columns balance cleanly without stretching or empty space, and add a
+  contrasting ISO-8601 week column (`Wk`) and weekday header strip to
+  `PunchiTopBarCalendar` across both Dashboard and classic Calendar views.
+- Extend native GPU telemetry (`SystemTelemetryControl` / `TelemetryParser`)
+  to detect GPU vendor (`amd`, `intel`, `nvidia`) from `/sys/class/drm`, read
+  AMD/Intel/nouveau `hwmon` temperatures, and lazily query `libnvidia-ml.so.1`
+  (NVML) for active proprietary NVIDIA GPUs while skipping suspended `D3cold`
+  devices; keep all four rings (`CPU`, `RAM`, `GPU`, `Disk /`) in Performance
+  when a GPU sensor is available, show CPU/GPU temperatures in both Dashboard
+  and Performance, and tint GPU bars/gauges by vendor (`AMD`, `Intel`, `NVIDIA`).
+- Reserve three-digit (`100%`/`000%`) `TextMetrics` label width with right-aligned
+  text on the top-bar Clock Well CPU standby pill (`PunchiTopBarClockTrigger`)
+  so transitions across 1, 2, and 3 digits never resize the capsule.
+- Polish the **Clock Well** and **Dashboard** (`PunchiTopBarClockTrigger`,
+  `PunchiTopBarClockDashboard`, `DistributionInfo`): adaptive vertical margin
+  and capsule sizing across manual panel heights (`36–96 px`), readable dark/light
+  translucent selection contrast (`PunchiTopBarButton`), universal OS/Plasma
+  session metadata (`sessionSummary`, `kernelVersion`, `hostName`,
+  `compositorLabel`, `shellLabel`), clickable `up <time>` System Monitor pill,
+  and a 2×2 host details grid.
+- Upgrade passive third-party SNI tray interaction (`SystemTrayHostControl`,
+  `TrayParser`, `PunchiTopBarTrayStrip`, `PunchiTopBarTrayMenuContent`) with
+  recursive `com.canonical.dbusmenu` submenus, `AboutToShow` refresh,
+  separators, disabled rows, lateral submenu balloons, wheel `Scroll`,
+  `ContextMenu` fallback, `OverlayIcon`/`NeedsAttention` awareness, and clean
+  focus-borderless tray buttons.
+- Upgrade **MPRIS** controls in the Clock Balloon **Media** tab
+  (`PunchiTopBarClockMedia`, `PunchiMprisAdapter`, `PunchiMediaControlService`)
+  and PipeWire visualizer (`PipeWireAudioBackend`, `PunchiTopBarSettingsCard`):
+  add active player chip with multi-player switching, capability-gated **Open**
+  trigger (`canRaise` + Wayland desktop-entry fallback), capability-gated
+  **Shuffle** and 3-state **Repeat** (**None** / **Track** / **Playlist**),
+  `trackAlbum` metadata, `4×15 px` scrubber handle with `6 px` clearance,
+  `topBarClockMediaSpectrumEnabled` opt-out toggle, `PW_KEY_APP_NAME` stream
+  attribution, and clarifying settings notices for the passive output monitor.
+- Unify the **Wi-Fi** passphrase card and expand the **Bluetooth** detail view
+  (`PunchiTopBarConnectivityDetail`, `WifiConnector`,
+  `PunchiNetworkControlService`, `PunchiBluetoothControlService`): single
+  integrated card with embedded show/hide toggle, length hint/counter,
+  **Auto-connect** (`autoconnect`), **Authenticating…** state, preserved
+  passphrase + reduced-motion-safe error shake, and active-card **Disconnect**;
+  plus Bluetooth header search/discovery/pair-wizard/settings actions, adapter
+  power `Switch`, sorted device list with icons and battery %, and inline
+  **Disconnect** / **Connect** / **Forget** / **Pair & Connect** controls.
+- Group **Brightness and Color** (`PunchiTopBarBrightnessDetail`) into clean
+  cards with a multi-display **Sync** toggle, a header **Display configuration**
+  button (`kcm_kscreen`), and a semantic `neutralTextColor` Night Light card
+  featuring a warm gradient slider, **Schedule** / **Always On** / **Pause** mode
+  controls (`Mode = DarkLight | Constant` and KWin inhibition), and an expanded
+  Night Light settings button (`kcm_nightlight`).
+- Convert Control Centre quick tiles and `+` placeholder slots to clean
+  icon-only cards with centered high-resolution icons and hover tooltips (`Add`
+  on placeholders) replacing inline labels.
+- Switch the traveling MPRIS progress wave (`PunchiTopBarMediaProgressTrack`)
+  to Qt Quick Shapes' analytical `Shape.CurveRenderer` over cubic Bézier paths
+  so curved progress segments render smoothly without custom shaders or MSAA
+  layers.
+- Replace the **Panel height** and **Icon size** `SpinBox` controls in
+  **Dock settings → Panel → Top panel** with safe-range sliders displaying
+  **Minimum**, **Recommended**, and **Maximum** markers alongside live pixel
+  readouts.
+- Upgrade Control Centre quick tiles with theme-colored icons, `+` / **Add**
+  placeholder tiles filling remaining page slots toward future configuration,
+  and elastic mouse-wheel page switching.
+- Share `PunchiVerticalScrollBar` across scrollable top-bar connectivity,
+  audio, entry, and Control Centre containers so right-aligned row status
+  labels and switches never overlap the vertical scrollbar track.
+- Show consistent `Qt.PointingHandCursor` hover cursors on enabled
+  interactive top-panel, Control Centre, and detail popup controls via a shared
+  non-stealing `PunchiPointerCursor` handler, keeping `Qt.ArrowCursor` on
+  disabled controls.
+- Split the Panel settings category into **Top panel** and **Control centre**
+  tabs, grouping Top panel bar/clock/menu/placement controls separately from
+  Control centre layout, sizing, and entry visibility settings.
+- Respect `Kirigami.Units.toolTipDelay` on top-panel indicator tooltips and
+  cancel them whenever any Punchi popup is open or closing.
+- Arrange Control Centre shortcuts in a compact row of rectangular tiles with
+  accessible paging as space requires. Show the removable-drive count and add
+  optional region screenshot and recording actions through KDE Spectacle.
+- Redesign the shared Wi-Fi detail (`Networks`) with a compact header,
+  confirmed radio switch and status subtitle, collapsible live search that
+  restores focus on dismiss, a distinct connected network card preserved while
+  filtering, and a filtered **Available** list with explicit off, missing
+  adapter, hardware-blocked, scanning, empty, and no-match states.
+- Deduplicate PowerDevil manual inhibition notices in **Power and battery** by
+  matching Punchi's paired sleep and screen-lock leases via verified caller
+  ownership instead of translated English reason strings, reading PowerDevil's
+  `what`/`who`/`why`/`active` fields directly and distinguishing sleep from
+  screen-lock external warnings.
+- Improve fullscreen menu search and session controls contrast in dark themes
+  and hardcoded-fill icon themes (such as `Reversal`) by enabling `isMask`
+  tinting on monochrome glyphs and giving the search/session capsules an
+  elevated theme-tinted surface with a subtle resting outline.
+- Show single-window dock previews when the launcher ID includes a
+  `.desktop` suffix, matching the window backend's capture results.
+- Allow static single-window preview capture for minimized windows while
+  keeping capture-excluded windows blocked, and run `ScreenShot2` capture off
+  the `punchi-window-state` main event loop.
+- Reopen a closing single-window dock preview when the pointer returns
+  (with proportional duration and full-progress state guard), close cleanly
+  when leaving into empty dock padding, keep the Wayland input mask and
+  magnification wave aligned across preview animation, and accept clicks once
+  the thumbnail is visible.
+- Document local Klipper access and clipboard privacy.
+- Replace per-entry **Panel entries** `ComboBox` rows with a responsive
+  segmented selector (`PunchiSettingsSegmentedSelector`), add an inline notice
+  while **Show all** is active, and upgrade the **Design** preview to a live
+  Kirigami schematic (`PunchiControlCenterDesignPreview`).
+- Render compact Punchi menu shortcut hints as discrete Breeze-themed keycap
+  pills joined by `+` (`PunchiShortcutTokens.js`, `PunchiTopBarMenuRow.qml`)
+  using symbolic icons for `Meta`/`Sleep` and compact key labels.
+- Expand **Brightness and Color** with per-display sliders, PowerDevil keyboard
+  backlight control (`KeyboardBrightnessControl`), KWin Night Light status,
+  pause/resume and `kcm_nightlight` launch, plus an extra **Dark mode**
+  LookAndFeel toggle (`ThemeModeControl`, `kcm_lookandfeel`) in the Control Centre.
+- Show `system-suspend-inhibited-symbolic` on the Power and battery panel
+  indicator and detail switch row whenever manual sleep and screen-locking
+  inhibition is active, including on battery-equipped laptops.
+- Display passive, right-aligned KDE global shortcut hints in the top-panel
+  compact Punchi menu via read-only `KGlobalAccel` lookup (`GlobalShortcutHints`,
+  `PunchiGlobalShortcutHintsAdapter`), keeping unassigned hints hidden and row
+  labels elided.
+- Streamline the top-panel compact Punchi menu by removing the redundant
+  available-updates and Applications rows, moving **Dock Settings…** below
+  **System Monitor…**, and showing an elided **Log Out &lt;user&gt;…** label
+  from `PunchiUserProfile`.
+- Connect a KDE PowerDevil and UPower energy/battery adapter and service model
+  (`EnergyControl`, `InhibitionLease`, `PunchiEnergyAdapter`, `PunchiEnergyService`)
+  exposing announced profile labels, battery state/health, charge thresholds,
+  lid-policy status, read-back-confirmed profile writes and dual Punchi-owned
+  sleep/screen-lock inhibition leases.
+- Match Plasma's `klipper-symbolic` clipboard indicator, preserving native glyph
+  margins and palette recoloring without changing the shared panel icon size.
+- Enforce shared motion profiles across production QML/JavaScript while retaining
+  the exact native easing envelopes and elastic parameters of existing references.
+- Consolidate motion guidance into two skill entry points, remove recursive catalog
+  dependencies and enforce reproducible instruction-context budgets.
+- Correct tray-style panel placement: Always show creates panel indicators,
+  centre-only keeps functions accessible, per-entry balloons share providers,
+  and adaptive tiles replace Utilities navigation.
+- Launch the startup lock holder with Bash independently of the login shell,
+  and distinguish lock contention from startup lock failures.
+- Name a missing KDE QML module and its package before Quickshell loads, and
+  keep the dock running without its session actions when the module is absent
+  instead of failing the whole configuration. The dependency check reports the
+  modules as well, not only the packages that should provide them.
+- Separate the QML modules the shell cannot draw without from the optional ones:
+  a missing Kirigami, Kirigami Addons, QQC2 Desktop Style or KSvg module refuses
+  before Quickshell loads, while a missing session module only warns and starts.
+- Offer to reinstall the package that provides a missing KDE QML module when the
+  package itself is already installed, instead of ending the check with nothing
+  to install.
+- Treat the session QML module as a Plasma version gap instead of a broken
+  package: `org.kde.kworkspace` first ships with `plasma-workspace` 6.8.3, so
+  the dependency check names that release, does not fail for it, and install and
+  startup continue without the session controls. A truly required QML module
+  still fails the check.
 - Open the top-panel **Quick controls** card from its trigger with the compact
   Punchi Menu search's elastic easing, a short fade and a quicker close that
   finishes before the card hides. Reduced motion keeps both transitions instant; the
@@ -1171,6 +947,127 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Resolve notification and window-activation `desktop-entry` hints through
+  `IdentityCache` with case-insensitive matching so apps reporting short or
+  differently-cased IDs focus their open window reliably, and reword the
+  notification fallback OSD to **No open window found for %1.** / **No open
+  window found.** (`activationdecision.cpp`, `PunchiTopBarNotificationOsd`).
+- Fix the **Keyboard layout**, **Camera**, **KDE Connect**, **Plasma Vault** and
+  **Printers** balloons, which showed no entries because their services rejected
+  the lists from the native adapters.
+- Fix multi-window dock carousel (`A16`) bugs found in live testing and audit:
+  avoid premature empty `previewGroupChanged()` emissions on hover, render
+  explicit `Kirigami.Icon` arrow glyphs under the `org.kde.desktop` style, fit
+  each preview's solid backing, border, and rounded mask to the painted capture
+  (including during slides and loading placeholders), bind press/release window
+  identity to prevent closing or activating a sibling after removal, resolve
+  single-eligible-window groups without looping, recover `2 -> 1` and `1 -> 2`
+  transitions, enforce minimum carousel bounds in width-only mode, preserve
+  multi-step wheel bursts, cancel pending group/thumbnail requests completely,
+  add carousel keyboard navigation, soften carousel slide motion (`drawer`
+  curve, ~280 ms scaled with theme, 8 px slide gap, waiting for the incoming
+  live frame before sliding to eliminate blank flashes), and expose **Show side
+  arrows** under
+  **Settings → Dock → Window previews** (`PunchiDockWindowPreview`,
+  `PunchiDockView`, `PunchiDockAppearanceSettings`, `PunchiWindowPreviewGeometry.js`,
+  `PunchiPaging.js`, `RunningApplications`).
+- Keep replaced fallback notifications at their existing position and unread
+  state in history, preserve scroll position across edits and deletions via an
+  incremental `ListModel`, derive popup body visibility from data instead of
+  child visibility, and clamp/scroll long or numerous popup action buttons with
+  plain-text elision and tooltips (`NotificationFallbackServer`,
+  `PunchiNotificationHistoryContent`, `PunchiNotificationPopupCard`,
+  `PunchiBalloonTooltip`).
+- Keep Punchi Menu on the Wayland Top layer (`PunchiPanelLayers.menuUsesTop`)
+  so Overlay surfaces such as Spectacle capture controls, notification popups
+  and the key-lock OSD render above it, close Punchi Menu automatically when a
+  normal managed window activates (`activeWindowToken`, covering `Alt+Tab` and
+  Spectacle's editor window), when showing the desktop (`Meta+D`) or when
+  switching virtual desktops, fix `Up`/`Down` arrow navigation inside the
+  application context menu (`ScrollView` `Keys.BeforeItem`), and add an opt-in
+  **Ignore menu shortcut in fullscreen** switch in **Settings → Menu**
+  (`menuIgnoreShortcutInFullscreen`, default `false`) that suppresses only
+  opening Punchi Menu via its shortcut when a fullscreen window covers the
+  target screen (`PunchiMenuShortcutService`).
+- Keep the folder grid without a current cell while its listing loads, so the
+  rows arriving before the location cell no longer carry the current index to
+  the last row and make the grid build every entry on each opening.
+- Fix the fallback notification server releasing and unregistering
+  `/org/freedesktop/Notifications` when `NotificationStateControl` reported
+  `ownerState="present"` for our own D-Bus connection (`onServiceOwnerChanged`
+  now distinguishes foreign owners via `m_bus.baseService()`, with a wired
+  regression test in `notification_fallback`).
+- Fix top-panel popups (Wi-Fi and the other indicators, tray menus, quick
+  controls, calendar) reopening when their own trigger was clicked again: a
+  press on the trigger no longer closes the card ahead of the click, so the
+  second click closes it. A press anywhere else still closes it.
+- Fix the power profile buttons in the battery balloon clipping and spilling
+  their labels: they stay in one row only while every icon and label fits whole
+  and otherwise stack as full-width buttons.
+- Fix Control Centre pinned quick-launch app tiles and **Settings → Panel →
+  Control centre** chips resolving icons and display names by exact `desktopId`
+  (`DockItemCatalog::applicationByDesktopId`) instead of dock-item `appId`,
+  preserving full-color icons, labels, and tooltips for both discovered and
+  preset desktop entries.
+- Restore previously enabled radios after turning the panel off and on during
+  Airplane Mode, and keep the previous radio state available for retry when a
+  restore request is rejected.
+- Keep Fedora 45 CI compatible with Qt 6.12 by resolving QML type and binding
+  diagnostics and synchronizing the offscreen native edge handoff test.
+- Keep Do Not Disturb in Control Centre and add an independent panel bell
+  that opens the native Plasma history when its widget has a configured
+  activation shortcut.
+- Keep a direct Power and battery indicator in the panel whenever the
+  system exposes power controls or batteries.
+- Restore top-panel hover balloons, use the KDE Peek at Desktop icon and
+  state label, and remove the Clipboard shortcut from Control Centre.
+- Keep animated third-party tray buttons stable across icon updates, preserve
+  elapsed-time tooltips and click handling for recording indicators, and skip
+  tray balloons when the app exports no enabled actions.
+- Fix UDisks2 `ObjectManager.GetManagedObjects` (`a{oa{sa{sv}}}`) D-Bus
+  demarshaling and NUL-terminated `MountPoints`/`PreferredDevice` byte arrays
+  in `PunchiStorage` so removable USB drives and mount actions populate in
+  Control Centre.
+- Keep pinned **Control Centre** action tiles (`dnd`, `storage`, `clipboard`,
+  `energy`) anchored when active indicators appear on the top bar, add shared
+  speech-balloon tooltips (`PunchiBalloonTooltip` backed by
+  `PunchiBalloonSurface`) across Control Centre and Top Panel controls, use the
+  monochrome native `device-notifier-symbolic` icon with device-count badge and
+  an inline fixed-height scrollable **USB storage drawer** (`PunchiTopBarStorageDrawer`)
+  in Control Centre that displaces lower controls out of the viewport, and
+  extend **Removable storage** (`StorageControl`, `PunchiStorageAdapter`,
+  `PunchiTopBarStorageControl`) with `ConnectionBus: usb` discovery, live
+  `QStorageInfo` mounted capacity bars, hotplug top-bar balloon auto-open,
+  readable unlabelled partition fallbacks, per-volume **Mount and open**
+  (`KIO::OpenUrlJob`), **Mount**, **Open**, and **Unmount** controls, and panel
+  status summaries.
+- Prevent vertical scrollbars in the Sound volume detail from overlapping row
+  option buttons and percentage labels, and size device lists and rows cleanly
+  so standard output/input sets fit without clipping.
+- Keep the bottom dock's default inter-icon spacing on both sides of an open
+  window preview by scaling out the proximity wave as the preview expands and
+  measuring neighbour displacement from the resting icon footprint.
+- Preserve existing KDE Night Light schedules when toggling on, keep Night
+  Light switch/status paused when an external resume is rejected, and group the
+  Night Light intensity slider and settings action cleanly across On, Off,
+  Paused, and Unavailable states.
+- Hide vertical tick marks on settings sliders (`Size`, `Magnification`, and
+  icon-size sliders) while preserving scale labels, replace **Edge distance**
+  with a `0–48 px` slider that previews live on the dock like **Size** (and
+  reverts on **Close**/**Escape**), and add **Off** to **Window previews**.
+- Keep multi-monitor single-window dock previews working on secondary screens
+  by preventing idle docks from releasing thumbnail tokens requested by another
+  monitor's dock.
+- Keep the sound-detail tabs and footer anchored when a device/application list
+  is empty or unavailable, with a centered status that recovers with native data.
+- Preserve visible control-centre keyboard focus during automatic Split-to-Compact
+  transitions, let explicit `shown` and `showAll` overrides win over automatic
+  panel omissions, and enforce automatic panel omissions in the live top-panel
+  host.
+- Restore the volume-indicator eye action from Remastered using Plasma's shared
+  OSD preference, plus the native maximum-volume preference.
+- Fix empty panel balloons by giving their clipping viewport the available width,
+  avoid competing hover highlights and duplicate control-centre tile labels.
 - Align the fullscreen menu's close control with one chrome gutter on the top
   and the side edge. The gutter is expressed in theme units and widens with the
   surface, so the control keeps the same distance from both edges instead of
@@ -1228,7 +1125,6 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   applying glyph. Dock-icon badges keep their existing placement.
 - Make the top panel's **Hide automatically** mode slide away and reveal from
   the top edge using the dock's auto-hide behavior.
-
 - Restore focus to the trigger after a top-panel popup closes with Escape or an
   outside press. The restore now runs after the overlay finishes its own close
   focus handling and no longer rejects the enabled trigger just because its
@@ -1314,6 +1210,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Security
 
+- Protect unreadable, corrupted, oversized, future-version, and empty
+  settings profiles from being overwritten by defaults across edits and soft
+  reloads (while allowing an empty file to migrate from a valid legacy
+  `punchi-shell.json`), and preserve existing custom dock containers by
+  normalizing only incompatible legacy icon paths to `"folder"` during restore.
 - Require user ownership and non-symlink checks in `scripts-user/restore-kde.sh`
   and runtime lock cleanup before reading `instance.path` or executing a
   window-state backend, harden desktop-entry `Exec` quoting and temporary-file

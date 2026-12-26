@@ -37,7 +37,13 @@ def main():
         return 1
     if result.returncode and not actual:
         return result.returncode
-    print(f'QML lint: {len(actual)} documented upstream metadata warnings; no new diagnostics.')
+    stale = [item for item in expected if item not in actual]
+    if stale:
+        print(f'QML lint: {len(actual)} documented upstream metadata warnings; '
+              f'{len(stale)} version-dependent allowlist entry/entries not emitted on this host; '
+              'no new diagnostics.')
+    else:
+        print(f'QML lint: {len(actual)} documented upstream metadata warnings; no new diagnostics.')
     return 0
 
 

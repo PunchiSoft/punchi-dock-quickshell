@@ -95,8 +95,9 @@ configured, **Always show** pins it even for a single layout, and **Hidden**
 removes it. Left-clicking opens the layout-selection balloon with `kcm_keyboard`
 access; middle-click and wheel scroll cycle layouts directly. Covered by
 `keyboard_layout_control` (private D-Bus mock), `kde_tool_launcher`,
-`adapter_contract`, `PanelItems`, and `ClockBalloon` tests; keyboard lock
-indicators, input-method switching, and dwell clicking remain planned.
+`adapter_contract`, `PanelItems`, and `ClockBalloon` tests; input-method
+switching and dwell clicking remain planned (keyboard lock indicators are
+implemented below).
 
 ### KDE Connect (Implemented)
 

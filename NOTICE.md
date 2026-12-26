@@ -36,8 +36,10 @@ bundled.
 Quickshell is an external runtime dependency:
 <https://quickshell.org/>. The project does not bundle or fork it.
 
-The native edge sensor uses protocol descriptions from KDE
-`plasma-wayland-protocols` (`kde-screen-edge-v1.xml`, MIT-CMU), wlr-protocols
+The native edge sensor and window-state helper use protocol descriptions from
+KDE `plasma-wayland-protocols` (`kde-screen-edge-v1.xml`, MIT-CMU;
+`plasma-window-management.xml`, Copyright 2013-2014 Pier Luigi Fiorini,
+LGPL-2.1-or-later), wlr-protocols
 (`wlr-layer-shell-unstable-v1.xml`, its permissive license), and Wayland protocols
 (`xdg-shell.xml`, its MIT-style license). Their complete upstream copyright and
 license notices remain in `adapters/kde/protocols/`. Generated bindings are build
