@@ -143,7 +143,7 @@ private slots:
         {
             NightLightControl control;
             control.setMonitoring(true);
-            QVERIFY(control.available());
+            QTRY_VERIFY(control.available());
             QVERIFY(!control.enabled());
             QCOMPARE(control.strength(), 36);
 
@@ -175,7 +175,7 @@ private slots:
             QTRY_COMPARE(mockKWin.reconfigureCalls, 2);
             QTRY_VERIFY(!control.busy());
             QCOMPARE(control.strength(), 49);
-            QCOMPARE(control.currentTemperature(), 3800);
+            QTRY_COMPARE(control.currentTemperature(), 3800);
 
             {
                 auto cfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
@@ -205,7 +205,7 @@ private slots:
             QVERIFY(control.setEnabled(true));
             QTRY_COMPARE(mockKWin.reconfigureCalls, 5);
             QTRY_VERIFY(!control.busy());
-            QVERIFY(control.inhibited());
+            QTRY_VERIFY(control.inhibited());
             QVERIFY(!control.setInhibited(false));
             QVERIFY(control.inhibited());
 

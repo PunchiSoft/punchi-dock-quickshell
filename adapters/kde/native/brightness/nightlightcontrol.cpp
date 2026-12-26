@@ -67,6 +67,7 @@ void NightLightControl::setMonitoring(bool monitoring)
                 this);
             connect(m_watcher, &QDBusServiceWatcher::serviceRegistered, this, &NightLightControl::refresh);
             connect(m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this]() {
+                ++m_refreshGeneration;
                 m_available = false;
                 m_enabled = false;
                 m_running = false;
@@ -93,6 +94,7 @@ void NightLightControl::setMonitoring(bool monitoring)
         readConfiguration();
         refresh();
     } else {
+        ++m_refreshGeneration;
         m_bus.disconnect(kService, kPath, kPropsInterface, QStringLiteral("PropertiesChanged"),
             this, SLOT(onPropertiesChanged(QString,QVariantMap,QStringList)));
         stopPreview();
@@ -118,31 +120,40 @@ void NightLightControl::readConfiguration()
 
 void NightLightControl::refresh()
 {
-    if (!m_monitoring)
+    if (!m_monitoring || !m_bus.isConnected())
         return;
     readConfiguration();
+    const quint64 generation = ++m_refreshGeneration;
     QDBusMessage call = QDBusMessage::createMethodCall(kService, kPath, kPropsInterface, QStringLiteral("GetAll"));
+    call.setAutoStartService(false);
     call << kInterface;
-    QDBusReply<QVariantMap> reply = m_bus.call(call);
-    if (!reply.isValid()) {
-        m_available = false;
-        emit stateChanged();
-        return;
-    }
-    const QVariantMap props = reply.value();
-    m_available = props.value(QStringLiteral("available"), false).toBool();
-    m_enabled = props.value(QStringLiteral("enabled"), false).toBool();
-    m_running = props.value(QStringLiteral("running"), false).toBool();
-    m_inhibited = props.value(QStringLiteral("inhibited"), false).toBool();
-    m_currentTemperature = qBound(kMinimumTemperature,
-        props.value(QStringLiteral("currentTemperature"), kMaximumTemperature).toInt(),
-        kMaximumTemperature);
-    m_targetTemperature = qBound(kMinimumTemperature,
-        props.value(QStringLiteral("targetTemperature"), kMaximumTemperature).toInt(),
-        kMaximumTemperature);
-    if (props.contains(QStringLiteral("mode")))
-        m_mode = qBound(kConstantMode, props.value(QStringLiteral("mode")).toInt(), kDarkLightMode);
-    emit stateChanged();
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(call, 1500), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, generation](QDBusPendingCallWatcher *finished) {
+            finished->deleteLater();
+            if (generation != m_refreshGeneration || !m_monitoring)
+                return;
+            QDBusPendingReply<QVariantMap> reply = *finished;
+            if (!reply.isValid()) {
+                m_available = false;
+                emit stateChanged();
+                return;
+            }
+            const QVariantMap props = reply.value();
+            m_available = props.value(QStringLiteral("available"), false).toBool();
+            m_enabled = props.value(QStringLiteral("enabled"), false).toBool();
+            m_running = props.value(QStringLiteral("running"), false).toBool();
+            m_inhibited = props.value(QStringLiteral("inhibited"), false).toBool();
+            m_currentTemperature = qBound(kMinimumTemperature,
+                props.value(QStringLiteral("currentTemperature"), kMaximumTemperature).toInt(),
+                kMaximumTemperature);
+            m_targetTemperature = qBound(kMinimumTemperature,
+                props.value(QStringLiteral("targetTemperature"), kMaximumTemperature).toInt(),
+                kMaximumTemperature);
+            if (props.contains(QStringLiteral("mode")))
+                m_mode = qBound(kConstantMode, props.value(QStringLiteral("mode")).toInt(), kDarkLightMode);
+            emit stateChanged();
+        });
 }
 
 void NightLightControl::onPropertiesChanged(const QString &interfaceName,
@@ -226,18 +237,34 @@ bool NightLightControl::setMode(int mode)
 
 bool NightLightControl::setInhibited(bool inhibit)
 {
-    if (!m_available)
+    if (!m_available || !m_bus.isConnected())
         return false;
     if (inhibit) {
-        if (m_hasOwnedCookie)
+        if (m_hasOwnedCookie || m_inhibitPending)
             return true;
+        m_inhibitPending = true;
         QDBusMessage call = QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("inhibit"));
-        QDBusReply<quint32> reply = m_bus.call(call);
-        if (!reply.isValid())
-            return false;
-        m_ownedCookie = reply.value();
-        m_hasOwnedCookie = true;
-        refresh();
+        call.setAutoStartService(false);
+        auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(call, 1500), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this](QDBusPendingCallWatcher *finished) {
+                finished->deleteLater();
+                m_inhibitPending = false;
+                QDBusPendingReply<quint32> reply = *finished;
+                if (!reply.isValid())
+                    return;
+                if (!m_monitoring) {
+                    QDBusMessage release = QDBusMessage::createMethodCall(
+                        kService, kPath, kInterface, QStringLiteral("uninhibit"));
+                    release.setAutoStartService(false);
+                    release << reply.value();
+                    m_bus.send(release);
+                    return;
+                }
+                m_ownedCookie = reply.value();
+                m_hasOwnedCookie = true;
+                refresh();
+            });
         return true;
     }
     if (!m_hasOwnedCookie)
@@ -295,9 +322,10 @@ void NightLightControl::requestKWinReconfigure()
     if (!m_bus.isConnected())
         return;
     setBusy(true);
-    const QDBusMessage call = QDBusMessage::createMethodCall(
+    QDBusMessage call = QDBusMessage::createMethodCall(
         kService, kKWinPath, kKWinInterface, QStringLiteral("reconfigure"));
-    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(call), this);
+    call.setAutoStartService(false);
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(call, 2000), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
         [this](QDBusPendingCallWatcher *finishedWatcher) {
             finishedWatcher->deleteLater();
@@ -311,8 +339,9 @@ void NightLightControl::releaseOwnedCookie()
     if (!m_hasOwnedCookie)
         return;
     QDBusMessage call = QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("uninhibit"));
+    call.setAutoStartService(false);
     call << m_ownedCookie;
-    m_bus.call(call, QDBus::NoBlock);
+    m_bus.send(call);
     m_hasOwnedCookie = false;
     m_ownedCookie = 0;
 }

@@ -472,6 +472,15 @@ if(BUILD_TESTING)
     add_test(NAME night_light_control COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:night_light_control_test>)
     set_tests_properties(night_light_control PROPERTIES TIMEOUT 45)
+    add_executable(screen_brightness_control_test tests/screen_brightness_control_test.cpp
+        adapters/kde/native/brightness/screenbrightnesscontrol.cpp
+        adapters/kde/native/brightness/keyboardbrightnesscontrol.cpp)
+    target_include_directories(screen_brightness_control_test PRIVATE ${CMAKE_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/adapters/kde/native)
+    target_link_libraries(screen_brightness_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
+    add_test(NAME screen_brightness_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:screen_brightness_control_test>)
+    set_tests_properties(screen_brightness_control PROPERTIES TIMEOUT 45)
     add_executable(holiday_provider_test tests/holiday_provider_test.cpp
         adapters/kde/native/calendar/holidayprovider.cpp)
     target_include_directories(holiday_provider_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -865,6 +874,7 @@ if(BUILD_TESTING)
         kwin_minimize_effect
         kwin_tiling_editor
         virtual_desktop_control
+        screen_brightness_control
         holiday_provider
         keyboard_layout_control
         kde_connect_control
