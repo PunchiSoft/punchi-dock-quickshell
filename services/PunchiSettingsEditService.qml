@@ -76,31 +76,108 @@ QtObject {
         target: root.settings
         function onLanguageModeChanged() { root.synchronize() }
         function onDownloadsViewChanged() { root.synchronize() }
+        function onContainersChanged() { root.synchronize() }
         function onDockEdgeChanged() { root.synchronize() }
         function onEdgeMarginChanged() { root.synchronize() }
         function onPanelModeChanged() { root.synchronize() }
-        function onSizePercentChanged() { root.synchronize() }
-        function onMaximumIconScaleChanged() { root.synchronize() }
-        function onMagnificationEnabledChanged() { root.synchronize() }
-        function onWindowPreviewGeometryChanged() { root.synchronize() }
-        function onReducedMotionChanged() { root.synchronize() }
-        function onBounceEnabledChanged() { root.synchronize() }
+        function onScreenModeChanged() { root.synchronize() }
+        function onSelectedScreensChanged() { root.synchronize() }
+        function onDesktopModeChanged() { root.synchronize() }
+        function onSelectedDesktopsChanged() { root.synchronize() }
+        function onActivityModeChanged() { root.synchronize() }
+        function onSelectedActivitiesChanged() { root.synchronize() }
+        function onRunningMarkersFollowDesktopChanged() { root.synchronize() }
+        function onAvoidInnerEdgeAutoHideChanged() { root.synchronize() }
         function onTopBarEnabledChanged() { root.synchronize() }
+        function onNotificationFallbackEnabledChanged() { root.synchronize() }
+        function onNotificationFallbackHistoryEnabledChanged() { root.synchronize() }
+        function onTopBarVisibilityChanged() { root.synchronize() }
+        function onTopBarOverMenuChanged() { root.synchronize() }
+        function onTopBarScreenModeChanged() { root.synchronize() }
+        function onTopBarSelectedScreensChanged() { root.synchronize() }
+        function onTopBarDesktopModeChanged() { root.synchronize() }
+        function onTopBarSelectedDesktopsChanged() { root.synchronize() }
+        function onTopBarActivityModeChanged() { root.synchronize() }
+        function onTopBarSelectedActivitiesChanged() { root.synchronize() }
+        function onTopBarOpacityChanged() { root.synchronize() }
+        function onTopBarFloatingChanged() { root.synchronize() }
+        function onTopBarFloatingAttachOnContactChanged() { root.synchronize() }
+        function onTopBarHeightChanged() { root.synchronize() }
+        function onTopBarIconSizeChanged() { root.synchronize() }
+        function onTopBarClockTimeFormatChanged() { root.synchronize() }
+        function onTopBarClockDateFormatChanged() { root.synchronize() }
+        function onTopBarClockAlignmentChanged() { root.synchronize() }
+        function onTopBarClockPopupModeChanged() { root.synchronize() }
+        function onTopBarClockShowCpuPillChanged() { root.synchronize() }
+        function onTopBarClockShowMediaPillChanged() { root.synchronize() }
+        function onTopBarClockMediaSpectrumEnabledChanged() { root.synchronize() }
+        function onTopBarClockMediaSpectrumMulticolorChanged() { root.synchronize() }
+        function onTopBarClockMediaArtworkStyleChanged() { root.synchronize() }
+        function onTopBarClockShowWeatherPillChanged() { root.synchronize() }
+        function onTopBarWeatherUnitChanged() { root.synchronize() }
+        function onTopBarWeatherLocationChanged() { root.synchronize() }
+        function onTopBarPowerProfileColorEnabledChanged() { root.synchronize() }
+        function onTopBarPowerSaverColorChanged() { root.synchronize() }
+        function onTopBarBalancedColorChanged() { root.synchronize() }
+        function onTopBarPerformanceColorChanged() { root.synchronize() }
+        function onTopBarThirdPartyTrayEnabledChanged() { root.synchronize() }
         function onTopBarTrayItemModesChanged() { root.synchronize() }
+        function onTopBarShowBatteryPercentageChanged() { root.synchronize() }
+        function onTopBarBrightnessOsdVisibleChanged() { root.synchronize() }
+        function onTopBarCalendarHolidaysEnabledChanged() { root.synchronize() }
+        function onTopBarCalendarHolidayRegionChanged() { root.synchronize() }
         function onTopBarMenuButtonIconChanged() { root.synchronize() }
         function onTopBarMenuButtonShowTextChanged() { root.synchronize() }
         function onTopBarMenuButtonTextChanged() { root.synchronize() }
+        function onControlCenterKeepOpenChanged() { root.synchronize() }
+        function onControlCenterPinnedAppsChanged() { root.synchronize() }
+        function onPanelItemModesChanged() { root.synchronize() }
+        function onPanelShowAllChanged() { root.synchronize() }
+        function onControlCenterLayoutChanged() { root.synchronize() }
+        function onControlCenterItemModesChanged() { root.synchronize() }
+        function onControlCenterShowAllChanged() { root.synchronize() }
         function onControlCenterModeChanged() { root.synchronize() }
         function onControlCenterCustomChanged() { root.synchronize() }
         function onControlCenterScaleChanged() { root.synchronize() }
+        function onSizePercentChanged() { root.synchronize() }
+        function onMagnificationEnabledChanged() { root.synchronize() }
+        function onWindowPreviewGeometryChanged() { root.synchronize() }
+        function onWindowPreviewShowArrowsChanged() { root.synchronize() }
+        function onReducedMotionChanged() { root.synchronize() }
+        function onBounceEnabledChanged() { root.synchronize() }
+        function onWindowMinimizeReactionChanged() { root.synchronize() }
+        function onMaximumIconScaleChanged() { root.synchronize() }
+        function onPinnedIdsChanged() { root.synchronize() }
+        function onIconOverridesChanged() { root.synchronize() }
         function onRecentApplicationsEnabledChanged() { root.synchronize() }
         function onRecentApplicationsCountChanged() { root.synchronize() }
         function onRecentApplicationsPresentationChanged() { root.synchronize() }
         function onRecentApplicationsContainerLayoutChanged() { root.synchronize() }
-        function onPinnedIdsChanged() { root.synchronize() }
-        function onContainersChanged() { root.synchronize() }
+        function onUpdateBadgeEnabledChanged() { root.synchronize() }
+        function onPopupScaleChanged() { root.synchronize() }
+        function onPopupIconSizeChanged() { root.synchronize() }
+        function onPopupListIconSizeChanged() { root.synchronize() }
+        function onPopupFanIconSizeChanged() { root.synchronize() }
+        function onPopupFanRowLimitChanged() { root.synchronize() }
+        function onPopupFanRowAngleChanged() { root.synchronize() }
+        function onPopupFanSpeedPercentChanged() { root.synchronize() }
+        function onPopupHeightPercentChanged() { root.synchronize() }
+        function onMenuBackgroundOpacityChanged() { root.synchronize() }
+        function onMenuBackgroundBlurEnabledChanged() { root.synchronize() }
+        function onMenuShowDistributionNameChanged() { root.synchronize() }
+        function onMenuPresentationChanged() { root.synchronize() }
+        function onMenuApplicationOrderChanged() { root.synchronize() }
+        function onMenuShowScrollBarChanged() { root.synchronize() }
+        function onMenuShowLabelsChanged() { root.synchronize() }
+        function onMenuShowDockChanged() { root.synchronize() }
         // The dock writes this switch live from its context menu.
         function onMenuShowDockButtonChanged() { root.synchronize() }
+        function onMenuIconScaleChanged() { root.synchronize() }
+        function onMenuCloseButtonPositionChanged() { root.synchronize() }
+        function onMenuShortcutChanged() { root.synchronize() }
+        function onMenuIgnoreShortcutInFullscreenChanged() { root.synchronize() }
+        function onMenuHoverAnimationChanged() { root.synchronize() }
+        function onMenuTextShadowChanged() { root.synchronize() }
         // A bulk restore emits one notification after every property settled.
         function onProfileApplied() { root.synchronize() }
     }
