@@ -21,6 +21,7 @@ Window {
     // editor button disabled in tests that do not provide one.
     property var tilingEditor: null
     property var minimizeEffectController: null
+    property var memoryControl: null
     readonly property bool hasPendingChanges: editor.dirty
         || (autostart !== null && autostart.dirty)
     // The settings view builds every page at once. Load it on the first open so
@@ -107,7 +108,12 @@ Window {
         id: viewReleaseTimer
         interval: 1000
         repeat: false
-        onTriggered: if (!root.visible && root.viewRequested) root.viewRequested = false
+        onTriggered: {
+            if (!root.visible && root.viewRequested) {
+                root.viewRequested = false
+                if (root.memoryControl) root.memoryControl.scheduleTrim(1500)
+            }
+        }
     }
     onVisibleChanged: {
         // A compositor hide may not go through onClosing; never leave the dock
