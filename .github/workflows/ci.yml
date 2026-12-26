@@ -13,7 +13,8 @@ on:
     paths-ignore:
       - '*.md'
       - '**/*.md'
-      - 'assets/**'
+      - 'assets/demo/**'
+      - 'assets/screenshots/**'
       - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 

@@ -93,8 +93,8 @@ existing_registration_root() {
     executable="$(sed -n 's/^Exec="\(.*\)"$/\1/p' "$registration" | head -n 1)"
     [[ -n "$executable" ]] || return 1
     case "$executable" in
-        */build/punchi-window-state)
-            root="${executable%/build/punchi-window-state}"
+        */build/punchi-window-state|*/build/dev/punchi-window-state|*/build/build-*/punchi-window-state)
+            root="${executable%/build/*}"
             ;;
         *)
             return 1

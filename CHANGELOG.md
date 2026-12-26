@@ -9,6 +9,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Stabilize `folder_container`'s fan emphasis test, isolate `XDG_CONFIG_DIRS`
+  in `run-isolated.py`, wrap the private-bus C++ tests with `run-isolated.py`,
+  add `folder_container` to the nightly stability workflow, narrow CI
+  `paths-ignore` so icon assets trigger builds, log version-dependent unemitted
+  entries in `validate-qml.py`, and detect `build/dev` and `build/build-*`
+  registrations in `scripts-user/start.sh`.
 - Observe every editable settings key in both `PunchiSettingsStore` and
   `PunchiSettingsEditService` (103/103 keys, closing 17 missing persistence
   handlers and 77 missing live-sync handlers), backed by the new
