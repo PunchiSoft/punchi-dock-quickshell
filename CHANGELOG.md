@@ -9,6 +9,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ## Unreleased
 
+- Schedule the existing idle heap trim after the Settings view unloads so
+  closing Settings releases freed pages on the same lifecycle as the menu and
+  top panel.
 - Protect unreadable, corrupted, oversized, future-version, and empty
   settings profiles from being overwritten by defaults across edits and soft
   reloads (while allowing an empty file to migrate from a valid legacy
