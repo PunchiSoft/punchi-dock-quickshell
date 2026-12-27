@@ -1169,8 +1169,13 @@ def check_build_failure_log(root: Path) -> None:
         home = Path(temporary)
         fake_bin = home / 'bin'
         fake_bin.mkdir()
+        cmake_args = home / 'cmake-args.txt'
         fake_cmake = fake_bin / 'cmake'
-        fake_cmake.write_text('#!/usr/bin/env bash\nprintf "simulated compiler failure\\n" >&2\nexit 1\n')
+        fake_cmake.write_text(
+            '#!/usr/bin/env bash\n'
+            f'printf "%s\\n" "$*" > {shlex.quote(str(cmake_args))}\n'
+            'printf "simulated compiler failure\\n" >&2\n'
+            'exit 1\n')
         fake_cmake.chmod(0o755)
         environment = os.environ.copy()
         environment.update({
@@ -1193,6 +1198,8 @@ def check_build_failure_log(root: Path) -> None:
             cwd=root, env=environment, capture_output=True, text=True,
             check=False, timeout=30)
         assert result.returncode == 0, result.stdout + result.stderr
+        assert cmake_args.is_file() and '-DBUILD_TESTING=OFF' in cmake_args.read_text(), \
+            cmake_args.read_text() if cmake_args.is_file() else 'cmake was not invoked'
         logs = list((home / 'Documents').glob('punchi-dock-quickshell-setup-*.log'))
         assert len(logs) == 1, logs
         assert 'simulated compiler failure' in logs[0].read_text()

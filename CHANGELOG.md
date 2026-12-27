@@ -947,6 +947,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Configure user setup builds with `-DBUILD_TESTING=OFF` so `setup.sh` builds
+  only runtime artifacts instead of the C++ test suite.
 - Resolve notification and window-activation `desktop-entry` hints through
   `IdentityCache` with case-insensitive matching so apps reporting short or
   differently-cased IDs focus their open window reliably, and reword the
