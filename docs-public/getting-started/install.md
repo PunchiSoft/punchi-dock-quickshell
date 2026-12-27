@@ -276,7 +276,8 @@ release.
 - A C++17 compiler
 - Extra CMake Modules
 - Qt 6 Base, Declarative and Tools development files
-- KF6 KIO, Service, CoreAddons, Config, GlobalAccel and WindowSystem development files
+- KF6 KIO, Service, CoreAddons, Config, GlobalAccel, WindowSystem and Holidays development files
+- Optional: PipeWire (`libpipewire-0.3`) development files for the audio spectrum and camera monitor
 - Plasma Activities and Plasma Activities Stats development files
 - Wayland client development files, scanner and protocols
 

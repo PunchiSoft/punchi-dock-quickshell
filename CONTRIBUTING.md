@@ -2,8 +2,8 @@
 
 Read [AGENTS.md](AGENTS.md) first; it is canonical for this repository. Use
 English and keep each change scoped to one concrete behavior or responsibility.
-Punchi Dock Quickshell is alpha software: behavior, configuration and native APIs
-may change without migration.
+Punchi Dock Quickshell is beta software (`0.2.0-beta.1` prepared): behavior,
+configuration and native APIs may still change before `1.0.0`.
 
 ## Before you start
 
@@ -67,6 +67,7 @@ pull request description.
 | `services/` | data and coordination | visual items |
 | `adapters/kde/` | the KDE boundary: QML adapters, `native/` C++ grouped by domain, `protocols/`, `window-state/` | dock surfaces |
 | `config/` | settings schema, defaults and shared design metrics | persistence side effects |
+| `translations/` | Qt Linguist translation catalogs (`es`, `pt_BR`, `de`) | generated `.qm` files |
 | `tests/` | every CTest entry; see [tests/README.md](tests/README.md) | shipped QML |
 | `scripts-user/` | reversible user entry points and their `lib/` | developer-only tooling |
 | `scripts-dev/` | developer tooling; see [scripts-dev/README.md](scripts-dev/README.md) | runtime dependencies |
@@ -124,9 +125,9 @@ cmake --build --preset dev
 ctest --preset headless
 ```
 
-`ctest --preset headless` selects the `unit` and `qml` labels (including the 14
+`ctest --preset headless` selects the `unit` and `qml` labels (including the 15
 offscreen Quickshell probes) and needs no graphical session. The complete graph
-adds the four `session` probes, which require a live KDE Plasma/KWin Wayland
+adds the five `session` probes, which require a live KDE Plasma/KWin Wayland
 session:
 
 ```bash
@@ -152,7 +153,7 @@ dependency; the CI job installs it and runs the same command.
 
 - `.editorconfig` and `.clang-format` record the shared style; existing files are
   not reformatted to satisfy them.
-- CI runs `scripts-dev/ci-headless.sh` on Fedora 44: `ruff check`, then the
+- CI runs `scripts-dev/ci-headless.sh` on Fedora 45: `ruff check`, then the
   `unit` and `qml` labels. A green CI run is not desktop validation.
 - A pull request that only edits Markdown, `assets/` or the issue templates
   skips that graph and runs `.github/workflows/docs.yml` instead, which checks

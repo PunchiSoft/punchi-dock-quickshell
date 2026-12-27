@@ -7394,4 +7394,283 @@
             <translation>Você também pode percorrer as janelas com a rodinha do mouse ou com dois dedos.</translation>
         </message>
     </context>
+  <context>
+    <name>CameraMonitorControl</name>
+    <message>
+      <source>%1 cameras in use</source>
+      <translation>%1 câmeras em uso</translation>
+    </message>
+    <message>
+      <source>%1 cameras · Idle</source>
+      <translation>%1 câmeras · Ociosas</translation>
+    </message>
+    <message>
+      <source>%1 in use</source>
+      <translation>%1 em uso</translation>
+    </message>
+    <message>
+      <source>%1 · Idle</source>
+      <translation>%1 · Ociosa</translation>
+    </message>
+    <message>
+      <source>Camera %1</source>
+      <translation>Câmera %1</translation>
+    </message>
+    <message>
+      <source>Camera in use</source>
+      <translation>Câmera em uso</translation>
+    </message>
+    <message>
+      <source>Camera monitor unavailable</source>
+      <translation>Monitor de câmera indisponível</translation>
+    </message>
+    <message>
+      <source>Idle</source>
+      <translation>Ociosa</translation>
+    </message>
+    <message>
+      <source>In use</source>
+      <translation>Em uso</translation>
+    </message>
+    <message>
+      <source>No cameras detected</source>
+      <translation>Nenhuma câmera detectada</translation>
+    </message>
+    <message>
+      <source>Standby</source>
+      <translation>Em espera</translation>
+    </message>
+    <message>
+      <source>Starting…</source>
+      <translation>Iniciando…</translation>
+    </message>
+    <message>
+      <source>Unavailable</source>
+      <translation>Indisponível</translation>
+    </message>
+  </context>
+  <context>
+    <name>DesktopLauncher</name>
+    <message>
+      <source>Wayland activation request timed out</source>
+      <translation>Tempo esgotado ao solicitar ativação no Wayland</translation>
+    </message>
+    <message>
+      <source>Wayland activation token was unavailable</source>
+      <translation>Token de ativação do Wayland indisponível</translation>
+    </message>
+  </context>
+  <context>
+    <name>InhibitionLease</name>
+    <message>
+      <source>Manual sleep and screen lock inhibition</source>
+      <translation>Inibição manual de suspensão e bloqueio de tela</translation>
+    </message>
+  </context>
+  <context>
+    <name>KdeConnectControl</name>
+    <message>
+      <source>%1 connected</source>
+      <translation>%1 conectados</translation>
+    </message>
+    <message>
+      <source>No connected devices</source>
+      <translation>Nenhum dispositivo conectado</translation>
+    </message>
+  </context>
+  <context>
+    <name>KeyboardLocksControl</name>
+    <message>
+      <source>%1 active</source>
+      <translation>%1 ativo</translation>
+    </message>
+    <message>
+      <source>Caps Lock on</source>
+      <translation>Caps Lock ativado</translation>
+    </message>
+    <message>
+      <source>Keyboard lock LEDs unavailable</source>
+      <translation>LEDs de bloqueio do teclado indisponíveis</translation>
+    </message>
+    <message>
+      <source>Locks off</source>
+      <translation>Bloqueios desativados</translation>
+    </message>
+    <message>
+      <source>Num Lock on</source>
+      <translation>Num Lock ativado</translation>
+    </message>
+  </context>
+  <context>
+    <name>MenuShortcut</name>
+    <message>
+      <source>Open or close the menu</source>
+      <translation>Abrir ou fechar o menu</translation>
+    </message>
+  </context>
+  <context>
+    <name>PlasmaVaultControl</name>
+    <message>
+      <source>%1 vaults (all locked)</source>
+      <translation>%1 cofres (todos bloqueados)</translation>
+    </message>
+    <message>
+      <source>%1 vaults unlocked</source>
+      <translation>%1 cofres desbloqueados</translation>
+    </message>
+    <message>
+      <source>1 vault (locked)</source>
+      <translation>1 cofre (bloqueado)</translation>
+    </message>
+    <message>
+      <source>1 vault unlocked</source>
+      <translation>1 cofre desbloqueado</translation>
+    </message>
+    <message>
+      <source>Creating…</source>
+      <translation>Criando…</translation>
+    </message>
+    <message>
+      <source>Device missing</source>
+      <translation>Dispositivo ausente</translation>
+    </message>
+    <message>
+      <source>Error</source>
+      <translation>Erro</translation>
+    </message>
+    <message>
+      <source>Locked</source>
+      <translation>Bloqueado</translation>
+    </message>
+    <message>
+      <source>Locking…</source>
+      <translation>Bloqueando…</translation>
+    </message>
+    <message>
+      <source>No vaults configured</source>
+      <translation>Nenhum cofre configurado</translation>
+    </message>
+    <message>
+      <source>Not initialized</source>
+      <translation>Não inicializado</translation>
+    </message>
+    <message>
+      <source>Plasma Vault unavailable</source>
+      <translation>Cofre do Plasma indisponível</translation>
+    </message>
+    <message>
+      <source>Removed</source>
+      <translation>Removido</translation>
+    </message>
+    <message>
+      <source>Removing…</source>
+      <translation>Removendo…</translation>
+    </message>
+    <message>
+      <source>Unlocked</source>
+      <translation>Desbloqueado</translation>
+    </message>
+    <message>
+      <source>Unlocking…</source>
+      <translation>Desbloqueando…</translation>
+    </message>
+  </context>
+  <context>
+    <name>PrinterControl</name>
+    <message>
+      <source>%1 active jobs</source>
+      <translation>%1 trabalhos ativos</translation>
+    </message>
+    <message>
+      <source>%1 printers ready</source>
+      <translation>%1 impressoras prontas</translation>
+    </message>
+    <message>
+      <source>1 active job</source>
+      <translation>1 trabalho ativo</translation>
+    </message>
+    <message>
+      <source>1 printer ready</source>
+      <translation>1 impressora pronta</translation>
+    </message>
+    <message>
+      <source>Aborted</source>
+      <translation>Abortado</translation>
+    </message>
+    <message>
+      <source>CUPS unavailable</source>
+      <translation>CUPS indisponível</translation>
+    </message>
+    <message>
+      <source>Canceled</source>
+      <translation>Cancelado</translation>
+    </message>
+    <message>
+      <source>Completed</source>
+      <translation>Concluído</translation>
+    </message>
+    <message>
+      <source>Could not connect to CUPS.</source>
+      <translation>Não foi possível conectar ao CUPS.</translation>
+    </message>
+    <message>
+      <source>Failed to cancel print job.</source>
+      <translation>Falha ao cancelar o trabalho de impressão.</translation>
+    </message>
+    <message>
+      <source>Held</source>
+      <translation>Retido</translation>
+    </message>
+    <message>
+      <source>Idle</source>
+      <translation>Ociosa</translation>
+    </message>
+    <message>
+      <source>No printers</source>
+      <translation>Nenhuma impressora</translation>
+    </message>
+    <message>
+      <source>Paused</source>
+      <translation>Pausada</translation>
+    </message>
+    <message>
+      <source>Pending</source>
+      <translation>Pendente</translation>
+    </message>
+    <message>
+      <source>Print job #%1</source>
+      <translation>Trabalho de impressão #%1</translation>
+    </message>
+    <message>
+      <source>Printer attention</source>
+      <translation>Impressora requer atenção</translation>
+    </message>
+    <message>
+      <source>Printing</source>
+      <translation>Imprimindo</translation>
+    </message>
+    <message>
+      <source>Printing service is unavailable.</source>
+      <translation>O serviço de impressão está indisponível.</translation>
+    </message>
+    <message>
+      <source>Stopped</source>
+      <translation>Parada</translation>
+    </message>
+  </context>
+  <context>
+    <name>ThemeModeControl</name>
+    <message>
+      <source>Failed to launch plasma-apply-lookandfeel</source>
+      <translation>Falha ao iniciar plasma-apply-lookandfeel</translation>
+    </message>
+    <message>
+      <source>plasma-apply-lookandfeel failed</source>
+      <translation>plasma-apply-lookandfeel falhou</translation>
+    </message>
+    <message>
+      <source>plasma-apply-lookandfeel timed out</source>
+      <translation>Tempo esgotado de plasma-apply-lookandfeel</translation>
+    </message>
+  </context>
 </TS>

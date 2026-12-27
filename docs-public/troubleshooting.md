@@ -4,8 +4,8 @@ Known limits, expected warnings and the recovery paths that leave Plasma running
 
 ## Known limitations
 
-- Alpha software: behavior, configuration and native APIs may change without
-  migration.
+- Beta software (`0.2.0-beta.1` prepared, not yet published): behavior,
+  configuration and native APIs may still change before `1.0.0`.
 - Quickshell 0.3.0 logs one harmless `WARN: QSettings::value: Empty key passed`
   at startup in some distributions, including Debian 13. It appears before the shell
   loads and with an empty configuration, so this project does not produce it; it
@@ -15,12 +15,13 @@ Known limits, expected warnings and the recovery paths that leave Plasma running
   the runtime limit is Quickshell: where it is available the dock is a candidate,
   and openSUSE is the case that needs an extra repository because its own
   repositories do not carry the package.
-- Fedora 44 with KDE Plasma 6.7.5 and KWin 6.7.5 on Wayland, checked 2026-10-20, is
-  the primary validated environment. Arch Linux and Debian 13.7 KDE have passed a
-  build and initial-start test; prolonged-use and full visual validation remain
-  pending.
-- English UI only for now; [README.es.md](../README.es.md) is a documentation
-  translation.
+- Fedora 45 with KDE Plasma 6.8.4, KWin 6.8.4, Qt 6.12.1 and Quickshell 0.2.1 on
+  Wayland is the primary validated environment. Arch Linux and Debian 13.7 KDE
+  have passed build and initial-start checks; prolonged-use and full visual
+  validation remain pending.
+- Runtime UI catalogs cover English source strings plus Latin American Spanish
+  (`es`), Brazilian Portuguese (`pt_BR`) and German (`de`);
+  [README.es.md](../README.es.md) is the Spanish landing-page translation.
 - Source and CMake prefix installs only; no RPM/DEB packages, tags or release
   binaries.
 - Window activation, media transport and KWin cursor feedback still need broader

@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - name: Repeat the interaction tests
         env:
-          PUNCHI_CTEST_REGEX: application_media|application_items|dock_components
+          PUNCHI_CTEST_REGEX: application_media|application_items|dock_components|folder_container
           PUNCHI_CTEST_REPEAT: until-fail:10
         run: >-
           docker run --rm --volume "$PWD:/src" --workdir /src

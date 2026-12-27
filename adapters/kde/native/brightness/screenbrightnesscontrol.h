@@ -5,16 +5,16 @@
 #include <QHash>
 #include <QObject>
 #include <QSet>
+#include <QStringList>
 #include <QTimer>
 #include <QVariantList>
-#include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
 class QDBusServiceWatcher;
 
 // PowerDevil screen-brightness boundary. PowerDevil owns the backlight and DDC
 // paths; the panel only reads the per-display properties and asks it to set a
-// value inside the reported range. No generic sysfs write exists here.
+// value inside the reported range asynchronously without blocking the GUI loop.
 class ScreenBrightnessControl : public QObject
 {
     Q_OBJECT
@@ -68,12 +68,13 @@ private:
     void subscribeController();
     void subscribeDisplay(const QString &path);
     void rebuild();
-    QStringList displayNames() const;
-    QVariantMap displayProperties(const QString &displayId) const;
-    int readBrightness(const QString &displayId) const;
+    void queryDisplays(quint64 generation, const QStringList &names);
+    void publishDisplays(const QVariantList &next);
     QVariantMap findDisplay(const QString &displayId) const;
     void setPending(bool pending);
+    void updatePendingState();
     void writeDisplay(const QString &displayId, int percent);
+    void readBackBrightness(const QString &displayId, int percent, int target, int maximum);
     void finishOperation(const QString &displayId, int percent, bool success,
         const QString &error);
     void setAvailable(bool available);
@@ -87,6 +88,8 @@ private:
     QTimer m_commitTimer;
     QHash<QString, int> m_requested;
     QVariantList m_displays;
+    quint64 m_rebuildGeneration = 0;
+    int m_inFlightWrites = 0;
     bool m_monitoring = false;
     bool m_showOsd = true;
     bool m_available = false;

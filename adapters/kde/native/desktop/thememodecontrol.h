@@ -6,6 +6,7 @@
 #include <QtQml/qqmlregistration.h>
 
 class QProcess;
+class QTimer;
 
 // Global Plasma light/dark look-and-feel toggle backed by kdeglobals and
 // plasma-apply-lookandfeel.
@@ -60,4 +61,5 @@ private:
     QString m_lastError;
     QString m_toolPath;
     QProcess *m_process = nullptr;
+    QTimer *m_timeoutTimer = nullptr;
 };

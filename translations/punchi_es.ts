@@ -7394,4 +7394,283 @@
             <translation>También puedes recorrer las ventanas con la rueda o con dos dedos.</translation>
         </message>
     </context>
+  <context>
+    <name>CameraMonitorControl</name>
+    <message>
+      <source>%1 cameras in use</source>
+      <translation>%1 cámaras en uso</translation>
+    </message>
+    <message>
+      <source>%1 cameras · Idle</source>
+      <translation>%1 cámaras · Inactivas</translation>
+    </message>
+    <message>
+      <source>%1 in use</source>
+      <translation>%1 en uso</translation>
+    </message>
+    <message>
+      <source>%1 · Idle</source>
+      <translation>%1 · Inactiva</translation>
+    </message>
+    <message>
+      <source>Camera %1</source>
+      <translation>Cámara %1</translation>
+    </message>
+    <message>
+      <source>Camera in use</source>
+      <translation>Cámara en uso</translation>
+    </message>
+    <message>
+      <source>Camera monitor unavailable</source>
+      <translation>Monitor de cámara no disponible</translation>
+    </message>
+    <message>
+      <source>Idle</source>
+      <translation>Inactiva</translation>
+    </message>
+    <message>
+      <source>In use</source>
+      <translation>En uso</translation>
+    </message>
+    <message>
+      <source>No cameras detected</source>
+      <translation>No se detectaron cámaras</translation>
+    </message>
+    <message>
+      <source>Standby</source>
+      <translation>En espera</translation>
+    </message>
+    <message>
+      <source>Starting…</source>
+      <translation>Iniciando…</translation>
+    </message>
+    <message>
+      <source>Unavailable</source>
+      <translation>No disponible</translation>
+    </message>
+  </context>
+  <context>
+    <name>DesktopLauncher</name>
+    <message>
+      <source>Wayland activation request timed out</source>
+      <translation>Se agotó el tiempo de espera para activar en Wayland</translation>
+    </message>
+    <message>
+      <source>Wayland activation token was unavailable</source>
+      <translation>No se obtuvo el token de activación de Wayland</translation>
+    </message>
+  </context>
+  <context>
+    <name>InhibitionLease</name>
+    <message>
+      <source>Manual sleep and screen lock inhibition</source>
+      <translation>Inhibición manual de suspensión y bloqueo de pantalla</translation>
+    </message>
+  </context>
+  <context>
+    <name>KdeConnectControl</name>
+    <message>
+      <source>%1 connected</source>
+      <translation>%1 conectados</translation>
+    </message>
+    <message>
+      <source>No connected devices</source>
+      <translation>Sin dispositivos conectados</translation>
+    </message>
+  </context>
+  <context>
+    <name>KeyboardLocksControl</name>
+    <message>
+      <source>%1 active</source>
+      <translation>%1 activo</translation>
+    </message>
+    <message>
+      <source>Caps Lock on</source>
+      <translation>Bloq Mayús activado</translation>
+    </message>
+    <message>
+      <source>Keyboard lock LEDs unavailable</source>
+      <translation>Indicadores de bloqueo de teclado no disponibles</translation>
+    </message>
+    <message>
+      <source>Locks off</source>
+      <translation>Bloqueos desactivados</translation>
+    </message>
+    <message>
+      <source>Num Lock on</source>
+      <translation>Bloq Num activado</translation>
+    </message>
+  </context>
+  <context>
+    <name>MenuShortcut</name>
+    <message>
+      <source>Open or close the menu</source>
+      <translation>Abrir o cerrar el menú</translation>
+    </message>
+  </context>
+  <context>
+    <name>PlasmaVaultControl</name>
+    <message>
+      <source>%1 vaults (all locked)</source>
+      <translation>%1 bóvedas (todas bloqueadas)</translation>
+    </message>
+    <message>
+      <source>%1 vaults unlocked</source>
+      <translation>%1 bóvedas desbloqueadas</translation>
+    </message>
+    <message>
+      <source>1 vault (locked)</source>
+      <translation>1 bóveda (bloqueada)</translation>
+    </message>
+    <message>
+      <source>1 vault unlocked</source>
+      <translation>1 bóveda desbloqueada</translation>
+    </message>
+    <message>
+      <source>Creating…</source>
+      <translation>Creando…</translation>
+    </message>
+    <message>
+      <source>Device missing</source>
+      <translation>Dispositivo no encontrado</translation>
+    </message>
+    <message>
+      <source>Error</source>
+      <translation>Error</translation>
+    </message>
+    <message>
+      <source>Locked</source>
+      <translation>Bloqueada</translation>
+    </message>
+    <message>
+      <source>Locking…</source>
+      <translation>Bloqueando…</translation>
+    </message>
+    <message>
+      <source>No vaults configured</source>
+      <translation>No hay bóvedas configuradas</translation>
+    </message>
+    <message>
+      <source>Not initialized</source>
+      <translation>Sin inicializar</translation>
+    </message>
+    <message>
+      <source>Plasma Vault unavailable</source>
+      <translation>Bóveda de Plasma no disponible</translation>
+    </message>
+    <message>
+      <source>Removed</source>
+      <translation>Eliminada</translation>
+    </message>
+    <message>
+      <source>Removing…</source>
+      <translation>Eliminando…</translation>
+    </message>
+    <message>
+      <source>Unlocked</source>
+      <translation>Desbloqueada</translation>
+    </message>
+    <message>
+      <source>Unlocking…</source>
+      <translation>Desbloqueando…</translation>
+    </message>
+  </context>
+  <context>
+    <name>PrinterControl</name>
+    <message>
+      <source>%1 active jobs</source>
+      <translation>%1 trabajos activos</translation>
+    </message>
+    <message>
+      <source>%1 printers ready</source>
+      <translation>%1 impresoras listas</translation>
+    </message>
+    <message>
+      <source>1 active job</source>
+      <translation>1 trabajo activo</translation>
+    </message>
+    <message>
+      <source>1 printer ready</source>
+      <translation>1 impresora lista</translation>
+    </message>
+    <message>
+      <source>Aborted</source>
+      <translation>Abortado</translation>
+    </message>
+    <message>
+      <source>CUPS unavailable</source>
+      <translation>CUPS no disponible</translation>
+    </message>
+    <message>
+      <source>Canceled</source>
+      <translation>Cancelado</translation>
+    </message>
+    <message>
+      <source>Completed</source>
+      <translation>Completado</translation>
+    </message>
+    <message>
+      <source>Could not connect to CUPS.</source>
+      <translation>No se pudo conectar con CUPS.</translation>
+    </message>
+    <message>
+      <source>Failed to cancel print job.</source>
+      <translation>No se pudo cancelar el trabajo de impresión.</translation>
+    </message>
+    <message>
+      <source>Held</source>
+      <translation>Retenido</translation>
+    </message>
+    <message>
+      <source>Idle</source>
+      <translation>Inactiva</translation>
+    </message>
+    <message>
+      <source>No printers</source>
+      <translation>Sin impresoras</translation>
+    </message>
+    <message>
+      <source>Paused</source>
+      <translation>En pausa</translation>
+    </message>
+    <message>
+      <source>Pending</source>
+      <translation>Pendiente</translation>
+    </message>
+    <message>
+      <source>Print job #%1</source>
+      <translation>Trabajo de impresión #%1</translation>
+    </message>
+    <message>
+      <source>Printer attention</source>
+      <translation>La impresora requiere atención</translation>
+    </message>
+    <message>
+      <source>Printing</source>
+      <translation>Imprimiendo</translation>
+    </message>
+    <message>
+      <source>Printing service is unavailable.</source>
+      <translation>El servicio de impresión no está disponible.</translation>
+    </message>
+    <message>
+      <source>Stopped</source>
+      <translation>Detenida</translation>
+    </message>
+  </context>
+  <context>
+    <name>ThemeModeControl</name>
+    <message>
+      <source>Failed to launch plasma-apply-lookandfeel</source>
+      <translation>No se pudo iniciar plasma-apply-lookandfeel</translation>
+    </message>
+    <message>
+      <source>plasma-apply-lookandfeel failed</source>
+      <translation>plasma-apply-lookandfeel falló</translation>
+    </message>
+    <message>
+      <source>plasma-apply-lookandfeel timed out</source>
+      <translation>Se agotó el tiempo de espera de plasma-apply-lookandfeel</translation>
+    </message>
+  </context>
 </TS>

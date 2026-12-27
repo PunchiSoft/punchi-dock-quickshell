@@ -4,10 +4,13 @@
 #include <KSharedConfig>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTimer>
 
 namespace {
 const QString kFallbackLight = QStringLiteral("org.kde.breeze.desktop");
 const QString kFallbackDark = QStringLiteral("org.kde.breezedark.desktop");
+constexpr int kMaxStderrBytes = 512;
+constexpr int kApplyTimeoutMs = 15000;
 }
 
 ThemeModeControl::ThemeModeControl(QObject *parent)
@@ -17,6 +20,8 @@ ThemeModeControl::ThemeModeControl(QObject *parent)
 
 ThemeModeControl::~ThemeModeControl()
 {
+    if (m_timeoutTimer)
+        m_timeoutTimer->stop();
     if (m_process && m_process->state() != QProcess::NotRunning) {
         m_process->kill();
         m_process->waitForFinished(1000);
@@ -75,19 +80,54 @@ bool ThemeModeControl::toggle()
     if (nextPackage.isEmpty() || m_toolPath.isEmpty())
         return false;
 
+    if (!m_timeoutTimer) {
+        m_timeoutTimer = new QTimer(this);
+        m_timeoutTimer->setSingleShot(true);
+        m_timeoutTimer->setInterval(kApplyTimeoutMs);
+        connect(m_timeoutTimer, &QTimer::timeout, this, [this]() {
+            if (!m_pending)
+                return;
+            if (m_process && m_process->state() != QProcess::NotRunning)
+                m_process->kill();
+            m_pending = false;
+            m_lastError = tr("plasma-apply-lookandfeel timed out");
+            emit pendingChanged();
+            emit stateChanged();
+        });
+    }
+
     if (!m_process) {
         m_process = new QProcess(this);
         connect(m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
             this, [this](int exitCode, QProcess::ExitStatus exitStatus) {
+                if (m_timeoutTimer)
+                    m_timeoutTimer->stop();
+                if (!m_pending)
+                    return;
                 m_pending = false;
                 emit pendingChanged();
                 if (exitStatus == QProcess::NormalExit && exitCode == 0) {
                     m_lastError.clear();
                     refresh();
                 } else {
-                    m_lastError = QString::fromUtf8(m_process->readAllStandardError()).trimmed();
+                    const QByteArray rawError = m_process->readAllStandardError().left(kMaxStderrBytes);
+                    m_lastError = QString::fromUtf8(rawError).trimmed();
                     if (m_lastError.isEmpty())
-                        m_lastError = QStringLiteral("plasma-apply-lookandfeel failed");
+                        m_lastError = tr("plasma-apply-lookandfeel failed");
+                    emit stateChanged();
+                }
+            });
+        connect(m_process, &QProcess::errorOccurred,
+            this, [this](QProcess::ProcessError error) {
+                if (m_timeoutTimer)
+                    m_timeoutTimer->stop();
+                if (!m_pending)
+                    return;
+                if (error == QProcess::FailedToStart || error == QProcess::Crashed
+                        || error == QProcess::Timedout) {
+                    m_pending = false;
+                    m_lastError = tr("Failed to launch plasma-apply-lookandfeel");
+                    emit pendingChanged();
                     emit stateChanged();
                 }
             });
@@ -96,13 +136,7 @@ bool ThemeModeControl::toggle()
     m_lastError.clear();
     m_pending = true;
     emit pendingChanged();
+    m_timeoutTimer->start();
     m_process->start(m_toolPath, {QStringLiteral("-a"), nextPackage});
-    if (!m_process->waitForStarted(1000)) {
-        m_pending = false;
-        m_lastError = QStringLiteral("Failed to launch plasma-apply-lookandfeel");
-        emit pendingChanged();
-        emit stateChanged();
-        return false;
-    }
     return true;
 }

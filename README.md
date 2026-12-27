@@ -187,9 +187,10 @@ install the runtime for the current user. Choose **Try it without installing** t
 run from the checkout without installing anything. Plasma keeps running
 throughout; the project never replaces panels or session services.
 
-Spanish support is partial. Spanish locales share a translation of the setup
-menu and branch picker. The dock interface, command output and detailed help
-are still in English.
+The dock interface ships Latin American Spanish (`es`), Brazilian Portuguese
+(`pt_BR`) and German (`de`) catalogs alongside English source strings, with
+automatic locale detection and live language switching. The setup menu and branch
+picker share a Spanish translation.
 
 Start the dock in the foreground with `./scripts-user/start.sh` and return to a
 plain KDE interface with `./scripts-user/restore-kde.sh`. Full instructions,
@@ -239,7 +240,7 @@ an adapter talks to the desktop, and reactive state flows back.
 
 ```mermaid
 flowchart TD
-    Root["shell.qml"] --> Modules["modules/<br/>dock, menu, recent, folders, settings"]
+    Root["shell.qml"] --> Modules["modules/<br/>dock, topbar, menu, recent, folders, settings"]
     Modules --> Components["components/"]
     Modules --> Services["services/"]
     Services --> Adapters["adapters/kde/"]
@@ -251,8 +252,9 @@ flowchart TD
 The complete map and the dependency direction are in
 [Architecture](docs-public/architecture/overview.md).
 
-English is the source language. Only English fallback strings are supported at
-this stage, and settings update existing surfaces through reactive state.
+English is the source language. Shipped Qt translation catalogs (`es`, `pt_BR`
+and `de`) cover runtime QML, JavaScript and native C++ strings, and settings
+update existing surfaces through reactive state.
 
 ## Author and development assistance
 

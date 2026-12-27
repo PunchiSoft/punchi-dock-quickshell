@@ -46,7 +46,9 @@ punchi_build_worker() {
     fi
 
     punchi_progress_update 8 configure
-    if ! cmake -S "$punchi_project_root" -B "$build_dir" -G Ninja; then
+    # User installs copy only runtime artifacts; developer/CI builds pass
+    # BUILD_TESTING=ON through the `dev` preset.
+    if ! cmake -S "$punchi_project_root" -B "$build_dir" -G Ninja -DBUILD_TESTING=OFF; then
         return 1
     fi
     punchi_progress_update 45 build

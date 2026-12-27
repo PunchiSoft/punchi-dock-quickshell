@@ -29,10 +29,22 @@ import "services"
 ShellRoot {
     PunchiShellSettings { id: settings }
     PunchiSettingsStore { id: store; settings: settings }
+    PersistentProperties {
+        id: generation
+        reloadableId: "store-probe-generation"
+        property int count: 0
+        onLoaded: count += 1
+    }
     IpcHandler {
         target: "store"
         function snapshot(): string {
-            return JSON.stringify({ready: store.ready, settings: settings.snapshot()})
+            return JSON.stringify({ready: store.ready, writeBlocked: store.writeBlocked,
+                blockReason: store.blockReason, generation: generation.count,
+                settings: settings.snapshot()})
+        }
+        function reload(): bool {
+            Quickshell.reload(false)
+            return true
         }
         function setPanelMode(): bool {
             settings.panelItemModes = {wifi: "shown", storage: "hidden"}
@@ -51,6 +63,16 @@ ShellRoot {
             settings.sizePercent = value
             return true
         }
+        function setPreviewArrows(value: bool): bool {
+            settings.windowPreviewShowArrows = value
+            return true
+        }
+        function applyBatch(margin: int, showArrows: bool): bool {
+            const next = settings.snapshot()
+            next.edgeMargin = margin
+            next.windowPreviewShowArrows = showArrows
+            return settings.restore(next)
+        }
     }
 }
 ''')
@@ -58,6 +80,7 @@ ShellRoot {
         profile.mkdir()
         env = os.environ.copy()
         env['PUNCHI_PROFILE_DIR'] = str(profile)
+        env['QS_NO_RELOAD_POPUP'] = '1'
         env.pop('WAYLAND_DISPLAY', None)
         log_path = work / 'runtime.log'
 
@@ -192,6 +215,105 @@ ShellRoot {
         assert current.read_text() == newer, 'A newer profile was overwritten'
         assert 'newer than this build' in log_path.read_text()
 
+        # Future-version protection must survive consecutive soft reloads.
+        with log_path.open('w') as log:
+            process = subprocess.Popen(['qs', '--path', str(config), '--no-color'],
+                                       env=env, stdout=log, stderr=log)
+            try:
+                def wait_for(predicate):
+                    deadline = time.monotonic() + 8
+                    while time.monotonic() < deadline:
+                        if process.poll() is not None:
+                            raise RuntimeError(log_path.read_text())
+                        result = subprocess.run(
+                            ['qs', 'ipc', '--path', str(config), 'call', 'store', 'snapshot'],
+                            capture_output=True, text=True, timeout=3)
+                        if result.returncode == 0:
+                            try:
+                                value = json.loads(result.stdout)
+                            except json.JSONDecodeError:
+                                value = None
+                            if value and value['ready'] and predicate(value):
+                                return value
+                        time.sleep(0.05)
+                    raise RuntimeError(log_path.read_text() + '\nReload protection check timed out.')
+
+                state = wait_for(lambda v: v['generation'] >= 1)
+                assert state['writeBlocked'] is True, state
+                for expected_gen in (2, 3):
+                    subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                                    'store', 'reload'],
+                                   env=env, capture_output=True, text=True,
+                                   check=True, timeout=3)
+                    state = wait_for(lambda v, g=expected_gen: v['generation'] >= g)
+                    assert state['writeBlocked'] is True, state
+                    assert state['blockReason'] == 'newer-version', state
+                set_size()
+                state = wait_for(lambda v: v['settings']['sizePercent'] == 120)
+                time.sleep(0.2)
+                assert current.read_text() == newer, 'A newer profile was overwritten after reload'
+            finally:
+                process.terminate()
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+        # Over-limit file stays untouched after editing a setting.
+        oversized = b' ' * (256 * 1024 + 1)
+        current.write_bytes(oversized)
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
+                          action=set_size)
+        time.sleep(0.2)
+        assert state['writeBlocked'] is True, state
+        assert current.read_bytes() == oversized, 'An oversized profile was overwritten'
+
+        # Malformed JSON stays untouched after editing a setting.
+        broken_json = b'{broken'
+        current.write_bytes(broken_json)
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
+                          action=set_size)
+        time.sleep(0.2)
+        assert state['writeBlocked'] is True, state
+        assert state['blockReason'] == 'invalid-json', state
+        assert current.read_bytes() == broken_json, 'Malformed JSON profile was overwritten'
+
+        # Invalid UTF-8 stays untouched after editing a setting.
+        bad_utf8 = b'\xff\xfe\x00'
+        current.write_bytes(bad_utf8)
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
+                          action=set_size)
+        time.sleep(0.2)
+        assert state['writeBlocked'] is True, state
+        assert current.read_bytes() == bad_utf8, 'Invalid UTF-8 profile was overwritten'
+
+        # Existing 0-byte file with NO legacy file is preserved instead of overwritten.
+        if legacy.exists():
+            legacy.unlink()
+        current.write_bytes(b'')
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 120,
+                          action=set_size)
+        time.sleep(0.2)
+        assert state['writeBlocked'] is True, state
+        assert state['blockReason'] == 'empty', state
+        assert current.read_bytes() == b'', 'An empty existing profile was overwritten without legacy'
+
+        # Existing 0-byte file WITH a valid legacy file migrates cleanly.
+        legacy.write_text(json.dumps({'version': 11, 'sizePercent': 115, 'dockEdge': 'right'}))
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 115
+                          and current.stat().st_size > 0)
+        assert state['writeBlocked'] is False, state
+        assert state['settings']['dockEdge'] == 'right', state
+        assert json.loads(current.read_text())['sizePercent'] == 115
+
+        # Repairing a broken file restores normal saving on the next start.
+        current.write_text(json.dumps({'version': 24, 'sizePercent': 100}))
+        state = run_shell(lambda value: value['settings']['sizePercent'] == 120
+                          and json.loads(current.read_text()).get('sizePercent') == 120,
+                          action=set_size)
+        assert state['writeBlocked'] is False, state
+
         # Existing local profiles with a legacy path icon on one custom
         # container must keep all custom containers and pinned items, normalizing
         # only the incompatible icon to "folder" without touching the other.
@@ -248,6 +370,42 @@ ShellRoot {
         restarted = run_shell(lambda value: value['settings']['edgeMargin'] == 18)
         assert [c['id'] for c in restarted['settings']['containers']] == ['legacy_docs', 'music_box']
         assert restarted['settings']['pinnedIds'] == legacy_pins
+
+        # Direct mutation of a previously unobserved key persists across restarts.
+        def set_arrows_false():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'setPreviewArrows', 'false'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['windowPreviewShowArrows'] is False
+                          and json.loads(current.read_text()).get('windowPreviewShowArrows') is False,
+                          action=set_arrows_false)
+        assert state['settings']['windowPreviewShowArrows'] is False
+        restarted = run_shell(lambda value: value['settings']['windowPreviewShowArrows'] is False)
+        assert restarted['settings']['windowPreviewShowArrows'] is False
+
+        # Batch restore writes a single updated snapshot atomically.
+        def apply_batch():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'applyBatch', '22', 'true'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['edgeMargin'] == 22
+                          and value['settings']['windowPreviewShowArrows'] is True
+                          and json.loads(current.read_text()).get('edgeMargin') == 22
+                          and json.loads(current.read_text()).get('windowPreviewShowArrows') is True,
+                          action=apply_batch)
+        saved_batch = json.loads(current.read_text())
+        assert saved_batch['edgeMargin'] == 22 and saved_batch['windowPreviewShowArrows'] is True
+
+        # Direct mutation of windowPreviewShowArrows stays blocked on protected files.
+        newer_bytes = json.dumps({'version': 25, 'windowPreviewShowArrows': True}).encode()
+        current.write_bytes(newer_bytes)
+        state = run_shell(lambda value: value['settings']['windowPreviewShowArrows'] is False,
+                          action=set_arrows_false)
+        time.sleep(0.2)
+        assert state['writeBlocked'] is True, state
+        assert current.read_bytes() == newer_bytes, 'Protected profile overwritten by windowPreviewShowArrows'
 
         print('Owned settings file: bounded read, legacy migration and newer-profile preservation passed')
     return 0

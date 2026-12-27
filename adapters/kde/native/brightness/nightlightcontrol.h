@@ -71,6 +71,8 @@ private:
     QDBusServiceWatcher *m_watcher = nullptr;
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_configWatcher;
+    quint64 m_refreshGeneration = 0;
+    bool m_inhibitPending = false;
     bool m_monitoring = false;
     bool m_available = false;
     bool m_enabled = false;

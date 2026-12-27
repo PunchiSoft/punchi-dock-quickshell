@@ -1401,9 +1401,14 @@ TestCase {
         verify(window.settings.setContainerLayout("item:downloads", "fan"))
         tryCompare(popup.contentItem, "viewMode", "fan")
         const fanView = findChild(popup.contentItem, "folderFanView")
-        tryVerify(function() { return fanView.visible && fanView.entryCount > 1 })
+        tryVerify(function() {
+            return fanView.visible && fanView.entryCount > 2
+                && fanView.focusedOrder >= 0
+                && fanView.rowAt(fanView.focusedOrder) !== null
+                && fanView.rowAt(fanView.focusedOrder).visible
+                && fanView.rowAt(fanView.focusedOrder).enabled
+        })
         // Opening with the pointer focuses a row without painting a keyboard band.
-        tryVerify(function() { return fanView.focusedOrder >= 0 })
         const focusedOrder = fanView.focusedOrder
         const focusedRow = fanView.rowAt(focusedOrder)
         verify(focusedRow !== null)
@@ -1414,6 +1419,10 @@ TestCase {
         verify(fanView.pointerEmphasis)
         // A keyboard move hands the band to the focused row.
         const target = focusedOrder === 2 ? 1 : 2
+        tryVerify(function() {
+            const candidate = fanView.rowAt(target)
+            return candidate !== null && candidate.visible && candidate.enabled
+        })
         fanView.focusOrder(target, Qt.TabFocusReason)
         const targetRow = fanView.rowAt(target)
         verify(targetRow !== null)
@@ -1425,7 +1434,7 @@ TestCase {
         verify(focusedBand.color.a < 0.01)
         // Real pointer motion hands the emphasis back to the pointer.
         const action = findChild(fanView, "folderFanOpenLocation")
-        verify(action !== null)
+        verify(action !== null && action.visible && action.enabled)
         mouseMove(action, action.width / 2, action.height / 2)
         tryVerify(function() { return fanView.pointerEmphasis })
         wait(700)

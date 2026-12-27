@@ -53,6 +53,44 @@ def find_lrelease() -> str:
     raise AssertionError('lrelease tool not found (expected lrelease-qt6, lrelease, or lrelease6)')
 
 
+def find_lupdate() -> str:
+    for name in ('lupdate-qt6', 'lupdate', 'lupdate6'):
+        found = shutil.which(name)
+        if found:
+            return found
+    for hint in ('/usr/lib64/qt6/bin', '/usr/lib/qt6/bin'):
+        for name in ('lupdate-qt6', 'lupdate', 'lupdate6'):
+            candidate = Path(hint) / name
+            if candidate.is_file():
+                return str(candidate)
+    raise AssertionError('lupdate tool not found (expected lupdate-qt6, lupdate, or lupdate6)')
+
+
+def extract_source_keys(lupdate: str) -> set[tuple[str, str, str, bool]]:
+    files = [ROOT / 'shell.qml']
+    for directory in ('components', 'config', 'modules', 'services', 'adapters/kde'):
+        for pattern in ('*.qml', '*.js', '*.cpp', '*.h'):
+            files.extend(sorted((ROOT / directory).rglob(pattern)))
+    with tempfile.TemporaryDirectory(prefix='punchi-lupdate-') as tmp:
+        ts_path = Path(tmp) / 'extracted.ts'
+        result = subprocess.run(
+            [lupdate, '-silent', *map(str, files), '-ts', str(ts_path)],
+            capture_output=True, text=True
+        )
+        assert result.returncode == 0, f'lupdate failed: {result.stderr}'
+        tree = ET.parse(ts_path).getroot()
+    keys: set[tuple[str, str, str, bool]] = set()
+    for ctx in tree.findall('context'):
+        ctx_name = ctx.findtext('name') or ''
+        for msg in ctx.findall('message'):
+            src = msg.findtext('source') or ''
+            cmt = msg.findtext('comment') or ''
+            is_numerus = msg.get('numerus') == 'yes'
+            keys.add((ctx_name, src, cmt, is_numerus))
+    assert keys, 'lupdate extracted no source translation keys'
+    return keys
+
+
 def check_no_plasma_i18n() -> None:
     files = [ROOT / 'shell.qml']
     for directory in RUNTIME_DIRS:
@@ -262,6 +300,7 @@ def main() -> int:
     self_test()
     check_no_plasma_i18n()
     lrelease = find_lrelease()
+    lupdate = find_lupdate()
     catalogs = sorted((ROOT / 'translations').glob('punchi_*.ts'))
     expected_codes = {'es', 'pt_BR', 'de'}
     found_codes = {FILENAME_RE.match(p.name).group(1) for p in catalogs if FILENAME_RE.match(p.name)}
@@ -285,6 +324,14 @@ def main() -> int:
             )
         print(f'OK: {catalog.name} ({count} messages, semantic + line-shift invariant)')
         total += count
+    source_keys = extract_source_keys(lupdate)
+    assert reference_keys is not None
+    missing_from_catalog = sorted(source_keys - reference_keys)
+    assert not missing_from_catalog, (
+        f'Source string(s) missing from catalogs ({len(missing_from_catalog)}): '
+        + repr(missing_from_catalog[:20])
+    )
+    print(f'OK: source extraction matches catalogs ({len(source_keys)} source keys covered)')
     print(f'Localization contract passed: {len(catalogs)} catalog(s), {total} messages.')
     return 0
 

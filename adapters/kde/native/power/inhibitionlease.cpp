@@ -38,7 +38,7 @@ QString boundedReason(const QString &reason)
 {
     const QString trimmed = reason.trimmed();
     if (trimmed.isEmpty())
-        return QStringLiteral("Manual sleep and screen lock inhibition");
+        return InhibitionLease::tr("Manual sleep and screen lock inhibition");
     return trimmed.left(kMaxReasonLength);
 }
 }

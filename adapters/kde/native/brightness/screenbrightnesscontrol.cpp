@@ -4,10 +4,13 @@
 #include <QDBusArgument>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
 #include <QDBusVariant>
 
 #include <algorithm>
+#include <memory>
 
 namespace {
 const QString kService = QStringLiteral("org.kde.ScreenBrightness");
@@ -15,6 +18,7 @@ const QString kControllerPath = QStringLiteral("/org/kde/ScreenBrightness");
 const QString kControllerInterface = QStringLiteral("org.kde.ScreenBrightness");
 const QString kDisplayInterface = QStringLiteral("org.kde.ScreenBrightness.Display");
 const QString kProperties = QStringLiteral("org.freedesktop.DBus.Properties");
+constexpr int kDbusTimeoutMs = 1500;
 
 QVariant unwrap(QVariant value)
 {
@@ -39,6 +43,13 @@ QString stringValue(const QVariant &value)
     if (value.metaType().id() == QMetaType::QByteArray)
         return QString::fromUtf8(value.toByteArray());
     return value.toString();
+}
+
+QDBusMessage makeCall(const QString &path, const QString &interface, const QString &method)
+{
+    QDBusMessage message = QDBusMessage::createMethodCall(kService, path, interface, method);
+    message.setAutoStartService(false);
+    return message;
 }
 }
 
@@ -78,9 +89,11 @@ void ScreenBrightnessControl::setMonitoring(bool monitoring)
             rebuild();
         }
     } else {
+        ++m_rebuildGeneration;
         m_refreshTimer.stop();
         m_commitTimer.stop();
         m_requested.clear();
+        m_inFlightWrites = 0;
         setPending(false);
         m_subscribed.clear();
         m_displays.clear();
@@ -114,73 +127,10 @@ void ScreenBrightnessControl::subscribeDisplay(const QString &path)
         m_subscribed.insert(path);
 }
 
-QStringList ScreenBrightnessControl::displayNames() const
+void ScreenBrightnessControl::publishDisplays(const QVariantList &next)
 {
-    QDBusMessage message = QDBusMessage::createMethodCall(kService, kControllerPath,
-        kProperties, QStringLiteral("Get"));
-    message << kControllerInterface << QStringLiteral("DisplaysDBusNames");
-    const QDBusMessage reply = m_bus.call(message, QDBus::Block, 1000);
-    if (reply.type() == QDBusMessage::ErrorMessage || reply.arguments().isEmpty())
-        return {};
-    const QVariant value = unwrap(reply.arguments().first());
-    return value.toStringList();
-}
-
-QVariantMap ScreenBrightnessControl::displayProperties(const QString &displayId) const
-{
-    QDBusMessage message = QDBusMessage::createMethodCall(kService,
-        displayPath(displayId), kProperties, QStringLiteral("GetAll"));
-    message << kDisplayInterface;
-    const QDBusMessage reply = m_bus.call(message, QDBus::Block, 1000);
-    if (reply.type() == QDBusMessage::ErrorMessage || reply.arguments().isEmpty())
-        return {};
-    return toMap(unwrap(reply.arguments().first()));
-}
-
-int ScreenBrightnessControl::readBrightness(const QString &displayId) const
-{
-    QDBusMessage message = QDBusMessage::createMethodCall(kService,
-        displayPath(displayId), kProperties, QStringLiteral("Get"));
-    message << kDisplayInterface << QStringLiteral("Brightness");
-    const QDBusMessage reply = m_bus.call(message, QDBus::Block, 1000);
-    if (reply.type() == QDBusMessage::ErrorMessage || reply.arguments().isEmpty())
-        return -1;
-    return unwrap(reply.arguments().first()).toInt();
-}
-
-void ScreenBrightnessControl::rebuild()
-{
-    if (!m_monitoring || !m_available) return;
-    const QStringList names = displayNames();
-    if (names.isEmpty()) {
-        if (!m_displays.isEmpty()) {
-            m_displays.clear();
-            emit displaysChanged();
-        }
-        return;
-    }
-    QVariantList next;
-    for (const QString &name : names) {
-        const QString path = displayPath(name);
-        subscribeDisplay(path);
-        const QVariantMap properties = displayProperties(name);
-        const int maximum = properties.value(QStringLiteral("MaxBrightness")).toInt();
-        if (maximum <= 0) continue;
-        const int brightness = properties.value(QStringLiteral("Brightness")).toInt();
-        QString label = stringValue(properties.value(QStringLiteral("Label")));
-        if (label.isEmpty()) label = name;
-        QVariantMap display;
-        display.insert(QStringLiteral("id"), name);
-        display.insert(QStringLiteral("label"), label);
-        display.insert(QStringLiteral("internal"),
-            properties.value(QStringLiteral("IsInternal")).toBool());
-        display.insert(QStringLiteral("brightness"), brightness);
-        display.insert(QStringLiteral("maximum"), maximum);
-        display.insert(QStringLiteral("percent"),
-            qRound(brightness * 100.0 / maximum));
-        next.append(display);
-    }
-    std::sort(next.begin(), next.end(), [](const QVariant &first, const QVariant &second) {
+    QVariantList sorted = next;
+    std::sort(sorted.begin(), sorted.end(), [](const QVariant &first, const QVariant &second) {
         const QVariantMap firstMap = first.toMap();
         const QVariantMap secondMap = second.toMap();
         const bool firstInternal = firstMap.value(QStringLiteral("internal")).toBool();
@@ -189,9 +139,84 @@ void ScreenBrightnessControl::rebuild()
         return firstMap.value(QStringLiteral("label")).toString()
             < secondMap.value(QStringLiteral("label")).toString();
     });
-    if (next == m_displays) return;
-    m_displays = next;
+    if (sorted == m_displays) return;
+    m_displays = sorted;
     emit displaysChanged();
+}
+
+void ScreenBrightnessControl::rebuild()
+{
+    if (!m_monitoring || !m_available || !m_bus.isConnected()) return;
+    const quint64 generation = ++m_rebuildGeneration;
+    QDBusMessage message = makeCall(kControllerPath, kProperties, QStringLiteral("Get"));
+    message << kControllerInterface << QStringLiteral("DisplaysDBusNames");
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kDbusTimeoutMs), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, generation](QDBusPendingCallWatcher *finished) {
+            finished->deleteLater();
+            if (generation != m_rebuildGeneration || !m_monitoring || !m_available) return;
+            const QDBusMessage reply = finished->reply();
+            if (reply.type() == QDBusMessage::ErrorMessage || reply.arguments().isEmpty()) {
+                return;
+            }
+            const QStringList names = unwrap(reply.arguments().first()).toStringList();
+            if (names.isEmpty()) {
+                if (!m_displays.isEmpty()) {
+                    m_displays.clear();
+                    emit displaysChanged();
+                }
+                return;
+            }
+            queryDisplays(generation, names);
+        });
+}
+
+void ScreenBrightnessControl::queryDisplays(quint64 generation, const QStringList &names)
+{
+    struct Batch {
+        int remaining = 0;
+        int succeeded = 0;
+        QVariantList displays;
+    };
+    auto batch = std::make_shared<Batch>();
+    batch->remaining = static_cast<int>(names.size());
+
+    for (const QString &name : names) {
+        const QString path = displayPath(name);
+        subscribeDisplay(path);
+        QDBusMessage message = makeCall(path, kProperties, QStringLiteral("GetAll"));
+        message << kDisplayInterface;
+        auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kDbusTimeoutMs), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, generation, name, batch](QDBusPendingCallWatcher *finished) {
+                finished->deleteLater();
+                if (generation != m_rebuildGeneration || !m_monitoring || !m_available) return;
+                const QDBusMessage reply = finished->reply();
+                if (reply.type() != QDBusMessage::ErrorMessage && !reply.arguments().isEmpty()) {
+                    ++batch->succeeded;
+                    const QVariantMap properties = toMap(unwrap(reply.arguments().first()));
+                    const int maximum = properties.value(QStringLiteral("MaxBrightness")).toInt();
+                    if (maximum > 0) {
+                        const int brightness = properties.value(QStringLiteral("Brightness")).toInt();
+                        QString label = stringValue(properties.value(QStringLiteral("Label")));
+                        if (label.isEmpty()) label = name;
+                        QVariantMap display;
+                        display.insert(QStringLiteral("id"), name);
+                        display.insert(QStringLiteral("label"), label);
+                        display.insert(QStringLiteral("internal"),
+                            properties.value(QStringLiteral("IsInternal")).toBool());
+                        display.insert(QStringLiteral("brightness"), brightness);
+                        display.insert(QStringLiteral("maximum"), maximum);
+                        display.insert(QStringLiteral("percent"),
+                            qRound(brightness * 100.0 / maximum));
+                        batch->displays.append(display);
+                    }
+                }
+                if (--batch->remaining == 0 && batch->succeeded > 0) {
+                    publishDisplays(batch->displays);
+                }
+            });
+    }
 }
 
 void ScreenBrightnessControl::refresh()
@@ -221,6 +246,11 @@ void ScreenBrightnessControl::onServiceOwnerChanged(const QString &service,
     Q_UNUSED(oldOwner)
     if (!m_monitoring) return;
     if (newOwner.isEmpty()) {
+        ++m_rebuildGeneration;
+        m_refreshTimer.stop();
+        m_commitTimer.stop();
+        m_requested.clear();
+        m_inFlightWrites = 0;
         setAvailable(false);
         m_displays.clear();
         emit displaysChanged();
@@ -249,6 +279,11 @@ void ScreenBrightnessControl::setPending(bool pending)
     emit pendingChanged();
 }
 
+void ScreenBrightnessControl::updatePendingState()
+{
+    setPending(!m_requested.isEmpty() || m_inFlightWrites > 0);
+}
+
 bool ScreenBrightnessControl::setPercent(const QString &displayId, int percent)
 {
     if (!m_available || !m_monitoring) return false;
@@ -258,7 +293,7 @@ bool ScreenBrightnessControl::setPercent(const QString &displayId, int percent)
     if (maximum <= 0) return false;
     const int clamped = std::clamp(percent, 0, 100);
     m_requested.insert(displayId, clamped);
-    setPending(true);
+    updatePendingState();
     m_commitTimer.start();
     return true;
 }
@@ -266,7 +301,7 @@ bool ScreenBrightnessControl::setPercent(const QString &displayId, int percent)
 void ScreenBrightnessControl::onCommitTimeout()
 {
     if (m_requested.isEmpty()) {
-        setPending(false);
+        updatePendingState();
         return;
     }
     const QHash<QString, int> requests = m_requested;
@@ -275,7 +310,7 @@ void ScreenBrightnessControl::onCommitTimeout()
         if (findDisplay(request.key()).isEmpty()) continue;
         writeDisplay(request.key(), request.value());
     }
-    setPending(false);
+    updatePendingState();
 }
 
 void ScreenBrightnessControl::setShowOsd(bool showOsd)
@@ -291,23 +326,58 @@ void ScreenBrightnessControl::writeDisplay(const QString &displayId, int percent
     if (display.isEmpty()) return;
     const int maximum = display.value(QStringLiteral("maximum")).toInt();
     const int target = qRound(maximum * percent / 100.0);
-    QDBusMessage message = QDBusMessage::createMethodCall(kService, displayPath(displayId),
-        kDisplayInterface, QStringLiteral("SetBrightness"));
+    QDBusMessage message = makeCall(displayPath(displayId), kDisplayInterface,
+        QStringLiteral("SetBrightness"));
     // PowerDevil's flags field: 0 shows the Plasma indicator, 1 sets
     // SuppressIndicator for updates initiated from Punchi.
     const quint32 flags = m_showOsd ? 0u : 1u;
     message << target << flags;
-    const QDBusMessage reply = m_bus.call(message, QDBus::Block, 1000);
-    if (reply.type() == QDBusMessage::ErrorMessage) {
-        finishOperation(displayId, percent, false, errorCode(reply.errorName()));
-        return;
-    }
-    const int readBack = readBrightness(displayId);
-    const bool confirmed = readBack >= 0
-        && qAbs(readBack - target) <= qMax(1, maximum / 100);
-    finishOperation(displayId, percent, confirmed, confirmed ? QString()
-        : QStringLiteral("unconfirmed"));
-    refresh();
+    ++m_inFlightWrites;
+    updatePendingState();
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kDbusTimeoutMs), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, displayId, percent, target, maximum](QDBusPendingCallWatcher *finished) {
+            finished->deleteLater();
+            if (!m_monitoring || !m_available) {
+                if (m_inFlightWrites > 0) --m_inFlightWrites;
+                updatePendingState();
+                return;
+            }
+            const QDBusMessage reply = finished->reply();
+            if (reply.type() == QDBusMessage::ErrorMessage) {
+                if (m_inFlightWrites > 0) --m_inFlightWrites;
+                finishOperation(displayId, percent, false, errorCode(reply.errorName()));
+                return;
+            }
+            readBackBrightness(displayId, percent, target, maximum);
+        });
+}
+
+void ScreenBrightnessControl::readBackBrightness(const QString &displayId, int percent,
+    int target, int maximum)
+{
+    QDBusMessage message = makeCall(displayPath(displayId), kProperties, QStringLiteral("Get"));
+    message << kDisplayInterface << QStringLiteral("Brightness");
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kDbusTimeoutMs), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, displayId, percent, target, maximum](QDBusPendingCallWatcher *finished) {
+            finished->deleteLater();
+            if (m_inFlightWrites > 0) --m_inFlightWrites;
+            if (!m_monitoring || !m_available) {
+                updatePendingState();
+                return;
+            }
+            const QDBusMessage reply = finished->reply();
+            int readBack = -1;
+            if (reply.type() != QDBusMessage::ErrorMessage && !reply.arguments().isEmpty()) {
+                readBack = unwrap(reply.arguments().first()).toInt();
+            }
+            const bool confirmed = readBack >= 0
+                && qAbs(readBack - target) <= qMax(1, maximum / 100);
+            finishOperation(displayId, percent, confirmed, confirmed ? QString()
+                : QStringLiteral("unconfirmed"));
+            refresh();
+        });
 }
 
 void ScreenBrightnessControl::finishOperation(const QString &displayId, int percent,
@@ -317,7 +387,7 @@ void ScreenBrightnessControl::finishOperation(const QString &displayId, int perc
     m_lastPercent = percent;
     m_lastSuccess = success;
     m_lastError = error;
-    setPending(false);
+    updatePendingState();
     emit lastResultChanged();
     emit operationFinished(displayId, percent, success, error);
 }

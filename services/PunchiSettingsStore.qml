@@ -17,9 +17,11 @@ Scope {
     id: root
     required property PunchiShellSettings settings
     property bool ready: false
-    // A profile written by a newer build is kept untouched instead of being
-    // replaced by this build's defaults on the next save.
+    // A profile written by a newer build or one that could not be read or
+    // parsed is kept untouched instead of being replaced by this build's
+    // defaults on the next save or across Quickshell reloads.
     property bool writeBlocked: false
+    property string blockReason: ""
     readonly property string configHome: {
         const configured = Quickshell.env("XDG_CONFIG_HOME")
         return configured && configured.charAt(0) === "/"
@@ -61,7 +63,10 @@ Scope {
         id: sessionState
         reloadableId: "punchi-shell-settings"
         property string snapshot: ""
-        onLoaded: root.initialize(sessionState.snapshot)
+        property bool writeBlocked: false
+        property string blockReason: ""
+        onLoaded: root.initialize(sessionState.snapshot,
+            sessionState.writeBlocked, sessionState.blockReason)
     }
     function writeStored(text: string): bool {
         const result = reader.writePath(root.path, text, PunchiProfileDocument.maximumBytes)
@@ -108,10 +113,24 @@ Scope {
         function onTopBarSelectedActivitiesChanged() { root.save() }
         function onTopBarOpacityChanged() { root.save() }
         function onTopBarFloatingChanged() { root.save() }
+        function onTopBarFloatingAttachOnContactChanged() { root.save() }
         function onTopBarHeightChanged() { root.save() }
         function onTopBarIconSizeChanged() { root.save() }
         function onTopBarClockTimeFormatChanged() { root.save() }
         function onTopBarClockDateFormatChanged() { root.save() }
+        function onTopBarClockAlignmentChanged() { root.save() }
+        function onTopBarClockPopupModeChanged() { root.save() }
+        function onTopBarClockShowCpuPillChanged() { root.save() }
+        function onTopBarClockShowMediaPillChanged() { root.save() }
+        function onTopBarClockMediaSpectrumEnabledChanged() { root.save() }
+        function onTopBarClockMediaSpectrumMulticolorChanged() { root.save() }
+        function onTopBarClockMediaArtworkStyleChanged() { root.save() }
+        function onTopBarClockShowWeatherPillChanged() { root.save() }
+        function onTopBarPowerProfileColorEnabledChanged() { root.save() }
+        function onTopBarPowerSaverColorChanged() { root.save() }
+        function onTopBarBalancedColorChanged() { root.save() }
+        function onTopBarPerformanceColorChanged() { root.save() }
+        function onTopBarThirdPartyTrayEnabledChanged() { root.save() }
         function onTopBarMenuButtonIconChanged() { root.save() }
         function onTopBarMenuButtonShowTextChanged() { root.save() }
         function onTopBarMenuButtonTextChanged() { root.save() }
@@ -138,6 +157,7 @@ Scope {
         function onMaximumIconScaleChanged() { root.save() }
         function onMagnificationEnabledChanged() { root.save() }
         function onWindowPreviewGeometryChanged() { root.save() }
+        function onWindowPreviewShowArrowsChanged() { root.save() }
         function onReducedMotionChanged() { root.save() }
         function onBounceEnabledChanged() { root.save() }
         function onRecentApplicationsEnabledChanged() { root.save() }
@@ -162,6 +182,7 @@ Scope {
         function onMenuBackgroundOpacityChanged() { root.save() }
         function onMenuBackgroundBlurEnabledChanged() { root.save() }
         function onMenuShowDistributionNameChanged() { root.save() }
+        function onMenuPresentationChanged() { root.save() }
         function onMenuApplicationOrderChanged() { root.save() }
         function onMenuShowScrollBarChanged() { root.save() }
         function onMenuShowLabelsChanged() { root.save() }
@@ -171,6 +192,7 @@ Scope {
         function onMenuIconScaleChanged() { root.save() }
         function onMenuCloseButtonPositionChanged() { root.save() }
         function onMenuShortcutChanged() { root.save() }
+        function onMenuIgnoreShortcutInFullscreenChanged() { root.save() }
         function onMenuHoverAnimationChanged() { root.save() }
         function onProfileApplied() { root.save() }
     }
@@ -184,44 +206,78 @@ Scope {
             console.warn("Punchi Dock Quickshell: settings read failed:", error)
         return {ok: false, text: "", error: error}
     }
-    function initialize(previous: string): void {
+    function initialize(previous: string, previousWriteBlocked: bool, previousBlockReason: string): void {
         ready = false
-        let text = previous
+        writeBlocked = false
+        blockReason = ""
+        let text = previousWriteBlocked ? "" : previous
         let migrateLegacy = false
         let migrateControlCenter = false
+        let readBlocked = false
+        let nextReason = ""
         if (text.length === 0) {
             const current = readStored(root.path)
-            if (current.ok) text = current.text
-            const legacyAllowed = current.ok
-                ? text.length === 0 : current.error === "missing"
-            if (legacyAllowed) {
+            if (current.ok) {
+                text = current.text
+                if (text.length === 0) {
+                    const legacy = readStored(root.legacyPath)
+                    if (legacy.ok && legacy.text.length > 0) {
+                        text = legacy.text
+                        migrateLegacy = true
+                    } else {
+                        readBlocked = true
+                        nextReason = "empty"
+                        console.warn("Punchi Dock Quickshell: empty settings file; keeping it and using defaults")
+                    }
+                }
+            } else if (current.error === "missing") {
                 const legacy = readStored(root.legacyPath)
                 if (legacy.ok && legacy.text.length > 0) {
                     text = legacy.text
                     migrateLegacy = true
                 }
+            } else {
+                readBlocked = true
+                nextReason = current.error
             }
         }
-        if (text.length === 0) settings.reset()
-        if (text.length > 0
-                && PunchiProfileDocument.utf8ByteLength(text)
-                    <= PunchiProfileDocument.maximumBytes) {
+        if (readBlocked) {
+            writeBlocked = true
+            blockReason = nextReason
+            settings.reset()
+        } else if (text.length === 0) {
+            settings.reset()
+        } else if (PunchiProfileDocument.utf8ByteLength(text)
+                > PunchiProfileDocument.maximumBytes) {
+            writeBlocked = true
+            blockReason = "too-large"
+            settings.reset()
+            console.warn("Punchi Dock Quickshell: settings profile exceeds the storage limit; keeping it and using defaults")
+        } else {
             try {
                 const parsed = JSON.parse(text)
-                let restored = false
                 const parsedVersion = parsed && Number.isInteger(parsed.version)
                     ? parsed.version : 0
-                if (parsedVersion > PunchiDefaultProfile.profile.version) {
+                if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                    writeBlocked = true
+                    blockReason = "invalid-json"
+                    settings.reset()
+                    console.warn("Punchi Dock Quickshell: invalid settings JSON; keeping file and using defaults")
+                } else if (parsedVersion > PunchiDefaultProfile.profile.version) {
                     // Downgrade: this build cannot read the newer shape. Keep
                     // the file and block writes so defaults never replace it.
                     writeBlocked = true
+                    blockReason = "newer-version"
+                    settings.reset()
                     console.warn("Punchi Dock Quickshell: settings profile is newer than this build; keeping it and using defaults")
                 } else {
-                    restored = settings.restore(parsed)
+                    const restored = settings.restore(parsed)
                     if (!restored) {
                         // A profile this build cannot apply is still the user's
                         // file: keep it instead of replacing it with defaults.
                         writeBlocked = true
+                        blockReason = "unrestorable"
+                        settings.reset()
                         console.warn("Punchi Dock Quickshell: settings profile could not be read; keeping it and using defaults")
                     } else {
                         if (migrateLegacy) writeStored(text)
@@ -238,17 +294,24 @@ Scope {
                             && parsed.controlCenterCustom === undefined
                     }
                 }
-            } catch (error) { console.warn("Punchi Dock Quickshell: invalid settings JSON") }
+            } catch (error) {
+                writeBlocked = true
+                blockReason = "invalid-json"
+                settings.reset()
+                console.warn("Punchi Dock Quickshell: invalid settings JSON; keeping file and using defaults")
+            }
         }
         // Startup overrides apply once, not on each source reload. The session
         // object is now a real child, so it is restored before this signal.
-        if (previous.length === 0) {
+        if (previous.length === 0 && !previousWriteBlocked) {
             const mode = Quickshell.env("PUNCHI_DOCK_MODE")
             if (PunchiPanelModes.accepts(mode))
                 settings.panelMode = PunchiPanelModes.normalize(mode)
         }
-        sessionState.snapshot = JSON.stringify(settings.snapshot(), null, 2)
+        sessionState.writeBlocked = writeBlocked
+        sessionState.blockReason = blockReason
+        sessionState.snapshot = writeBlocked ? "" : JSON.stringify(settings.snapshot(), null, 2)
         ready = true
-        if (migrateControlCenter) save()
+        if (migrateControlCenter && !writeBlocked) save()
     }
 }
