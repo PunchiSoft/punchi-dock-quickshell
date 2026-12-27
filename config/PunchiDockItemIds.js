@@ -90,20 +90,34 @@ function validContainerTitle(title) {
     return validContainerText(title, maximumContainerTitle)
 }
 function validContainerIcon(icon) {
-    return validContainerText(icon, maximumContainerIcon)
+    return validIconName(icon) && icon.length <= maximumContainerIcon
+}
+function sanitizeContainerIcon(icon) {
+    return validContainerIcon(icon) ? icon : "folder"
+}
+function validContainerEntry(entry, allowLegacyIcon) {
+    return entry && typeof entry === "object"
+        && containerIdPattern.test(entry.id || "")
+        && validContainerPath(entry.path)
+        && validContainerTitle(entry.title)
+        && (allowLegacyIcon
+            ? validContainerText(entry.icon, maximumContainerIcon)
+            : validContainerIcon(entry.icon))
+        && (entry.layout === undefined || validLayout(entry.layout))
+        && (entry.sortMode === undefined || ["name", "size", "modified", "created", "kind"].indexOf(entry.sortMode) >= 0)
+        && (entry.browseSubfolders === undefined || typeof entry.browseSubfolders === "boolean")
+        && (entry.memoryMode === undefined || validMemoryMode(entry.memoryMode))
+        && (entry.hiddenEntries === undefined || validHiddenEntries(entry.hiddenEntries))
 }
 function validContainers(containers) {
     if (!Array.isArray(containers) || containers.length === 0 || containers.length > maximumPins) return false
-    if (!containers.every(entry => entry && typeof entry === "object"
-            && containerIdPattern.test(entry.id || "")
-            && validContainerPath(entry.path)
-            && validContainerTitle(entry.title)
-            && validContainerIcon(entry.icon)
-            && (entry.layout === undefined || validLayout(entry.layout))
-            && (entry.sortMode === undefined || ["name", "size", "modified", "created", "kind"].indexOf(entry.sortMode) >= 0)
-            && (entry.browseSubfolders === undefined || typeof entry.browseSubfolders === "boolean")
-            && (entry.memoryMode === undefined || validMemoryMode(entry.memoryMode))
-            && (entry.hiddenEntries === undefined || validHiddenEntries(entry.hiddenEntries))))
+    if (!containers.every(entry => validContainerEntry(entry, false)))
+        return false
+    return new Set(containers.map(entry => entry.id)).size === containers.length
+}
+function validStoredContainers(containers) {
+    if (!Array.isArray(containers) || containers.length === 0 || containers.length > maximumPins) return false
+    if (!containers.every(entry => validContainerEntry(entry, true)))
         return false
     return new Set(containers.map(entry => entry.id)).size === containers.length
 }

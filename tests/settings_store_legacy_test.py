@@ -192,6 +192,63 @@ ShellRoot {
         assert current.read_text() == newer, 'A newer profile was overwritten'
         assert 'newer than this build' in log_path.read_text()
 
+        # Existing local profiles with a legacy path icon on one custom
+        # container must keep all custom containers and pinned items, normalizing
+        # only the incompatible icon to "folder" without touching the other.
+        legacy_containers = [
+            {
+                'id': 'legacy_docs',
+                'path': str(work),
+                'title': 'Legacy Docs',
+                'icon': '/tmp/legacy-icon.png',
+                'layout': 'list',
+                'sortMode': 'name',
+                'browseSubfolders': False,
+                'memoryMode': 'afterOpen',
+                'hiddenEntries': ['secret.tmp'],
+            },
+            {
+                'id': 'music_box',
+                'path': str(work),
+                'title': 'Music Box',
+                'icon': 'folder-music',
+                'layout': 'grid',
+                'sortMode': 'size',
+                'browseSubfolders': True,
+                'memoryMode': 'none',
+                'hiddenEntries': [],
+            },
+        ]
+        legacy_pins = ['item:folder:legacy_docs', 'item:folder:music_box', 'item:trash']
+        current.write_text(json.dumps({
+            'version': 24,
+            'pinnedIds': legacy_pins,
+            'containers': legacy_containers,
+            'edgeMargin': 10,
+        }))
+        def set_margin_18():
+            subprocess.run(['qs', 'ipc', '--path', str(config), 'call',
+                            'store', 'setEdgeMargin', '18'],
+                           env=env, capture_output=True, text=True,
+                           check=True, timeout=3)
+        state = run_shell(lambda value: value['settings']['edgeMargin'] == 18
+                          and json.loads(current.read_text()).get('edgeMargin') == 18,
+                          action=set_margin_18)
+        saved = json.loads(current.read_text())
+        assert saved['pinnedIds'] == legacy_pins, saved
+        assert [c['id'] for c in saved['containers']] == ['legacy_docs', 'music_box'], saved
+        assert saved['containers'][0]['icon'] == 'folder', saved['containers'][0]
+        assert saved['containers'][0]['layout'] == 'list', saved['containers'][0]
+        assert saved['containers'][0]['sortMode'] == 'name', saved['containers'][0]
+        assert saved['containers'][0]['browseSubfolders'] is False, saved['containers'][0]
+        assert saved['containers'][0]['memoryMode'] == 'afterOpen', saved['containers'][0]
+        assert saved['containers'][0]['hiddenEntries'] == ['secret.tmp'], saved['containers'][0]
+        assert saved['containers'][1]['icon'] == 'folder-music', saved['containers'][1]
+        # Second start reads the normalized file cleanly.
+        restarted = run_shell(lambda value: value['settings']['edgeMargin'] == 18)
+        assert [c['id'] for c in restarted['settings']['containers']] == ['legacy_docs', 'music_box']
+        assert restarted['settings']['pinnedIds'] == legacy_pins
+
         print('Owned settings file: bounded read, legacy migration and newer-profile preservation passed')
     return 0
 

@@ -65,7 +65,7 @@ public:
         QString title;
         QString user;
         JobState state = JobState::Pending;
-        int sizeBytes = 0;
+        qint64 sizeBytes = 0;
     };
 
     explicit PrinterControl(QObject *parent = nullptr);

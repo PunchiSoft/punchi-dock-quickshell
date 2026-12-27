@@ -29,8 +29,9 @@ punchi_build_distro_id() {
         value="${value%\"}"
         value="${value#\'}"
         value="${value%\'}"
-        [[ -n "$value" ]] || return 1
-        printf '%s\n' "${value,,}"
+        value="${value,,}"
+        [[ -n "$value" && "$value" =~ ^[a-z0-9._-]+$ ]] || return 1
+        printf '%s\n' "$value"
         return 0
     done < "$file"
     return 1

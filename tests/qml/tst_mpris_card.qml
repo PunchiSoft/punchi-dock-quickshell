@@ -132,6 +132,18 @@ TestCase {
         verify(!findChild(card,"topBarMediaProgress").visible)
         player.trackArtUrl="javascript:invalid"
         compare(control.artwork,"")
+        player.trackArtUrl="http://example.invalid/cover.jpg"
+        compare(control.artwork,"")
+        player.trackArtUrl="qrc:/cover.png"
+        compare(control.artwork,"")
+        player.trackArtUrl="file://remote.invalid/cover.png"
+        compare(control.artwork,"")
+        player.trackArtUrl="https://example.invalid/bad\nline.png"
+        compare(control.artwork,"")
+        player.trackArtUrl="file:///tmp/cover.png"
+        compare(control.artwork,"file:///tmp/cover.png")
+        player.trackArtUrl="https://example.invalid/cover.png"
+        compare(control.artwork,"https://example.invalid/cover.png")
         compare(card.timeText(45),"0:45")
         compare(card.timeText(180),"3:00")
         provider.players=[]

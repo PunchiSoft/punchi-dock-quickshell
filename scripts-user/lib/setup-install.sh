@@ -169,19 +169,28 @@ punchi_write_launcher() {
     local settings_path="$install_root/scripts-user/settings.sh"
     local temporary=""
 
-    launcher="$(punchi_launcher_path)"
-    applications_dir="$(dirname "$launcher")"
-    if ! mkdir -p "$applications_dir"; then
+    if [[ "$install_root" == *$'\n'* || "$install_root" == *$'\r'* || "$install_root" == *[[:cntrl:]]* ]]; then
         return 1
     fi
-    temporary="${launcher}.tmp.$$"
+    launcher="$(punchi_launcher_path)"
+    applications_dir="$(dirname "$launcher")"
+    if ! mkdir -p -- "$applications_dir"; then
+        return 1
+    fi
+    local quoted_exec=""
+    local quoted_stop=""
+    local quoted_settings=""
+    quoted_exec="$(punchi_desktop_exec_quote "$exec_path")" || return 1
+    quoted_stop="$(punchi_desktop_exec_quote "$stop_path")" || return 1
+    quoted_settings="$(punchi_desktop_exec_quote "$settings_path")" || return 1
+    temporary="$(mktemp "$applications_dir/.punchi-dock-quickshell.desktop.XXXXXX")" || return 1
     if ! {
         printf '%s\n' '[Desktop Entry]'
         printf '%s\n' 'Type=Application'
         printf '%s\n' 'Version=1.0'
         printf '%s\n' 'Name=Punchi Dock Quickshell'
         printf '%s\n' 'Comment=Animated dock for KDE Plasma built with Quickshell'
-        printf 'Exec=%s\n' "$(punchi_desktop_exec_quote "$exec_path")"
+        printf 'Exec=%s\n' "$quoted_exec"
         printf 'TryExec=%s\n' "$exec_path"
         printf 'Icon=%s\n' "$install_root/assets/icons/punchi-dock-quickshell.svg"
         printf '%s\n' 'Terminal=false'
@@ -191,15 +200,15 @@ punchi_write_launcher() {
         printf 'X-Punchi-Install-Root=%s\n' "$install_root"
         printf '\n%s\n' '[Desktop Action Stop]'
         printf '%s\n' 'Name=Stop Punchi Dock Quickshell'
-        printf 'Exec=%s\n' "$(punchi_desktop_exec_quote "$stop_path")"
+        printf 'Exec=%s\n' "$quoted_stop"
         printf '\n%s\n' '[Desktop Action Settings]'
         printf '%s\n' 'Name=Open Dock Settings'
-        printf 'Exec=%s\n' "$(punchi_desktop_exec_quote "$settings_path")"
+        printf 'Exec=%s\n' "$quoted_settings"
     } > "$temporary"; then
         rm -f -- "$temporary"
         return 1
     fi
-    if ! chmod 0644 "$temporary"; then
+    if ! chmod 0644 -- "$temporary"; then
         rm -f -- "$temporary"
         return 1
     fi
@@ -434,8 +443,8 @@ punchi_remove_runtime_instance() {
     local matched=0
 
     directory="$(punchi_runtime_lock_dir)"
-    [[ -d "$directory" && ! -L "$directory" ]] || return 0
-    if [[ -r "$directory/instance.path" ]]; then
+    [[ -d "$directory" && ! -L "$directory" && -O "$directory" ]] || return 0
+    if [[ -f "$directory/instance.path" && ! -L "$directory/instance.path" && -O "$directory/instance.path" && -r "$directory/instance.path" ]]; then
         IFS= read -r recorded < "$directory/instance.path" || true
     fi
     for root in "$@"; do

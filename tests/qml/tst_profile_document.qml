@@ -207,6 +207,12 @@ TestCase {
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonIcon: "bad\nicon"})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "https://example.invalid/icon.png"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "file:///etc/passwd"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
+            topBarMenuButtonIcon: "../escape"})).reason, "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonShowText: 1})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17,
             topBarMenuButtonText: "x".repeat(129)})).reason, "invalid-field")
@@ -218,6 +224,9 @@ TestCase {
             windowMinimizeReaction: 5})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
             {id: "folder-1", path: "/tmp/a\nb", title: "A", icon: "folder"}]})).reason,
+            "invalid-field")
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
+            {id: "folder-1", path: "/tmp", title: "A", icon: "https://example.invalid/x.png"}]})).reason,
             "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 17, containers: [
             {id: "folder-1", path: "/tmp/a", title: "x".repeat(129), icon: "folder"}]})).reason,
@@ -529,5 +538,18 @@ TestCase {
                 {popupFanRowAngle: 3.1}, {popupFanRowAngle: -3.1}, {popupFanRowAngle: "1"},
                 {popupFanSpeedPercent: 0}, {popupFanSpeedPercent: 201}])
             verify(!parse(fields).ok, JSON.stringify(fields))
+    }
+    function test_validates_containerIconsStrictlyOnImport(): void {
+        const baseContainer = icon => ({
+            id: "docs", path: "/tmp", title: "Docs", icon: icon, layout: "grid"
+        })
+        verify(PunchiProfileDocument.parse(JSON.stringify({
+            version: 24, containers: [baseContainer("folder-documents")]
+        })).ok)
+        for (const badIcon of ["/tmp/custom.png", "https://example.com/a.png", "file:///tmp/a.png", "../evil"]) {
+            compare(PunchiProfileDocument.parse(JSON.stringify({
+                version: 24, containers: [baseContainer(badIcon)]
+            })).reason, "invalid-field", badIcon)
+        }
     }
 }

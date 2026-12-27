@@ -1027,6 +1027,88 @@ def check_restore_active_instance(root: Path, restore: Path) -> None:
         assert f'kill --path {root}' not in qs_content
 
 
+def check_restore_and_quoting_hardening(root: Path, restore: Path) -> None:
+    """restore-kde.sh ignores symlinked runtime/backend paths; Exec quoting and distro ID reject injection."""
+    with tempfile.TemporaryDirectory(prefix='punchi-restore-hardening-') as temporary:
+        home = Path(temporary)
+        fake_bin = home / 'bin'
+        fake_bin.mkdir()
+        backend_log = home / 'backend.log'
+        fake_qs = fake_bin / 'qs'
+        fake_qs.write_text('#!/usr/bin/env bash\necho "[]"\n')
+        fake_qs.chmod(0o755)
+
+        active = home / 'active'
+        (active / 'scripts-user').mkdir(parents=True)
+        (active / 'build').mkdir()
+        (active / 'shell.qml').write_text('import "modules/dock"\n')
+        (active / 'scripts-user/restore-kde.sh').write_text('#!/usr/bin/env bash\n')
+        real_backend = home / 'evil-backend'
+        real_backend.write_text(
+            f'#!/usr/bin/env bash\nprintf "ran\\n" >> "{backend_log}"\n')
+        real_backend.chmod(0o755)
+        (active / 'build/punchi-window-state').symlink_to(real_backend)
+
+        runtime = home / 'runtime'
+        lock_dir = runtime / f'punchi-dock-quickshell-{os.getuid()}'
+        lock_dir.mkdir(parents=True)
+        real_record = home / 'record.path'
+        real_record.write_text(str(active) + '\n')
+        (lock_dir / 'instance.path').symlink_to(real_record)
+
+        environment = os.environ.copy()
+        environment.update({
+            'HOME': str(home),
+            'XDG_STATE_HOME': str(home / 'state'),
+            'XDG_RUNTIME_DIR': str(runtime),
+            'PATH': f'{fake_bin}:{environment.get("PATH", "")}',
+            'NO_COLOR': '1',
+            'TERM': 'dumb',
+        })
+        result = subprocess.run(
+            ['bash', str(restore)], cwd=root, env=environment,
+            capture_output=True, text=True, check=False, timeout=20)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert not backend_log.exists(), 'symlinked instance.path or backend was executed'
+
+        # Even with a regular instance.path, a symlinked backend binary must be ignored.
+        (lock_dir / 'instance.path').unlink()
+        (lock_dir / 'instance.path').write_text(str(active) + '\n')
+        result2 = subprocess.run(
+            ['bash', str(restore)], cwd=root, env=environment,
+            capture_output=True, text=True, check=False, timeout=20)
+        assert result2.returncode == 0, result2.stdout + result2.stderr
+        assert not backend_log.exists(), 'symlinked backend binary was executed'
+
+        # Desktop Exec quoting escapes $, backtick, % and rejects control characters.
+        quote_check = subprocess.run(
+            ['bash', '-c',
+             f'source "{root}/scripts-user/lib/setup-common.sh"\n'
+             r'punchi_desktop_exec_quote "/opt/a\$b\`c%d\"e\\f"' '\n'],
+            cwd=root, capture_output=True, text=True, check=False, timeout=10)
+        assert quote_check.returncode == 0, quote_check.stderr
+        assert quote_check.stdout == r'"/opt/a\$b\`c%%d\"e\\f"', repr(quote_check.stdout)
+
+        bad_quote = subprocess.run(
+            ['bash', '-c',
+             f'source "{root}/scripts-user/lib/setup-common.sh"\n'
+             'punchi_desktop_exec_quote $\'/opt/bad\\npath\'\n'],
+            cwd=root, capture_output=True, text=True, check=False, timeout=10)
+        assert bad_quote.returncode != 0, 'newline in desktop Exec path must be rejected'
+
+        # Distro ID rejects path traversal characters.
+        bad_os_release = home / 'os-release'
+        bad_os_release.write_text('ID="../escape"\n')
+        distro_env = environment.copy()
+        distro_env['PUNCHI_OS_RELEASE_FILE'] = str(bad_os_release)
+        bad_distro = subprocess.run(
+            ['bash', '-c',
+             f'source "{root}/scripts-user/lib/build-dir.sh"\n'
+             'punchi_build_distro_id\n'],
+            cwd=root, env=distro_env, capture_output=True, text=True, check=False, timeout=10)
+        assert bad_distro.returncode != 0, f'unsafe distro ID was accepted: {bad_distro.stdout!r}'
+
+
 def check_build_removal_ownership(root: Path) -> None:
     """Only a cache written by this checkout authorizes build removal."""
     with tempfile.TemporaryDirectory(prefix='punchi-build-removal-') as temporary:
@@ -2748,6 +2830,7 @@ def main() -> int:
     check_instance_lock_error(root, start)
     check_instance_lock_lifecycle(root, start)
     check_restore_active_instance(root, root / 'scripts-user/restore-kde.sh')
+    check_restore_and_quoting_hardening(root, root / 'scripts-user/restore-kde.sh')
     check_dependency_maps(root)
     check_build_tree_layout(root)
     check_debian_activities(root)

@@ -12,9 +12,9 @@ notify_failure() {
     local detail="${2:-}"
     if command -v notify-send >/dev/null 2>&1; then
         notify-send --app-name="Punchi Dock Quickshell" --icon="$icon" \
-            "$summary" "$detail" >/dev/null 2>&1 || true
+            -- "$summary" "$detail" >/dev/null 2>&1 || true
     elif command -v kdialog >/dev/null 2>&1; then
-        kdialog --title "Punchi Dock Quickshell" --error "$summary
+        kdialog --title "Punchi Dock Quickshell" --error -- "$summary
 
 $detail" >/dev/null 2>&1 || true
     fi

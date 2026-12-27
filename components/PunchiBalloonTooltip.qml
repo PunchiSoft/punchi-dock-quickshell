@@ -22,7 +22,7 @@ ToolTip {
     property real anchorBottomFloorY: 0
     property real edgeMargin: Kirigami.Units.smallSpacing
     property real maximumTextWidth: Kirigami.Units.gridUnit * 20
-    property int textFormat: Text.AutoText
+    property int textFormat: Text.PlainText
     property real pointerX: width / 2
     property real pointerY: height / 2
     property string computedTailEdge: root.tailEdge

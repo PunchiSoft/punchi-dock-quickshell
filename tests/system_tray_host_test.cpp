@@ -1018,6 +1018,32 @@ private slots:
         QCOMPARE(activeModel->rowCount(), 0);
         QCOMPARE(allModel->rowCount(), 0);
     }
+
+    void sanitizesIconSourcesAndRejectsOversizedPngHeaders()
+    {
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("telegram-desktop")),
+                 QStringLiteral("telegram-desktop"));
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("network-wireless-signal-good")),
+                 QStringLiteral("network-wireless-signal-good"));
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("https://example.invalid/icon.png")), QString());
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("http://example.invalid/icon.png")), QString());
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("qrc:/icon.png")), QString());
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("data:image/png;base64,AAAA")), QString());
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("../escape")), QString());
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("bad\nicon")), QString());
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("/etc/passwd")), QString());
+        QCOMPARE(TrayParser::sanitizeIconSource(QStringLiteral("file://evil.invalid/tmp/icon.png")), QString());
+
+        // Minimal PNG header declaring 10000x10000 must be rejected from IHDR before pixel allocation.
+        QByteArray oversizedPng;
+        oversizedPng.append("\x89PNG\r\n\x1a\n", 8);
+        oversizedPng.append("\x00\x00\x00\x0dIHDR", 8);
+        oversizedPng.append("\x00\x00\x27\x10", 4); // width = 10000
+        oversizedPng.append("\x00\x00\x27\x10", 4); // height = 10000
+        oversizedPng.append("\x08\x06\x00\x00\x00", 5);
+        oversizedPng.append("\x00\x00\x00\x00", 4);
+        QCOMPARE(TrayParser::encodePngBytesToDataUri(oversizedPng), QString());
+    }
 };
 
 QTEST_MAIN(SystemTrayHostTest)

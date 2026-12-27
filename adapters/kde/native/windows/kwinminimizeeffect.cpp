@@ -236,10 +236,16 @@ bool kwinServiceAvailable()
     return bus.isConnected() && interface && interface->isServiceRegistered(QStringLiteral("org.kde.KWin")).value();
 }
 
-void requestKWinReconfigure(QObject *owner = nullptr)
+void requestKWinReconfigure(QObject *owner = nullptr, bool blocking = false)
 {
     const auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/KWin"),
         QStringLiteral("org.kde.KWin"), QStringLiteral("reconfigure"));
+    if (blocking) {
+        const auto reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 2000);
+        if (reply.type() == QDBusMessage::ErrorMessage)
+            qWarning() << "KWin reconfigure failed:" << reply.errorMessage();
+        return;
+    }
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 2000), owner);
     QObject::connect(watcher, &QDBusPendingCallWatcher::finished, watcher,
         [watcher](QDBusPendingCallWatcher *call) {
@@ -417,7 +423,7 @@ bool KWinMinimizeEffectController::restoreOwnedSettings()
 
     if (changed && !config->sync()) return false;
     if (!removeRecord(sourcePath)) return false;
-    if (changed && kwinServiceAvailable()) requestKWinReconfigure();
+    if (changed && kwinServiceAvailable()) requestKWinReconfigure(nullptr, true);
     return true;
 }
 

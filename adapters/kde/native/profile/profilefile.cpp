@@ -61,22 +61,38 @@ bool ProfileFile::isSymlink(const QString &path) const
 QVariantMap ProfileFile::write(const QUrl &url, const QString &text, int maximumBytes) const
 {
     if (!url.isLocalFile()) return failure(QStringLiteral("not-local"));
+    return writeLocalPath(url.toLocalFile(), text, maximumBytes, false);
+}
+
+QVariantMap ProfileFile::writePath(const QString &path, const QString &text, int maximumBytes) const
+{
+    if (!QDir::isAbsolutePath(path)) return failure(QStringLiteral("not-local"));
+    return writeLocalPath(path, text, maximumBytes, true);
+}
+
+QVariantMap ProfileFile::writeLocalPath(const QString &path, const QString &text,
+    int maximumBytes, bool createParentDirectory) const
+{
     if (maximumBytes <= 0) return failure(QStringLiteral("too-large"));
-    const QString path = url.toLocalFile();
     if (path.isEmpty()) return failure(QStringLiteral("not-local"));
 
     const QFileInfo info(path);
-    if (info.exists()) {
-        // Replacing a symlink would make the written path depend on a link the
-        // user did not create in the dialog. Refuse instead.
-        if (info.isSymLink()) return failure(QStringLiteral("symlink"));
-        if (!info.isFile()) return failure(QStringLiteral("not-regular"));
-    }
+    // Check isSymLink() before exists(): QFileInfo::exists() follows symlinks
+    // and returns false for a dangling link, which would otherwise bypass this.
+    if (info.isSymLink()) return failure(QStringLiteral("symlink"));
+    if (info.exists() && !info.isFile()) return failure(QStringLiteral("not-regular"));
 
     const QByteArray data = text.toUtf8();
     if (data.size() > maximumBytes) return failure(QStringLiteral("too-large"));
 
+    if (createParentDirectory) {
+        const QString parentDir = info.absolutePath();
+        if (parentDir.isEmpty() || !QDir().mkpath(parentDir))
+            return failure(QStringLiteral("write-failed"));
+    }
+
     QSaveFile file(path);
+    file.setDirectWriteFallback(false);
     if (!file.open(QIODevice::WriteOnly)) return failure(QStringLiteral("write-failed"));
     if (file.write(data) != data.size()) {
         file.cancelWriting();

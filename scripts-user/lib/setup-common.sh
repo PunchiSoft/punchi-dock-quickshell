@@ -331,8 +331,14 @@ punchi_install_version_name() {
 
 punchi_desktop_exec_quote() {
     local value="${1:?path is required}"
+    if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || "$value" == *[[:cntrl:]]* ]]; then
+        return 1
+    fi
     value="${value//\\/\\\\}"
     value="${value//\"/\\\"}"
+    value="${value//\$/\\\$}"
+    value="${value//\`/\\\`}"
+    value="${value//%/%%}"
     printf '"%s"' "$value"
 }
 

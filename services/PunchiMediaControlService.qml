@@ -61,8 +61,10 @@ QtObject {
         && root.player.canSeek === true && root.positionSupported && root.length > 0
     readonly property var trackKey: root.available ? root.player.uniqueId : null
     readonly property string artwork: {
-        const value = root.available ? String(root.player.trackArtUrl || "") : ""
-        return /^(file:|https?:|qrc:)/i.test(value) ? value : ""
+        const value = root.available ? String(root.player.trackArtUrl || "").trim() : ""
+        if (value.length === 0 || value.length > 2048 || /[\u0000-\u001f\u007f]/.test(value))
+            return ""
+        return /^(file:\/\/\/|https:\/\/)/i.test(value) ? value : ""
     }
     readonly property bool playing: root.available && root.player.isPlaying === true
     readonly property string playbackStatus: !root.available ? "stopped"

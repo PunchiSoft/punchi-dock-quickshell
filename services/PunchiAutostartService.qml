@@ -10,8 +10,11 @@ QtObject {
     objectName: "autostartService"
 
     readonly property string marker: "X-Punchi-Dock-Quickshell-Owned=true"
-    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME")
-        || Quickshell.env("HOME") + "/.config"
+    readonly property string configHome: {
+        const configured = Quickshell.env("XDG_CONFIG_HOME")
+        return configured && configured.charAt(0) === "/"
+            ? configured : Quickshell.env("HOME") + "/.config"
+    }
     // A trial run exports an absolute profile directory, so an entry created
     // there is never loaded by the session and disappears with the profile.
     readonly property string profileDir: {
@@ -154,7 +157,7 @@ QtObject {
     }
 
     readonly property Process directoryCreator: Process {
-        command: ["mkdir", "-p", root.directory]
+        command: ["mkdir", "-p", "--", root.directory]
         onRunningChanged: {
             if (!root.creatingDirectory || running) return
             root.creatingDirectory = false
@@ -163,7 +166,7 @@ QtObject {
     }
 
     readonly property Process remover: Process {
-        command: ["rm", "-f", root.path]
+        command: ["rm", "-f", "--", root.path]
         onRunningChanged: {
             if (!root.removing || running) return
             root.removing = false
