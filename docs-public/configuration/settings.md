@@ -47,9 +47,11 @@ you can split, move or remove custom tiles and choose the direction and place of
 each one. The button is disabled while KWin or the action is unavailable. KWin
 owns the layout, spacing and persistence of everything changed in that editor;
 this page writes no tiling setting for tiling itself. The **Minimizing** card
-lets you choose KWin's minimize effect within `exclusiveGroup=minimize`,
-recording original values in `owned-settings.json` so they are restored on clean
-shutdown and via `scripts-user/restore-kde.sh`.
+defaults to **Follow KDE** (leaving `kwinrc` untouched) and lets you save a
+preferred KWin minimize effect within `exclusiveGroup=minimize` via **Apply**;
+Punchi reapplies your saved choice on startup, recording original values in
+`owned-settings.json` so they are restored on clean shutdown, when switching
+back to **Follow KDE**, and via `scripts-user/restore-kde.sh`.
 
 **Popups** applies size, height and icon size to the folder containers. The grid,
 the list/detail rows and the fan keep independent glyph sizes. The **Fan** card

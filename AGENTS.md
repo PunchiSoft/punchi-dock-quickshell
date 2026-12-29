@@ -16,8 +16,10 @@ Keep Plasma running. No panel removal, tray/polkit claim, autostart, or session
 replacement. `scripts-user/start.sh` runs in foreground. Notifications stay
 unclaimed unless opt-in `notificationFallbackEnabled` (see `top-panel.md`).
 
-The global KWin minimize effect changes only after an explicit user selection and
-only within `exclusiveGroup=minimize`. Before the first write, capture the presence
+The global KWin minimize effect changes only after an explicit user selection (or
+when reapplying a previously saved non-default selection on startup; the default
+`"system"` / Follow KDE leaves `kwinrc` untouched) and only within
+`exclusiveGroup=minimize`. Before the first write, capture the presence
 and boolean value of every discovered `Plugins/<effect>Enabled` key in the user-owned
 `$XDG_STATE_HOME/punchi-dock-quickshell/owned-settings.json` recovery record
 (fallback: `$HOME/.local/state/punchi-dock-quickshell/owned-settings.json`), reading the legacy

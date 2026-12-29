@@ -64,7 +64,9 @@ private:
     struct Window {
         MinimizeGeometryPublisher *owner = nullptr;
         org_kde_plasma_window *handle = nullptr;
-        QString appId;
+        QString rawAppId;
+        QString resourceName;
+        QStringList candidateIds;
         QRect geometry;
         Marker *marker = nullptr;
         QRect published;
@@ -79,6 +81,8 @@ private:
     static void onManagementWindowWithUuid(void *data,
         org_kde_plasma_window_management *management, uint32_t id, const char *uuid);
     static void onWindowAppId(void *data, org_kde_plasma_window *window, const char *appId);
+    static void onWindowResourceName(void *data, org_kde_plasma_window *window,
+        const char *resourceName);
     static void onWindowGeometry(void *data, org_kde_plasma_window *window, int32_t x,
         int32_t y, uint32_t width, uint32_t height);
     static void onWindowUnmapped(void *data, org_kde_plasma_window *window);
@@ -88,9 +92,11 @@ private:
 
     void addWindow(org_kde_plasma_window *window);
     void removeWindow(Window *window);
+    void updateWindowIdentity(Window *window);
+    void refreshWindowIdentities();
     void createMarker(const QString &screen);
     void destroyMarker(Marker *marker);
-    void attachMarker(Marker *marker);
+    void attachMarker(Marker *marker, const QSize &wanted);
     void rebuildMarkers();
     void reapply();
     void applyWindow(Window *window);
@@ -102,6 +108,7 @@ private:
     wl_shm *m_shm = nullptr;
     zwlr_layer_shell_v1 *m_layerShell = nullptr;
     org_kde_plasma_window_management *m_management = nullptr;
+    QHash<uint32_t, wl_output *> m_outputGlobals;
     QHash<QString, wl_output *> m_outputs;
     QHash<QString, Marker *> m_markers;
     QHash<QString, QHash<QString, QRect>> m_screens;

@@ -50,6 +50,16 @@ takes the direction of the animation from the shape of the panel under the icon,
 and when Plasma's task manager also publishes an icon, KWin uses the panel closest
 to the window. Wayland does not tell the dock where
 its surface is, so a side dock adds the height that Punchi's top panel reserves.
+Changing orientation republishes the target even if the icon stays in place.
+When a screen disconnects, the dock withdraws its targets and the helper releases
+the output and marker. A failed buffer allocation keeps the previous buffer and
+size so the next configure event can retry.
+An eligible dock that is hidden by auto-hide, Dodge Windows, or a covering menu
+keeps publishing its targets instead of withdrawing them on view invisibility:
+when settled hidden, rectangles are projected onto the matching output edge
+(respecting vertical scroll clipping before clamping). Disabling the dock,
+excluding its screen/desktop/activity, reassigning its screen, or destroying it
+withdraws the former owner's targets.
 A Plasma panel at the top edge is not detected and shifts the target by its height.
 
 ## Contract
@@ -112,7 +122,8 @@ cached per KSycoca revision. The dock projection consumes canonical identities.
 
 If the helper exits on its own or sends invalid data, `RunningApplications` logs
 the reason and launches it again after 1, 2, 4, 8 and 16 seconds, then gives up. A
-helper that ran for over a minute starts that count again.
+helper that ran for over a minute resets the count once on exit. An executable
+that stays missing during an update uses the same five-attempt budget.
 
 Unavailable access is separate from a ready empty model; registration and lifetime
 belong to the running-application markers. Visual window selection, task filters

@@ -12,21 +12,27 @@ import "../../config"
 // applies a layout, spacing or padding change itself.
 ColumnLayout {
     id: root
+    property var settings: null
     property var tilingEditor: null
     property var minimizeEffectController: null
     readonly property var minimizeEffectOptions: {
         const controller = root.minimizeEffectController
-        const items = [{effect: "none", label: qsTr("No Effect"), selectable: true}]
+        const items = [
+            {effect: "system", label: qsTr("Follow KDE"), selectable: true},
+            {effect: "none", label: qsTr("No Effect"), selectable: true}
+        ]
         if (controller && controller.squashAvailable)
             items.push({effect: "squash", label: qsTr("Squash"), selectable: true})
         if (controller && controller.magicLampAvailable)
             items.push({effect: "magiclamp", label: qsTr("Magic Lamp"), selectable: true})
-        if (controller && controller.effect === "other")
+        if (root.settings === null && controller && controller.effect === "other")
             items.push({effect: "other", label: qsTr("Other"), selectable: false})
         return items
     }
     readonly property int minimizeEffectIndex: {
-        const current = root.minimizeEffectController ? String(root.minimizeEffectController.effect || "none") : "none"
+        const current = root.settings !== null
+            ? String(root.settings.minimizeEffect || "system")
+            : (root.minimizeEffectController ? String(root.minimizeEffectController.effect || "none") : "system")
         const index = root.minimizeEffectOptions.findIndex(item => item.effect === current)
         return index >= 0 ? index : 0
     }
@@ -95,8 +101,11 @@ ColumnLayout {
                 Accessible.name: qsTr("Minimize windows using")
                 onActivated: function(index) {
                     const option = root.minimizeEffectOptions[index]
-                    if (option && option.selectable && root.minimizeEffectController !== null)
-                        root.minimizeEffectController.setEffect(option.effect)
+                    if (option && option.selectable) {
+                        if (root.settings !== null) root.settings.minimizeEffect = option.effect
+                        else if (root.minimizeEffectController !== null && option.effect !== "system")
+                            root.minimizeEffectController.setEffect(option.effect)
+                    }
                     minimizeEffectCombo.currentIndex = Qt.binding(() => root.minimizeEffectIndex)
                 }
                 onModelChanged: minimizeEffectCombo.currentIndex = Qt.binding(() => root.minimizeEffectIndex)
@@ -109,7 +118,7 @@ ColumnLayout {
             Layout.rightMargin: Kirigami.Units.largeSpacing
             Layout.topMargin: Kirigami.Units.smallSpacing
             Layout.bottomMargin: Kirigami.Units.largeSpacing
-            text: qsTr("Changes KWin's global window minimize effect immediately and restores the previous value on clean shutdown.")
+            text: qsTr("Follow KDE leaves KWin untouched. Choosing another effect applies it while Punchi runs, saves your choice for future starts, and restores KDE's previous value on clean shutdown.")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             font: Kirigami.Theme.smallFont

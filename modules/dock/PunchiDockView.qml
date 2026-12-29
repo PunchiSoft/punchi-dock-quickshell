@@ -44,6 +44,10 @@ Control {
     onScreenNameChanged: geometryTimer.restart()
     onScreenOriginXChanged: geometryTimer.restart()
     onScreenOriginYChanged: geometryTimer.restart()
+    onMinimizeGeometryEligibleChanged: geometryTimer.restart()
+    onMinimizeGeometryHiddenChanged: geometryTimer.restart()
+    onScreenWidthChanged: geometryTimer.restart()
+    onScreenHeightChanged: geometryTimer.restart()
     onDockEdgeChanged: {
         scrollPositionChangedByUser = false
         scrollOffset = centeredScrollOffset
@@ -52,6 +56,14 @@ Control {
         geometryTimer.restart()
     }
     Component.onCompleted: geometryTimer.restart()
+    Component.onDestruction: {
+        if (root.publishedScreenName.length > 0 && root.applicationState
+                && typeof root.applicationState.publishMinimizeGeometry === "function") {
+            root.applicationState.publishMinimizeGeometry(root.publishedScreenName, [],
+                root.publishedVertical)
+            root.publishedScreenName = ""
+        }
+    }
     clip: vertical && maximumScroll > 0
     WheelHandler {
         enabled: root.vertical && root.maximumScroll > 0 && !root.contextMenuOpen
@@ -97,7 +109,6 @@ Control {
             root.resetPreview()
         }
         geometryTimer.restart()
-        if (!visible) Qt.callLater(root.publishMinimizeGeometry)
     }
     readonly property PunchiDockMetrics metrics: PunchiDockMetrics {}
     property int itemSize: metrics.itemSize
@@ -225,6 +236,12 @@ Control {
     property int minimizeTargetIndex: -1
     property int minimizeRevision: 0
     property string screenName: ""
+    property bool minimizeGeometryEligible: true
+    property bool minimizeGeometryHidden: false
+    property real screenWidth: 0
+    property real screenHeight: 0
+    property string publishedScreenName: ""
+    property bool publishedVertical: false
     property real screenOriginX: 0
     property real screenOriginY: 0
     property real maximumIconScale: 2.0
@@ -1024,30 +1041,63 @@ Control {
     onPreviewHoveredChanged: if (root.previewHovered) root.keepPreviewOpen()
         else root.schedulePreviewClose()
 
-    // Publish the resting icon rectangles of this dock. KWin animates a
-    // minimized window to that rectangle; the adapter sends only what changed.
+    // Publish the resting or edge-projected icon rectangles of this dock. KWin
+    // animates a minimized window to that rectangle; the adapter sends only what changed.
     function publishMinimizeGeometry(): void {
         if (!root.applicationState
                 || typeof root.applicationState.publishMinimizeGeometry !== "function") return
-        if (!root.visible || root.screenName.length === 0) {
-            root.applicationState.publishMinimizeGeometry(root.screenName, [])
+        if (root.publishedScreenName.length > 0 && root.publishedScreenName !== root.screenName) {
+            root.applicationState.publishMinimizeGeometry(root.publishedScreenName, [],
+                root.publishedVertical)
+            root.publishedScreenName = ""
+        }
+        if (!root.minimizeGeometryEligible || root.screenName.length === 0) {
+            if (root.publishedScreenName.length > 0) {
+                root.applicationState.publishMinimizeGeometry(root.publishedScreenName, [],
+                    root.publishedVertical)
+                root.publishedScreenName = ""
+            } else if (root.screenName.length > 0) {
+                root.applicationState.publishMinimizeGeometry(root.screenName, [], root.vertical)
+            }
             return
         }
+        const width = root.iconSize
+        const height = root.iconSize
+        if (width <= 0 || height <= 0) return
+        const canProject = root.minimizeGeometryHidden
+            && root.screenWidth >= width && root.screenHeight >= height
         const entries = []
         for (let index = 0; index < tiles.count; ++index) {
             const tile = tiles.itemAt(index)
             const entry = root.entries.get(index)
             if (!tile || !entry) continue
+            if (root.vertical && root.maximumScroll > 0
+                    && (tile.y + tile.height <= 0 || tile.y >= root.height)) continue
             const desktopId = normalizedDesktopId(entry.desktopId)
             if (desktopId.length === 0) continue
-            const width = root.iconSize
-            const height = root.iconSize
-            const x = Math.round(root.screenOriginX + tile.x + (tile.width - width) / 2)
-            const y = Math.round(root.screenOriginY + tile.y + (tile.height - height) / 2)
+            const rx = Math.round(root.screenOriginX + tile.x + (tile.width - width) / 2)
+            const ry = Math.round(root.screenOriginY + tile.y + (tile.height - height) / 2)
+            if (rx < 0 || ry < 0) continue
+            let x = rx
+            let y = ry
+            if (canProject) {
+                if (root.dockEdge === "bottom") {
+                    x = Math.max(0, Math.min(Math.round(root.screenWidth - width), rx))
+                    y = Math.round(root.screenHeight - height)
+                } else if (root.dockEdge === "left") {
+                    x = 0
+                    y = Math.max(0, Math.min(Math.round(root.screenHeight - height), ry))
+                } else if (root.dockEdge === "right") {
+                    x = Math.round(root.screenWidth - width)
+                    y = Math.max(0, Math.min(Math.round(root.screenHeight - height), ry))
+                }
+            }
             if (x < 0 || y < 0) continue
             entries.push({desktopId, x, y, width, height})
         }
         root.applicationState.publishMinimizeGeometry(root.screenName, entries, root.vertical)
+        root.publishedScreenName = entries.length > 0 ? root.screenName : ""
+        root.publishedVertical = root.vertical
     }
     Timer {
         id: geometryTimer

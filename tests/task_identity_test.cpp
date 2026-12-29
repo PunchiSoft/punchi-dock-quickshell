@@ -37,7 +37,24 @@ private slots:
         QVERIFY(resolvedTaskDesktopId("punchi-owned", {}).isEmpty());
         QVERIFY(resolvedTaskDesktopId("../punchi-owned-vmware", {}).isEmpty());
         QVERIFY(resolvedTaskDesktopId("env", {}).isEmpty());
-        QVERIFY(resolvedTaskDesktopId("", QUrl("https://example.invalid/punchi-owned-vmware")).isEmpty());
+        QCOMPARE(resolvedTaskDesktopId("", QUrl("https://example.invalid/punchi-owned-vmware")).isEmpty(), true);
+    }
+    void minimizeGeometryIdentityMatchesAliasesAndResourceName() {
+        const QString canonical = QStringLiteral("punchi-owned-workstation");
+        const QStringList fromAlias = plasmaWindowApplicationIds(QStringLiteral("punchi-owned-vmware"));
+        QVERIFY(fromAlias.contains(canonical));
+        QVERIFY(fromAlias.contains(QStringLiteral("punchi-owned-vmware")));
+
+        const QStringList fromResource = plasmaWindowApplicationIds(
+            QStringLiteral("unknown-app"), QStringLiteral("PUNCHI-OWNED-WMCLASS"));
+        QVERIFY(fromResource.contains(canonical));
+        QVERIFY(fromResource.contains(QStringLiteral("unknown-app")));
+        QVERIFY(fromResource.contains(QStringLiteral("PUNCHI-OWNED-WMCLASS")));
+
+        const QStringList deduped = plasmaWindowApplicationIds(
+            QStringLiteral("punchi-owned-workstation.desktop"),
+            QStringLiteral("punchi-owned-workstation.desktop"));
+        QCOMPARE(deduped.count(canonical), 1);
     }
     void sameIdentityFeedsListingMarkerAndActivation() {
         IdentityTasks tasks;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "minimizegeometry.h"
+#include "taskidentity.h"
 
+#include <KSycoca>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QVariantMap>
@@ -19,6 +21,14 @@
 #include "wlr-layer-shell-unstable-v1-client.h"
 
 namespace {
+void releaseOutput(wl_output *output)
+{
+    if (wl_output_get_version(output) >= WL_OUTPUT_RELEASE_SINCE_VERSION)
+        wl_output_release(output);
+    else
+        wl_output_destroy(output);
+}
+
 // Output listener: only the connector name is needed; every output event must
 // still have a callable member because libwayland dispatches the whole struct.
 void outputGeometry(void *, wl_output *, int32_t, int32_t, int32_t, int32_t, int32_t,
@@ -42,7 +52,6 @@ void windowVirtualDesktopLeft(void *, org_kde_plasma_window *, const char *) {}
 void windowApplicationMenu(void *, org_kde_plasma_window *, const char *, const char *) {}
 void windowActivityEntered(void *, org_kde_plasma_window *, const char *) {}
 void windowActivityLeft(void *, org_kde_plasma_window *, const char *) {}
-void windowResourceName(void *, org_kde_plasma_window *, const char *) {}
 void windowClientGeometry(void *, org_kde_plasma_window *, int32_t, int32_t, uint32_t,
     uint32_t) {}
 
@@ -68,6 +77,8 @@ MinimizeGeometryPublisher::MinimizeGeometryPublisher(QObject *parent)
         watch(screen);
     connect(qGuiApp, &QGuiApplication::screenAdded, this, watch);
     connect(qGuiApp, &QGuiApplication::screenRemoved, &m_reapplyTimer, qOverload<>(&QTimer::start));
+    connect(KSycoca::self(), &KSycoca::databaseChanged, this,
+        &MinimizeGeometryPublisher::refreshWindowIdentities);
 }
 
 MinimizeGeometryPublisher::~MinimizeGeometryPublisher()
@@ -78,6 +89,8 @@ MinimizeGeometryPublisher::~MinimizeGeometryPublisher()
     const auto windows = m_windows;
     for (auto *window : windows)
         removeWindow(window);
+    for (auto *output : std::as_const(m_outputGlobals))
+        releaseOutput(output);
     if (m_management)
         org_kde_plasma_window_management_destroy(m_management);
     if (m_registry)
@@ -135,10 +148,20 @@ void MinimizeGeometryPublisher::updateScreen(const QString &screen, const QVaria
         destroyMarker(m_markers.value(screen));
         return;
     }
-    if (auto *marker = m_markers.value(screen); marker && marker->line != line)
-        destroyMarker(marker);
+    if (auto *marker = m_markers.value(screen); marker && marker->line != line) {
+        if (marker->line.vertical == line.vertical && marker->layer && marker->surface) {
+            marker->line = line;
+            zwlr_layer_surface_v1_set_margin(marker->layer, line.origin().y(), 0, 0,
+                line.origin().x());
+            wl_surface_commit(marker->surface);
+        } else {
+            destroyMarker(marker);
+        }
+    }
     rebuildMarkers();
     reapply();
+    if (m_display)
+        wl_display_flush(m_display);
 }
 
 QRect MinimizeGeometryPublisher::normalizedRect(const QVariantMap &entry)
@@ -200,29 +223,29 @@ void MinimizeGeometryPublisher::createMarker(const QString &screen)
     wl_surface_commit(marker->surface);
 }
 
-void MinimizeGeometryPublisher::attachMarker(Marker *marker)
+void MinimizeGeometryPublisher::attachMarker(Marker *marker, const QSize &wanted)
 {
     if (!marker || !marker->surface || !m_compositor || !m_shm)
         return;
-    wl_buffer *previous = std::exchange(marker->buffer, nullptr);
     // A new memory file reads as zeros, which is a transparent image.
-    const int stride = marker->size.width() * 4;
-    const int size = stride * marker->size.height();
+    const int stride = wanted.width() * 4;
+    const int size = stride * wanted.height();
     const int fd = memfd_create("punchi-minimize", MFD_CLOEXEC);
     if (fd < 0)
         return;
+    wl_buffer *replacement = nullptr;
     if (ftruncate(fd, size) == 0) {
         if (auto *pool = wl_shm_create_pool(m_shm, fd, size)) {
-            marker->buffer = wl_shm_pool_create_buffer(pool, 0, marker->size.width(),
-                marker->size.height(), stride, WL_SHM_FORMAT_ARGB8888);
+            replacement = wl_shm_pool_create_buffer(pool, 0, wanted.width(),
+                wanted.height(), stride, WL_SHM_FORMAT_ARGB8888);
             wl_shm_pool_destroy(pool);
         }
     }
     close(fd);
-    if (!marker->buffer) {
-        marker->buffer = previous;
+    if (!replacement)
         return;
-    }
+    wl_buffer *previous = std::exchange(marker->buffer, replacement);
+    marker->size = wanted;
     wl_surface_attach(marker->surface, marker->buffer, 0, 0);
     wl_surface_damage_buffer(marker->surface, 0, 0, marker->size.width(), marker->size.height());
     wl_region *empty = wl_compositor_create_region(m_compositor);
@@ -233,6 +256,8 @@ void MinimizeGeometryPublisher::attachMarker(Marker *marker)
     wl_surface_commit(marker->surface);
     if (previous)
         wl_buffer_destroy(previous);
+    if (m_display)
+        wl_display_flush(m_display);
 }
 
 void MinimizeGeometryPublisher::destroyMarker(Marker *marker)
@@ -263,7 +288,14 @@ void MinimizeGeometryPublisher::applyWindow(Window *window)
         for (auto *screen : QGuiApplication::screens()) {
             if (!screen->geometry().contains(window->geometry.center()))
                 continue;
-            rect = m_screens.value(screen->name()).value(window->appId);
+            const auto &icons = m_screens.value(screen->name());
+            for (const QString &candidate : std::as_const(window->candidateIds)) {
+                const QRect candidateRect = icons.value(candidate);
+                if (candidateRect.isValid()) {
+                    rect = candidateRect;
+                    break;
+                }
+            }
             target = rect.isValid() ? m_markers.value(screen->name(), nullptr) : nullptr;
             if (target)
                 rect.translate(-target->line.origin());
@@ -291,6 +323,22 @@ void MinimizeGeometryPublisher::reapply()
 {
     for (auto *window : std::as_const(m_windows))
         applyWindow(window);
+    if (m_display)
+        wl_display_flush(m_display);
+}
+
+void MinimizeGeometryPublisher::updateWindowIdentity(Window *window)
+{
+    if (!window)
+        return;
+    window->candidateIds = plasmaWindowApplicationIds(window->rawAppId, window->resourceName);
+}
+
+void MinimizeGeometryPublisher::refreshWindowIdentities()
+{
+    for (auto *window : std::as_const(m_windows))
+        updateWindowIdentity(window);
+    m_reapplyTimer.start();
 }
 
 void MinimizeGeometryPublisher::addWindow(org_kde_plasma_window *handle)
@@ -306,8 +354,8 @@ void MinimizeGeometryPublisher::addWindow(org_kde_plasma_window *handle)
         windowVirtualDesktop, windowThemedIcon, &MinimizeGeometryPublisher::onWindowUnmapped,
         windowInitialState, windowParent, &MinimizeGeometryPublisher::onWindowGeometry,
         windowIconChanged, windowPid, windowVirtualDesktopEntered, windowVirtualDesktopLeft,
-        windowApplicationMenu, windowActivityEntered, windowActivityLeft, windowResourceName,
-        windowClientGeometry};
+        windowApplicationMenu, windowActivityEntered, windowActivityLeft,
+        &MinimizeGeometryPublisher::onWindowResourceName, windowClientGeometry};
     org_kde_plasma_window_add_listener(handle, &windowListener, window);
 }
 
@@ -339,6 +387,9 @@ void MinimizeGeometryPublisher::onRegistryGlobal(void *data, wl_registry *regist
     } else if (std::strcmp(interface, wl_output_interface.name) == 0) {
         auto *output = static_cast<wl_output *>(wl_registry_bind(registry, name,
             &wl_output_interface, std::min(version, 4u)));
+        if (!output)
+            return;
+        self->m_outputGlobals.insert(name, output);
         static const wl_output_listener listener = {
             outputGeometry, outputMode, outputDone, outputScale,
             &MinimizeGeometryPublisher::onOutputName, outputDescription};
@@ -358,8 +409,22 @@ void MinimizeGeometryPublisher::onRegistryGlobal(void *data, wl_registry *regist
     }
 }
 
-void MinimizeGeometryPublisher::onRegistryGlobalRemove(void *, wl_registry *, uint32_t)
+void MinimizeGeometryPublisher::onRegistryGlobalRemove(void *data, wl_registry *, uint32_t name)
 {
+    auto *self = static_cast<MinimizeGeometryPublisher *>(data);
+    auto *output = self->m_outputGlobals.take(name);
+    if (!output)
+        return;
+    // Only retire this binding. A replacement may already use the same name.
+    const QString screen = self->m_outputs.key(output);
+    if (!screen.isEmpty()) {
+        self->m_outputs.remove(screen);
+        self->destroyMarker(self->m_markers.value(screen));
+        // The dock sends removals for its logical screen independently of
+        // registry ordering. A rebound output can reuse any newer positions.
+        self->m_reapplyTimer.start();
+    }
+    releaseOutput(output);
 }
 
 void MinimizeGeometryPublisher::onOutputName(void *data, wl_output *output, const char *name)
@@ -367,7 +432,10 @@ void MinimizeGeometryPublisher::onOutputName(void *data, wl_output *output, cons
     auto *self = static_cast<MinimizeGeometryPublisher *>(data);
     if (!name || !*name)
         return;
-    self->m_outputs.insert(QString::fromUtf8(name), output);
+    const QString screen = QString::fromUtf8(name);
+    if (self->m_outputs.value(screen) != output)
+        self->destroyMarker(self->m_markers.value(screen));
+    self->m_outputs.insert(screen, output);
     self->rebuildMarkers();
     self->reapply();
 }
@@ -392,7 +460,17 @@ void MinimizeGeometryPublisher::onWindowAppId(void *data, org_kde_plasma_window 
     const char *appId)
 {
     auto *window = static_cast<Window *>(data);
-    window->appId = QString::fromUtf8(appId ? appId : "");
+    window->rawAppId = QString::fromUtf8(appId ? appId : "");
+    window->owner->updateWindowIdentity(window);
+    window->owner->applyWindow(window);
+}
+
+void MinimizeGeometryPublisher::onWindowResourceName(void *data, org_kde_plasma_window *,
+    const char *resourceName)
+{
+    auto *window = static_cast<Window *>(data);
+    window->resourceName = QString::fromUtf8(resourceName ? resourceName : "");
+    window->owner->updateWindowIdentity(window);
     window->owner->applyWindow(window);
 }
 
@@ -420,8 +498,10 @@ void MinimizeGeometryPublisher::onMarkerConfigure(void *data, zwlr_layer_surface
     const QSize wanted = marker->line.vertical ? QSize(1, length) : QSize(length, 1);
     if (marker->size == wanted)
         return;
-    marker->size = wanted;
-    marker->owner->attachMarker(marker);
+    const bool wasUnmapped = (marker->buffer == nullptr);
+    marker->owner->attachMarker(marker, wanted);
+    if (wasUnmapped && marker->buffer)
+        marker->owner->m_reapplyTimer.start();
 }
 
 void MinimizeGeometryPublisher::onMarkerClosed(void *data, zwlr_layer_surface_v1 *)

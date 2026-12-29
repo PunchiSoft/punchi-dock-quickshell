@@ -5,6 +5,8 @@
 #include "../windows/thumbnailimageprovider.h"
 #include <QBuffer>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QJsonObject>
 #include <QTimer>
 #include <QImage>
@@ -33,6 +35,12 @@ RunningApplications::RunningApplications(QObject *parent)
 {
     m_restartTimer.setSingleShot(true);
     connect(&m_restartTimer, &QTimer::timeout, this, &RunningApplications::launch);
+    if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        connect(app, &QGuiApplication::screenRemoved, this, [this](QScreen *screen) {
+            // A destroyed dock does not necessarily publish a final empty layout.
+            setMinimizeGeometry(screen->name(), {});
+        });
+    }
     connect(&m_process, &QProcess::started, this, [this]() {
         m_uptime.start();
         if (m_desktopPreviewsRequested)
@@ -348,12 +356,18 @@ void RunningApplications::setMinimizeGeometry(const QString &screen, const QVari
             || x < 0 || y < 0 || x > 100000 || y > 100000) continue;
         rects.insert(id, QRect(x, y, width, height));
     }
+    const bool rotated = m_verticalScreens.contains(screen) != vertical;
     m_iconRects.insert(screen, rects);
     if (vertical) m_verticalScreens.insert(screen);
     else m_verticalScreens.remove(screen);
-    syncMinimizeGeometry();
+    syncMinimizeGeometry(rotated ? screen : QString());
+    if (rects.isEmpty()) {
+        m_iconRects.remove(screen);
+        m_sentIconRects.remove(screen);
+        m_verticalScreens.remove(screen);
+    }
 }
-void RunningApplications::syncMinimizeGeometry()
+void RunningApplications::syncMinimizeGeometry(const QString &rotatedScreen)
 {
     if (m_process.state() != QProcess::Running) return;
     // The backend reads lines of at most 2048 bytes; leave room for the envelope.
@@ -382,7 +396,9 @@ void RunningApplications::syncMinimizeGeometry()
             if (payload > MaximumPayload) flush();
         }
         for (auto it = screen->cbegin(); it != screen->cend(); ++it) {
-            if (!m_ids.contains(it.key()) || sent.value(it.key()) == it.value()) continue;
+            if (!m_ids.contains(it.key())) continue;
+            // A new axis needs an offset even if the icon has not moved.
+            if (screen.key() != rotatedScreen && sent.value(it.key()) == it.value()) continue;
             sent.insert(it.key(), it.value());
             const QJsonObject entry{{QStringLiteral("desktopId"), it.key()},
                 {QStringLiteral("x"), it->x()}, {QStringLiteral("y"), it->y()},
@@ -467,6 +483,8 @@ void RunningApplications::scheduleRestart()
 {
     constexpr int MaximumAttempts = 5;
     if (m_uptime.isValid() && m_uptime.elapsed() > 60000) m_restartAttempts = 0;
+    // Consume this run once. Missing executables and failed starts have no uptime.
+    m_uptime.invalidate();
     if (m_restartAttempts >= MaximumAttempts) {
         qWarning() << "Punchi window backend: not restarted again after" << MaximumAttempts << "attempts";
         return;

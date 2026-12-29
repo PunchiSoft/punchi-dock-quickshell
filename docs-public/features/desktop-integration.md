@@ -31,7 +31,9 @@ The dock context menu and **Settings → Windows → Minimizing** can select one
 of KWin's minimize effects using the same shared controller. The change is
 deliberately narrow:
 
-- It happens only after an explicit user selection and only within KWin's
+- It happens only after an explicit user selection (defaulting to **Follow KDE**,
+  which leaves `kwinrc` untouched; an explicit choice saved in the profile is
+  reapplied on future Punchi starts) and only within KWin's
   minimize group, announced either as `exclusiveGroup=minimize` or as
   `X-KWin-Exclusive-Category=minimize`.
 - Before the first write, the presence and boolean value of every discovered

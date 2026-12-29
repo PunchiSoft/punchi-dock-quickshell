@@ -653,6 +653,34 @@ private slots:
         QVERIFY(provider.available());
         provider.setEnabled(false);
     }
+    void orientationChangesWithoutMovingTheIcon() {
+        QTemporaryDir directory;
+        const QString id = QStringLiteral("org.kde.konsole");
+        const QString screen = QStringLiteral("DP-1");
+        const QVariantList icons{iconRect(id, 40)};
+        write(directory.filePath(QStringLiteral("state")), windowStateSnapshot(true, {id}));
+        RunningApplications provider;
+        provider.setExecutable(recorder(directory));
+        provider.setEnabled(true);
+        provider.componentComplete();
+        const auto commands = [&]() { return contents(directory, QStringLiteral("commands")); };
+        provider.setMinimizeGeometry(screen, icons, false);
+        QTRY_COMPARE_WITH_TIMEOUT(replayedIcons(commands()).value(id), 40, 3000);
+        for (const bool vertical : {true, false}) {
+            const auto before = commands().size();
+            provider.setMinimizeGeometry(screen, icons, vertical);
+            QTRY_COMPARE_WITH_TIMEOUT(replayedIcons(commands().mid(before)).value(id), 40, 3000);
+            const auto update = QJsonDocument::fromJson(commands().mid(before)).object();
+            QCOMPARE(update.value("screen").toString(), screen);
+            QVERIFY(update.value("vertical").isBool());
+            QCOMPARE(update.value("vertical").toBool(), vertical);
+        }
+        provider.setMinimizeGeometry(screen, {});
+        QTRY_VERIFY_WITH_TIMEOUT(replayedIcons(commands()).isEmpty(), 3000);
+        provider.setMinimizeGeometry(screen, icons, true);
+        QTRY_COMPARE_WITH_TIMEOUT(replayedIcons(commands()).value(id), 40, 3000);
+        provider.setEnabled(false);
+    }
     void backendRestartsAfterUnexpectedExit() {
         QTemporaryDir directory;
         const QString id = QStringLiteral("org.kde.konsole");

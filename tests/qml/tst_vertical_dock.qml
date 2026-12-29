@@ -28,6 +28,79 @@ TestCase {
             function publishMinimizeGeometry(screen, icons, side) { entries = icons; vertical = side }
         }
     }
+    Component {
+        id: recordingGeometryStateFixture
+        QtObject {
+            property int revision: 0
+            property var calls: []
+            function isRunning(appId) { return false }
+            function publishMinimizeGeometry(screen, icons, side) {
+                calls = calls.concat([{
+                    screen: screen,
+                    count: icons ? icons.length : 0,
+                    entries: icons ? icons.slice() : [],
+                    vertical: Boolean(side)
+                }])
+            }
+        }
+    }
+    Component {
+        id: autoHideGeometryFixture
+        Item {
+            id: harness
+            width: 1920
+            height: 1080
+            property string edge: "bottom"
+            property bool eligible: true
+            property bool dodgeMode: false
+            property bool overlappingWindow: false
+            property alias controller: visibility
+            property alias view: dockView
+            property alias recorder: stateRecorder
+            QtObject {
+                id: stateRecorder
+                property int revision: 0
+                property var calls: []
+                function isRunning(appId) { return false }
+                function publishMinimizeGeometry(screen, icons, side) {
+                    calls = calls.concat([{
+                        screen: screen,
+                        count: icons ? icons.length : 0,
+                        entries: icons ? icons.slice() : [],
+                        vertical: Boolean(side)
+                    }])
+                }
+            }
+            PunchiDockVisibilityController {
+                id: visibility
+                autoHide: !harness.dodgeMode
+                dodgeWindows: harness.dodgeMode
+                overlapAvailable: harness.dodgeMode
+                overlapping: harness.overlappingWindow
+                reducedMotion: true
+                transitionDuration: 0
+                hideDelay: 0
+            }
+            PunchiDockView {
+                id: dockView
+                entries: PunchiDockFixtureModel {}
+                applicationState: stateRecorder
+                dockEdge: harness.edge
+                screenName: "DP-1"
+                screenWidth: harness.width
+                screenHeight: harness.height
+                minimizeGeometryEligible: harness.eligible
+                minimizeGeometryHidden: !visibility.surfaceVisible
+                screenOriginX: harness.edge === "right" ? harness.width - width - 12
+                    : harness.edge === "left" ? 12 : (harness.width - width) / 2
+                screenOriginY: harness.edge === "bottom" ? harness.height - height - 12
+                    : (harness.height - height) / 2
+                visible: visibility.surfaceVisible
+                waveEnterDuration: 0
+                waveLeaveDuration: 0
+            }
+        }
+    }
     Component { id: settingsFixture; PunchiShellSettings {} }
     Component { id: editorFixture; PunchiSettingsEditService {} }
     Component { id: windowFixture; PunchiSettingsWindow { settings: PunchiShellSettings {} } }
@@ -109,6 +182,144 @@ TestCase {
         const files = findChild(view, "launcher-files")
         const entry = state.entries.find(item => item.desktopId === "org.kde.dolphin")
         fuzzyCompare(entry.y, 48 + files.y + (files.height - view.iconSize) / 2, 1)
+    }
+    function test_hiddenAutoHideKeepsMinimizeTargets_data(): var {
+        return [
+            {tag: "bottom", edge: "bottom", vertical: false},
+            {tag: "left", edge: "left", vertical: true},
+            {tag: "right", edge: "right", vertical: true}
+        ]
+    }
+    function test_hiddenAutoHideKeepsMinimizeTargets(data: var): void {
+        const harness = createTemporaryObject(autoHideGeometryFixture, test, {edge: data.edge})
+        verify(harness !== null)
+        tryVerify(function() { return harness.recorder.calls.length > 0 })
+        const initial = harness.recorder.calls[harness.recorder.calls.length - 1]
+        verify(initial.count > 0)
+        compare(initial.vertical, data.vertical)
+        const expectedCount = initial.count
+
+        harness.recorder.calls = []
+        harness.controller.hide()
+        tryCompare(harness.controller, "surfaceVisible", false)
+        wait(50)
+        verify(harness.recorder.calls.length > 0)
+        verify(harness.recorder.calls.every(call => call.count === expectedCount))
+        verify(harness.recorder.calls.every(call => call.vertical === data.vertical))
+        const hiddenCall = harness.recorder.calls[harness.recorder.calls.length - 1]
+        for (const rect of hiddenCall.entries) {
+            if (data.edge === "bottom") {
+                compare(rect.y, 1080 - harness.view.iconSize)
+                verify(rect.x >= 0 && rect.x <= 1920 - harness.view.iconSize)
+            } else if (data.edge === "left") {
+                compare(rect.x, 0)
+                verify(rect.y >= 0 && rect.y <= 1080 - harness.view.iconSize)
+            } else {
+                compare(rect.x, 1920 - harness.view.iconSize)
+                verify(rect.y >= 0 && rect.y <= 1080 - harness.view.iconSize)
+            }
+        }
+
+        harness.controller.pointerInside = true
+        harness.controller.reveal()
+        tryCompare(harness.controller, "surfaceVisible", true)
+        wait(50)
+        verify(harness.recorder.calls.every(call => call.count === expectedCount))
+        const revealedCall = harness.recorder.calls[harness.recorder.calls.length - 1]
+        const files = findChild(harness.view, "launcher-files")
+        const filesRect = revealedCall.entries.find(item => item.desktopId === "org.kde.dolphin")
+        verify(filesRect !== undefined)
+        fuzzyCompare(filesRect.x, harness.view.screenOriginX + files.x
+            + (files.width - harness.view.iconSize) / 2, 1)
+        fuzzyCompare(filesRect.y, harness.view.screenOriginY + files.y
+            + (files.height - harness.view.iconSize) / 2, 1)
+        harness.controller.pointerInside = false
+
+        // Disabling the dock withdraws the published targets for its screen.
+        harness.recorder.calls = []
+        harness.eligible = false
+        tryVerify(function() { return harness.recorder.calls.length > 0 })
+        const withdrawn = harness.recorder.calls[harness.recorder.calls.length - 1]
+        compare(withdrawn.screen, "DP-1")
+        compare(withdrawn.count, 0)
+        compare(withdrawn.vertical, data.vertical)
+    }
+    function test_hiddenColdStartReassignDestroyAndDodge(): void {
+        const state = createTemporaryObject(recordingGeometryStateFixture, test)
+        const cold = viewFixture.createObject(test, {
+            dockEdge: "bottom",
+            screenName: "DP-1",
+            screenWidth: 1920,
+            screenHeight: 1080,
+            screenOriginX: 500,
+            screenOriginY: 980,
+            visible: false,
+            minimizeGeometryEligible: true,
+            minimizeGeometryHidden: true,
+            applicationState: state
+        })
+        verify(cold !== null)
+        tryVerify(function() { return state.calls.length > 0 })
+        const first = state.calls[state.calls.length - 1]
+        verify(first.count > 0)
+        compare(first.screen, "DP-1")
+        compare(first.vertical, false)
+        verify(first.entries.every(rect => rect.y === 1080 - cold.iconSize))
+
+        // Reassigning the screen withdraws the previous owner without clearing the new one.
+        state.calls = []
+        cold.screenName = "HDMI-1"
+        tryVerify(function() { return state.calls.some(call => call.screen === "HDMI-1" && call.count > 0) })
+        verify(state.calls.some(call => call.screen === "DP-1" && call.count === 0))
+
+        // Destroying the view withdraws the last published owner.
+        state.calls = []
+        cold.destroy()
+        tryVerify(function() {
+            return state.calls.some(call => call.screen === "HDMI-1" && call.count === 0)
+        })
+
+        // Dodge Windows transitions keep targets published throughout.
+        const dodge = createTemporaryObject(autoHideGeometryFixture, test, {
+            edge: "left",
+            dodgeMode: true,
+            overlappingWindow: false
+        })
+        tryVerify(function() { return dodge.recorder.calls.length > 0 })
+        const expected = dodge.recorder.calls[dodge.recorder.calls.length - 1].count
+        verify(expected > 0)
+        dodge.recorder.calls = []
+        dodge.overlappingWindow = true
+        tryCompare(dodge.controller, "surfaceVisible", false)
+        wait(50)
+        verify(dodge.recorder.calls.every(call => call.count === expected))
+        verify(dodge.recorder.calls[dodge.recorder.calls.length - 1].entries.every(rect => rect.x === 0))
+        dodge.overlappingWindow = false
+        tryCompare(dodge.controller, "surfaceVisible", true)
+        wait(50)
+        verify(dodge.recorder.calls.every(call => call.count === expected))
+    }
+    function test_hiddenScrolledVerticalDockClipsOffViewport(): void {
+        const state = createTemporaryObject(recordingGeometryStateFixture, test)
+        const view = createTemporaryObject(viewFixture, test, {
+            dockEdge: "left",
+            availableLength: 260,
+            screenName: "DP-1",
+            screenWidth: 1920,
+            screenHeight: 1080,
+            screenOriginX: 12,
+            screenOriginY: 400,
+            visible: false,
+            minimizeGeometryEligible: true,
+            minimizeGeometryHidden: true,
+            applicationState: state
+        })
+        verify(waitForRendering(view) || view.maximumScroll > 0)
+        verify(view.maximumScroll > 0)
+        view.publishMinimizeGeometry()
+        const call = state.calls[state.calls.length - 1]
+        verify(call.count > 0 && call.count < view.itemCount)
+        verify(call.entries.every(rect => rect.x === 0))
     }
     function test_scrollingKeepsAllItemsReachable(): void {
         const view = createTemporaryObject(viewFixture, test, {dockEdge:"left", availableLength:300, reducedMotion:true})

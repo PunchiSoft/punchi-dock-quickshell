@@ -2403,7 +2403,12 @@
     <context>
         <name>PunchiDockWindowsSettings</name>
         <message>
-            <location filename="../modules/settings/PunchiDockWindowsSettings.qml" line="+19" />
+            <location filename="../modules/settings/PunchiDockWindowsSettings.qml" line="+20" />
+            <source>Follow KDE</source>
+            <translation>Seguir o KDE</translation>
+        </message>
+        <message>
+            <location line="+1" />
             <source>No Effect</source>
             <translation>Sem efeito</translation>
         </message>
@@ -2455,8 +2460,8 @@
         </message>
         <message>
             <location line="+17" />
-            <source>Changes KWin's global window minimize effect immediately and restores the previous value on clean shutdown.</source>
-            <translation>Altera imediatamente o efeito global de minimização de janelas do KWin e restaura o valor anterior ao encerrar corretamente.</translation>
+            <source>Follow KDE leaves KWin untouched. Choosing another effect applies it while Punchi runs, saves your choice for future starts, and restores KDE's previous value on clean shutdown.</source>
+            <translation>Seguir o KDE mantém o KWin inalterado. Escolher outro efeito o aplica enquanto o Punchi estiver em execução, salva sua escolha para inícios futuros e restaura o valor anterior do KDE ao encerrar corretamente.</translation>
         </message>
     </context>
     <context>

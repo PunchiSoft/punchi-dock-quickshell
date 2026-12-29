@@ -172,6 +172,9 @@ const profile = {
     // The dock-side reaction to a window minimizing. Off by default; the
     // optional bounce or ripple is enabled in Settings -> General.
     windowMinimizeReaction: "none",
+    // Optional KWin global minimize effect applied while Punchi runs and
+    // restored on clean shutdown. "system" leaves KWin untouched.
+    minimizeEffect: "system",
     maximumIconScale: 2.0,
     pinnedIds: ["files", "terminal", "item:folder:home", "browser", "kate",
         "systemsettings", "discover", "gwenview", "okular", "item:downloads",

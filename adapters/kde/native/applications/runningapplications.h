@@ -91,7 +91,7 @@ private:
     void launch();
     void reject(const char *reason);
     void scheduleRestart();
-    void syncMinimizeGeometry();
+    void syncMinimizeGeometry(const QString &rotatedScreen = {});
     void requestDesktopPreviews();
     void updateDesktopPreviews(QVariantList windows);
     void stop();

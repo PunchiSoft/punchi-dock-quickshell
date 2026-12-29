@@ -530,7 +530,10 @@ TestCase {
         verify(files.y >= 20)
         view.visible = false
         view.publishMinimizeGeometry()
-        compare(state.published[1].entries.length, 0)
+        compare(state.published[1].entries.length, view.entries.count - 1)
+        view.minimizeGeometryEligible = false
+        view.publishMinimizeGeometry()
+        compare(state.published[2].entries.length, 0)
     }
     function test_liveSettings() {
         const view = createView()
