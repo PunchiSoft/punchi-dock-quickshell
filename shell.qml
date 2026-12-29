@@ -93,7 +93,7 @@ ShellRoot {
         runningApplications: dockServices.runningApplications
         primaryScreenName: nativeScreens.primaryName
         configuring: settingsWindow.visible
-        onSettingsRequested: settingsWindow.open(); onControlCenterSettingsRequested: settingsWindow.openPanelTab(2)
+        onSettingsRequested: settingsWindow.open(); onPanelSettingsRequested: function(section) { settingsWindow.openPanelSection(section) }
     }
     Variants {
         id: dockInstances

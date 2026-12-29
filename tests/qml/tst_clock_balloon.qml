@@ -2964,4 +2964,64 @@ TestCase {
         verify(firstOpenMs >= 0)
         weather.destroy()
     }
+
+    function test_tabBarSettingsButtonRoutesContextualSectionAndKeepsFocus(): void {
+        const balloon = createTemporaryObject(balloonComponent, test)
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const tabBar = findChild(balloon, "clockBalloonTabBar")
+        const gear = findChild(balloon, "clockBalloonSettingsButton")
+        const tooltip = findChild(gear, "clockBalloonSettingsTooltip")
+        const dashTab = findChild(balloon, "clockBalloonTab-dashboard")
+        const perfTab = findChild(balloon, "clockBalloonTab-performance")
+        const mediaTab = findChild(balloon, "clockBalloonTab-media")
+        const deskTab = findChild(balloon, "clockBalloonTab-desktops")
+        verify(tabBar !== null && gear !== null && tooltip !== null)
+        compare(gear.Accessible.role, Accessible.Button)
+        compare(gear.display, AbstractButton.IconOnly)
+        fuzzyCompare(gear.height, tabBar.height, 2)
+        // Tabs stay side-by-side inside the tab bar capsule, separated from the framed gear button.
+        verify(dashTab.x < perfTab.x && perfTab.x < mediaTab.x && mediaTab.x < deskTab.x)
+        verify(tabBar.x + tabBar.width < gear.x)
+
+        const emitted = []
+        balloon.settingsRequested.connect(function(section) { emitted.push(section) })
+        // Framed header gear always opens the start of Dashboard & Media from every tab.
+        for (const tab of [0, 1, 2, 3]) {
+            balloon.currentTab = tab
+            compare(gear.Accessible.name, "Dashboard settings")
+            compare(tooltip.text, "Dashboard settings")
+            const before = emitted.length
+            mouseClick(gear)
+            compare(emitted.length, before + 1)
+            compare(emitted[emitted.length - 1], "dashboard")
+        }
+
+        // Hovering the header gear does not steal keyboard focus from the active tab.
+        dashTab.forceActiveFocus(Qt.TabFocusReason)
+        verify(dashTab.activeFocus)
+        mouseMove(gear)
+        verify(dashTab.activeFocus)
+        verify(!gear.activeFocus)
+
+        // Keyboard Space and Return activate the header gear button.
+        balloon.currentTab = 2
+        gear.forceActiveFocus(Qt.TabFocusReason)
+        verify(gear.activeFocus)
+        const beforeKeys = emitted.length
+        keyClick(Qt.Key_Space)
+        compare(emitted.length, beforeKeys + 1)
+        compare(emitted[emitted.length - 1], "dashboard")
+        balloon.currentTab = 0
+        keyClick(Qt.Key_Return)
+        compare(emitted.length, beforeKeys + 2)
+        compare(emitted[emitted.length - 1], "dashboard")
+
+        // No redundant settings gear sits inside the Media tab.
+        balloon.currentTab = 2
+        verify(waitForRendering(balloon))
+        const mediaTabItem = findChild(balloon, "clockMediaTab")
+        verify(findChild(mediaTabItem, "clockMediaSettingsButton") === null)
+    }
 }

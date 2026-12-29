@@ -65,9 +65,21 @@ Pane {
     function cancelAddingItem(restoreFocus: bool): void { itemsPage.cancelAddItem(restoreFocus) }
     function clearSelection(): void { itemsPage.clearSelection() }
     function openPanelTab(index: int): void {
+        openPanelSection(index, "")
+    }
+    function openPanelSection(index: int, section: string): void {
         root.currentPage = 6
         panelPage.selectTab(index)
-        panelPage.focusFirst()
+        const focused = section.length > 0 ? panelPage.focusSection(section) : null
+        if (!focused && section.length === 0) panelPage.focusFirst()
+        const anchor = section.length > 0 ? panelPage.revealAnchorForSection(section) : null
+        if (anchor || focused) {
+            Qt.callLater(function() {
+                if (root.currentPage !== 6) return
+                if (anchor) root.ensureFocusedVisible(anchor)
+                if (focused) root.ensureFocusedVisible(focused)
+            })
+        }
     }
     function scrollTarget(pageIndex: int): var {
         switch (pageIndex) {

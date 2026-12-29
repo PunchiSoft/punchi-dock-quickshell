@@ -245,7 +245,7 @@ Item {
     implicitWidth: root.width
     implicitHeight: root.barHeight
     signal dockSettingsRequested()
-    signal controlCenterSettingsRequested()
+    signal panelSettingsRequested(string section)
     signal enableNotificationFallbackRequested()
     signal krunnerRequested()
     signal settingsModuleRequested(string module)
@@ -1173,7 +1173,7 @@ Item {
                 Accessible.name: qsTr("Control centre settings")
                 onClicked: {
                     quickControlsPopup.close()
-                    root.controlCenterSettingsRequested()
+                    root.panelSettingsRequested("control-center")
                 }
                 PunchiBalloonTooltip {
                     objectName: "controlCenterSettingsTooltip"
@@ -1491,6 +1491,11 @@ Item {
                 onDesktopWindowActivateRequested: function(winId, desktopId) {
                     root.closePopups()
                     root.desktopWindowActivateRequested(winId, desktopId)
+                }
+                onSettingsRequested: function(section) {
+                    const target = section
+                    calendarPopup.close()
+                    root.panelSettingsRequested(target)
                 }
             }
         }

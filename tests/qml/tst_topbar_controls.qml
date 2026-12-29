@@ -4200,4 +4200,51 @@ TestCase {
         strip.visible = true
         compare(strip.wheelAccumulator, 0)
     }
+    function test_panelSettingsShortcutsRouteUnifiedSignalAndClosePopups(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            reducedMotion: true, clockPopupMode: "balloon"
+        })
+        const emitted = []
+        view.panelSettingsRequested.connect(function(section) { emitted.push(section) })
+
+        // Control centre settings button closes quick controls and emits control-center.
+        openControls(view)
+        const quickPopup = findItem(view, "topBarQuickControlsPopup")
+        mouseClick(findItem(view, "controlCenterSettings"))
+        tryCompare(quickPopup, "visible", false)
+        compare(emitted, ["control-center"])
+
+        // Dashboard tab gear emits dashboard and closes clock balloon.
+        mouseClick(findItem(view, "topBarClock"))
+        const clockPopup = findItem(view, "topBarCalendarPopup")
+        tryCompare(clockPopup, "opened", true)
+        verify(waitForRendering(clockPopup.contentItem))
+        let dashGear = null
+        tryVerify(function() {
+            dashGear = findChild(clockPopup.contentItem, "clockBalloonSettingsButton")
+            return dashGear !== null && dashGear.width > 0 && dashGear.height > 0
+        })
+        const dashPoint = dashGear.mapToItem(view, dashGear.width / 2, dashGear.height / 2)
+        mouseClick(view, dashPoint.x, dashPoint.y)
+        tryCompare(clockPopup, "visible", false)
+        compare(emitted, ["control-center", "dashboard"])
+
+        // Switching to the Media tab keeps the framed header gear routing to dashboard and closes the popup.
+        mouseClick(findItem(view, "topBarClock"))
+        tryCompare(clockPopup, "opened", true)
+        verify(waitForRendering(clockPopup.contentItem))
+        let mediaTab = null
+        tryVerify(function() {
+            mediaTab = findChild(clockPopup.contentItem, "clockBalloonTab-media")
+            return mediaTab !== null && mediaTab.width > 0
+        })
+        const mediaPoint = mediaTab.mapToItem(view, mediaTab.width / 2, mediaTab.height / 2)
+        mouseClick(view, mediaPoint.x, mediaPoint.y)
+        const mediaGear = findChild(clockPopup.contentItem, "clockBalloonSettingsButton")
+        const mediaGearPoint = mediaGear.mapToItem(view, mediaGear.width / 2, mediaGear.height / 2)
+        mouseClick(view, mediaGearPoint.x, mediaGearPoint.y)
+        tryCompare(clockPopup, "visible", false)
+        compare(emitted, ["control-center", "dashboard", "dashboard"])
+    }
 }

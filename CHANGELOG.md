@@ -11,6 +11,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add a separate framed **Dashboard settings** gear button next to the Clock
+  Balloon tab bar (`PunchiTopBarClockBalloon`) that opens **Settings → Panel →
+  Clock & Dashboard** at **Weather temperature unit** from any tab. Unifies
+  Control centre and Clock Balloon routing through a single semantic
+  `panelSettingsRequested(section)` signal, updates `PunchiSettingsWindow` to
+  avoid default-focus races and stale pending targets, and adds localized labels
+  in `es`, `de`, and `pt_BR`.
 - Localize native C++ status, error, and shortcut strings across the shipped
   Latin American Spanish (`es`), Brazilian Portuguese (`pt_BR`), and German
   (`de`) catalogs, and verify source-to-catalog parity across QML, JavaScript,
@@ -946,6 +953,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   as the popup entries.
 
 ### Fixed
+
+- Prevent repeated hover attempts when a grouped window preview cannot fit.
 
 - Fix the dock losing every running window once it held about 25 icons: their
   positions went to the window helper in one message, which outgrew the helper's

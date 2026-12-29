@@ -52,6 +52,7 @@ ColumnLayout {
     signal desktopCubeRequested()
     signal desktopSettingsRequested()
     signal desktopWindowActivateRequested(string winId, string desktopId)
+    signal settingsRequested(string section)
 
     objectName: "topBarClockBalloon"
     spacing: Kirigami.Units.smallSpacing * 1.5
@@ -104,86 +105,148 @@ ColumnLayout {
         root.overlayLayoutRevision += 1
     }
 
-    Rectangle {
-        id: tabBar
-        objectName: "clockBalloonTabBar"
-        readonly property real barHeight: Math.max(
-            Math.round(Kirigami.Units.gridUnit * 1.7),
-            tabRow.implicitHeight + 4)
+    RowLayout {
+        id: headerRow
+        objectName: "clockBalloonHeaderRow"
         Layout.fillWidth: true
-        Layout.minimumHeight: barHeight
-        Layout.preferredHeight: barHeight
-        implicitHeight: barHeight
-        radius: Kirigami.Units.cornerRadius * 1.5
-        color: Qt.alpha(Kirigami.Theme.textColor, 0.06)
-        border.width: 1
-        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+        spacing: Kirigami.Units.smallSpacing * 1.5
 
-        RowLayout {
-            id: tabRow
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: 2
-            anchors.rightMargin: 2
-            spacing: 2
+        Rectangle {
+            id: tabBar
+            objectName: "clockBalloonTabBar"
+            readonly property real barHeight: Math.max(
+                Math.round(Kirigami.Units.gridUnit * 1.7),
+                tabRow.implicitHeight + 4)
+            Layout.fillWidth: true
+            Layout.minimumHeight: barHeight
+            Layout.preferredHeight: barHeight
+            implicitHeight: barHeight
+            radius: Kirigami.Units.cornerRadius * 1.5
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.06)
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
 
-            Repeater {
-                model: [
-                    { id: 0, label: qsTr("Dashboard"), obj: "clockBalloonTab-dashboard" },
-                    { id: 1, label: qsTr("Performance"), obj: "clockBalloonTab-performance" },
-                    { id: 2, label: qsTr("Media"), obj: "clockBalloonTab-media" },
-                    { id: 3, label: qsTr("Desktops"), obj: "clockBalloonTab-desktops" }
-                ]
-                delegate: ToolButton {
-                    id: tabButton
-                    required property var modelData
-                    readonly property bool selectedTab: root.currentTab === modelData.id
-                    objectName: modelData.obj
-                    PunchiPointerCursor {}
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumWidth: 0
-                    Layout.preferredHeight: implicitHeight
-                    checkable: true
-                    checked: selectedTab
-                    text: modelData.label
-                    font: Kirigami.Theme.smallFont
-                    topPadding: Math.round(Kirigami.Units.smallSpacing * 0.75)
-                    bottomPadding: Math.round(Kirigami.Units.smallSpacing * 0.75)
-                    leftPadding: Kirigami.Units.smallSpacing
-                    rightPadding: Kirigami.Units.smallSpacing
-                    implicitWidth: tabLabel.implicitWidth + leftPadding + rightPadding
-                    implicitHeight: Math.max(
-                        Math.round(Kirigami.Units.gridUnit * 1.45),
-                        tabLabel.implicitHeight + topPadding + bottomPadding)
-                    Accessible.name: modelData.label
-                    Accessible.role: Accessible.PageTab
-                    Accessible.checked: selectedTab
-                    onClicked: root.currentTab = modelData.id
-                    contentItem: Label {
-                        id: tabLabel
-                        text: tabButton.text
-                        font.family: tabButton.font.family
-                        font.pointSize: tabButton.font.pointSize
-                        font.weight: tabButton.selectedTab ? Font.DemiBold : Font.Normal
-                        color: tabButton.selectedTab ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                        textFormat: Text.PlainText
-                    }
-                    background: Rectangle {
-                        radius: Math.max(2, Kirigami.Units.cornerRadius)
-                        color: tabButton.selectedTab
-                            ? Kirigami.Theme.backgroundColor
-                            : (tabButton.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.08) : "transparent")
-                        border.width: tabButton.selectedTab || tabButton.visualFocus ? 1 : 0
-                        border.color: tabButton.visualFocus
-                            ? Kirigami.Theme.focusColor
-                            : Qt.alpha(Kirigami.Theme.textColor, 0.14)
+            RowLayout {
+                id: tabRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 2
+                anchors.rightMargin: 2
+                spacing: 2
+
+                Repeater {
+                    model: [
+                        { id: 0, label: qsTr("Dashboard"), obj: "clockBalloonTab-dashboard" },
+                        { id: 1, label: qsTr("Performance"), obj: "clockBalloonTab-performance" },
+                        { id: 2, label: qsTr("Media"), obj: "clockBalloonTab-media" },
+                        { id: 3, label: qsTr("Desktops"), obj: "clockBalloonTab-desktops" }
+                    ]
+                    delegate: ToolButton {
+                        id: tabButton
+                        required property var modelData
+                        readonly property bool selectedTab: root.currentTab === modelData.id
+                        objectName: modelData.obj
+                        PunchiPointerCursor {}
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumWidth: 0
+                        Layout.preferredHeight: implicitHeight
+                        checkable: true
+                        checked: selectedTab
+                        text: modelData.label
+                        font: Kirigami.Theme.smallFont
+                        topPadding: Math.round(Kirigami.Units.smallSpacing * 0.75)
+                        bottomPadding: Math.round(Kirigami.Units.smallSpacing * 0.75)
+                        leftPadding: Kirigami.Units.smallSpacing
+                        rightPadding: Kirigami.Units.smallSpacing
+                        implicitWidth: tabLabel.implicitWidth + leftPadding + rightPadding
+                        implicitHeight: Math.max(
+                            Math.round(Kirigami.Units.gridUnit * 1.45),
+                            tabLabel.implicitHeight + topPadding + bottomPadding)
+                        Accessible.name: modelData.label
+                        Accessible.role: Accessible.PageTab
+                        Accessible.checked: selectedTab
+                        onClicked: root.currentTab = modelData.id
+                        contentItem: Label {
+                            id: tabLabel
+                            text: tabButton.text
+                            font.family: tabButton.font.family
+                            font.pointSize: tabButton.font.pointSize
+                            font.weight: tabButton.selectedTab ? Font.DemiBold : Font.Normal
+                            color: tabButton.selectedTab ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+                        background: Rectangle {
+                            radius: Math.max(2, Kirigami.Units.cornerRadius)
+                            color: tabButton.selectedTab
+                                ? Kirigami.Theme.backgroundColor
+                                : (tabButton.hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.08) : "transparent")
+                            border.width: tabButton.selectedTab || tabButton.visualFocus ? 1 : 0
+                            border.color: tabButton.visualFocus
+                                ? Kirigami.Theme.focusColor
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.14)
+                        }
                     }
                 }
+            }
+        }
+
+        ToolButton {
+            id: balloonSettingsButton
+            objectName: "clockBalloonSettingsButton"
+            readonly property string settingsLabel: qsTr("Dashboard settings")
+            PunchiPointerCursor {}
+            Layout.minimumWidth: tabBar.barHeight
+            Layout.preferredWidth: tabBar.barHeight
+            Layout.minimumHeight: tabBar.barHeight
+            Layout.preferredHeight: tabBar.barHeight
+            Layout.alignment: Qt.AlignVCenter
+            display: AbstractButton.IconOnly
+            flat: true
+            icon.name: "settings-configure"
+            icon.width: Kirigami.Units.iconSizes.small
+            icon.height: Kirigami.Units.iconSizes.small
+            Accessible.role: Accessible.Button
+            Accessible.name: settingsLabel
+            onClicked: root.settingsRequested("dashboard")
+            Keys.onReturnPressed: root.settingsRequested("dashboard")
+            Keys.onEnterPressed: root.settingsRequested("dashboard")
+            contentItem: Item {
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: Kirigami.Units.iconSizes.small
+                    height: Kirigami.Units.iconSizes.small
+                    source: "settings-configure"
+                    color: balloonSettingsButton.hovered || balloonSettingsButton.visualFocus
+                        ? Kirigami.Theme.textColor
+                        : Qt.alpha(Kirigami.Theme.textColor, 0.85)
+                    Accessible.ignored: true
+                }
+            }
+            background: Rectangle {
+                radius: tabBar.radius
+                color: balloonSettingsButton.down
+                    ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22)
+                    : (balloonSettingsButton.hovered
+                        ? Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                        : Qt.alpha(Kirigami.Theme.textColor, 0.06))
+                border.width: 1
+                border.color: balloonSettingsButton.visualFocus
+                    ? Kirigami.Theme.focusColor
+                    : (balloonSettingsButton.hovered
+                        ? Qt.alpha(Kirigami.Theme.textColor, 0.22)
+                        : Qt.alpha(Kirigami.Theme.textColor, 0.12))
+            }
+            PunchiBalloonTooltip {
+                objectName: "clockBalloonSettingsTooltip"
+                targetItem: balloonSettingsButton
+                text: balloonSettingsButton.settingsLabel
+                textFormat: Text.PlainText
+                visible: balloonSettingsButton.hovered
             }
         }
     }

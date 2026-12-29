@@ -89,7 +89,8 @@ room. The frame is a bounded static capture through KWin's
   profiles use the default.
 - The frame is clamped to the usable screen area, including the bottom dock's
   edge margin. If the usable frame is below the theme minimum, the normal icon
-  stays and no preview opens.
+  stays and no preview opens. A rejected carousel stays idle until the pointer
+  leaves the icon or the preview geometry or window count changes.
 - For a single window, clicking the frame performs the same action as clicking the icon: activate,
   minimize, or launch. When the window allows closing (`windowActions(desktopId).closable`),
   a top-right close button (`PunchiDecorationButton`, `role: "close"`) uses the

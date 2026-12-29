@@ -65,8 +65,20 @@ PunchiSettingsCard {
         return 0
     }
 
+    readonly property Item weatherControl: weatherUnitCombo
+    readonly property Item mediaArtworkControl: mediaArtworkCombo
+    readonly property Item mediaHeading: mediaSectionHeading
+
     function focusFirst(): void {
+        focusWeatherUnit()
+    }
+    function focusWeatherUnit(): Item {
         weatherUnitCombo.forceActiveFocus(Qt.TabFocusReason)
+        return weatherUnitCombo
+    }
+    function focusMediaArtwork(): Item {
+        mediaArtworkCombo.forceActiveFocus(Qt.TabFocusReason)
+        return mediaArtworkCombo
     }
 
     Label {
@@ -188,6 +200,7 @@ PunchiSettingsCard {
     }
 
     Label {
+        id: mediaSectionHeading
         text: qsTr("Media")
         font.weight: Font.DemiBold
         color: Kirigami.Theme.textColor
@@ -200,6 +213,7 @@ PunchiSettingsCard {
         Layout.fillWidth: true
         text: qsTr("Media artwork style")
         ComboBox {
+            id: mediaArtworkCombo
             objectName: "dashboardMediaArtworkStyle"
             Accessible.name: qsTr("Media artwork style")
             model: root.mediaArtworkOptions.map(option => option.text)

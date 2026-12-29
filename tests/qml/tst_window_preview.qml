@@ -378,6 +378,19 @@ TestCase {
         tryCompare(view, "previewState", "dwell", 1000)
         tryCompare(view, "previewState", "idle", 1000)
         compare(view.previewIndex, -1)
+        // A stationary pointer may be reevaluated after the rejected layout settles.
+        view.updatePreviewFromPointer()
+        compare(view.previewState, "idle")
+        compare(view.previewCandidateIndex, -1)
+
+        mouseMove(test, 890, 480)
+        tryCompare(view, "pointerHovered", false)
+        hoverTile(view, "kate")
+        tryCompare(view, "previewState", "dwell", 1000)
+        tryCompare(view, "previewState", "idle", 1000)
+        view.previewGeometry = "both"
+        view.updatePreviewFromPointer()
+        tryCompare(view, "previewState", "open")
     }
 
     function test_carouselGroupOfOneEligibleDoesNotLoopAndCancelsCleanly() {

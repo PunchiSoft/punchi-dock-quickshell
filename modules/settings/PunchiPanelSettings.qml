@@ -27,6 +27,21 @@ ColumnLayout {
         else if (panelTabs.currentIndex === 3) clockCard.focusFirst()
         else topBarCard.focusFirst()
     }
+    function focusSection(section: string): Item {
+        if (panelTabs.currentIndex === 3 && section === "media")
+            return dashboardCard.focusMediaArtwork()
+        if (panelTabs.currentIndex === 3 && section === "dashboard")
+            return dashboardCard.focusWeatherUnit()
+        focusFirst()
+        return null
+    }
+    function revealAnchorForSection(section: string): Item {
+        if (panelTabs.currentIndex === 3 && section === "media")
+            return dashboardCard.mediaHeading
+        if (panelTabs.currentIndex === 3 && section === "dashboard")
+            return dashboardCard
+        return null
+    }
 
     TabBar {
         id: panelTabs
