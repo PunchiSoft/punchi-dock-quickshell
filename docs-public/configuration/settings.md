@@ -14,7 +14,7 @@ hover the dock to check the pending zoom. The preview is not saved:
 | **Items** | The pinned item list, Add Item, ordering, item configuration and removal |
 | **General** | Startup, interface language, shared system updates, and animations |
 | **Dock** | Dock edge, distance from edge, visibility mode, icon size, magnification, and placement |
-| **Windows** | Window previews, minimize effect selection (`owned-settings.json` recovery), and KWin's native tiling editor |
+| **Windows** | Window previews, minimize effect selection (`owned-settings.json` recovery), Punchi Radial window switcher, and KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations, and the Fan shape |
 | **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
 | **Panel** | Four tabs organizing top-panel chrome and placement (**Top panel**), built-in indicators and third-party tray apps (**System tray**), control-centre layout/size and quick launch apps (**Control centre**), and clock formats, standby pills, weather, power-profile colors, and media spectrum (**Clock & Dashboard**) |
@@ -52,6 +52,21 @@ preferred KWin minimize effect within `exclusiveGroup=minimize` via **Apply**;
 Punchi reapplies your saved choice on startup, recording original values in
 `owned-settings.json` so they are restored on clean shutdown, when switching
 back to **Follow KDE**, and via `scripts-user/restore-kde.sh`.
+
+The **Window switcher** card exposes the opt-in **Use Punchi Radial** toggle,
+staged in the Settings draft until **Apply** or **Accept** (reverted on
+**Cancel**). It shows the active KWin switcher style, opens KWin's native Task
+Switcher module (`kcm_kwintabbox`) via **Configure in KDE**, and provides
+**Restore KDE default** when Punchi Radial was selected outside Punchi without
+a recovery snapshot. When Punchi Radial is active or staged, the card loads a
+static schematic diagram preview and visual controls (circle size, 6/8/10
+windows per page, selection animation, center label/dots visibility, and
+page/center transition toggles) synced to KWin via the standalone
+`radial-switcher.conf` INI projection. Main and alternative window-switcher
+shortcuts (including multiple bindings, unassigned actions, and unavailable
+providers) and observable KWin `[TabBox]` behavior are shown read-only.
+Resetting defaults restores only Punchi's visual preferences and never changes
+the active KWin switcher.
 
 **Popups** applies size, height and icon size to the folder containers. The grid,
 the list/detail rows and the fan keep independent glyph sizes. The **Fan** card

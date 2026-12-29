@@ -1974,4 +1974,227 @@ TestCase {
         verify(!artwork.activeFocus)
         window.close()
     }
+    component RadialControllerStub: QtObject {
+        property bool available: true
+        property bool packageInstalled: true
+        property bool active: false
+        property bool ownedByPunchi: false
+        property bool previousStyleRecoverable: true
+        property bool immutable: false
+        property string effectiveStyle: "thumbnail_grid"
+        property string effectiveStyleName: "Thumbnail Grid"
+        property string effectiveStyleProvenance: "kde"
+        property bool effectiveStyleVerified: true
+        property string alternativeStyle: ""
+        property bool alternativeUsesRadial: false
+        property bool visualizationEnabled: true
+        property var tabBoxBehavior: ({switchingMode: 0, desktopMode: 1, activitiesMode: 1, multiScreenMode: 0, minimizedMode: 0, applicationsMode: 0, highlightWindows: true, showTabBox: true, delayTime: 90})
+        property string lastNoticeCode: ""
+        property string lastError: ""
+        property bool nextApplyResult: true
+        property int setEnabledCalls: 0
+        property bool lastRequestedEnabled: false
+        property string lastExpectedStyle: ""
+        property int writePrefsCalls: 0
+        property var lastPrefs: null
+        property int restoreDefaultCalls: 0
+        property int refreshCalls: 0
+        signal stateChanged()
+        signal feedbackChanged()
+        function setEnabled(enabled: bool, expectedStyle: string): bool {
+            setEnabledCalls += 1
+            lastRequestedEnabled = enabled
+            lastExpectedStyle = expectedStyle
+            if (!nextApplyResult) {
+                lastNoticeCode = "conflict"
+                feedbackChanged()
+                return false
+            }
+            active = enabled
+            ownedByPunchi = enabled
+            effectiveStyle = enabled ? "punchi_radial" : "thumbnail_grid"
+            effectiveStyleName = enabled ? "Punchi Radial" : "Thumbnail Grid"
+            effectiveStyleProvenance = enabled ? "punchi" : "kde"
+            stateChanged()
+            return true
+        }
+        function restoreKdeDefault(): bool {
+            restoreDefaultCalls += 1
+            active = false
+            ownedByPunchi = false
+            effectiveStyle = "thumbnail_grid"
+            effectiveStyleName = "Thumbnail Grid"
+            effectiveStyleProvenance = "kde"
+            lastNoticeCode = "fallback-default"
+            stateChanged()
+            feedbackChanged()
+            return true
+        }
+        function writeVisualPreferences(prefs: var): bool {
+            writePrefsCalls += 1
+            lastPrefs = prefs
+            return true
+        }
+        function clearFeedback(): void { lastNoticeCode = ""; lastError = ""; feedbackChanged() }
+        function refresh(): void { refreshCalls += 1 }
+    }
+    component RadialShortcutsStub: QtObject {
+        property bool active: false
+        property bool providerAvailable: true
+        property var windowSwitcherMainShortcuts: [
+            {id: "forward", available: true, assigned: true, bindings: ["Alt+Tab", "Meta+Tab"]},
+            {id: "reverse", available: true, assigned: false, bindings: []},
+            {id: "currentAppForward", available: false, assigned: false, bindings: []},
+            {id: "currentAppReverse", available: true, assigned: true, bindings: ["Alt+`"]}
+        ]
+        property var windowSwitcherAlternativeShortcuts: [
+            {id: "altForward", available: true, assigned: false, bindings: []},
+            {id: "altReverse", available: true, assigned: false, bindings: []},
+            {id: "altCurrentAppForward", available: true, assigned: false, bindings: []},
+            {id: "altCurrentAppReverse", available: true, assigned: false, bindings: []}
+        ]
+        property int refreshCalls: 0
+        function refresh(): void { refreshCalls += 1 }
+    }
+    component RadialKdeToolsStub: QtObject {
+        property bool moduleAvailable: true
+        property string lastOpenedModule: ""
+        function settingsModuleAvailable(module: string): bool { return moduleAvailable && module === "taskswitcher" }
+        function openSettingsModule(module: string): bool { lastOpenedModule = module; return true }
+    }
+    Component {
+        id: radialWindowFixture
+        PunchiSettingsWindow {
+            id: rw
+            settings: PunchiShellSettings {}
+            radialSwitcher: PunchiRadialSwitcherService {
+                controller: RadialControllerStub {}
+                settings: rw.settings
+            }
+            radialShortcutHints: RadialShortcutsStub {}
+            kdeTools: RadialKdeToolsStub {}
+        }
+    }
+    function test_radialSwitcherStagedApplyCancelConflictAndReset(): void {
+        const window = createTemporaryObject(radialWindowFixture, test)
+        const ctrl = window.radialSwitcher.controller
+        window.open()
+        tryCompare(window, "visible", true)
+        const view = control(window, "dockSettingsView")
+        view.currentPage = 7
+        tryCompare(window.radialShortcutHints, "active", true)
+
+        const toggle = control(window, "windowsRadialSwitcherToggle")
+        const diagramLoader = control(window, "windowsRadialDiagramLoader")
+        compare(toggle.checked, false)
+        compare(diagramLoader.active, false)
+        compare(control(window, "windowsRadialThirdPartyNotice").visible, false)
+
+        // Staging toggle marks dirty and loads static diagram preview without writing KWin.
+        toggle.checked = true
+        toggle.toggled()
+        verify(window.hasPendingChanges)
+        compare(ctrl.setEnabledCalls, 0)
+        tryCompare(diagramLoader, "active", true)
+        verify(diagramLoader.item !== null)
+
+        // Cancel reverts draft without touching KWin.
+        window.close()
+        tryCompare(window, "visible", false)
+        compare(ctrl.setEnabledCalls, 0)
+        compare(window.radialSwitcher.draftEnabled, false)
+
+        // Reopen, stage toggle + visual preference, Apply writes both.
+        window.open()
+        tryCompare(window, "visible", true)
+        const view2 = control(window, "dockSettingsView")
+        view2.currentPage = 7
+        const toggle2 = control(window, "windowsRadialSwitcherToggle")
+        toggle2.checked = true
+        toggle2.toggled()
+        view2.settings.radialSwitcherCapacity = 10
+        control(window, "applyDockSettings").clicked()
+        tryCompare(ctrl, "setEnabledCalls", 1)
+        compare(ctrl.lastRequestedEnabled, true)
+        compare(ctrl.lastExpectedStyle, "thumbnail_grid")
+        compare(window.radialSwitcher.active, true)
+        compare(window.settings.radialSwitcherCapacity, 10)
+        verify(ctrl.writePrefsCalls >= 1)
+
+        // Reset defaults resets visual draft fields without changing active KWin switcher.
+        const beforeDisableCalls = ctrl.setEnabledCalls
+        control(window, "resetDockSettings").clicked()
+        compare(view2.settings.radialSwitcherCapacity, 8)
+        compare(ctrl.setEnabledCalls, beforeDisableCalls)
+        compare(window.radialSwitcher.active, true)
+
+        // Conflict on Accept keeps window open and shows approved conflict notice.
+        ctrl.nextApplyResult = false
+        toggle2.checked = false
+        toggle2.toggled()
+        control(window, "acceptDockSettings").clicked()
+        tryCompare(ctrl, "lastNoticeCode", "conflict")
+        compare(window.visible, true)
+        compare(control(window, "windowsRadialConflictNotice").visible, true)
+        window.close()
+    }
+    function test_radialProvenanceExternalUnownedPackageWarningAndShortcuts(): void {
+        const window = createTemporaryObject(radialWindowFixture, test)
+        const ctrl = window.radialSwitcher.controller
+        window.open()
+        tryCompare(window, "visible", true)
+        control(window, "dockSettingsView").currentPage = 7
+        tryCompare(window.radialShortcutHints, "active", true)
+
+        // Third-party notice appears ONLY for verified "third-party".
+        const tpNotice = control(window, "windowsRadialThirdPartyNotice")
+        compare(tpNotice.visible, false)
+        ctrl.effectiveStyleProvenance = "unknown"
+        ctrl.stateChanged()
+        compare(tpNotice.visible, false)
+        ctrl.effectiveStyleProvenance = "third-party"
+        ctrl.stateChanged()
+        compare(tpNotice.visible, true)
+
+        // External unowned Radial disables toggle, shows notice #4 & Restore KDE default button.
+        ctrl.active = true
+        ctrl.ownedByPunchi = false
+        ctrl.effectiveStyleProvenance = "punchi"
+        ctrl.stateChanged()
+        compare(control(window, "windowsRadialSwitcherToggle").enabled, false)
+        compare(control(window, "restoreKdeDefaultSwitcher").visible, true)
+        verify(control(window, "windowsRadialSwitchNote").text.indexOf("enabled in KDE") >= 0)
+        control(window, "restoreKdeDefaultSwitcher").clicked()
+        compare(ctrl.restoreDefaultCalls, 1)
+        compare(control(window, "windowsRadialFallbackNotice").visible, true)
+
+        // Package unavailable: verified clause only appears when effectiveStyleVerified === true.
+        ctrl.packageInstalled = false
+        ctrl.effectiveStyleVerified = false
+        ctrl.stateChanged()
+        const pkgWarn = control(window, "windowsRadialPackageWarning")
+        compare(pkgWarn.visible, true)
+        verify(pkgWarn.text.indexOf("unchanged") < 0)
+        ctrl.effectiveStyleVerified = true
+        ctrl.stateChanged()
+        verify(pkgWarn.text.indexOf("unchanged") >= 0)
+
+        // Visualization disabled warning.
+        ctrl.visualizationEnabled = false
+        ctrl.stateChanged()
+        compare(control(window, "windowsRadialVisWarning").visible, true)
+
+        // Configure in KDE launches kcm_kwintabbox via adapter.
+        control(window, "openKdeTaskSwitcher").clicked()
+        compare(window.kdeTools.lastOpenedModule, "taskswitcher")
+
+        // Advanced section starts collapsed and expands on click.
+        const advToggle = control(window, "windowsRadialAdvancedToggle")
+        const advSection = control(window, "windowsRadialAdvancedSection")
+        compare(advSection.visible, false)
+        advToggle.checked = true
+        advToggle.toggled()
+        compare(advSection.visible, true)
+        window.close()
+    }
 }

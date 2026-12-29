@@ -314,6 +314,9 @@ punchi_install_local() {
         fi
         return 1
     fi
+    if ! punchi_install_radial_switcher "$version"; then
+        punchi_warning "Punchi Dock was installed, but the Punchi Radial KWin package could not be updated."
+    fi
     if [[ -n "$old_install" ]]; then
         rm -rf -- "$old_install"
     fi
@@ -386,19 +389,169 @@ punchi_remove_autostart() {
     punchi_success "Removed the Punchi-owned autostart entry."
 }
 
+punchi_radial_install_dir() {
+    local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+    [[ "$data_home" == /* ]] || return 1
+    printf '%s/kwin/tabbox/punchi_radial\n' "$data_home"
+}
+
+punchi_radial_marker_name() {
+    printf '%s\n' '.punchi-radial-install'
+}
+
+punchi_validate_radial_source() {
+    local src="${1:?radial source directory is required}"
+    local meta="$src/metadata.json"
+    local main_qml="$src/contents/ui/main.qml"
+
+    [[ -d "$src" && ! -L "$src" ]] || return 1
+    [[ -f "$meta" && ! -L "$meta" && -s "$meta" ]] || return 1
+    [[ -f "$main_qml" && ! -L "$main_qml" && -s "$main_qml" ]] || return 1
+    if command -v python3 >/dev/null 2>&1; then
+        python3 - "$meta" <<'PY' || return 1
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data.get("KPackageStructure") == "KWin/WindowSwitcher"
+assert data.get("KPlugin", {}).get("Id") == "punchi_radial"
+PY
+    fi
+    return 0
+}
+
+punchi_install_radial_switcher() {
+    local version="${1:-$(punchi_project_version)}"
+    local src="$punchi_project_root/kwin/punchi_radial"
+    local dest=""
+    local parent=""
+    local marker=""
+    local staging=""
+    local backup=""
+
+    [[ -d "$src" ]] || return 0
+    if ! punchi_validate_radial_source "$src"; then
+        punchi_error "Punchi Radial package source failed validation: $src"
+        return 1
+    fi
+
+    dest="$(punchi_radial_install_dir)" || return 1
+    parent="$(dirname "$dest")"
+    marker="$(punchi_radial_marker_name)"
+    mkdir -p -- "$parent"
+
+    if [[ -L "$dest" ]]; then
+        punchi_error "Refusing to replace a symbolic link at $dest"
+        return 1
+    fi
+    if [[ -e "$dest" && ! -f "$dest/$marker" ]]; then
+        punchi_error "Refusing to overwrite a foreign directory at $dest"
+        return 1
+    fi
+
+    staging="$(mktemp -d "$parent/.punchi_radial.staging.XXXXXX")" || return 1
+    punchi_register_cleanup "$staging"
+    if ! cp -R -- "$src/." "$staging/"; then
+        rm -rf -- "$staging"
+        return 1
+    fi
+    if ! punchi_validate_radial_source "$staging"; then
+        rm -rf -- "$staging"
+        return 1
+    fi
+    {
+        printf '%s\n' 'format=1'
+        printf '%s\n' 'name=punchi_radial'
+        printf 'version=%s\n' "$version"
+    } > "$staging/$marker"
+    chmod 600 -- "$staging/$marker"
+
+    if [[ -e "$dest" ]]; then
+        backup="$(mktemp -d "$parent/.punchi_radial.old.XXXXXX")" || {
+            rm -rf -- "$staging"
+            return 1
+        }
+        rmdir -- "$backup"
+        if ! mv -- "$dest" "$backup"; then
+            rm -rf -- "$staging"
+            return 1
+        fi
+    fi
+
+    if ! mv -- "$staging" "$dest"; then
+        rm -rf -- "$staging"
+        if [[ -n "$backup" && -e "$backup" ]]; then
+            mv -- "$backup" "$dest" || true
+        fi
+        return 1
+    fi
+    if [[ -n "$backup" && -e "$backup" ]]; then
+        rm -rf -- "$backup"
+    fi
+    punchi_success "Installed Punchi Radial KWin package to $dest (disabled by default)."
+    return 0
+}
+
+punchi_uninstall_radial_switcher() {
+    local dest=""
+    local marker=""
+    local backend=""
+    local notice=""
+    local config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+    local kwinrc="$config_home/kwinrc"
+    local pref_file="$config_home/punchi-dock-quickshell/radial-switcher.conf"
+
+    dest="$(punchi_radial_install_dir 2>/dev/null || true)"
+    marker="$(punchi_radial_marker_name)"
+
+    if backend="$(punchi_window_state_backend)"; then
+        if ! notice="$("$backend" --restore-radial-switcher 2>&1)"; then
+            punchi_warning "KDE still uses Punchi Radial. Select another style in System Settings before uninstalling it."
+            return 1
+        fi
+    elif [[ -f "$kwinrc" ]] && grep -Eq '^[[:space:]]*LayoutName[[:space:]]*=[[:space:]]*punchi_radial[[:space:]]*$' "$kwinrc" 2>/dev/null; then
+        punchi_warning "KWin still references punchi_radial and the recovery helper is unavailable; keeping package at $dest."
+        return 1
+    fi
+
+    if [[ -n "$dest" && -e "$dest" ]]; then
+        if [[ -L "$dest" ]]; then
+            punchi_warning "Refusing to remove a symbolic link: $dest"
+            return 1
+        fi
+        if [[ ! -f "$dest/$marker" || -L "$dest/$marker" ]]; then
+            punchi_warning "Refusing to remove a foreign KWin package without Punchi marker: $dest"
+            return 0
+        fi
+        rm -rf -- "$dest"
+        punchi_success "Removed Punchi Radial KWin package from $dest."
+    fi
+
+    if [[ -f "$pref_file" && ! -L "$pref_file" ]]; then
+        rm -f -- "$pref_file"
+    fi
+    return 0
+}
+
 punchi_window_state_backend() {
     local install_root=""
+    local build_existing=""
     local root=""
     local candidate=""
 
     install_root="$(punchi_install_root 2>/dev/null || true)"
+    build_existing="$(punchi_build_dir_existing 2>/dev/null || true)"
+    for candidate in \
+        "${build_existing:+$build_existing/punchi-window-state}"; do
+        [[ -n "$candidate" && -f "$candidate" && ! -L "$candidate" && -x "$candidate" ]] || continue
+        printf '%s\n' "$candidate"
+        return 0
+    done
     for root in "$punchi_project_root" "$install_root"; do
         [[ -n "$root" ]] || continue
         for candidate in \
             "$root/build/punchi-window-state" \
             "$root/../../libexec/punchi-dock-quickshell/punchi-window-state" \
             "$root/../../lib/punchi-dock-quickshell/punchi-window-state"; do
-            if [[ -x "$candidate" ]]; then
+            if [[ -f "$candidate" && ! -L "$candidate" && -x "$candidate" ]]; then
                 printf '%s\n' "$candidate"
                 return 0
             fi
@@ -636,12 +789,13 @@ punchi_uninstall_local() {
     printf 'Source root:  %s\n' "$punchi_project_root"
 
     punchi_stop_owned_configurations "$install_root" || return 1
+    local files_status=0
+    punchi_uninstall_radial_switcher || files_status=1
     punchi_remove_window_state_registration
     punchi_remove_runtime_instance "$punchi_project_root" "$install_root"
     punchi_remove_launcher "$install_root"
     punchi_remove_autostart
 
-    local files_status=0
     punchi_remove_installed_files "$install_root" || files_status=1
 
     if punchi_source_checkout_available; then

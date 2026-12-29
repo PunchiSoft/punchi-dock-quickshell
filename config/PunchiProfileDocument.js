@@ -58,6 +58,9 @@ const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "menuShowDistributionName",
     "menuShowScrollBar", "menuShowLabels", "menuShowDock", "menuShowDockButton",
     "menuTextShadow", "menuIgnoreShortcutInFullscreen",
+    "radialSwitcherShowAppName", "radialSwitcherShowTitle",
+    "radialSwitcherShowDots", "radialSwitcherAnimatePage",
+    "radialSwitcherAnimateCenter",
     // Version 15 profiles stored the paging arrows under this key; it stays
     // accepted so an older export still migrates to the scroll bar.
     "menuShowPageArrows"]
@@ -292,6 +295,15 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "minimizeEffect")
             && ["system", "none", "squash", "magiclamp"].indexOf(profile.minimizeEffect) < 0)
+        return "invalid-field"
+    if (own(profile, "radialSwitcherSize")
+            && ["small", "normal", "large"].indexOf(profile.radialSwitcherSize) < 0)
+        return "invalid-field"
+    if (own(profile, "radialSwitcherCapacity")
+            && [6, 8, 10].indexOf(profile.radialSwitcherCapacity) < 0)
+        return "invalid-field"
+    if (own(profile, "radialSwitcherHoverAnimation")
+            && ["none", "individual", "pulse", "bounce", "radialHop"].indexOf(profile.radialSwitcherHoverAnimation) < 0)
         return "invalid-field"
     if (own(profile, "menuApplicationOrder")
             && ["categories", "alphabetical", "manual"].indexOf(profile.menuApplicationOrder) < 0)

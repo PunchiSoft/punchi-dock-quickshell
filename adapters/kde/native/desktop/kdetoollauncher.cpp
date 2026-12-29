@@ -32,6 +32,7 @@ const QStringList kSettingsModules = {
     QStringLiteral("kcm_lookandfeel"),
     QStringLiteral("kcm_about-distro"),
     QStringLiteral("kcm_kwin_virtualdesktops"),
+    QStringLiteral("kcm_kwintabbox"),
     QStringLiteral("kcm_keyboard"),
 };
 }
@@ -48,6 +49,16 @@ bool KdeToolLauncher::settingsModuleSupported(const QString &moduleId) const
     // Empty identifiers and anything outside the allowlist are refused; no
     // caller string ever becomes a command or a shell fragment.
     return kSettingsModules.contains(moduleId);
+}
+
+bool KdeToolLauncher::settingsModuleAvailable(const QString &moduleId) const
+{
+    if (!settingsModuleSupported(moduleId))
+        return false;
+    const QString tool = moduleId == QStringLiteral("kcm_energyinfo")
+        ? QStringLiteral("kinfocenter")
+        : QStringLiteral("kcmshell6");
+    return !QStandardPaths::findExecutable(tool).isEmpty();
 }
 
 bool KdeToolLauncher::startDetachedProgram(const QString &program, const QStringList &arguments)

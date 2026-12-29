@@ -24,6 +24,9 @@ Scope {
     readonly property alias recentApplications: recentApplications
     readonly property alias dockItems: dockItems
     readonly property alias minimizeEffects: minimizeEffectController
+    readonly property alias radialSwitcher: radialSwitcherService
+    readonly property alias radialShortcutHints: radialShortcutHints
+    readonly property alias kdeTools: kdeTools
     readonly property alias clipboard: clipboard
     readonly property alias distribution: distributionInfo
     readonly property alias sessionActions: sessionActions
@@ -93,6 +96,22 @@ Scope {
             if (available && root.settings && root.settings.minimizeEffect !== "system")
                 root.syncMinimizeEffect()
         }
+    }
+    Native.KWinRadialSwitcherController {
+        id: radialSwitcherController
+    }
+    PunchiRadialSwitcherService {
+        id: radialSwitcherService
+        controller: radialSwitcherController
+        settings: root.settings
+    }
+    PunchiGlobalShortcutHintsAdapter {
+        id: radialShortcutHints
+        active: false
+    }
+    PunchiKdeToolAdapter {
+        id: kdeTools
+        active: false
     }
     function syncMinimizeEffect(): void {
         const desired = root.settings ? String(root.settings.minimizeEffect || "system") : "system"

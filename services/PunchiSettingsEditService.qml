@@ -147,6 +147,14 @@ QtObject {
         function onBounceEnabledChanged() { root.synchronize() }
         function onWindowMinimizeReactionChanged() { root.synchronize() }
         function onMinimizeEffectChanged() { root.synchronize() }
+        function onRadialSwitcherSizeChanged() { root.synchronize() }
+        function onRadialSwitcherCapacityChanged() { root.synchronize() }
+        function onRadialSwitcherHoverAnimationChanged() { root.synchronize() }
+        function onRadialSwitcherShowAppNameChanged() { root.synchronize() }
+        function onRadialSwitcherShowTitleChanged() { root.synchronize() }
+        function onRadialSwitcherShowDotsChanged() { root.synchronize() }
+        function onRadialSwitcherAnimatePageChanged() { root.synchronize() }
+        function onRadialSwitcherAnimateCenterChanged() { root.synchronize() }
         function onMaximumIconScaleChanged() { root.synchronize() }
         function onPinnedIdsChanged() { root.synchronize() }
         function onIconOverridesChanged() { root.synchronize() }

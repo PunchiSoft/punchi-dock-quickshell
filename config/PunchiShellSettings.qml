@@ -310,6 +310,26 @@ QtObject {
         if (["system", "none", "squash", "magiclamp"].indexOf(minimizeEffect) < 0)
             minimizeEffect = defaultProfile.minimizeEffect
     }
+    property string radialSwitcherSize: defaultProfile.radialSwitcherSize
+    onRadialSwitcherSizeChanged: {
+        if (["small", "normal", "large"].indexOf(radialSwitcherSize) < 0)
+            radialSwitcherSize = defaultProfile.radialSwitcherSize
+    }
+    property int radialSwitcherCapacity: defaultProfile.radialSwitcherCapacity
+    onRadialSwitcherCapacityChanged: {
+        if ([6, 8, 10].indexOf(radialSwitcherCapacity) < 0)
+            radialSwitcherCapacity = defaultProfile.radialSwitcherCapacity
+    }
+    property string radialSwitcherHoverAnimation: defaultProfile.radialSwitcherHoverAnimation
+    onRadialSwitcherHoverAnimationChanged: {
+        if (["none", "individual", "pulse", "bounce", "radialHop"].indexOf(radialSwitcherHoverAnimation) < 0)
+            radialSwitcherHoverAnimation = defaultProfile.radialSwitcherHoverAnimation
+    }
+    property bool radialSwitcherShowAppName: defaultProfile.radialSwitcherShowAppName
+    property bool radialSwitcherShowTitle: defaultProfile.radialSwitcherShowTitle
+    property bool radialSwitcherShowDots: defaultProfile.radialSwitcherShowDots
+    property bool radialSwitcherAnimatePage: defaultProfile.radialSwitcherAnimatePage
+    property bool radialSwitcherAnimateCenter: defaultProfile.radialSwitcherAnimateCenter
     property bool recentApplicationsEnabled: defaultProfile.recentApplicationsEnabled
     property int recentApplicationsCount: defaultProfile.recentApplicationsCount
     property string recentApplicationsPresentation: defaultProfile.recentApplicationsPresentation
@@ -636,7 +656,10 @@ QtObject {
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, controlCenterPinnedApps, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
             sizePercent, magnificationEnabled, windowPreviewGeometry, windowPreviewShowArrows,
-            reducedMotion, bounceEnabled, windowMinimizeReaction, minimizeEffect, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
+            reducedMotion, bounceEnabled, windowMinimizeReaction, minimizeEffect,
+            radialSwitcherSize, radialSwitcherCapacity, radialSwitcherHoverAnimation,
+            radialSwitcherShowAppName, radialSwitcherShowTitle, radialSwitcherShowDots,
+            radialSwitcherAnimatePage, radialSwitcherAnimateCenter, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
             popupFanRowLimit, popupFanRowAngle, popupFanSpeedPercent,
@@ -879,6 +902,17 @@ QtObject {
                 windowMinimizeReaction = data.windowMinimizeReaction
             minimizeEffect = ["system", "none", "squash", "magiclamp"].indexOf(data.minimizeEffect) >= 0
                 ? data.minimizeEffect : defaultProfile.minimizeEffect
+            radialSwitcherSize = ["small", "normal", "large"].indexOf(data.radialSwitcherSize) >= 0
+                ? data.radialSwitcherSize : defaultProfile.radialSwitcherSize
+            radialSwitcherCapacity = [6, 8, 10].indexOf(data.radialSwitcherCapacity) >= 0
+                ? data.radialSwitcherCapacity : defaultProfile.radialSwitcherCapacity
+            radialSwitcherHoverAnimation = ["none", "individual", "pulse", "bounce", "radialHop"]
+                    .indexOf(data.radialSwitcherHoverAnimation) >= 0
+                ? data.radialSwitcherHoverAnimation : defaultProfile.radialSwitcherHoverAnimation
+            for (const key of ["radialSwitcherShowAppName", "radialSwitcherShowTitle",
+                    "radialSwitcherShowDots", "radialSwitcherAnimatePage",
+                    "radialSwitcherAnimateCenter"])
+                this[key] = typeof data[key] === "boolean" ? data[key] : defaultProfile[key]
             if (inRange(data.recentApplicationsCount,
                     PunchiDefaultProfile.limits.recentApplicationsCount, true))
                 recentApplicationsCount = data.recentApplicationsCount

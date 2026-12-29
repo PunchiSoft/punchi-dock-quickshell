@@ -54,6 +54,21 @@ restores the KWin settings the dock owns, even when the dock is already stopped.
 Plasma keeps running and other Plasma configuration is untouched. See
 [Desktop integration](features/desktop-integration.md).
 
+## Punchi Radial recovery
+
+- **Switcher display is hidden in KDE:** Punchi never enables `ShowTabBox`
+  implicitly. Turn on **Show selected window** / task switcher visualization in
+  KDE System Settings (`kcm_kwintabbox`) to see the radial switcher.
+- **Enabled outside Punchi:** If `punchi_radial` was chosen directly in KDE
+  System Settings without a Punchi snapshot, **Settings → Windows → Window
+  switcher** offers **Restore KDE default** or **Configure in KDE**.
+- **Uninstall blocked while referenced:** If `[TabBoxAlternative]` or an
+  unowned `[TabBox]` entry still references `punchi_radial`,
+  `scripts-user/setup.sh --uninstall` keeps the installed package so KWin does
+  not lose its active switcher. Choose another switcher in KDE System Settings
+  and re-run uninstall. To restore an owned main selection manually, run
+  `punchi-window-state --restore-radial-switcher`.
+
 ## A KDE setting changed outside the dock
 
 A key changed outside Punchi Dock Quickshell is preserved as an external user change

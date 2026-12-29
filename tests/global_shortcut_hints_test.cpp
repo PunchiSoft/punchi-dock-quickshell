@@ -38,6 +38,47 @@ private slots:
         QCOMPARE(hints.logoutShortcut(), QString());
         QCOMPARE(hints.systemMonitorShortcut(), QString());
         QCOMPARE(hints.powerProfileShortcut(), QString());
+        QCOMPARE(hints.providerAvailable(), false);
+        QVERIFY(hints.windowSwitcherMainShortcuts().isEmpty());
+        QVERIFY(hints.windowSwitcherAlternativeShortcuts().isEmpty());
+    }
+
+    void formatAllShortcutsDeduplicatesAndPreservesOrder()
+    {
+        QVERIFY(GlobalShortcutHints::formatAllShortcuts({}).isEmpty());
+        const QList<QKeySequence> keys{
+            QKeySequence(Qt::ALT | Qt::Key_Tab),
+            QKeySequence(),
+            QKeySequence(Qt::ALT | Qt::Key_Tab),
+            QKeySequence(Qt::META | Qt::Key_Tab)
+        };
+        const QStringList expected{
+            QKeySequence(Qt::ALT | Qt::Key_Tab).toString(QKeySequence::NativeText),
+            QKeySequence(Qt::META | Qt::Key_Tab).toString(QKeySequence::NativeText)
+        };
+        QCOMPARE(GlobalShortcutHints::formatAllShortcuts(keys), expected);
+    }
+
+    void buildShortcutEntryDistinguishesAssignedUnassignedAndUnavailable()
+    {
+        const QVariantMap assigned = GlobalShortcutHints::buildShortcutEntry(
+            QStringLiteral("forward"), {QStringLiteral("Alt+Tab"), QStringLiteral("Meta+Tab")}, true);
+        QCOMPARE(assigned.value(QStringLiteral("id")).toString(), QStringLiteral("forward"));
+        QCOMPARE(assigned.value(QStringLiteral("available")).toBool(), true);
+        QCOMPARE(assigned.value(QStringLiteral("assigned")).toBool(), true);
+        QCOMPARE(assigned.value(QStringLiteral("bindings")).toStringList().size(), 2);
+
+        const QVariantMap unassigned = GlobalShortcutHints::buildShortcutEntry(
+            QStringLiteral("altForward"), {}, true);
+        QCOMPARE(unassigned.value(QStringLiteral("available")).toBool(), true);
+        QCOMPARE(unassigned.value(QStringLiteral("assigned")).toBool(), false);
+        QVERIFY(unassigned.value(QStringLiteral("bindings")).toStringList().isEmpty());
+
+        const QVariantMap unavailable = GlobalShortcutHints::buildShortcutEntry(
+            QStringLiteral("forward"), {QStringLiteral("Alt+Tab")}, false);
+        QCOMPARE(unavailable.value(QStringLiteral("available")).toBool(), false);
+        QCOMPARE(unavailable.value(QStringLiteral("assigned")).toBool(), false);
+        QVERIFY(unavailable.value(QStringLiteral("bindings")).toStringList().isEmpty());
     }
 };
 

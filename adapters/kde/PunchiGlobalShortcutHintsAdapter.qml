@@ -18,5 +18,8 @@ QtObject {
     readonly property string lock: root.hints.lockShortcut
     readonly property string logout: root.hints.logoutShortcut
     readonly property string powerProfile: root.hints.powerProfileShortcut
+    readonly property bool providerAvailable: root.hints.providerAvailable
+    readonly property var windowSwitcherMainShortcuts: root.hints.windowSwitcherMainShortcuts
+    readonly property var windowSwitcherAlternativeShortcuts: root.hints.windowSwitcherAlternativeShortcuts
     function refresh(): void { root.hints.refresh() }
 }

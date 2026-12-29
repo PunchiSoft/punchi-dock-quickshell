@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "punchisoft@users.noreply.github.com",
+                "Name": "PunchiSoft"
+            }
+        ],
+        "Description": "Radial window switcher integrated with Punchi Dock Quickshell",
+        "Description[de]": "Radialer Fensterwechsler, integriert in Punchi Dock Quickshell",
+        "Description[es]": "Selector radial de ventanas integrado con Punchi Dock Quickshell",
+        "Description[pt_BR]": "Alternador radial de janelas integrado ao Punchi Dock Quickshell",
+        "Icon": "preferences-system-windows-switcher-big-icons",
+        "Id": "punchi_radial",
+        "License": "GPL-3.0-or-later",
+        "Name": "Punchi Radial",
+        "Name[de]": "Punchi Radial",
+        "Name[es]": "Punchi Radial",
+        "Name[pt_BR]": "Punchi Radial",
+        "Version": "1.0",
+        "Website": "https://github.com/PunchiSoft/punchi-dock-quickshell"
+    }
+}

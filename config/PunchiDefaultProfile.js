@@ -175,6 +175,16 @@ const profile = {
     // Optional KWin global minimize effect applied while Punchi runs and
     // restored on clean shutdown. "system" leaves KWin untouched.
     minimizeEffect: "system",
+    // Visual preferences for the KWin-hosted Punchi Radial window switcher.
+    // Activation and KWin TabBox ownership are never stored in portable profiles.
+    radialSwitcherSize: "normal",
+    radialSwitcherCapacity: 8,
+    radialSwitcherHoverAnimation: "radialHop",
+    radialSwitcherShowAppName: true,
+    radialSwitcherShowTitle: true,
+    radialSwitcherShowDots: true,
+    radialSwitcherAnimatePage: true,
+    radialSwitcherAnimateCenter: true,
     maximumIconScale: 2.0,
     pinnedIds: ["files", "terminal", "item:folder:home", "browser", "kate",
         "systemsettings", "discover", "gwenview", "okular", "item:downloads",

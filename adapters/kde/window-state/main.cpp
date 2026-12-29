@@ -8,6 +8,7 @@
 #include "thumbnailcapture.h"
 #include "desktoppreview.h"
 #include "../native/windows/kwinminimizeeffect.h"
+#include "../native/windows/kwinradialswitcher.h"
 #include <QGuiApplication>
 #include <QtGui/qguiapplication_platform.h>
 #include <QPointer>
@@ -330,6 +331,15 @@ int main(int argc, char **argv)
         QCoreApplication app(argc, argv);
         app.setApplicationName(QStringLiteral("punchi-window-state"));
         return KWinMinimizeEffectController::restoreOwnedSettings() ? 0 : 1;
+    }
+    if (argc == 2 && QByteArray(argv[1]) == "--restore-radial-switcher") {
+        QCoreApplication app(argc, argv);
+        app.setApplicationName(QStringLiteral("punchi-window-state"));
+        QString notice;
+        const bool ok = KWinRadialSwitcherController::restoreOwnedForUninstall(&notice, true);
+        if (!notice.isEmpty())
+            fprintf(stderr, "%s\n", notice.toUtf8().constData());
+        return ok ? 0 : 1;
     }
     if (argc == 2 && (QByteArray(argv[1]) == "--register" || QByteArray(argv[1]) == "--unregister")) {
         QCoreApplication app(argc, argv);
