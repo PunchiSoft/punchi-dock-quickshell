@@ -3,7 +3,9 @@
 #include <QHash>
 #include <QObject>
 #include <QRect>
+#include <QSize>
 #include <QString>
+#include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -25,7 +27,8 @@ struct org_kde_plasma_window;
 //
 // The helper cannot pass the dock's own wl_surface (Wayland objects never cross
 // client connections), so it creates one transparent layer-shell marker per
-// dock icon and publishes the icon corner as (0, 0) relative to that marker.
+// output. KWin adds the published rectangle to the position of the marker, so one
+// marker, a line through the icons, serves every icon of that output.
 class MinimizeGeometryPublisher : public QObject
 {
     Q_OBJECT
@@ -34,18 +37,29 @@ public:
     ~MinimizeGeometryPublisher() override;
 
     void start(wl_display *display);
-    void replaceScreen(const QString &screen, const QVariantList &entries);
+    // Applies one batch of changes; icons it does not name keep their rectangle.
+    void updateScreen(const QString &screen, const QVariantList &entries,
+        const QVariantList &removed, bool vertical);
 
 private:
+    // Where the icons of an output start: their x in a side dock, else their y.
+    struct Line {
+        bool vertical = false;
+        int offset = -1;
+        bool operator!=(const Line &other) const
+        {
+            return vertical != other.vertical || offset != other.offset;
+        }
+        QPoint origin() const { return vertical ? QPoint(offset, 0) : QPoint(0, offset); }
+    };
     struct Marker {
         QString screen;
-        QString desktopId;
         MinimizeGeometryPublisher *owner = nullptr;
         wl_surface *surface = nullptr;
         wl_buffer *buffer = nullptr;
         zwlr_layer_surface_v1 *layer = nullptr;
-        QRect rect;
-        bool configured = false;
+        Line line;
+        QSize size;
     };
     struct Window {
         MinimizeGeometryPublisher *owner = nullptr;
@@ -53,6 +67,7 @@ private:
         QString appId;
         QRect geometry;
         Marker *marker = nullptr;
+        QRect published;
     };
 
     static void onRegistryGlobal(void *data, wl_registry *registry, uint32_t name,
@@ -73,9 +88,7 @@ private:
 
     void addWindow(org_kde_plasma_window *window);
     void removeWindow(Window *window);
-    Marker *markerFor(const QString &screen, const QString &desktopId) const;
-    Marker *createMarker(const QString &screen, const QString &desktopId, const QRect &rect);
-    void updateMarker(Marker *marker, const QRect &rect);
+    void createMarker(const QString &screen);
     void destroyMarker(Marker *marker);
     void attachMarker(Marker *marker);
     void rebuildMarkers();
@@ -92,5 +105,7 @@ private:
     QHash<QString, wl_output *> m_outputs;
     QHash<QString, Marker *> m_markers;
     QHash<QString, QHash<QString, QRect>> m_screens;
+    QHash<QString, Line> m_lines;
     QList<Window *> m_windows;
+    QTimer m_reapplyTimer;
 };

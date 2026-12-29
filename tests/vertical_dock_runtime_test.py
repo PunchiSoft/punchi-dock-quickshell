@@ -58,9 +58,12 @@ FloatingWindow {
 }
 ''')
         backend = config / 'backend.py' 
+        commands = config / 'commands'
+        commands.touch()
         backend.write_text('#!/usr/bin/python3\nimport sys\n'
-                           'print(\'{"version":1,"available":false,"desktopIds":[]}\',flush=True)\n'
-                           'sys.stdin.read()\n')
+                           'print(\'{"version":1,"available":true,"desktopIds":["org.kde.dolphin"]}\',flush=True)\n'
+                           f'with open({str(commands)!r},"a",buffering=1) as output:\n'
+                           '    for line in sys.stdin: output.write(line)\n')
         backend.chmod(0o700)
         pragmas = '\n'.join(line for line in (root / 'shell.qml').read_text().splitlines()
                             if line.startswith('//@ pragma '))
@@ -75,7 +78,7 @@ import "services"
 ShellRoot {
     PunchiShellSettings { id: shellSettings }
     PunchiDockServices { id: dockServices; settings: shellSettings }
-    PunchiDock { id: dock; services: dockServices; configuring: true }
+    PunchiDock { id: dock; services: dockServices; configuring: true; topReserve: 48 }
     PunchiSettingsStore { settings: dock.preferences }
     function find(item: var, name: string): var {
         if (!item) return null
@@ -112,6 +115,10 @@ ShellRoot {
                 dockViewX:view ? view.x : 0, dockViewWidth:view ? view.width : 0,
                 zone:dock.exclusiveZone, sessionProviderLoaded:dockServices.sessionProvider !== null,
                 configuring:dock.configuring, tile:tile ? {x:tile.x,y:tile.y,edge:tile.dockEdge}:null,
+                icon:tile && view && dock.screen ? {margin:dock.preferences.effectiveEdgeMargin,
+                    reserved:Math.min(48, Math.max(0, dock.screen.height - dock.height)),
+                    screenHeight:dock.screen.height, viewY:view.y, viewHeight:view.height,
+                    x:tile.x + (tile.width - view.iconSize) / 2, y:tile.y + (tile.height - view.iconSize) / 2}:null,
                 folder:folder ? {visible:folder.visible,active:folder.contents.active,loading:folder.contents.loading,
                     count:folder.contents.count,view:folder.contentItem ? folder.contentItem.viewMode : 'grid',edge:folder.dockEdge}:null,
                 activationWindow:folder && folder.opener && folder.opener.activationItem
@@ -126,6 +133,11 @@ ShellRoot {
         env['PUNCHI_WINDOW_BACKEND'] = str(backend)
         env['QT_NO_XDG_DESKTOP_PORTAL'] = '1'
         env.pop('WAYLAND_DISPLAY', None)
+        # Icon positions are published per screen name, which offscreen lacks.
+        screens = config / 'screens.json'
+        screens.write_text(json.dumps({'screens': [{'name': 'TEST-1', 'x': 0, 'y': 0, 'width': 800, 'height': 800,
+            'logicalDpi': 96, 'logicalBaseDpi': 96, 'dpr': 1}]}))
+        env['QT_QPA_PLATFORM'] = f'offscreen:configfile={screens}'
         log_path = config / 'runtime.log'
         with log_path.open('w') as log:
             process = subprocess.Popen(['qs', '--path', str(config), '--no-color'], env=env, stdout=log, stderr=log)
@@ -145,6 +157,29 @@ ShellRoot {
                         if state and predicate(state): return state
                         time.sleep(0.03)
                     raise AssertionError(f'{log_path.read_text()}\nState timeout: {state}')
+                # Where the backend is told the icon is, against where the compositor
+                # puts it: the margins and the top panel move the surface.
+                def wait_target(edge):
+                    expected = None
+                    deadline = time.monotonic() + 5
+                    while time.monotonic() < deadline:
+                        state = call('state')
+                        sent = [json.loads(line) for line in commands.read_text().splitlines(True)
+                                if line.endswith('\n')]
+                        sent = [item for item in sent if item['type'] == 'minimize-geometry' and item['entries']]
+                        if state and state['icon'] and sent:
+                            icon = state['icon']
+                            vertical = edge != 'bottom'
+                            side = {'left': icon['margin'], 'right': -icon['margin'], 'bottom': 0}[edge]
+                            expected = (state['dockViewX'] + icon['x'] + side,
+                                        icon['y'] + (icon['viewY'] + icon['reserved'] if vertical else
+                                            icon['screenHeight'] - icon['viewHeight'] - icon['margin']))
+                            actual = sent[-1]['entries'][0]
+                            if (sent[-1]['vertical'] is vertical and icon['margin'] > 0
+                                    and abs(actual['x'] - expected[0]) <= 1
+                                    and abs(actual['y'] - expected[1]) <= 1): return
+                        time.sleep(0.03)
+                    raise AssertionError(f'{log_path.read_text()} Icon target timeout on {edge}: {expected} {sent[-1:]} {state}')
                 initial = wait_state(lambda s:s['bottom'] and s['tile'] is not None)
                 assert initial['sessionProviderLoaded'] is False, initial
                 for edge in ('left','right','bottom'):
@@ -189,6 +224,7 @@ ShellRoot {
                         assert call('mode',mode) is True
                         state = wait_state(lambda s:(s['zone'] > 0) == (mode == 'reserve'))
                         assert state['configuring']
+                        if mode in ('reserve', 'overlay'): wait_target(edge)
                     saved = Path(env['XDG_CONFIG_HOME']) / 'punchi-dock-quickshell.json'
                     deadline = time.monotonic() + 3
                     while time.monotonic() < deadline:

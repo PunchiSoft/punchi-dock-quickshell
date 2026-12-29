@@ -103,7 +103,7 @@ ShellRoot {
             services: dockServices
             screenPolicy: dockScreenPolicy
             desktopPolicy: dockDesktopPolicy
-            screen: modelData
+            screen: modelData; topReserve: topBarHost.reserveFor(modelData)
             configuring: settingsWindow.visible
             menuOpen: shellSettings.menuShowDock && menuCoordinator.isOpen(modelData.name)
             menuMapped: shellSettings.menuShowDock && menuCoordinator.isMapped(modelData.name)

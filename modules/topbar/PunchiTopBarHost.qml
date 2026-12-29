@@ -61,6 +61,12 @@ Item {
             left, right, bottom, 0)
         return Qt.rect(area.x, area.y, area.width, area.height)
     }
+    // Height the bar takes from other surfaces on this screen.
+    function reserveFor(screen): real {
+        const bar = screen ? root.instances.find(entry => entry && entry.screen
+            && entry.screen.name === screen.name) : null
+        return bar ? Math.max(0, bar.exclusiveZone) : 0
+    }
     visible: false
     width: 0
     height: 0

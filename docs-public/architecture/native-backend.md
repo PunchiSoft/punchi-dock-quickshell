@@ -37,12 +37,20 @@ flowchart LR
 ## Minimize geometry
 
 The dock cannot pass its Wayland surface to another client, so
-`punchi-window-state` creates one transparent layer-shell marker per launcher
-with `zwlr_layer_shell_v1` and publishes the icon corner through
-`org_kde_plasma_window_management.set_minimized_geometry`. The dock sends the
-resting rectangles over the existing JSON command pipe. The registration declares
+`punchi-window-state` creates one transparent layer-shell marker per output
+with `zwlr_layer_shell_v1` and publishes each icon rectangle relative to it through
+`org_kde_plasma_window_management.set_minimized_geometry`. `RunningApplications`
+keeps the resting rectangles and sends only the changes, for applications with
+open windows, split into lines the helper accepts. The registration declares
 both interfaces; when either is unavailable the shell keeps working and KWin
 falls back to its default minimize animation.
+
+The marker is a one-pixel line through the icons, along the dock. KWin's Magic Lamp
+takes the direction of the animation from the shape of the panel under the icon,
+and when Plasma's task manager also publishes an icon, KWin uses the panel closest
+to the window. Wayland does not tell the dock where
+its surface is, so a side dock adds the height that Punchi's top panel reserves.
+A Plasma panel at the top edge is not detected and shifts the target by its height.
 
 ## Contract
 
@@ -101,6 +109,10 @@ extra desktop permissions are added.
 The window backend shares `taskidentity` between running snapshots and activation.
 It resolves native launcher metadata first, then unambiguous KDE metadata aliases
 cached per KSycoca revision. The dock projection consumes canonical identities.
+
+If the helper exits on its own or sends invalid data, `RunningApplications` logs
+the reason and launches it again after 1, 2, 4, 8 and 16 seconds, then gives up. A
+helper that ran for over a minute starts that count again.
 
 Unavailable access is separate from a ready empty model; registration and lifetime
 belong to the running-application markers. Visual window selection, task filters

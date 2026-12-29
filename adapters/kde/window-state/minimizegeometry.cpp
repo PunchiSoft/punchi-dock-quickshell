@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include <utility>
 
 #include <wayland-client.h>
 
@@ -18,8 +19,6 @@
 #include "wlr-layer-shell-unstable-v1-client.h"
 
 namespace {
-constexpr int MaximumEntries = 256;
-
 // Output listener: only the connector name is needed; every output event must
 // still have a callable member because libwayland dispatches the whole struct.
 void outputGeometry(void *, wl_output *, int32_t, int32_t, int32_t, int32_t, int32_t,
@@ -56,6 +55,19 @@ void managementStackingDone(void *, org_kde_plasma_window_management *) {}
 MinimizeGeometryPublisher::MinimizeGeometryPublisher(QObject *parent)
     : QObject(parent)
 {
+    // Window geometry can arrive before Qt knows the new screen layout, and the
+    // dock sends nothing when its icons keep their place on the output.
+    m_reapplyTimer.setSingleShot(true);
+    m_reapplyTimer.setInterval(0);
+    connect(&m_reapplyTimer, &QTimer::timeout, this, &MinimizeGeometryPublisher::reapply);
+    const auto watch = [this](QScreen *screen) {
+        connect(screen, &QScreen::geometryChanged, &m_reapplyTimer, qOverload<>(&QTimer::start));
+        m_reapplyTimer.start();
+    };
+    for (auto *screen : QGuiApplication::screens())
+        watch(screen);
+    connect(qGuiApp, &QGuiApplication::screenAdded, this, watch);
+    connect(qGuiApp, &QGuiApplication::screenRemoved, &m_reapplyTimer, qOverload<>(&QTimer::start));
 }
 
 MinimizeGeometryPublisher::~MinimizeGeometryPublisher()
@@ -89,51 +101,43 @@ void MinimizeGeometryPublisher::start(wl_display *display)
 
 void MinimizeGeometryPublisher::rebuildMarkers()
 {
-    if (!m_compositor || !m_shm || !m_layerShell)
-        return;
-    for (auto screenIt = m_screens.cbegin(); screenIt != m_screens.cend(); ++screenIt) {
-        if (!m_outputs.contains(screenIt.key()))
-            continue;
-        for (auto entryIt = screenIt->cbegin(); entryIt != screenIt->cend(); ++entryIt) {
-            if (entryIt->width() <= 0 || entryIt->height() <= 0)
-                continue;
-            if (!markerFor(screenIt.key(), entryIt.key()))
-                createMarker(screenIt.key(), entryIt.key(), entryIt.value());
-        }
+    for (auto it = m_screens.cbegin(); it != m_screens.cend(); ++it) {
+        if (!m_markers.contains(it.key()))
+            createMarker(it.key());
     }
 }
 
-void MinimizeGeometryPublisher::replaceScreen(const QString &screen, const QVariantList &entries)
+void MinimizeGeometryPublisher::updateScreen(const QString &screen, const QVariantList &entries,
+    const QVariantList &removed, bool vertical)
 {
     if (screen.isEmpty())
         return;
-    QHash<QString, QRect> next;
-    const int count = int(std::min<qsizetype>(entries.size(), MaximumEntries));
-    for (int index = 0; index < count; ++index) {
-        const auto entry = entries.at(index).toMap();
+    auto &icons = m_screens[screen];
+    for (const auto &id : removed)
+        icons.remove(id.toString());
+    Line line = m_lines.value(screen);
+    if (line.vertical != vertical)
+        line = {vertical, -1};
+    for (const auto &value : entries) {
+        const auto entry = value.toMap();
         const QString desktopId = entry.value(QStringLiteral("desktopId")).toString();
-        if (desktopId.isEmpty())
-            continue;
         const QRect rect = normalizedRect(entry);
-        if (!rect.isValid())
+        if (desktopId.isEmpty() || !rect.isValid())
             continue;
-        next.insert(desktopId, rect);
+        icons.insert(desktopId, rect);
+        line.offset = vertical ? rect.x() : rect.y();
     }
-    QList<Marker *> stale;
-    for (auto *marker : std::as_const(m_markers)) {
-        if (marker->screen == screen && !next.contains(marker->desktopId))
-            stale.append(marker);
-    }
-    for (auto *marker : stale)
-        destroyMarker(marker);
-    if (next.isEmpty())
+    m_lines.insert(screen, line);
+    if (icons.isEmpty()) {
         m_screens.remove(screen);
-    else
-        m_screens.insert(screen, next);
+        m_lines.remove(screen);
+        reapply();
+        destroyMarker(m_markers.value(screen));
+        return;
+    }
+    if (auto *marker = m_markers.value(screen); marker && marker->line != line)
+        destroyMarker(marker);
     rebuildMarkers();
-    for (auto it = next.cbegin(); it != next.cend(); ++it)
-        if (auto *marker = markerFor(screen, it.key()))
-            updateMarker(marker, it.value());
     reapply();
 }
 
@@ -150,75 +154,47 @@ QRect MinimizeGeometryPublisher::normalizedRect(const QVariantMap &entry)
     return QRect(x, y, width, height);
 }
 
-MinimizeGeometryPublisher::Marker *MinimizeGeometryPublisher::markerFor(const QString &screen,
-    const QString &desktopId) const
-{
-    return m_markers.value(screen + QLatin1Char('\n') + desktopId, nullptr);
-}
-
-MinimizeGeometryPublisher::Marker *MinimizeGeometryPublisher::createMarker(const QString &screen,
-    const QString &desktopId, const QRect &rect)
+void MinimizeGeometryPublisher::createMarker(const QString &screen)
 {
     wl_output *output = m_outputs.value(screen, nullptr);
-    if (!output || !m_compositor || !m_shm || !m_layerShell)
-        return nullptr;
+    const Line line = m_lines.value(screen);
+    if (!output || !m_compositor || !m_shm || !m_layerShell || line.offset < 0)
+        return;
     auto *marker = new Marker;
     marker->owner = this;
     marker->screen = screen;
-    marker->desktopId = desktopId;
-    marker->rect = rect;
+    marker->line = line;
     marker->surface = wl_compositor_create_surface(m_compositor);
     if (!marker->surface) {
         delete marker;
-        return nullptr;
+        return;
     }
+    // KWin's Magic Lamp folds a window towards the side given by the shape of the
+    // lowest "dock" surface over the icon. Punchi's own surfaces fill the screen,
+    // so their shape follows the monitor instead of the dock; this one is below
+    // them. Being near the icons also matters: when Plasma's task manager
+    // publishes an icon too, KWin uses the surface closest to the window.
     marker->layer = zwlr_layer_shell_v1_get_layer_surface(m_layerShell, marker->surface,
-        output, ZWLR_LAYER_SHELL_V1_LAYER_TOP, "punchi-minimize-geometry");
+        output, ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "dock");
     if (!marker->layer) {
         wl_surface_destroy(marker->surface);
         delete marker;
-        return nullptr;
+        return;
     }
     static const zwlr_layer_surface_v1_listener layerListener = {
         &MinimizeGeometryPublisher::onMarkerConfigure,
         &MinimizeGeometryPublisher::onMarkerClosed};
     zwlr_layer_surface_v1_add_listener(marker->layer, &layerListener, marker);
 
-    const int fd = memfd_create("punchi-minimize", MFD_CLOEXEC);
-    if (fd >= 0) {
-        if (ftruncate(fd, 4) == 0) {
-            void *pixels = mmap(nullptr, 4, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-            if (pixels != MAP_FAILED) {
-                std::memset(pixels, 0, 4);
-                auto *pool = wl_shm_create_pool(m_shm, fd, 4);
-                if (pool) {
-                    marker->buffer = wl_shm_pool_create_buffer(pool, 0, 1, 1, 4,
-                        WL_SHM_FORMAT_ARGB8888);
-                    wl_shm_pool_destroy(pool);
-                }
-                munmap(pixels, 4);
-            }
-        }
-        close(fd);
-    }
-
-    m_markers.insert(marker->screen + QLatin1Char('\n') + marker->desktopId, marker);
-    updateMarker(marker, rect);
-    return marker;
-}
-
-void MinimizeGeometryPublisher::updateMarker(Marker *marker, const QRect &rect)
-{
-    if (!marker || !marker->layer || !marker->surface)
-        return;
-    marker->rect = rect;
-    zwlr_layer_surface_v1_set_size(marker->layer, uint32_t(rect.width()),
-        uint32_t(rect.height()));
-    zwlr_layer_surface_v1_set_anchor(marker->layer,
-        ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT);
-    zwlr_layer_surface_v1_set_margin(marker->layer, uint32_t(rect.y()), 0, 0,
-        uint32_t(rect.x()));
-    zwlr_layer_surface_v1_set_exclusive_zone(marker->layer, 0);
+    m_markers.insert(screen, marker);
+    zwlr_layer_surface_v1_set_size(marker->layer, line.vertical ? 1 : 0, line.vertical ? 0 : 1);
+    zwlr_layer_surface_v1_set_anchor(marker->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP
+        | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | (line.vertical ? ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
+            : ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT));
+    zwlr_layer_surface_v1_set_margin(marker->layer, line.origin().y(), 0, 0, line.origin().x());
+    // Icon rectangles are output coordinates, so space reserved by panels must
+    // not push the marker away from the corner.
+    zwlr_layer_surface_v1_set_exclusive_zone(marker->layer, -1);
     zwlr_layer_surface_v1_set_keyboard_interactivity(marker->layer,
         ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE);
     wl_surface_commit(marker->surface);
@@ -226,23 +202,44 @@ void MinimizeGeometryPublisher::updateMarker(Marker *marker, const QRect &rect)
 
 void MinimizeGeometryPublisher::attachMarker(Marker *marker)
 {
-    if (!marker || !marker->surface || !marker->buffer || !m_compositor)
+    if (!marker || !marker->surface || !m_compositor || !m_shm)
         return;
+    wl_buffer *previous = std::exchange(marker->buffer, nullptr);
+    // A new memory file reads as zeros, which is a transparent image.
+    const int stride = marker->size.width() * 4;
+    const int size = stride * marker->size.height();
+    const int fd = memfd_create("punchi-minimize", MFD_CLOEXEC);
+    if (fd < 0)
+        return;
+    if (ftruncate(fd, size) == 0) {
+        if (auto *pool = wl_shm_create_pool(m_shm, fd, size)) {
+            marker->buffer = wl_shm_pool_create_buffer(pool, 0, marker->size.width(),
+                marker->size.height(), stride, WL_SHM_FORMAT_ARGB8888);
+            wl_shm_pool_destroy(pool);
+        }
+    }
+    close(fd);
+    if (!marker->buffer) {
+        marker->buffer = previous;
+        return;
+    }
     wl_surface_attach(marker->surface, marker->buffer, 0, 0);
-    wl_surface_damage_buffer(marker->surface, 0, 0, 1, 1);
+    wl_surface_damage_buffer(marker->surface, 0, 0, marker->size.width(), marker->size.height());
     wl_region *empty = wl_compositor_create_region(m_compositor);
     if (empty) {
         wl_surface_set_input_region(marker->surface, empty);
         wl_region_destroy(empty);
     }
     wl_surface_commit(marker->surface);
+    if (previous)
+        wl_buffer_destroy(previous);
 }
 
 void MinimizeGeometryPublisher::destroyMarker(Marker *marker)
 {
     if (!marker)
         return;
-    m_markers.remove(marker->screen + QLatin1Char('\n') + marker->desktopId);
+    m_markers.remove(marker->screen);
     if (marker->layer)
         zwlr_layer_surface_v1_destroy(marker->layer);
     if (marker->buffer)
@@ -261,31 +258,33 @@ void MinimizeGeometryPublisher::applyWindow(Window *window)
     if (!window || !window->handle)
         return;
     Marker *target = nullptr;
+    QRect rect;
     if (!window->geometry.isEmpty()) {
         for (auto *screen : QGuiApplication::screens()) {
             if (!screen->geometry().contains(window->geometry.center()))
                 continue;
-            target = markerFor(screen->name(), window->appId);
+            rect = m_screens.value(screen->name()).value(window->appId);
+            target = rect.isValid() ? m_markers.value(screen->name(), nullptr) : nullptr;
+            if (target)
+                rect.translate(-target->line.origin());
+            // An icon before the line still has the position of the previous edge.
+            if (rect.x() < 0 || rect.y() < 0)
+                target = nullptr;
             break;
         }
     }
-    if (target == window->marker) {
-        if (target) {
-            org_kde_plasma_window_set_minimized_geometry(window->handle, target->surface,
-                0, 0, uint32_t(target->rect.width()), uint32_t(target->rect.height()));
-        }
+    // Moving or resizing a window lands here on every step.
+    if (target == window->marker && (!target || rect == window->published))
         return;
-    }
-    if (window->marker) {
+    if (window->marker && window->marker != target)
         org_kde_plasma_window_unset_minimized_geometry(window->handle,
             window->marker->surface);
-        window->marker = nullptr;
-    }
-    if (target) {
-        window->marker = target;
+    window->marker = target;
+    window->published = rect;
+    if (target)
         org_kde_plasma_window_set_minimized_geometry(window->handle, target->surface,
-            0, 0, uint32_t(target->rect.width()), uint32_t(target->rect.height()));
-    }
+            uint32_t(rect.x()), uint32_t(rect.y()),
+            uint32_t(rect.width()), uint32_t(rect.height()));
 }
 
 void MinimizeGeometryPublisher::reapply()
@@ -412,14 +411,17 @@ void MinimizeGeometryPublisher::onWindowUnmapped(void *data, org_kde_plasma_wind
 }
 
 void MinimizeGeometryPublisher::onMarkerConfigure(void *data, zwlr_layer_surface_v1 *layer,
-    uint32_t serial, uint32_t, uint32_t)
+    uint32_t serial, uint32_t width, uint32_t height)
 {
     auto *marker = static_cast<Marker *>(data);
     zwlr_layer_surface_v1_ack_configure(layer, serial);
-    if (!marker->configured) {
-        marker->configured = true;
-        marker->owner->attachMarker(marker);
-    }
+    // One side is always a pixel, so a wrong size cannot ask for a large buffer.
+    const int length = int(std::clamp(std::max(width, height), 1u, 32768u));
+    const QSize wanted = marker->line.vertical ? QSize(1, length) : QSize(length, 1);
+    if (marker->size == wanted)
+        return;
+    marker->size = wanted;
+    marker->owner->attachMarker(marker);
 }
 
 void MinimizeGeometryPublisher::onMarkerClosed(void *data, zwlr_layer_surface_v1 *)

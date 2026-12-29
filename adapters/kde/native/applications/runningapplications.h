@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <QObject>
+#include <QElapsedTimer>
 #include <QProcess>
+#include <QRect>
 #include <QSet>
 #include <QVariantMap>
 #include <QHash>
 #include <QPointer>
+#include <QTimer>
 class ThumbnailImageProvider;
-class QTimer;
 class QJsonObject;
 #include <QtQml/qqmlregistration.h>
 #include <QQmlParserStatus>
@@ -64,7 +66,10 @@ public:
     Q_INVOKABLE bool activatePreviewWindow(const QString &winId, const QString &desktopId);
     Q_INVOKABLE int activateExactWindow(const QString &desktopId, const QString &winId);
     Q_INVOKABLE int closeExactWindow(const QString &desktopId, const QString &winId);
-    Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries);
+    // Resting icon rectangles of one screen. Only what changed for applications
+    // with open windows reaches the backend, in lines it accepts.
+    Q_INVOKABLE void setMinimizeGeometry(const QString &screen, const QVariantList &entries,
+        bool vertical = false);
     // One bounded static capture request. The reply is asynchronous and carries
     // an opaque image token, never a window handle, title or PID.
     Q_INVOKABLE int requestThumbnail(const QString &desktopId, int maxWidth, int maxHeight);
@@ -83,6 +88,10 @@ signals:
     void enabledChanged();
 private:
     void restart();
+    void launch();
+    void reject(const char *reason);
+    void scheduleRestart();
+    void syncMinimizeGeometry();
     void requestDesktopPreviews();
     void updateDesktopPreviews(QVariantList windows);
     void stop();
@@ -97,6 +106,13 @@ private:
         const QVariantMap &windowActions = {}, const QVariantList &virtualDesktops = {},
         const QStringList &currentDesktopIds = {}, const QVariantList &activities = {});
     QProcess m_process;
+    QTimer m_restartTimer;
+    QElapsedTimer m_uptime;
+    int m_restartAttempts = 0;
+    using IconRects = QHash<QString, QRect>;
+    QHash<QString, IconRects> m_iconRects;
+    QHash<QString, IconRects> m_sentIconRects;
+    QSet<QString> m_verticalScreens;
     QString m_executable;
     QByteArray m_buffer;
     QSet<QString> m_ids;
