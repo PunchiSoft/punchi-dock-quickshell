@@ -25,8 +25,8 @@ Window {
     readonly property bool hasPendingChanges: editor.dirty
         || (autostart !== null && autostart.dirty)
     // The settings view builds every page at once. Load it on the first open so
-    // a shell that never opens settings does not keep that tree alive; it stays
-    // loaded afterwards, so close/reopen keeps the established view state.
+    // a shell that never opens settings does not keep that tree alive; after
+    // closing, viewReleaseTimer unloads it following a short grace period.
     property bool viewRequested: false
     readonly property var view: settingsViewLoader.item
     title: qsTr("Punchi Dock Quickshell — Settings")
@@ -52,17 +52,38 @@ Window {
         width = Qt.binding(function() { return root.preferredWidth })
         height = Qt.binding(function() { return root.preferredHeight })
     }
-    property var pendingPanelTab: -1
+    property int pendingPanelTab: -1
+    property string pendingPanelSection: ""
+    property bool focusDefaultOnLoad: true
+    function panelTargetForSection(section: string): var {
+        if (section === "control-center") return {tab: 2, section: ""}
+        if (section === "media") return {tab: 3, section: "media"}
+        if (section === "dashboard") return {tab: 3, section: "dashboard"}
+        return {tab: 3, section: "dashboard"}
+    }
     function openPanelTab(index: int): void {
         root.pendingPanelTab = index
-        root.open()
+        root.pendingPanelSection = ""
+        openPendingPanelTarget()
+    }
+    function openPanelSection(section: string): void {
+        const target = panelTargetForSection(section)
+        root.pendingPanelTab = target.tab
+        root.pendingPanelSection = target.section
+        openPendingPanelTarget()
+    }
+    function openPendingPanelTarget(): void {
+        openWindow(false)
         if (root.view) {
             const tab = root.pendingPanelTab
+            const section = root.pendingPanelSection
             root.pendingPanelTab = -1
-            Qt.callLater(function() { if (root.view) root.view.openPanelTab(tab) })
+            root.pendingPanelSection = ""
+            Qt.callLater(function() { if (root.view) root.view.openPanelSection(tab, section) })
         }
     }
-    function open(): void {
+    function openWindow(focusDefault: bool): void {
+        root.focusDefaultOnLoad = focusDefault
         if (!root.viewRequested)
             root.viewRequested = true
         const wasVisible = visible
@@ -74,7 +95,13 @@ Window {
         }
         show(); raise(); requestActivate()
         if (!wasVisible) Qt.callLater(root.applyDefaultGeometry)
-        if (root.view) Qt.callLater(function() { if (root.view) root.view.focusFirst() })
+        if (focusDefault && root.view)
+            Qt.callLater(function() { if (root.view) root.view.focusFirst() })
+    }
+    function open(): void {
+        root.pendingPanelTab = -1
+        root.pendingPanelSection = ""
+        openWindow(true)
     }
     function keepFocusVisible(): void {
         if (root.view) Qt.callLater(function() {
@@ -118,7 +145,11 @@ Window {
     onVisibleChanged: {
         // A compositor hide may not go through onClosing; never leave the dock
         // showing a preview that was not committed.
-        if (!visible && editor.active) editor.cancel()
+        if (!visible) {
+            root.pendingPanelTab = -1
+            root.pendingPanelSection = ""
+            if (editor.active) editor.cancel()
+        }
         if (visible) viewReleaseTimer.stop()
         else if (root.viewRequested) viewReleaseTimer.restart()
     }
@@ -165,9 +196,11 @@ Window {
             if (root.view) {
                 if (root.pendingPanelTab >= 0) {
                     const tab = root.pendingPanelTab
+                    const section = root.pendingPanelSection
                     root.pendingPanelTab = -1
-                    root.view.openPanelTab(tab)
-                } else {
+                    root.pendingPanelSection = ""
+                    root.view.openPanelSection(tab, section)
+                } else if (root.focusDefaultOnLoad) {
                     root.view.focusFirst()
                 }
             }

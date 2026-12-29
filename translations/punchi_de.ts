@@ -4357,6 +4357,11 @@
             <source>Desktops</source>
             <translation>Arbeitsflächen</translation>
         </message>
+        <message>
+            <location line="+55" />
+            <source>Dashboard settings</source>
+            <translation>Einstellungen der Übersicht</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarClockDashboard</name>

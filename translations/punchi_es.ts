@@ -4357,6 +4357,11 @@
             <source>Desktops</source>
             <translation>Escritorios</translation>
         </message>
+        <message>
+            <location line="+55" />
+            <source>Dashboard settings</source>
+            <translation>Configuración del Resumen</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarClockDashboard</name>

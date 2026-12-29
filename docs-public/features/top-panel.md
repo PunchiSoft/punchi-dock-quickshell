@@ -217,7 +217,12 @@ when enabled in **Settings → Panel → Clock & Dashboard**:
 - **Media equalizer pill**: three theme-colored animated bars shown while an
   MPRIS player is actively playing (static under reduced motion).
 
-The **Clock Balloon** organizes four tabs using KDE theme surfaces:
+The **Clock Balloon** organizes four tabs using KDE theme surfaces, paired with
+a separate framed **Dashboard settings** gear button (`settings-configure`) to
+the right of the tab bar capsule. From any tab it closes the popup normally and
+opens **Settings → Panel → Clock & Dashboard** at the start of the **Dashboard &
+Media** card (**Weather temperature unit**), preserving any unapplied draft
+edits:
 
 1. **Dashboard**: full-width system summary card at the top (distribution logo,
    universal OS name, KDE Plasma and Wayland/session summary sampled via

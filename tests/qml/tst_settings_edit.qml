@@ -1902,4 +1902,68 @@ TestCase {
         compare(service.settings.topBarShowBatteryPercentage, false)
         compare(service.settings.topBarWeatherUnit, "fahrenheit")
     }
+    function test_openPanelSectionFocusesAndScrollsWithoutLosingEdits(): void {
+        const window = createTemporaryObject(fixture, test)
+        // Fresh window does not instantiate the settings view before first open.
+        compare(window.view, null)
+        const originalArtwork = window.settings.topBarClockMediaArtworkStyle
+        const originalUnit = window.settings.topBarWeatherUnit
+
+        // Cold load to Media focuses dashboardMediaArtworkStyle inside panel viewport.
+        window.openPanelSection("media")
+        tryCompare(window, "visible", true)
+        verify(waitForRendering(window.contentItem))
+        const view = control(window, "dockSettingsView")
+        const tabs = control(window, "panelSettingsTabs")
+        const viewport = control(window, "settingsPanelViewport")
+        const artwork = control(window, "dashboardMediaArtworkStyle")
+        const weather = control(window, "topBarWeatherUnit")
+        tryCompare(view, "currentPage", 6)
+        tryCompare(tabs, "currentIndex", 3)
+        tryCompare(artwork, "activeFocus", true)
+        tryVerify(function() {
+            const top = artwork.mapToItem(view.scrollTarget(6).page, 0, 0).y
+            return top >= viewport.contentY - 1
+                && top + artwork.height <= viewport.contentY + viewport.height + 1
+        })
+        compare(window.settings.topBarClockMediaArtworkStyle, originalArtwork)
+        compare(window.settings.topBarWeatherUnit, originalUnit)
+
+        // Already visible with a pending unapplied edit: Dashboard shortcut preserves draft.
+        view.settings.sizePercent = 125
+        verify(window.hasPendingChanges)
+        window.openPanelSection("dashboard")
+        tryCompare(weather, "activeFocus", true)
+        tryVerify(function() {
+            const top = weather.mapToItem(view.scrollTarget(6).page, 0, 0).y
+            return top >= viewport.contentY - 1
+                && top + weather.height <= viewport.contentY + viewport.height + 1
+        })
+        verify(window.hasPendingChanges)
+        compare(view.settings.sizePercent, 125)
+
+        // Repeated opens: latest request wins.
+        window.openPanelSection("dashboard")
+        window.openPanelSection("media")
+        window.openPanelSection("control-center")
+        tryCompare(tabs, "currentIndex", 2)
+
+        // Hidden within the 1 s unload grace window: reopening to Media targets artwork cleanly.
+        window.close()
+        tryCompare(window, "visible", false)
+        verify(window.view !== null)
+        window.openPanelSection("media")
+        tryCompare(window, "visible", true)
+        tryCompare(tabs, "currentIndex", 3)
+        tryCompare(artwork, "activeFocus", true)
+
+        // Normal open after a targeted open does not replay the previous panel section.
+        window.close()
+        tryCompare(window, "visible", false)
+        window.open()
+        tryCompare(window, "visible", true)
+        tryCompare(control(window, "topBarClockTimeFormat"), "activeFocus", true)
+        verify(!artwork.activeFocus)
+        window.close()
+    }
 }
