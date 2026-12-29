@@ -51,3 +51,20 @@ inline QStringList taskApplicationIds(const QAbstractItemModel &model, const QMo
     }
     return ids;
 }
+
+inline QStringList plasmaWindowApplicationIds(const QString &rawAppId, const QString &resourceName = {})
+{
+    QStringList ids;
+    const auto addCandidate = [&](const QString &value) {
+        const QString trimmed = value.trimmed();
+        if (trimmed.isEmpty()) return;
+        const QString resolved = resolvedTaskDesktopId(trimmed, QUrl());
+        if (!resolved.isEmpty() && !ids.contains(resolved)) ids.append(resolved);
+        const QString normalized = normalizedApplicationId(trimmed);
+        if (!normalized.isEmpty() && !ids.contains(normalized)) ids.append(normalized);
+        if (!ids.contains(trimmed)) ids.append(trimmed);
+    };
+    addCandidate(rawAppId);
+    if (resourceName != rawAppId) addCandidate(resourceName);
+    return ids;
+}

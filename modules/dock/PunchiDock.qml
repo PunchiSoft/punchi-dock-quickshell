@@ -558,7 +558,14 @@ PanelWindow {
                 onMagnificationRequested: root.settings.magnificationEnabled = !root.settings.magnificationEnabled
                 onDockEdgeRequested: function(edge) { root.settings.dockEdge = edge }
                 onMinimizeEffectRequested: function(effect) {
-                    if (!root.services.minimizeEffects.setEffect(effect)) console.warn("Punchi Dock Quickshell: KWin minimize effect update failed")
+                    if (effect === "none" || effect === "squash" || effect === "magiclamp") {
+                        const unchanged = root.settings.minimizeEffect === effect
+                        root.settings.minimizeEffect = effect
+                        if (unchanged && !root.services.minimizeEffects.setEffect(effect))
+                            console.warn("Punchi Dock Quickshell: KWin minimize effect update failed")
+                    } else if (!root.services.minimizeEffects.setEffect(effect)) {
+                        console.warn("Punchi Dock Quickshell: KWin minimize effect update failed")
+                    }
                 }
             }
         }
@@ -704,6 +711,9 @@ PanelWindow {
         ? root.panelScreen.x + (root.width - view.restingWidth) / 2 : 0
     readonly property real previewRestingScreenY: root.panelScreen
         ? root.panelScreen.y + root.panelScreen.height - view.height - root.settings.effectiveEdgeMargin : 0
+    readonly property real restingViewX: root.settings.dockEdge === "right"
+        ? root.width - view.width - root.edgeClearance
+        : root.vertical ? root.edgeClearance : (root.width - view.width) / 2
     PunchiDockView {
         id: view
         objectName: "dock-view"
@@ -722,9 +732,7 @@ PanelWindow {
         availableLength: root.vertical ? root.height : 0
         width: implicitWidth
         height: implicitHeight
-        x: root.settings.dockEdge === "right" ? root.width - width - root.edgeClearance
-            : root.vertical ? root.edgeClearance
-            : (root.width - width) / 2 + view.previewHorizontalOffset
+        x: root.restingViewX + (!root.vertical ? view.previewHorizontalOffset : 0)
         y: root.vertical ? (root.height - height) / 2 + view.contentCenterOffset
             : root.height - height - root.edgeClearance
         visible: root.windowAllowed && visibilityController.surfaceVisible && !root.menuCovered
@@ -775,7 +783,11 @@ PanelWindow {
         reducedMotion: root.settings.effectiveReducedMotion
         windowMinimizeReaction: root.settings.windowMinimizeReaction
         screenName: root.panelScreen ? root.panelScreen.name : ""
-        screenOriginX: view.x + root.dockMargins.left - root.dockMargins.right
+        minimizeGeometryEligible: root.windowAllowed && root.panelScreen !== null
+        minimizeGeometryHidden: !visibilityController.surfaceVisible
+        screenWidth: root.panelScreen ? root.panelScreen.width : 0
+        screenHeight: root.panelScreen ? root.panelScreen.height : 0
+        screenOriginX: root.restingViewX + root.dockMargins.left - root.dockMargins.right
         screenOriginY: root.vertical ? view.y + Math.min(root.topReserve,
                 root.panelScreen ? Math.max(0, root.panelScreen.height - root.height) : 0)
             : (root.panelScreen ? root.panelScreen.height - view.height - root.edgeClearance

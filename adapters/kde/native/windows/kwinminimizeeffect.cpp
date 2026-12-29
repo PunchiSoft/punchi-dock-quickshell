@@ -386,6 +386,14 @@ bool KWinMinimizeEffectController::setEffect(const QString &effect)
     return true;
 }
 
+bool KWinMinimizeEffectController::restoreEffect()
+{
+    const bool ok = restoreOwnedSettings();
+    m_config->reparseConfiguration();
+    refresh();
+    return ok;
+}
+
 bool KWinMinimizeEffectController::restoreOwnedSettings()
 {
     OwnershipRecord record;

@@ -290,6 +290,9 @@ function validate(profile) {
     if (own(profile, "windowMinimizeReaction")
             && ["none", "slowBounce", "lateralRipple"].indexOf(profile.windowMinimizeReaction) < 0)
         return "invalid-field"
+    if (own(profile, "minimizeEffect")
+            && ["system", "none", "squash", "magiclamp"].indexOf(profile.minimizeEffect) < 0)
+        return "invalid-field"
     if (own(profile, "menuApplicationOrder")
             && ["categories", "alphabetical", "manual"].indexOf(profile.menuApplicationOrder) < 0)
         return "invalid-field"

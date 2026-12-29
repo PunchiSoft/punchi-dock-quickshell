@@ -498,6 +498,7 @@ Pane {
                         PunchiDockWindowsSettings {
                             id: windowsPage
                             objectName: "settingsDockWindows"
+                            settings: root.settings
                             tilingEditor: root.tilingEditor
                             minimizeEffectController: root.minimizeEffectController
                             width: windowsViewport.width

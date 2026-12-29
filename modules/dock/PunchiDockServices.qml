@@ -23,7 +23,7 @@ Scope {
     readonly property alias updateNotice: updateNotice
     readonly property alias recentApplications: recentApplications
     readonly property alias dockItems: dockItems
-    readonly property alias minimizeEffects: minimizeEffects
+    readonly property alias minimizeEffects: minimizeEffectController
     readonly property alias clipboard: clipboard
     readonly property alias distribution: distributionInfo
     readonly property alias sessionActions: sessionActions
@@ -87,7 +87,34 @@ Scope {
                 ? runningApps.currentDesktopApplications : runningApps.applicationEntries)
             : []
     }
-    Native.KWinMinimizeEffectController { id: minimizeEffects }
+    Native.KWinMinimizeEffectController {
+        id: minimizeEffectController
+        onAvailableChanged: {
+            if (available && root.settings && root.settings.minimizeEffect !== "system")
+                root.syncMinimizeEffect()
+        }
+    }
+    function syncMinimizeEffect(): void {
+        const desired = root.settings ? String(root.settings.minimizeEffect || "system") : "system"
+        if (!minimizeEffectController.available) return
+        if (desired === "system") {
+            if (!minimizeEffectController.restoreEffect())
+                console.warn("Punchi Dock Quickshell: KWin minimize effect restore failed")
+            return
+        }
+        if ((desired === "none" || desired === "squash" || desired === "magiclamp")
+                && !minimizeEffectController.setEffect(desired)) {
+            console.warn("Punchi Dock Quickshell: KWin minimize effect update failed")
+        }
+    }
+    Connections {
+        target: root.settings
+        function onMinimizeEffectChanged(): void { root.syncMinimizeEffect() }
+    }
+    Component.onCompleted: {
+        if (minimizeEffectController.available && root.settings && root.settings.minimizeEffect !== "system")
+            root.syncMinimizeEffect()
+    }
     PunchiClipboardService { id: clipboard }
     PunchiDistributionInfo { id: distributionInfo }
     // Load the KDE session adapter only for consumers that expose its actions.

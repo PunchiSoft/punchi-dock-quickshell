@@ -11,6 +11,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Persist the chosen KWin minimize effect in the profile (`minimizeEffect`,
+  defaulting to **Follow KDE** so `kwinrc` stays untouched until chosen),
+  connect **Settings → Windows → Minimizing** to the draft **Apply** flow,
+  reapply saved selections on startup, and keep restoring KDE's previous value
+  when returning to **Follow KDE** or on clean shutdown.
 - Add a separate framed **Dashboard settings** gear button next to the Clock
   Balloon tab bar (`PunchiTopBarClockBalloon`) that opens **Settings → Panel →
   Clock & Dashboard** at **Weather temperature unit** from any tab. Unifies
@@ -966,8 +971,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   folded the window up or down instead of sideways. A bottom dock now counts its
   edge distance too.
 - Restart the window helper when it exits unexpectedly or sends invalid data, up
-  to five times in a row, and log the reason. The dock used to stay without
-  running windows until it was restarted.
+  to five times in a row, and log the reason. A missing executable during an
+  update counts toward the same retry limit.
+- Release disconnected outputs, resend icon positions on orientation changes
+  and keep the current marker buffer if its replacement fails.
+- Keep minimize geometry targets published while an eligible dock is hidden by
+  auto-hide, Dodge Windows, or a covering menu, projecting settled hidden icons
+  onto the matching display edge (clipping scrolled vertical tiles first) and
+  withdrawing only the former owner when disabled, excluded, reassigned, or
+  destroyed.
 - Configure user setup builds with `-DBUILD_TESTING=OFF` so `setup.sh` builds
   only runtime artifacts instead of the C++ test suite.
 - Resolve notification and window-activation `desktop-entry` hints through

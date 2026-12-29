@@ -250,18 +250,26 @@ TestCase {
         const combo = control(window, "windowsMinimizeEffect")
         verify(combo.enabled)
         compare(combo.Accessible.name, "Minimize windows using")
-        compare(combo.currentIndex, 1)
+        // Default is Follow KDE ("system"), leaving KWin untouched until chosen and applied.
+        compare(combo.currentIndex, 0)
         const minimizeNote = control(window, "windowsMinimizeEffectNote")
         tryVerify(function() { return minimizeNote.visible }, 5000)
-        combo.currentIndex = 2
-        combo.activated(2)
-        compare(window.minimizeEffectController.requests, ["magiclamp"])
-        compare(window.minimizeEffectController.effect, "magiclamp")
-        // External KWin updates reflect immediately without calling setEffect again.
-        window.minimizeEffectController.effect = "other"
-        tryCompare(combo, "count", 4)
-        compare(combo.currentIndex, 3)
-        compare(window.minimizeEffectController.requests.length, 1)
+        const apply = control(window, "applyDockSettings")
+        compare(apply.enabled, false)
+        combo.currentIndex = 3
+        combo.activated(3)
+        compare(window.settings.minimizeEffect, "system")
+        compare(apply.enabled, true)
+        mouseClick(apply)
+        compare(window.settings.minimizeEffect, "magiclamp")
+        compare(apply.enabled, false)
+        // Switching back to Follow KDE marks dirty and persists "system" on Apply.
+        combo.currentIndex = 0
+        combo.activated(0)
+        compare(apply.enabled, true)
+        mouseClick(apply)
+        compare(window.settings.minimizeEffect, "system")
+        compare(window.minimizeEffectController.requests.length, 0)
     }
     function test_reopeningRestoresEstablishedDefaultSize(): void {
         const window = openWindow()

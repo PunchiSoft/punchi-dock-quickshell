@@ -23,6 +23,7 @@ public:
     bool squashAvailable() const { return m_minimizePlugins.contains(QStringLiteral("squash")); }
     bool magicLampAvailable() const { return m_minimizePlugins.contains(QStringLiteral("magiclamp")); }
     Q_INVOKABLE bool setEffect(const QString &effect);
+    Q_INVOKABLE bool restoreEffect();
     static bool restoreOwnedSettings();
 
 signals:

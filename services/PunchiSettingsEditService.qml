@@ -146,6 +146,7 @@ QtObject {
         function onReducedMotionChanged() { root.synchronize() }
         function onBounceEnabledChanged() { root.synchronize() }
         function onWindowMinimizeReactionChanged() { root.synchronize() }
+        function onMinimizeEffectChanged() { root.synchronize() }
         function onMaximumIconScaleChanged() { root.synchronize() }
         function onPinnedIdsChanged() { root.synchronize() }
         function onIconOverridesChanged() { root.synchronize() }
