@@ -17,17 +17,14 @@ replacement. `scripts-user/start.sh` runs in foreground. Notifications stay
 unclaimed unless opt-in `notificationFallbackEnabled` (see `top-panel.md`).
 
 The global KWin minimize effect changes only after an explicit user selection (or
-when reapplying a previously saved non-default selection on startup; the default
-`"system"` / Follow KDE leaves `kwinrc` untouched) and only within
-`exclusiveGroup=minimize`. Before the first write, capture the presence
-and boolean value of every discovered `Plugins/<effect>Enabled` key in the user-owned
-`$XDG_STATE_HOME/punchi-dock-quickshell/owned-settings.json` recovery record
-(fallback: `$HOME/.local/state/punchi-dock-quickshell/owned-settings.json`), reading the legacy
-`punchi-shell/` record only when the new one is absent and preserving the original
-snapshot during migration. Write it atomically with owner-only permissions before
-touching `kwinrc`, keep that snapshot while the shell runs (a later selection
-updates the values it wrote but never replaces it), write only keys whose effective
-values differ from the requested state, and preserve unrelated KWin settings.
+reapplying a saved non-`"system"` choice on startup) within
+`exclusiveGroup=minimize`. Before the first write, capture every discovered
+`Plugins/<effect>Enabled` key's presence and boolean value in
+`${XDG_STATE_HOME:-$HOME/.local/state}/punchi-dock-quickshell/owned-settings.json`
+(reading legacy `punchi-shell/` only when absent and preserving its snapshot on
+migration). Write it atomically (owner-only) before touching `kwinrc`, keep that
+snapshot while running (later selections update written values only), write only
+keys whose effective value differs, and preserve unrelated KWin settings.
 
 On clean shutdown and in `scripts-user/restore-kde.sh`, restore each owned key only
 if its current presence and value still match the last state written: restore the
