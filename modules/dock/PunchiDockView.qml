@@ -120,6 +120,7 @@ Control {
     property int previewCloseGrace: metrics.previewCloseGrace
     property int previewCaptureWidth: 640
     property int previewCaptureHeight: 400
+    property var rejectedGroupPreview: null
     property string previewState: "idle"
     property int previewIndex: -1
     property string previewAppId: ""
@@ -213,10 +214,14 @@ Control {
             root.previewProgress = 0
     }
     onPreviewGeometryChanged: {
+        root.rejectedGroupPreview = null
         if (root.previewGeometry === "off") root.resetPreview()
         else root.recomputePreviewTarget()
     }
-    onPreviewAvailableFrameChanged: root.recomputePreviewTarget()
+    onPreviewAvailableFrameChanged: {
+        root.rejectedGroupPreview = null
+        root.recomputePreviewTarget()
+    }
     property int minimizeTargetIndex: -1
     property int minimizeRevision: 0
     property string screenName: ""
@@ -484,6 +489,7 @@ Control {
     function updatePreviewFromPointer(): void {
         if (!root.enabled || !root.visible) return
         if (!root.pointerHovered) {
+            root.rejectedGroupPreview = null
             root.previewTileHovered = false
             if (root.previewState === "dwell" || root.previewState === "capturing")
                 root.cancelPreviewCandidate()
@@ -492,6 +498,13 @@ Control {
             return
         }
         const tile = root.launcherAt(pointer.point.position)
+        const rejected = root.rejectedGroupPreview
+        if (rejected) {
+            // Layout updates can replay hover without a new pointer entry.
+            if (tile && tile.itemIndex === rejected.index && tile.appId === rejected.appId
+                    && tile.iconSize * tile.visualIconScale === rejected.size) return
+            root.rejectedGroupPreview = null
+        }
         if (!tile) {
             root.previewTileHovered = false
             if (root.previewState === "dwell" || root.previewState === "capturing")
@@ -632,7 +645,18 @@ Control {
             const initialAspect = Number(chosen.aspect || 0) > 0
                 ? Number(chosen.aspect) : root.previewFixtureAspect
             const target = root.previewTargetFor(root.previewCandidateStartFrame, initialAspect, reserve)
-            if (!(target.width > 0)) { root.resetPreview(); return }
+            if (!(target.width > 0)) {
+                if (root.pointerHovered) {
+                    root.rejectedGroupPreview = {
+                        index: root.previewCandidateIndex,
+                        appId: root.previewCandidateAppId,
+                        size: root.previewCandidateStartFrame.height,
+                        count: root.previewWindowCount(root.previewCandidateAppId)
+                    }
+                }
+                root.resetPreview()
+                return
+            }
             root.previewIndex = root.previewCandidateIndex
             root.previewAppId = root.previewCandidateAppId
             root.previewAspect = initialAspect
@@ -712,6 +736,7 @@ Control {
         root.startGroupCapture(root.previewGroupDesktopId, root.previewSelectedWinId)
     }
     function startPreviewCapture(): void {
+        root.rejectedGroupPreview = null
         if (root.previewCandidateIndex < 0
                 || !root.applicationState
                 || !root.applicationState.isRunning(root.previewCandidateAppId)) {
@@ -909,6 +934,9 @@ Control {
         root.previewPendingSlideDirection = 0
     }
     function checkPreviewValidity(): void {
+        const rejected = root.rejectedGroupPreview
+        if (rejected && root.previewWindowCount(rejected.appId) !== rejected.count)
+            root.rejectedGroupPreview = null
         if (!root.applicationState) { root.resetPreview(); return }
         if (root.previewCandidateIndex >= 0) {
             const candidateCount = root.previewWindowCount(root.previewCandidateAppId)
@@ -987,7 +1015,12 @@ Control {
             root.acceptThumbnail(requestId, desktopId, status, source, width, height)
         }
     }
-    onEnabledChanged: if (!root.enabled) root.resetPreview()
+    onEnabledChanged: {
+        if (!root.enabled) {
+            root.rejectedGroupPreview = null
+            root.resetPreview()
+        }
+    }
     onPreviewHoveredChanged: if (root.previewHovered) root.keepPreviewOpen()
         else root.schedulePreviewClose()
 

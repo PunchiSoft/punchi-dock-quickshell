@@ -954,6 +954,8 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Prevent repeated hover attempts when a grouped window preview cannot fit.
+
 - Fix the dock losing every running window once it held about 25 icons: their
   positions went to the window helper in one message, which outgrew the helper's
   2048-byte limit and made it exit. Only changed positions of open applications
