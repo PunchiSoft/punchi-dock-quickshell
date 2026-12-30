@@ -1494,6 +1494,8 @@ Item {
                 hostInfo: root.hostInfo
                 media: root.controls ? root.controls.media : null
                 spectrum: root.controls && root.controls.spectrum ? root.controls.spectrum : null
+                equalizer: root.controls && root.controls.audioEqualizer ? root.controls.audioEqualizer : null
+                audio: root.controls ? root.controls.audio : null
                 mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
                 mediaArtworkStyle: root.clockMediaArtworkStyle
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null

@@ -14,6 +14,8 @@ ColumnLayout {
     id: root
     property var control: null
     property var spectrum: null
+    property var equalizer: null
+    property var audio: null
     property bool multicolorSpectrum: true
     property string artworkStyle: "rounded"
     property bool reducedMotion: false
@@ -567,6 +569,21 @@ ColumnLayout {
                     border.width: repeatButton.loopActive || repeatButton.visualFocus ? 1 : 0
                     border.color: Kirigami.Theme.highlightColor
                 }
+            }
+        }
+    }
+
+    Loader {
+        id: equalizerLoader
+        objectName: "clockMediaEqualizerLoader"
+        Layout.fillWidth: true
+        active: !!(root.equalizer && root.equalizer.optInEnabled && !root.equalizer.virtualMachine)
+        visible: active
+        sourceComponent: Component {
+            PunchiTopBarMediaEqualizer {
+                equalizer: root.equalizer
+                audio: root.audio
+                reducedMotion: root.reducedMotion
             }
         }
     }

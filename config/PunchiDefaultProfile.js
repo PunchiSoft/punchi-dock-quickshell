@@ -118,6 +118,13 @@ const profile = {
     topBarClockMediaSpectrumEnabled: true,
     topBarClockMediaSpectrumMulticolor: true,
     topBarClockMediaArtworkStyle: "rounded",
+    // 6-band PipeWire playback equalizer section in Dashboard -> Media.
+    // Shown by default (matching the audio spectrum), while audio processing
+    // stays off until toggled on per output; profiles are keyed by node.name.
+    topBarClockMediaEqualizerEnabled: true,
+    topBarMediaEqProfiles: {},
+    topBarMediaEqColorMode: "gradient",
+    topBarMediaEqCustomColor: "#3daee9",
     topBarClockShowWeatherPill: false,
     topBarWeatherUnit: "system",
     topBarPowerProfileColorEnabled: true,

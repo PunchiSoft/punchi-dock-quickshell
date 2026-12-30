@@ -5,6 +5,7 @@ import "PunchiControlCenterItems.js" as PunchiControlCenterItems
 import "PunchiPanelItems.js" as PunchiPanelItems
 import "PunchiTrayItems.js" as PunchiTrayItems
 import "PunchiTrayAutoHidePolicy.js" as PunchiTrayAutoHidePolicy
+import "PunchiAudioEqualizerPolicy.js" as PunchiAudioEqualizerPolicy
 import "PunchiClockPresets.js" as PunchiClockPresets
 import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -154,6 +155,39 @@ QtObject {
     onTopBarClockMediaArtworkStyleChanged: {
         if (["rounded", "cassette", "cd"].indexOf(topBarClockMediaArtworkStyle) < 0)
             topBarClockMediaArtworkStyle = defaultProfile.topBarClockMediaArtworkStyle
+    }
+    property bool topBarClockMediaEqualizerEnabled: defaultProfile.topBarClockMediaEqualizerEnabled
+    property var topBarMediaEqProfiles: ({})
+    onTopBarMediaEqProfilesChanged: {
+        if (!PunchiAudioEqualizerPolicy.validProfilesMap(topBarMediaEqProfiles))
+            topBarMediaEqProfiles = PunchiAudioEqualizerPolicy.normalizeProfilesMap(topBarMediaEqProfiles)
+    }
+    property string topBarMediaEqColorMode: defaultProfile.topBarMediaEqColorMode
+    onTopBarMediaEqColorModeChanged: {
+        if (!PunchiAudioEqualizerPolicy.validColorMode(topBarMediaEqColorMode))
+            topBarMediaEqColorMode = defaultProfile.topBarMediaEqColorMode
+    }
+    property string topBarMediaEqCustomColor: defaultProfile.topBarMediaEqCustomColor
+    onTopBarMediaEqCustomColorChanged: {
+        if (!PunchiAudioEqualizerPolicy.validHexColor(topBarMediaEqCustomColor))
+            topBarMediaEqCustomColor = defaultProfile.topBarMediaEqCustomColor
+    }
+    function setTopBarMediaEqProfile(nodeName: string, enabled: bool, preset: string, gains: var): bool {
+        const key = String(nodeName || "").trim()
+        if (!PunchiAudioEqualizerPolicy.validNodeName(key))
+            return false
+        const next = PunchiAudioEqualizerPolicy.normalizeProfilesMap(topBarMediaEqProfiles)
+        if (!Object.prototype.hasOwnProperty.call(next, key)
+                && Object.keys(next).length >= PunchiAudioEqualizerPolicy.maximumProfiles)
+            return false
+        const normGains = PunchiAudioEqualizerPolicy.normalizeGains(gains)
+        const normPreset = PunchiAudioEqualizerPolicy.validPreset(preset)
+            ? preset : PunchiAudioEqualizerPolicy.detectPreset(normGains)
+        next[key] = { enabled: enabled === true, preset: normPreset, gains: normGains }
+        if (JSON.stringify(next) === JSON.stringify(topBarMediaEqProfiles))
+            return false
+        topBarMediaEqProfiles = next
+        return true
     }
     property bool topBarClockShowWeatherPill: defaultProfile.topBarClockShowWeatherPill
     property string topBarWeatherUnit: defaultProfile.topBarWeatherUnit
@@ -655,7 +689,8 @@ QtObject {
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
             topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor,
-            topBarClockMediaArtworkStyle,
+            topBarClockMediaArtworkStyle, topBarClockMediaEqualizerEnabled,
+            topBarMediaEqProfiles, topBarMediaEqColorMode, topBarMediaEqCustomColor,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
             topBarThirdPartyTrayEnabled, topBarTrayItemModes, topBarTrayAutoHideEnabled,
@@ -778,6 +813,14 @@ QtObject {
                 ? data.topBarClockMediaSpectrumMulticolor : defaultProfile.topBarClockMediaSpectrumMulticolor
             topBarClockMediaArtworkStyle = ["rounded", "cassette", "cd"].indexOf(data.topBarClockMediaArtworkStyle) >= 0
                 ? data.topBarClockMediaArtworkStyle : defaultProfile.topBarClockMediaArtworkStyle
+            topBarClockMediaEqualizerEnabled = typeof data.topBarClockMediaEqualizerEnabled === "boolean"
+                ? data.topBarClockMediaEqualizerEnabled : defaultProfile.topBarClockMediaEqualizerEnabled
+            topBarMediaEqProfiles = PunchiAudioEqualizerPolicy.validProfilesMap(data.topBarMediaEqProfiles)
+                ? PunchiAudioEqualizerPolicy.normalizeProfilesMap(data.topBarMediaEqProfiles) : ({})
+            topBarMediaEqColorMode = PunchiAudioEqualizerPolicy.validColorMode(data.topBarMediaEqColorMode)
+                ? data.topBarMediaEqColorMode : defaultProfile.topBarMediaEqColorMode
+            topBarMediaEqCustomColor = PunchiAudioEqualizerPolicy.validHexColor(data.topBarMediaEqCustomColor)
+                ? data.topBarMediaEqCustomColor.toLowerCase() : defaultProfile.topBarMediaEqCustomColor
             topBarClockShowWeatherPill = typeof data.topBarClockShowWeatherPill === "boolean"
                 ? data.topBarClockShowWeatherPill : defaultProfile.topBarClockShowWeatherPill
             topBarWeatherUnit = PunchiWeatherLocation.validUnit(data.topBarWeatherUnit)

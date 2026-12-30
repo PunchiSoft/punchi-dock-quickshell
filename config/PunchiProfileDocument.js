@@ -6,6 +6,7 @@
 .import "PunchiPanelItems.js" as PunchiPanelItems
 .import "PunchiTrayItems.js" as PunchiTrayItems
 .import "PunchiTrayAutoHidePolicy.js" as PunchiTrayAutoHidePolicy
+.import "PunchiAudioEqualizerPolicy.js" as PunchiAudioEqualizerPolicy
 .import "PunchiClockPresets.js" as PunchiClockPresets
 .import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 .import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -52,6 +53,7 @@ const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "notificationFallbackHistoryEnabled", "topBarFloatingAttachOnContact", "controlCenterCustom",
     "topBarMenuButtonShowText", "topBarClockShowCpuPill", "topBarClockShowMediaPill",
     "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor",
+    "topBarClockMediaEqualizerEnabled",
     "topBarClockShowWeatherPill", "topBarPowerProfileColorEnabled", "topBarThirdPartyTrayEnabled",
     "topBarTrayAutoHideEnabled",
     "topBarShowBatteryPercentage", "topBarBrightnessOsdVisible",
@@ -216,6 +218,15 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "topBarClockMediaArtworkStyle")
             && ["rounded", "cassette", "cd"].indexOf(profile.topBarClockMediaArtworkStyle) < 0)
+        return "invalid-field"
+    if (own(profile, "topBarMediaEqProfiles")
+            && !PunchiAudioEqualizerPolicy.validProfilesMap(profile.topBarMediaEqProfiles))
+        return "invalid-field"
+    if (own(profile, "topBarMediaEqColorMode")
+            && !PunchiAudioEqualizerPolicy.validColorMode(profile.topBarMediaEqColorMode))
+        return "invalid-field"
+    if (own(profile, "topBarMediaEqCustomColor")
+            && !PunchiAudioEqualizerPolicy.validHexColor(profile.topBarMediaEqCustomColor))
         return "invalid-field"
     if (own(profile, "topBarWeatherUnit")
             && !PunchiWeatherLocation.validUnit(profile.topBarWeatherUnit))

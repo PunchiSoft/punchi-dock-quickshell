@@ -48,6 +48,8 @@ QtObject {
     readonly property bool audioSpectrumNeeded: root.active
         && root.settings.topBarClockMediaSpectrumEnabled
         && root.clockBalloonOpen && root.clockBalloonTab === 2 && root.media.playing
+    readonly property bool audioEqualizerNeeded: root.active
+        && root.settings.topBarClockMediaEqualizerEnabled
     readonly property bool desktopsNeeded: root.active
         && root.clockBalloonOpen && root.clockBalloonTab === 3
     readonly property bool systemTrayNeeded: root.active
@@ -128,6 +130,11 @@ QtObject {
     readonly property PunchiAudioControlService audio: PunchiAudioControlService {
         provider: root.audioProvider
         preferences: root.audioPreferences
+    }
+    readonly property PunchiAudioEqualizerService audioEqualizer: PunchiAudioEqualizerService {
+        provider: root.equalizerLoader.item
+        audioProvider: root.audioProvider
+        settings: root.settings
     }
     readonly property PunchiNetworkControlService network: PunchiNetworkControlService {
         provider: root.networkProvider
@@ -481,6 +488,12 @@ QtObject {
         active: root.audioSpectrumNeeded
         component: Component {
             PunchiAudioSpectrumAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader equalizerLoader: LazyLoader {
+        active: root.audioEqualizerNeeded
+        component: Component {
+            PunchiAudioEqualizerAdapter {}
         }
     }
     readonly property LazyLoader trayLoader: LazyLoader {

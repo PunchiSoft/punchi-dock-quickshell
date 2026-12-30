@@ -966,6 +966,42 @@
             <source>The Media spectrum monitors system playback output only while the Media tab is open and playing; it never activates or records your microphone, though Plasma's tray indicator may label the process as using audio input.</source>
             <translation>El espectro de Multimedia supervisa la salida de reproducción del sistema solo mientras la pestaña Multimedia está abierta y reproduciendo; nunca activa ni graba el micrófono, aunque el indicador de la bandeja de Plasma pueda mostrar el proceso como entrada de audio.</translation>
         </message>
+        <message>
+            <source>Show equalizer in Media tab</source>
+            <translation>Mostrar ecualizador en la pestaña Multimedia</translation>
+        </message>
+        <message>
+            <source>Continuous gradient</source>
+            <translation>Degradado continuo</translation>
+        </message>
+        <message>
+            <source>Plasma theme</source>
+            <translation>Tema Plasma</translation>
+        </message>
+        <message>
+            <source>Solid by level</source>
+            <translation>Color sólido según nivel</translation>
+        </message>
+        <message>
+            <source>Custom color</source>
+            <translation>Color personalizado</translation>
+        </message>
+        <message>
+            <source>Equalizer color style</source>
+            <translation>Estilo de color del ecualizador</translation>
+        </message>
+        <message>
+            <source>Custom equalizer color</source>
+            <translation>Color personalizado del ecualizador</translation>
+        </message>
+        <message>
+            <source>The equalizer is not available in virtual machines.</source>
+            <translation>El ecualizador no está disponible en máquinas virtuales.</translation>
+        </message>
+        <message>
+            <source>Your system's audio setup does not support the equalizer.</source>
+            <translation>La configuración de audio de tu sistema no es compatible con el ecualizador.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiDefaultProfile</name>
@@ -8112,6 +8148,97 @@
         <message>
             <source>Press Escape to hide these icons.</source>
             <translation>Pulsa Esc para ocultar estos iconos.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarMediaEqualizer</name>
+        <message>
+            <source>%1 dB</source>
+            <translation>%1 dB</translation>
+        </message>
+        <message>
+            <source>Equalizer</source>
+            <translation>Ecualizador</translation>
+        </message>
+        <message>
+            <source>Enable equalizer</source>
+            <translation>Activar ecualizador</translation>
+        </message>
+        <message>
+            <source>Preset</source>
+            <translation>Preajuste</translation>
+        </message>
+        <message>
+            <source>Reset</source>
+            <translation>Restablecer</translation>
+        </message>
+        <message>
+            <source>Reset equalizer to flat</source>
+            <translation>Restablecer ecualizador a plano</translation>
+        </message>
+        <message>
+            <source>Volume</source>
+            <translation>Volumen</translation>
+        </message>
+        <message>
+            <source>Mute</source>
+            <translation>Silenciar</translation>
+        </message>
+        <message>
+            <source>Unmute</source>
+            <translation>Activar sonido</translation>
+        </message>
+        <message>
+            <source>Flat</source>
+            <translation>Plano</translation>
+        </message>
+        <message>
+            <source>Powerful</source>
+            <translation>Potente</translation>
+        </message>
+        <message>
+            <source>Bass Boost</source>
+            <translation>Graves</translation>
+        </message>
+        <message>
+            <source>Vocal</source>
+            <translation>Voces</translation>
+        </message>
+        <message>
+            <source>Rock</source>
+            <translation>Rock</translation>
+        </message>
+        <message>
+            <source>Soft</source>
+            <translation>Suave</translation>
+        </message>
+        <message>
+            <source>Custom</source>
+            <translation>Personalizado</translation>
+        </message>
+        <message>
+            <source>Another equalizer is already active. Turn it off first to use this one.</source>
+            <translation>Ya hay otro ecualizador activo. Desactívalo primero para usar este.</translation>
+        </message>
+        <message>
+            <source>Paused during a call.</source>
+            <translation>En pausa durante una llamada.</translation>
+        </message>
+        <message>
+            <source>Paused because the current audio mode (%1) is not supported.</source>
+            <translation>En pausa porque el modo de audio actual (%1) no es compatible.</translation>
+        </message>
+        <message>
+            <source>No compatible audio output is available right now.</source>
+            <translation>No hay ninguna salida de audio compatible disponible en este momento.</translation>
+        </message>
+        <message>
+            <source>Automatically lowers the overall level slightly to prevent distortion when boosting frequencies.</source>
+            <translation>Baja ligeramente el nivel general de forma automática para evitar distorsión al subir frecuencias.</translation>
+        </message>
+        <message>
+            <source>Applies to %1. Switching the media player does not change the audio output.</source>
+            <translation>Se aplica a %1. Cambiar de reproductor no cambia la salida de audio.</translation>
         </message>
     </context>
 </TS>

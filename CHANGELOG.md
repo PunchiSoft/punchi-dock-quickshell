@@ -11,6 +11,24 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add a 6-band **Audio equalizer** to the Clock Balloon **Media** tab
+  (`topBarClockMediaEqualizerEnabled`, shown collapsed by default and hideable
+  from **Settings → Panel → Clock & Dashboard → Media**, with audio processing
+  off until switched on in one click): runs in-process via PipeWire's
+  `libpipewire-module-filter-chain` (`filter.smart = true`,
+  `node.passive = true`, `AudioEqualizerControl` in `Punchi.Kde`) with zero
+  persistent files under `~/.config/pipewire/` and without replacing the user's
+  default sink. Includes 6 spaced bands (`60 Hz`, `170 Hz`, `400 Hz`, `1 kHz`,
+  `3.5 kHz`, `10 kHz`, `-12..+12 dB`, `0.5 dB` steps), 7 presets (**Flat**,
+  **Powerful**, **Bass Boost**, **Vocal**, **Rock**, **Soft**, **Custom**),
+  automatic negative preamp headroom (`SPA_PROP_channelVolumes` with cut-only
+  fallback clamp), 40 ms anti-click gain ramping, 4 configurable slider color
+  styles (`topBarMediaEqColorMode`: **Continuous gradient**, **Plasma theme**,
+  **Solid by level**, **Custom color** via `topBarMediaEqCustomColor`),
+  bounded per-output saved profiles (`topBarMediaEqProfiles`, `<= 32` entries
+  by PipeWire `node.name`), VM and external-EQ exclusion, automatic bypass on
+  HFP/HSP call, mono, surround, or passthrough modes, and `es`/`de`/`pt_BR`
+  translations.
 - Add **Accordion mode** for automatic tray icon hiding (`topBarTrayAutoHideEnabled`, off by
   default; `topBarTrayRevealAnimation`, defaulting to **Elastic** with
   **Slide**, **Fade**, **Slide and fade**, and **None**): collapses automatic

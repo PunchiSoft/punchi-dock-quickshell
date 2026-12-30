@@ -113,6 +113,10 @@ QtObject {
         function onTopBarClockMediaSpectrumEnabledChanged() { root.synchronize() }
         function onTopBarClockMediaSpectrumMulticolorChanged() { root.synchronize() }
         function onTopBarClockMediaArtworkStyleChanged() { root.synchronize() }
+        function onTopBarClockMediaEqualizerEnabledChanged() { root.synchronize() }
+        function onTopBarMediaEqProfilesChanged() { root.synchronize() }
+        function onTopBarMediaEqColorModeChanged() { root.synchronize() }
+        function onTopBarMediaEqCustomColorChanged() { root.synchronize() }
         function onTopBarClockShowWeatherPillChanged() { root.synchronize() }
         function onTopBarWeatherUnitChanged() { root.synchronize() }
         function onTopBarWeatherLocationChanged() { root.synchronize() }

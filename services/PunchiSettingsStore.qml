@@ -125,6 +125,10 @@ Scope {
         function onTopBarClockMediaSpectrumEnabledChanged() { root.save() }
         function onTopBarClockMediaSpectrumMulticolorChanged() { root.save() }
         function onTopBarClockMediaArtworkStyleChanged() { root.save() }
+        function onTopBarClockMediaEqualizerEnabledChanged() { root.save() }
+        function onTopBarMediaEqProfilesChanged() { root.save() }
+        function onTopBarMediaEqColorModeChanged() { root.save() }
+        function onTopBarMediaEqCustomColorChanged() { root.save() }
         function onTopBarClockShowWeatherPillChanged() { root.save() }
         function onTopBarPowerProfileColorEnabledChanged() { root.save() }
         function onTopBarPowerSaverColorChanged() { root.save() }
