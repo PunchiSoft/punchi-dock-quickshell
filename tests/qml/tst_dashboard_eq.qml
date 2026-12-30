@@ -195,7 +195,10 @@ TestCase {
     }
 
     function test_settingsCardOptInColorModesAndVmDisabled() {
-        const card = createTemporaryObject(dashboardCardFixture, test)
+        const availableProbe = createTemporaryObject(fakeEqProviderFixture, test)
+        const card = createTemporaryObject(dashboardCardFixture, test, {
+            equalizerProbe: availableProbe
+        })
         const sw = findChild(card, "topBarClockMediaEqualizerEnabled")
         const modeCombo = findChild(card, "topBarMediaEqColorMode")
         verify(sw !== null && modeCombo !== null)
