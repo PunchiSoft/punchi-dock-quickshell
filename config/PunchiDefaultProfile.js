@@ -118,6 +118,8 @@ const profile = {
     topBarClockMediaSpectrumEnabled: true,
     topBarClockMediaSpectrumMulticolor: true,
     topBarClockMediaArtworkStyle: "rounded",
+    // Visual layout for Dashboard -> Media ("classic" stacked default or "sideArtwork").
+    topBarClockMediaLayout: "classic",
     // 6-band PipeWire playback equalizer section in Dashboard -> Media.
     // Shown by default (matching the audio spectrum), while audio processing
     // stays off until toggled on per output; profiles are keyed by node.name.

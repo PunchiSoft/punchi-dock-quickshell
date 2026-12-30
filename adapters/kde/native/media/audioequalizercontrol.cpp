@@ -10,8 +10,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMetaObject>
-#include <QMutex>
-#include <QMutexLocker>
+#include <QUuid>
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +21,7 @@
 #include <pipewire/impl-module.h>
 #include <spa/param/props.h>
 #include <spa/pod/builder.h>
+#include <spa/pod/iter.h>
 #include <spa/utils/dict.h>
 #endif
 
@@ -88,8 +88,8 @@ struct AudioEqualizerControl::PipeWireState
     pw_node *eqCaptureNode = nullptr;
     spa_hook eqNodeListener {};
     uint32_t eqCaptureNodeId = SPA_ID_INVALID;
-    QString activeTargetName;
-    QMutex mutex;
+    QByteArray captureName;
+    quint64 generation = 0;
 #endif
 };
 
@@ -117,6 +117,9 @@ AudioEqualizerControl::AudioEqualizerControl(QObject *parent)
     m_rampTimer.setInterval(10);
     connect(&m_rampTimer, &QTimer::timeout, this, &AudioEqualizerControl::advanceRampStep);
 
+    m_bindDeadline.setSingleShot(true);
+    m_bindDeadline.setInterval(3000);
+    connect(&m_bindDeadline, &QTimer::timeout, this, &AudioEqualizerControl::failFilterChain);
     refreshEnvironment();
 }
 
@@ -125,17 +128,11 @@ AudioEqualizerControl::~AudioEqualizerControl()
     m_coalesceTimer.stop();
     m_rampTimer.stop();
     stopFilterChain();
-    stopMonitorRegistry();
 }
 
 bool AudioEqualizerControl::available() const
 {
-    return m_compiledWithPipeWire
-        && m_filterChainModulePresent
-        && !m_virtualMachine
-        && !m_externalEqDetected
-        && m_unsupportedModeLabel.isEmpty()
-        && !m_targetNodeName.isEmpty();
+    return m_unavailableReason.isEmpty();
 }
 
 bool AudioEqualizerControl::virtualMachine() const { return m_virtualMachine; }
@@ -273,7 +270,7 @@ QString AudioEqualizerControl::buildFilterChainArgs(const QString &targetNodeNam
             .arg(QLatin1String(kBandLabels[i]))
             .arg(kBandFrequencies[i], 0, 'f', 1)
             .arg(kBandQ[i], 0, 'f', 2)
-            .arg(clampGainDb(gains[i]), 0, 'f', 1);
+            .arg(std::min(0.0, clampGainDb(gains[i])), 0, 'f', 1);
     }
 
     return QStringLiteral(
@@ -377,6 +374,8 @@ void AudioEqualizerControl::probeVirtualMachineAsync()
 
 void AudioEqualizerControl::refreshEnvironment()
 {
+    m_filterFailed = false;
+    m_vmProbeFinished = false;
     probeFilterChainModule();
     probeVirtualMachineAsync();
     updateComputedState();
@@ -399,6 +398,7 @@ void AudioEqualizerControl::setTargetOutput(const QString &nodeName,
     m_targetProfileName = profileName;
     m_unsupportedModeLabel = (modeIssue == QLatin1String("dummy")) ? QString() : modeIssue;
 
+    if (targetChanged) m_filterFailed = false;
     if (targetChanged && m_active)
         stopFilterChain();
 
@@ -497,9 +497,13 @@ void AudioEqualizerControl::updateComputedState()
         reason = QStringLiteral("no-pipewire");
     } else if (!m_filterChainModulePresent) {
         reason = QStringLiteral("no-filter-chain");
+    } else if (!m_vmProbeFinished) {
+        reason = QStringLiteral("probing");
+    } else if (m_filterFailed) {
+        reason = QStringLiteral("filter-failed");
     } else if (m_externalEqDetected) {
         reason = QStringLiteral("external-eq");
-    } else if (m_targetNodeName.isEmpty()
+    } else if (m_targetChannels <= 0 || m_targetNodeName.isEmpty()
                || classifyUnsupportedOutputMode(m_targetNodeName, m_targetChannels, m_targetProfileName) == QLatin1String("dummy")) {
         reason = QStringLiteral("no-output");
     } else if (!m_unsupportedModeLabel.isEmpty()) {
@@ -519,18 +523,27 @@ void AudioEqualizerControl::reconcileFilterChain()
     }
     if (!m_active) {
         startFilterChain();
+        if (!m_active) failFilterChain();
     } else {
         scheduleRampToTarget();
     }
 }
 
-void AudioEqualizerControl::startMonitorRegistry()
+void AudioEqualizerControl::setRegistryNames(const QStringList &names)
 {
-    // Registry monitoring is folded into startFilterChain's pw_context so zero
-    // background PipeWire threads exist while the equalizer is disabled.
+    const bool conflict = std::any_of(names.cbegin(), names.cend(), isExternalEqNodeName);
+    if (conflict == m_externalEqDetected) return;
+    m_externalEqDetected = conflict;
+    updateComputedState();
+    reconcileFilterChain();
 }
 
-void AudioEqualizerControl::stopMonitorRegistry() {}
+void AudioEqualizerControl::failFilterChain()
+{
+    m_filterFailed = true;
+    stopFilterChain();
+    updateComputedState();
+}
 
 void AudioEqualizerControl::startFilterChain()
 {
@@ -559,7 +572,11 @@ void AudioEqualizerControl::startFilterChain()
     pw_context_load_module(m_pw->context, "libpipewire-module-adapter", nullptr, nullptr);
 
     const double lin = preampLinear(m_preampDb);
-    const QByteArray argsUtf8 = buildFilterChainArgs(m_targetNodeName, m_targetGains, lin).toUtf8();
+    // A second shell instance must never receive our gain or volume writes.
+    m_pw->generation = m_generation;
+    m_pw->captureName = "punchi.dashboard.eq.input." + QUuid::createUuid().toByteArray(QUuid::Id128);
+    QByteArray argsUtf8 = buildFilterChainArgs(m_targetNodeName, m_targetGains, lin).toUtf8();
+    argsUtf8.replace("node.name = \"punchi.dashboard.eq.input\"", "node.name = \"" + m_pw->captureName + "\"");
     m_pw->filterModule = pw_context_load_module(
         m_pw->context, "libpipewire-module-filter-chain", argsUtf8.constData(), nullptr);
     if (!m_pw->filterModule) {
@@ -585,30 +602,44 @@ void AudioEqualizerControl::startFilterChain()
                 const char *name = spa_dict_lookup(props, PW_KEY_NODE_NAME);
                 if (!name)
                     return;
-                const QString qName = QString::fromUtf8(name);
-                if (qName == QLatin1String("punchi.dashboard.eq.input")) {
-                    QMutexLocker lock(&self->m_pw->mutex);
-                    self->m_pw->eqCaptureNodeId = id;
-                    if (!self->m_pw->eqCaptureNode && self->m_pw->registry) {
-                        self->m_pw->eqCaptureNode = static_cast<pw_node *>(
-                            pw_registry_bind(self->m_pw->registry, id, PW_TYPE_INTERFACE_Node,
-                                             PW_VERSION_NODE, 0));
+                auto &pw = *self->m_pw;
+                if (pw.captureName != name || pw.eqCaptureNode) return;
+                pw.eqCaptureNodeId = id;
+                pw.eqCaptureNode = static_cast<pw_node *>(pw_registry_bind(
+                    pw.registry, id, PW_TYPE_INTERFACE_Node, PW_VERSION_NODE, 0));
+                if (!pw.eqCaptureNode) return;
+                static const pw_node_events events = {
+                    PW_VERSION_NODE_EVENTS, nullptr,
+                    [](void *data, int, uint32_t paramId, uint32_t, uint32_t, const spa_pod *param) {
+                        if (paramId != SPA_PARAM_Props || !param) return;
+                        const auto *volumes = spa_pod_find_prop(param, nullptr, SPA_PROP_channelVolumes);
+                        if (!volumes) return;
+                        float values[3] {};
+                        if (spa_pod_copy_array(&volumes->value, SPA_TYPE_Float, values, 3) != 2) return;
+                        auto *control = static_cast<AudioEqualizerControl *>(data);
+                        QMetaObject::invokeMethod(control, [control, epoch = control->m_pw->generation,
+                                                           left = values[0], right = values[1]] {
+                            if (control->m_generation == epoch) control->observeVolumes(left, right);
+                        }, Qt::QueuedConnection);
                     }
-                    QMetaObject::invokeMethod(self, [self]() {
-                        self->m_headroomVerified = true;
-                        emit self->stateChanged();
-                    }, Qt::QueuedConnection);
-                } else if (AudioEqualizerControl::isExternalEqNodeName(qName)) {
-                    QMetaObject::invokeMethod(self, [self]() {
-                        if (!self->m_externalEqDetected) {
-                            self->m_externalEqDetected = true;
-                            self->stopFilterChain();
-                            self->updateComputedState();
-                        }
-                    }, Qt::QueuedConnection);
-                }
+                };
+                if (pw_node_add_listener(pw.eqCaptureNode, &pw.eqNodeListener, &events, self) < 0)
+                    return;
+                uint32_t params[] = { SPA_PARAM_Props };
+                if (pw_node_subscribe_params(pw.eqCaptureNode, params, 1) < 0) return;
+                QMetaObject::invokeMethod(self, [self, epoch = pw.generation] {
+                    if (self->m_generation != epoch) return;
+                    self->m_bindDeadline.stop();
+                    self->applyParamsToPipeWire(self->m_targetGains, preampLinear(self->m_preampDb));
+                }, Qt::QueuedConnection);
             },
-            nullptr
+            [](void *data, uint32_t id) {
+                auto *self = static_cast<AudioEqualizerControl *>(data);
+                if (id != self->m_pw->eqCaptureNodeId) return;
+                QMetaObject::invokeMethod(self, [self, epoch = self->m_pw->generation] {
+                    if (self->m_generation == epoch) self->failFilterChain();
+                }, Qt::QueuedConnection);
+            }
         };
         pw_registry_add_listener(m_pw->registry, &m_pw->registryListener, &kRegistryEvents, this);
     }
@@ -618,7 +649,7 @@ void AudioEqualizerControl::startFilterChain()
         return;
     }
 
-    m_pw->activeTargetName = m_targetNodeName;
+    m_bindDeadline.start();
     m_appliedGains = m_targetGains;
     m_active = true;
     emit stateChanged();
@@ -627,13 +658,15 @@ void AudioEqualizerControl::startFilterChain()
 
 void AudioEqualizerControl::stopFilterChain()
 {
+    ++m_generation;
+    m_bindDeadline.stop();
+    m_requestedVolume = -1;
     m_coalesceTimer.stop();
     m_rampTimer.stop();
 #ifdef PUNCHI_HAS_PIPEWIRE
     if (m_pw && m_pw->loop) {
         pw_thread_loop_stop(m_pw->loop);
         {
-            QMutexLocker lock(&m_pw->mutex);
             if (m_pw->eqCaptureNode) {
                 pw_proxy_destroy(reinterpret_cast<pw_proxy *>(m_pw->eqCaptureNode));
                 m_pw->eqCaptureNode = nullptr;
@@ -656,7 +689,7 @@ void AudioEqualizerControl::stopFilterChain()
         }
         pw_thread_loop_destroy(m_pw->loop);
         m_pw->loop = nullptr;
-        m_pw->activeTargetName.clear();
+        m_pw->captureName.clear();
     }
 #endif
     const bool wasActive = m_active || m_headroomVerified;
@@ -669,19 +702,36 @@ void AudioEqualizerControl::stopFilterChain()
 void AudioEqualizerControl::applyParamsToPipeWire(const std::array<double, BandCount> &gains,
                                                   double preampLin)
 {
-#ifdef PUNCHI_HAS_PIPEWIRE
-    if (!m_pw || !m_pw->loop)
-        return;
-
-    pw_thread_loop_lock(m_pw->loop);
-    pw_node *node = nullptr;
-    {
-        QMutexLocker lock(&m_pw->mutex);
-        node = m_pw->eqCaptureNode;
+    m_pendingGains = gains;
+    if (m_requestedVolume != preampLin) {
+        m_requestedVolume = preampLin;
+        if (m_headroomVerified) {
+            m_headroomVerified = false;
+            emit stateChanged();
+        }
     }
-    if (node) {
-        // Cut-only safety clamp if headroom preamp has not yet been verified.
-        const bool safeHeadroom = m_headroomVerified;
+    writeParams(gains, preampLin, m_headroomVerified);
+}
+
+void AudioEqualizerControl::observeVolumes(float left, float right)
+{
+    if (!m_active || m_requestedVolume < 0) return;
+    const bool verified = std::abs(left - m_requestedVolume) < 0.00001
+        && std::abs(right - m_requestedVolume) < 0.00001;
+    if (verified == m_headroomVerified) return;
+    m_headroomVerified = verified;
+    emit stateChanged();
+    writeParams(m_pendingGains, m_requestedVolume, verified);
+}
+
+void AudioEqualizerControl::writeParams(const std::array<double, BandCount> &gains,
+                                        double preampLin, bool allowBoost)
+{
+#ifdef PUNCHI_HAS_PIPEWIRE
+    if (!m_pw || !m_pw->loop) return;
+    pw_thread_loop_lock(m_pw->loop);
+    bool failed = false;
+    if (pw_node *node = m_pw->eqCaptureNode) {
         uint8_t buffer[1024];
         spa_pod_builder b = SPA_POD_BUILDER_INIT(buffer, sizeof(buffer));
         spa_pod_frame objFrame {};
@@ -697,18 +747,22 @@ void AudioEqualizerControl::applyParamsToPipeWire(const std::array<double, BandC
         spa_pod_builder_prop(&b, SPA_PROP_params, 0);
         spa_pod_builder_push_struct(&b, &paramsFrame);
         for (int i = 0; i < BandCount; ++i) {
-            const double g = safeHeadroom ? clampGainDb(gains[i]) : std::min(0.0, clampGainDb(gains[i]));
+            const double g = allowBoost ? clampGainDb(gains[i]) : std::min(0.0, clampGainDb(gains[i]));
             const QByteArray key = QByteArray(kBandNames[i]) + ":Gain";
             spa_pod_builder_string(&b, key.constData());
             spa_pod_builder_float(&b, static_cast<float>(g));
         }
         spa_pod_builder_pop(&b, &paramsFrame);
         spa_pod *pod = static_cast<spa_pod *>(spa_pod_builder_pop(&b, &objFrame));
-        pw_node_set_param(node, SPA_PARAM_Props, 0, pod);
+        failed = !pod || pw_node_set_param(node, SPA_PARAM_Props, 0, pod) < 0;
+        if (!failed && !allowBoost)
+            failed = pw_node_enum_params(node, 0, SPA_PARAM_Props, 0, 1, nullptr) < 0;
     }
     pw_thread_loop_unlock(m_pw->loop);
+    if (failed) failFilterChain();
 #else
     Q_UNUSED(gains)
     Q_UNUSED(preampLin)
+    Q_UNUSED(allowBoost)
 #endif
 }

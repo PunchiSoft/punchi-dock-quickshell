@@ -219,6 +219,9 @@ function validate(profile) {
     if (own(profile, "topBarClockMediaArtworkStyle")
             && ["rounded", "cassette", "cd"].indexOf(profile.topBarClockMediaArtworkStyle) < 0)
         return "invalid-field"
+    if (own(profile, "topBarClockMediaLayout")
+            && ["classic", "sideArtwork"].indexOf(profile.topBarClockMediaLayout) < 0)
+        return "invalid-field"
     if (own(profile, "topBarMediaEqProfiles")
             && !PunchiAudioEqualizerPolicy.validProfilesMap(profile.topBarMediaEqProfiles))
         return "invalid-field"

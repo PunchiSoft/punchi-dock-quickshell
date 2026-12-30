@@ -15,7 +15,14 @@ QtObject {
     readonly property bool optInEnabled: !!(root.settings && root.settings.topBarClockMediaEqualizerEnabled)
     readonly property bool virtualMachine: !!(root.provider && root.provider.virtualMachine)
     readonly property bool externalEqDetected: !!(root.provider && root.provider.externalEqDetected)
-    readonly property bool available: !!(root.provider && root.provider.available)
+    readonly property bool profileWritable: {
+        if (!root.settings || !EqPolicy.validNodeName(root.targetNodeName)) return false
+        const profiles = root.settings.topBarMediaEqProfiles
+        return Object.prototype.hasOwnProperty.call(profiles, root.targetNodeName)
+            || Object.keys(profiles).length < EqPolicy.maximumProfiles
+    }
+    readonly property bool available: !!(root.provider && root.provider.available && root.profileWritable)
+    property bool switchingOutput: false
     readonly property string unavailableReason: root.provider ? String(root.provider.unavailableReason || "") : "no-pipewire"
     readonly property string unsupportedModeLabel: root.provider ? String(root.provider.unsupportedModeLabel || "") : ""
     readonly property bool active: !!(root.provider && root.provider.active)
@@ -32,7 +39,7 @@ QtObject {
     readonly property string targetDescription: root.audioProvider && root.audioProvider.ready
         ? String(root.audioProvider.description || root.targetNodeName) : ""
     readonly property int targetChannels: root.audioProvider && root.audioProvider.ready
-        ? Number(root.audioProvider.channelCount || 2) : 0
+        ? Number(root.audioProvider.channelCount ?? 2) : 0
     readonly property string targetProfileName: root.audioProvider && root.audioProvider.ready
         ? String(root.audioProvider.profileName || "") : ""
 
@@ -59,6 +66,10 @@ QtObject {
     }
 
     function syncTargetOutput(): void {
+        // setTargetOutput can synchronously emit availability changes and start DSP.
+        root.switchingOutput = true
+        if (root.provider && typeof root.provider.setEnabled === "function")
+            root.provider.setEnabled(false)
         if (root.provider && typeof root.provider.setTargetOutput === "function") {
             root.provider.setTargetOutput(
                 root.targetNodeName,
@@ -66,11 +77,12 @@ QtObject {
                 root.targetChannels,
                 root.targetProfileName)
         }
+        root.switchingOutput = false
         loadProfileForTarget()
     }
 
     function syncProvider(ramp: bool): void {
-        if (!root.provider)
+        if (!root.provider || root.switchingOutput)
             return
         if (typeof root.provider.setGains === "function")
             root.provider.setGains(root.gains, ramp)
@@ -87,6 +99,7 @@ QtObject {
     }
 
     function setEnabled(enabled: bool): void {
+        if (enabled && !root.available) return
         const next = enabled === true
         if (root.eqEnabled === next)
             return
@@ -96,7 +109,7 @@ QtObject {
     }
 
     function setPreset(presetId: string): void {
-        if (!EqPolicy.validPreset(presetId))
+        if (!root.profileWritable || !EqPolicy.validPreset(presetId))
             return
         root.preset = presetId
         if (presetId !== "custom")
@@ -106,7 +119,7 @@ QtObject {
     }
 
     function setBandGain(bandIndex: int, gainDb: real): void {
-        if (bandIndex < 0 || bandIndex >= EqPolicy.bandCount)
+        if (!root.profileWritable || bandIndex < 0 || bandIndex >= EqPolicy.bandCount)
             return
         const clamped = EqPolicy.clampGain(gainDb)
         const next = EqPolicy.normalizeGains(root.gains)
@@ -123,6 +136,7 @@ QtObject {
     }
 
     function resetFlat(): void {
+        if (!root.profileWritable) return
         root.preset = "flat"
         root.gains = EqPolicy.flatGains()
         saveCurrentProfile()

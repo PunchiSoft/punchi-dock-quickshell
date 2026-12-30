@@ -21,6 +21,10 @@ QtObject {
     readonly property var gains: control.gains
     readonly property real preampDb: control.preampDb
 
+    property var nodeNames: []
+    onNodeNamesChanged: control.setRegistryNames(nodeNames)
+    Component.onCompleted: control.setRegistryNames(nodeNames)
+
     function setEnabled(enabled: bool): void { control.setEnabled(enabled) }
     function setGains(gains: var, ramp: bool): void { control.setGains(gains, ramp) }
     function setBandGain(bandIndex: int, gainDb: real): void { control.setBandGain(bandIndex, gainDb) }

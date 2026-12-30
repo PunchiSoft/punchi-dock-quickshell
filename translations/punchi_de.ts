@@ -952,6 +952,18 @@
             <translation>Medien</translation>
         </message>
         <message>
+            <source>Classic</source>
+            <translation>Klassisch</translation>
+        </message>
+        <message>
+            <source>Side artwork</source>
+            <translation>Seitencover</translation>
+        </message>
+        <message>
+            <source>Media player layout</source>
+            <translation>Layout des Medienplayers</translation>
+        </message>
+        <message>
             <location line="+10" />
             <location line="+3" />
             <source>Media artwork style</source>
@@ -8247,6 +8259,13 @@
         <message>
             <source>Applies to %1. Switching the media player does not change the audio output.</source>
             <translation>Gilt für %1. Ein Wechsel des Medienplayers ändert nicht die Audioausgabe.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarMediaLayoutPreview</name>
+        <message>
+            <source>Preview</source>
+            <translation>Vorschau</translation>
         </message>
     </context>
 </TS>

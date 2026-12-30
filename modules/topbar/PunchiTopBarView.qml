@@ -75,6 +75,7 @@ Item {
     property bool clockShowWeatherPill: false
     property bool clockMediaSpectrumMulticolor: true
     property string clockMediaArtworkStyle: "rounded"
+    property string clockMediaLayout: "classic"
     property bool powerProfileColorEnabled: true
     property bool showBatteryPercentage: false
     signal showBatteryPercentageRequested(bool value)
@@ -1498,6 +1499,7 @@ Item {
                 audio: root.controls ? root.controls.audio : null
                 mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
                 mediaArtworkStyle: root.clockMediaArtworkStyle
+                mediaLayout: root.clockMediaLayout
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null
                 previewWindows: root.controls && root.controls.desktopPreviewWindows ? root.controls.desktopPreviewWindows : []

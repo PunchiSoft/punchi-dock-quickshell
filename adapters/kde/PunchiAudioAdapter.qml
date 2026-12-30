@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pragma ComponentBehavior: Bound
 import QtQml
+import Quickshell
 import Quickshell.Services.Pipewire
 
 // Default audio sink of the running PipeWire session. Quickshell already owns
@@ -17,6 +18,18 @@ QtObject {
     readonly property bool available: root.active && Pipewire.ready
     readonly property bool ready: root.available && root.sink !== null
         && root.sink.ready && root.sink.audio !== null
+    // Node names are registry metadata. Reading them does not bind audio streams.
+    readonly property ObjectModel nodeModel: Pipewire.nodes
+    readonly property var playbackNodeNames: {
+        if (!root.available) return []
+        const nodes = root.nodeModel.values
+        const names = []
+        for (let i = 0; i < nodes.length; ++i) {
+            const node = nodes[i]
+            if (node && node.isSink && !node.isStream && node.name) names.push(node.name)
+        }
+        return names
+    }
     readonly property string nodeId: root.ready ? String(root.sink.id) : ""
     readonly property string nodeName: root.ready ? String(root.sink.name || "") : ""
     readonly property string description: root.ready

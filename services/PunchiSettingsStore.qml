@@ -125,6 +125,7 @@ Scope {
         function onTopBarClockMediaSpectrumEnabledChanged() { root.save() }
         function onTopBarClockMediaSpectrumMulticolorChanged() { root.save() }
         function onTopBarClockMediaArtworkStyleChanged() { root.save() }
+        function onTopBarClockMediaLayoutChanged() { root.save() }
         function onTopBarClockMediaEqualizerEnabledChanged() { root.save() }
         function onTopBarMediaEqProfilesChanged() { root.save() }
         function onTopBarMediaEqColorModeChanged() { root.save() }

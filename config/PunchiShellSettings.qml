@@ -156,6 +156,11 @@ QtObject {
         if (["rounded", "cassette", "cd"].indexOf(topBarClockMediaArtworkStyle) < 0)
             topBarClockMediaArtworkStyle = defaultProfile.topBarClockMediaArtworkStyle
     }
+    property string topBarClockMediaLayout: defaultProfile.topBarClockMediaLayout
+    onTopBarClockMediaLayoutChanged: {
+        if (["classic", "sideArtwork"].indexOf(topBarClockMediaLayout) < 0)
+            topBarClockMediaLayout = defaultProfile.topBarClockMediaLayout
+    }
     property bool topBarClockMediaEqualizerEnabled: defaultProfile.topBarClockMediaEqualizerEnabled
     property var topBarMediaEqProfiles: ({})
     onTopBarMediaEqProfilesChanged: {
@@ -689,7 +694,7 @@ QtObject {
             topBarHeight, topBarIconSize, topBarClockTimeFormat, topBarClockDateFormat,
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
             topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor,
-            topBarClockMediaArtworkStyle, topBarClockMediaEqualizerEnabled,
+            topBarClockMediaArtworkStyle, topBarClockMediaLayout, topBarClockMediaEqualizerEnabled,
             topBarMediaEqProfiles, topBarMediaEqColorMode, topBarMediaEqCustomColor,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
@@ -813,6 +818,8 @@ QtObject {
                 ? data.topBarClockMediaSpectrumMulticolor : defaultProfile.topBarClockMediaSpectrumMulticolor
             topBarClockMediaArtworkStyle = ["rounded", "cassette", "cd"].indexOf(data.topBarClockMediaArtworkStyle) >= 0
                 ? data.topBarClockMediaArtworkStyle : defaultProfile.topBarClockMediaArtworkStyle
+            topBarClockMediaLayout = ["classic", "sideArtwork"].indexOf(data.topBarClockMediaLayout) >= 0
+                ? data.topBarClockMediaLayout : defaultProfile.topBarClockMediaLayout
             topBarClockMediaEqualizerEnabled = typeof data.topBarClockMediaEqualizerEnabled === "boolean"
                 ? data.topBarClockMediaEqualizerEnabled : defaultProfile.topBarClockMediaEqualizerEnabled
             topBarMediaEqProfiles = PunchiAudioEqualizerPolicy.validProfilesMap(data.topBarMediaEqProfiles)

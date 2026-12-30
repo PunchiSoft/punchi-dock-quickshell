@@ -40,12 +40,14 @@ TestCase {
             property string targetDescription: ""
             property var gains: [0, 0, 0, 0, 0, 0]
             property real preampDb: 0
+            property bool retargetedWhileEnabled: false
             property int setEnabledCalls: 0
             property int setBandCalls: 0
             function setEnabled(v) { enabled = v; active = v && available; setEnabledCalls += 1 }
             function setGains(g, ramp) { gains = g }
             function setBandGain(i, v) { setBandCalls += 1 }
             function setTargetOutput(node, desc, ch, prof) {
+                if (enabled && targetNodeName !== node) retargetedWhileEnabled = true
                 targetNodeName = node
                 targetDescription = desc
             }
@@ -103,6 +105,7 @@ TestCase {
         // Switching default output to laptop speakers cleanly loads OFF/Flat!
         audio.nodeName = "alsa_output.pci.analog-stereo"
         audio.description = "Built-in Audio"
+        verify(!prov.retargetedWhileEnabled)
         compare(svc.eqEnabled, false)
         compare(svc.preset, "flat")
         compare(prov.enabled, false)
@@ -121,6 +124,25 @@ TestCase {
         prov.unsupportedModeLabel = "HFP/HSP"
         compare(prov.enabled, false)
         compare(s.topBarMediaEqProfiles["bluez_output.AA_BB.a2dp-sink"].preset, "powerful")
+    }
+
+    function test_fullProfileMapPreservesSavedOutputs() {
+        const s = createTemporaryObject(settingsFixture, test)
+        const prov = createTemporaryObject(fakeEqProviderFixture, test)
+        const audio = createTemporaryObject(fakeAudioProviderFixture, test)
+        for (let i = 0; i < 32; ++i)
+            verify(s.setTopBarMediaEqProfile("output." + i, true, "flat", [0,0,0,0,0,0]))
+        const svc = createTemporaryObject(serviceFixture, test, {
+            provider: prov, audioProvider: audio, settings: s
+        })
+        verify(!svc.available)
+        svc.setEnabled(true)
+        verify(!svc.eqEnabled && !prov.enabled)
+        compare(Object.keys(s.topBarMediaEqProfiles).length, 32)
+        audio.nodeName = "output.0"
+        verify(svc.available && prov.enabled)
+        svc.setBandGain(2, 4)
+        compare(s.topBarMediaEqProfiles["output.0"].gains[2], 4)
     }
 
     function test_mediaEqUiControlsAndFourColorModes() {
@@ -171,6 +193,11 @@ TestCase {
         svc.setPreset("powerful")
         compare(svc.gains[0], 5.0)
         compare(svc.preampDb, -6.0)
+        const preamp = findChild(ui, "clockMediaEqPreampReadout")
+        verify(preamp.visible)
+        prov.headroomVerified = false
+        verify(!preamp.visible)
+        prov.headroomVerified = true
 
         // Verify all 4 color modes evaluate cleanly without error.
         for (const mode of ["gradient", "plasma", "level", "custom"]) {

@@ -233,6 +233,7 @@ PanelWindow {
         clockShowWeatherPill: root.settings ? root.settings.topBarClockShowWeatherPill : false
         clockMediaSpectrumMulticolor: root.settings ? root.settings.topBarClockMediaSpectrumMulticolor : true
         clockMediaArtworkStyle: root.settings ? root.settings.topBarClockMediaArtworkStyle : "rounded"
+        clockMediaLayout: root.settings ? root.settings.topBarClockMediaLayout : "classic"
         showBatteryPercentage: root.settings.topBarShowBatteryPercentage
         onShowBatteryPercentageRequested: value => root.settings.topBarShowBatteryPercentage = value
         powerProfileColorEnabled: root.settings ? root.settings.topBarPowerProfileColorEnabled : true
