@@ -47,6 +47,32 @@ deliberately narrow:
 The recovery-record format, migration and failure behavior are documented in
 [Native backend](../architecture/native-backend.md#owned-kwin-settings).
 
+## Punchi Radial window switcher
+
+Punchi Radial is an optional standalone `KWin/WindowSwitcher` QML package
+(`kwin/punchi_radial`) hosted directly by KWin:
+
+- It is **off by default** on a clean installation. Installing, updating,
+  starting Punchi, importing a profile, or resetting visual defaults never
+  replaces `Alt+Tab`.
+- Enabling it from **Settings → Windows → Window switcher** stages the change
+  until **Apply** or **Accept** is clicked. Only KWin's `[TabBox] LayoutName`
+  key is updated; `[TabBoxAlternative]`, shortcuts, filtering, highlighting,
+  delay, and display settings remain untouched.
+- Its ownership record (`radial-switcher-ownership.json`, mode `0600`) is
+  separate from `owned-settings.json`. Punchi Radial intentionally survives
+  closing Punchi, logging out, and rebooting. Disabling it restores the
+  previous style only while KWin still matches Punchi's written value; an
+  external edit in System Settings wins and drops Punchi ownership.
+- `scripts-user/restore-kde.sh` does not revert Punchi Radial. Uninstalling via
+  `scripts-user/setup.sh --uninstall` invokes
+  `punchi-window-state --restore-radial-switcher` and refuses to remove the
+  package if `[TabBoxAlternative]` or an unowned `[TabBox]` selection still
+  references `punchi_radial`.
+- Provenance notices appear only when a style has corroborated external
+  metadata; official KDE styles and styles with insufficient metadata stay
+  neutral.
+
 ## Restoring the KDE interface
 
 `./scripts-user/restore-kde.sh` stops this project's Quickshell configuration and

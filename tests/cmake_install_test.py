@@ -68,6 +68,10 @@ def main() -> int:
         assert icon.is_file()
         assert backend.is_file() and os.access(backend, os.X_OK)
         assert (data_root / 'shell.qml').is_file()
+        radial_root = prefix / 'share/kwin/tabbox/punchi_radial'
+        assert (radial_root / 'metadata.json').is_file()
+        assert (radial_root / 'contents/ui/main.qml').is_file()
+        assert (radial_root / 'contents/ui/RadialFallback.qml').is_file()
         plugin = data_root / 'qml/Punchi/Kde/libpunchikdeplugin.so'
         native_library = data_root / 'qml/Punchi/Kde/libpunchikde.so'
         assert plugin.is_file()

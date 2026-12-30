@@ -4,7 +4,12 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
 #include <qqmlregistration.h>
+
+class QDBusServiceWatcher;
 
 // Read-only lookup of existing KDE Plasma global shortcuts via KGlobalAccel.
 // Never registers, alters, or intercepts shortcuts.
@@ -20,6 +25,9 @@ class GlobalShortcutHints : public QObject
     Q_PROPERTY(QString lockShortcut READ lockShortcut NOTIFY shortcutsChanged)
     Q_PROPERTY(QString logoutShortcut READ logoutShortcut NOTIFY shortcutsChanged)
     Q_PROPERTY(QString powerProfileShortcut READ powerProfileShortcut NOTIFY shortcutsChanged)
+    Q_PROPERTY(bool providerAvailable READ providerAvailable NOTIFY shortcutsChanged)
+    Q_PROPERTY(QVariantList windowSwitcherMainShortcuts READ windowSwitcherMainShortcuts NOTIFY shortcutsChanged)
+    Q_PROPERTY(QVariantList windowSwitcherAlternativeShortcuts READ windowSwitcherAlternativeShortcuts NOTIFY shortcutsChanged)
 
 public:
     explicit GlobalShortcutHints(QObject *parent = nullptr);
@@ -34,11 +42,16 @@ public:
     QString lockShortcut() const { return m_lockShortcut; }
     QString logoutShortcut() const { return m_logoutShortcut; }
     QString powerProfileShortcut() const { return m_powerProfileShortcut; }
+    bool providerAvailable() const { return m_providerAvailable; }
+    QVariantList windowSwitcherMainShortcuts() const { return m_windowSwitcherMainShortcuts; }
+    QVariantList windowSwitcherAlternativeShortcuts() const { return m_windowSwitcherAlternativeShortcuts; }
 
     Q_INVOKABLE QString lookup(const QString &componentName, const QString &actionId) const;
     Q_INVOKABLE void refresh();
 
     static QString formatBestShortcut(const QList<QKeySequence> &sequences);
+    static QStringList formatAllShortcuts(const QList<QKeySequence> &sequences);
+    static QVariantMap buildShortcutEntry(const QString &id, const QStringList &bindings, bool available);
 
 signals:
     void activeChanged();
@@ -53,4 +66,8 @@ private:
     QString m_lockShortcut;
     QString m_logoutShortcut;
     QString m_powerProfileShortcut;
+    bool m_providerAvailable = false;
+    QVariantList m_windowSwitcherMainShortcuts;
+    QVariantList m_windowSwitcherAlternativeShortcuts;
+    QDBusServiceWatcher *m_serviceWatcher = nullptr;
 };

@@ -77,6 +77,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/shortcuts/menushortcutcontroller.h adapters/kde/native/shortcuts/menushortcutcontroller.cpp
         adapters/kde/native/shortcuts/globalshortcuthints.h adapters/kde/native/shortcuts/globalshortcuthints.cpp
         adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp
+        adapters/kde/native/windows/kwinradialswitcher.h adapters/kde/native/windows/kwinradialswitcher.cpp
         adapters/kde/native/windows/kwintilingeditor.h adapters/kde/native/windows/kwintilingeditor.cpp
         adapters/kde/native/windows/virtualdesktopcontrol.h adapters/kde/native/windows/virtualdesktopcontrol.cpp
         adapters/kde/native/windows/desktoppeekcontrol.h adapters/kde/native/windows/desktoppeekcontrol.cpp
@@ -159,7 +160,8 @@ add_executable(punchi-window-state adapters/kde/window-state/main.cpp
     adapters/kde/window-state/windowtaskactions.cpp
     adapters/kde/window-state/minimizegeometry.h adapters/kde/window-state/minimizegeometry.cpp
     adapters/kde/window-state/thumbnailcapture.h adapters/kde/window-state/thumbnailcapture.cpp
-    adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp)
+    adapters/kde/native/windows/kwinminimizeeffect.h adapters/kde/native/windows/kwinminimizeeffect.cpp
+    adapters/kde/native/windows/kwinradialswitcher.h adapters/kde/native/windows/kwinradialswitcher.cpp)
 target_link_libraries(punchi-window-state PRIVATE Qt6::Gui Qt6::Qml Qt6::DBus KF6::ConfigCore KF6::Service KF6::WindowSystem PkgConfig::WaylandClient punchi_edge_protocols)
 add_library(punchi_task_identity STATIC adapters/kde/window-state/taskidentity.cpp)
 target_link_libraries(punchi_task_identity PUBLIC Qt6::Gui KF6::Service KF6::CoreAddons)
@@ -205,6 +207,8 @@ install(FILES scripts-user/punchi-dock-quickshell.desktop
     DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 install(FILES assets/icons/punchi-dock-quickshell.svg
     DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+install(DIRECTORY kwin/punchi_radial
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/kwin/tabbox")
 install(FILES README.md LICENSE NOTICE.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
     DESTINATION "${PUNCHI_INSTALL_DATADIR}")
 
@@ -288,6 +292,10 @@ if(BUILD_TESTING)
     target_link_libraries(kwin_minimize_effect_test PRIVATE Qt6::Test Qt6::DBus KF6::ConfigCore)
     target_compile_definitions(kwin_minimize_effect_test PRIVATE
         PUNCHI_RESTORE_SCRIPT="${CMAKE_SOURCE_DIR}/scripts-user/restore-kde.sh")
+    add_executable(kwin_radial_switcher_test tests/kwin_radial_switcher_test.cpp
+        adapters/kde/native/windows/kwinradialswitcher.cpp)
+    target_include_directories(kwin_radial_switcher_test PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(kwin_radial_switcher_test PRIVATE Qt6::Test Qt6::DBus KF6::ConfigCore)
     add_executable(kwin_tiling_editor_test tests/kwin_tiling_editor_test.cpp
         adapters/kde/native/windows/kwintilingeditor.cpp)
     target_include_directories(kwin_tiling_editor_test PRIVATE ${CMAKE_SOURCE_DIR})
@@ -345,7 +353,7 @@ if(BUILD_TESTING)
         adapters/kde/native/shortcuts/globalshortcuthints.cpp)
     target_include_directories(global_shortcut_hints_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(global_shortcut_hints_test PRIVATE
-        Qt6::Test Qt6::Gui Qt6::Qml KF6::GlobalAccel)
+        Qt6::Test Qt6::Gui Qt6::Qml Qt6::DBus KF6::GlobalAccel)
     add_test(NAME global_shortcut_hints COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:global_shortcut_hints_test>)
@@ -660,6 +668,16 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kwin_minimize_effect_test>)
     set_tests_properties(kwin_minimize_effect PROPERTIES TIMEOUT 45)
+    add_test(NAME kwin_radial_switcher COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kwin_radial_switcher_test>)
+    set_tests_properties(kwin_radial_switcher PROPERTIES TIMEOUT 45)
+    add_test(NAME radial_package COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/radial_package_test.py)
+    set_tests_properties(radial_package PROPERTIES TIMEOUT 45)
+    add_test(NAME radial_install COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/tests/radial_install_test.py ${CMAKE_BINARY_DIR})
+    set_tests_properties(radial_install PROPERTIES TIMEOUT 45)
     add_test(NAME kwin_tiling_editor COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts-dev/run-private-bus.py $<TARGET_FILE:kwin_tiling_editor_test>)
@@ -820,6 +838,7 @@ if(BUILD_TESTING)
     set(PUNCHI_QML_TESTS
         qml_lint
         dock_components
+        radial_package
         folder_container
         dock_context_legibility
         autostart_runtime
@@ -878,6 +897,8 @@ if(BUILD_TESTING)
         application_media
         window_activation
         kwin_minimize_effect
+        kwin_radial_switcher
+        radial_install
         kwin_tiling_editor
         virtual_desktop_control
         screen_brightness_control

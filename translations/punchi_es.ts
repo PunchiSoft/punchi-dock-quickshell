@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="es">
     <context>
         <name>PunchiAddDockItemHeader</name>
@@ -2462,6 +2461,170 @@
             <location line="+17" />
             <source>Follow KDE leaves KWin untouched. Choosing another effect applies it while Punchi runs, saves your choice for future starts, and restores KDE's previous value on clean shutdown.</source>
             <translation>Seguir a KDE deja KWin sin cambios. Elegir otro efecto lo aplica mientras Punchi está en ejecución, guarda tu elección para próximos inicios y restaura el valor anterior de KDE al cerrar limpiamente.</translation>
+        </message>
+        <message>
+            <source>Adjust the size of the circle on your screen.</source>
+            <translation>Ajusta el tamaño del círculo en la pantalla.</translation>
+        </message>
+        <message>
+            <source>Animate center transitions</source>
+            <translation>Animar transiciones del centro</translation>
+        </message>
+        <message>
+            <source>Animate page transitions</source>
+            <translation>Animar transiciones de página</translation>
+        </message>
+        <message>
+            <source>Bounce</source>
+            <translation>Rebote</translation>
+        </message>
+        <message>
+            <source>Choose how many windows fit on each page.</source>
+            <translation>Elige cuántas ventanas caben en cada página.</translation>
+        </message>
+        <message>
+            <source>Circle size</source>
+            <translation>Tamaño del círculo</translation>
+        </message>
+        <message>
+            <source>Configure in KDE</source>
+            <translation>Configurar en KDE</translation>
+        </message>
+        <message>
+            <source>Configure window switcher keyboard shortcuts and behavior in KDE.</source>
+            <translation>Configura los atajos de teclado y el comportamiento del selector de ventanas en KDE.</translation>
+        </message>
+        <message>
+            <source>Current style</source>
+            <translation>Estilo actual</translation>
+        </message>
+        <message>
+            <source>Individual</source>
+            <translation>Individual</translation>
+        </message>
+        <message>
+            <source>KDE still uses Punchi Radial. Select another style in System Settings before uninstalling it.</source>
+            <translation>KDE todavía utiliza Punchi Radial. Selecciona otro estilo en las Preferencias del sistema antes de desinstalarlo.</translation>
+        </message>
+        <message>
+            <source>Large</source>
+            <translation>Grande</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Ninguna</translation>
+        </message>
+        <message>
+            <source>Normal</source>
+            <translation>Normal</translation>
+        </message>
+        <message>
+            <source>Pulse</source>
+            <translation>Pulso</translation>
+        </message>
+        <message>
+            <source>Punchi Radial is unavailable. Try reinstalling Punchi Dock to restore this feature.</source>
+            <translation>Punchi Radial no está disponible. Intenta reinstalar Punchi Dock para recuperar esta función.</translation>
+        </message>
+        <message>
+            <source>Punchi Radial is unavailable. Try reinstalling Punchi Dock to restore this feature. Your current window switcher is unchanged.</source>
+            <translation>Punchi Radial no está disponible. Intenta reinstalar Punchi Dock para recuperar esta función. Tu selector actual se mantiene.</translation>
+        </message>
+        <message>
+            <source>Punchi Radial was enabled in KDE. You can choose another switcher in System Settings or restore KDE's default.</source>
+            <translation>Punchi Radial se activó desde KDE. Puedes elegir otro selector en las Preferencias del sistema o restaurar el predeterminado de KDE.</translation>
+        </message>
+        <message>
+            <source>Radial hop</source>
+            <translation>Salto radial</translation>
+        </message>
+        <message>
+            <source>Replaces the usual window switcher layout with a circular design. Your keyboard shortcuts stay the same.</source>
+            <translation>Cambia la vista habitual del selector de ventanas por un diseño circular. Tus atajos de teclado se mantienen.</translation>
+        </message>
+        <message>
+            <source>Restore KDE default</source>
+            <translation>Restaurar el predeterminado de KDE</translation>
+        </message>
+        <message>
+            <source>Selection animation</source>
+            <translation>Animación de selección</translation>
+        </message>
+        <message>
+            <source>Show application name</source>
+            <translation>Mostrar nombre de la aplicación</translation>
+        </message>
+        <message>
+            <source>Show page dots</source>
+            <translation>Mostrar puntos de página</translation>
+        </message>
+        <message>
+            <source>Show the current page when multiple pages of windows are open.</source>
+            <translation>Muestra la página actual cuando hay varias páginas de ventanas abiertas.</translation>
+        </message>
+        <message>
+            <source>Show window title</source>
+            <translation>Mostrar título de la ventana</translation>
+        </message>
+        <message>
+            <source>Small</source>
+            <translation>Pequeño</translation>
+        </message>
+        <message>
+            <source>The selected icon jumps outward.</source>
+            <translation>El icono seleccionado salta hacia afuera.</translation>
+        </message>
+        <message>
+            <source>The window switcher changed in KDE. Review the current selection before applying your changes.</source>
+            <translation>El selector cambió en KDE. Revisa la selección actual antes de aplicar los cambios.</translation>
+        </message>
+        <message>
+            <source>This switcher belongs to an external developer. Its maintenance, compatibility, and support depend on its author.</source>
+            <translation>Este selector pertenece a un desarrollador externo. Su mantenimiento, compatibilidad y soporte dependen de su autor.</translation>
+        </message>
+        <message>
+            <source>Turn this off to return to your previous window switcher.</source>
+            <translation>Desactiva esta opción para recuperar tu selector anterior.</translation>
+        </message>
+        <message>
+            <source>Turning this off restores your previous main switcher. Your alternative switcher in KDE will not change.</source>
+            <translation>Al desactivar esta opción recuperarás tu selector principal anterior. El selector alternativo de KDE no cambiará.</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>No disponible</translation>
+        </message>
+        <message>
+            <source>Use Punchi Radial</source>
+            <translation>Usar el selector radial de Punchi</translation>
+        </message>
+        <message>
+            <source>Window switcher</source>
+            <translation>Selector de ventanas</translation>
+        </message>
+        <message>
+            <source>Window switcher changes could not be saved. Try again or check KDE settings.</source>
+            <translation>No se pudieron guardar los cambios del selector de ventanas. Vuelve a intentarlo o revisa la configuración de KDE.</translation>
+        </message>
+        <message>
+            <source>Window switcher display is turned off in KDE. Enable it in System Settings to use Punchi Radial.</source>
+            <translation>La visualización del selector de ventanas está desactivada en KDE. Actívala en las Preferencias del sistema para utilizar Punchi Radial.</translation>
+        </message>
+        <message>
+            <source>Window switcher settings are restricted by your system. Check with your administrator to change them.</source>
+            <translation>La configuración del selector de ventanas está restringida por el sistema. Consulta con tu administrador para modificarla.</translation>
+        </message>
+        <message>
+            <source>Windows per page</source>
+            <translation>Ventanas por página</translation>
+        </message>
+        <message>
+            <source>Your previous window switcher is no longer available. Turning this off will use KDE's default switcher.</source>
+            <translation>Tu selector anterior ya no está disponible. Al desactivar esta opción se utilizará el predeterminado de KDE.</translation>
+        </message>
+        <message>
+            <source>Your previous window switcher is unavailable. KDE's default switcher is now active.</source>
+            <translation>Tu selector anterior ya no está disponible. Se activó el selector predeterminado de KDE.</translation>
         </message>
     </context>
     <context>
@@ -7404,283 +7567,453 @@
             <translation>También puedes recorrer las ventanas con la rueda o con dos dedos.</translation>
         </message>
     </context>
-  <context>
-    <name>CameraMonitorControl</name>
-    <message>
-      <source>%1 cameras in use</source>
-      <translation>%1 cámaras en uso</translation>
-    </message>
-    <message>
-      <source>%1 cameras · Idle</source>
-      <translation>%1 cámaras · Inactivas</translation>
-    </message>
-    <message>
-      <source>%1 in use</source>
-      <translation>%1 en uso</translation>
-    </message>
-    <message>
-      <source>%1 · Idle</source>
-      <translation>%1 · Inactiva</translation>
-    </message>
-    <message>
-      <source>Camera %1</source>
-      <translation>Cámara %1</translation>
-    </message>
-    <message>
-      <source>Camera in use</source>
-      <translation>Cámara en uso</translation>
-    </message>
-    <message>
-      <source>Camera monitor unavailable</source>
-      <translation>Monitor de cámara no disponible</translation>
-    </message>
-    <message>
-      <source>Idle</source>
-      <translation>Inactiva</translation>
-    </message>
-    <message>
-      <source>In use</source>
-      <translation>En uso</translation>
-    </message>
-    <message>
-      <source>No cameras detected</source>
-      <translation>No se detectaron cámaras</translation>
-    </message>
-    <message>
-      <source>Standby</source>
-      <translation>En espera</translation>
-    </message>
-    <message>
-      <source>Starting…</source>
-      <translation>Iniciando…</translation>
-    </message>
-    <message>
-      <source>Unavailable</source>
-      <translation>No disponible</translation>
-    </message>
-  </context>
-  <context>
-    <name>DesktopLauncher</name>
-    <message>
-      <source>Wayland activation request timed out</source>
-      <translation>Se agotó el tiempo de espera para activar en Wayland</translation>
-    </message>
-    <message>
-      <source>Wayland activation token was unavailable</source>
-      <translation>No se obtuvo el token de activación de Wayland</translation>
-    </message>
-  </context>
-  <context>
-    <name>InhibitionLease</name>
-    <message>
-      <source>Manual sleep and screen lock inhibition</source>
-      <translation>Inhibición manual de suspensión y bloqueo de pantalla</translation>
-    </message>
-  </context>
-  <context>
-    <name>KdeConnectControl</name>
-    <message>
-      <source>%1 connected</source>
-      <translation>%1 conectados</translation>
-    </message>
-    <message>
-      <source>No connected devices</source>
-      <translation>Sin dispositivos conectados</translation>
-    </message>
-  </context>
-  <context>
-    <name>KeyboardLocksControl</name>
-    <message>
-      <source>%1 active</source>
-      <translation>%1 activo</translation>
-    </message>
-    <message>
-      <source>Caps Lock on</source>
-      <translation>Bloq Mayús activado</translation>
-    </message>
-    <message>
-      <source>Keyboard lock LEDs unavailable</source>
-      <translation>Indicadores de bloqueo de teclado no disponibles</translation>
-    </message>
-    <message>
-      <source>Locks off</source>
-      <translation>Bloqueos desactivados</translation>
-    </message>
-    <message>
-      <source>Num Lock on</source>
-      <translation>Bloq Num activado</translation>
-    </message>
-  </context>
-  <context>
-    <name>MenuShortcut</name>
-    <message>
-      <source>Open or close the menu</source>
-      <translation>Abrir o cerrar el menú</translation>
-    </message>
-  </context>
-  <context>
-    <name>PlasmaVaultControl</name>
-    <message>
-      <source>%1 vaults (all locked)</source>
-      <translation>%1 bóvedas (todas bloqueadas)</translation>
-    </message>
-    <message>
-      <source>%1 vaults unlocked</source>
-      <translation>%1 bóvedas desbloqueadas</translation>
-    </message>
-    <message>
-      <source>1 vault (locked)</source>
-      <translation>1 bóveda (bloqueada)</translation>
-    </message>
-    <message>
-      <source>1 vault unlocked</source>
-      <translation>1 bóveda desbloqueada</translation>
-    </message>
-    <message>
-      <source>Creating…</source>
-      <translation>Creando…</translation>
-    </message>
-    <message>
-      <source>Device missing</source>
-      <translation>Dispositivo no encontrado</translation>
-    </message>
-    <message>
-      <source>Error</source>
-      <translation>Error</translation>
-    </message>
-    <message>
-      <source>Locked</source>
-      <translation>Bloqueada</translation>
-    </message>
-    <message>
-      <source>Locking…</source>
-      <translation>Bloqueando…</translation>
-    </message>
-    <message>
-      <source>No vaults configured</source>
-      <translation>No hay bóvedas configuradas</translation>
-    </message>
-    <message>
-      <source>Not initialized</source>
-      <translation>Sin inicializar</translation>
-    </message>
-    <message>
-      <source>Plasma Vault unavailable</source>
-      <translation>Bóveda de Plasma no disponible</translation>
-    </message>
-    <message>
-      <source>Removed</source>
-      <translation>Eliminada</translation>
-    </message>
-    <message>
-      <source>Removing…</source>
-      <translation>Eliminando…</translation>
-    </message>
-    <message>
-      <source>Unlocked</source>
-      <translation>Desbloqueada</translation>
-    </message>
-    <message>
-      <source>Unlocking…</source>
-      <translation>Desbloqueando…</translation>
-    </message>
-  </context>
-  <context>
-    <name>PrinterControl</name>
-    <message>
-      <source>%1 active jobs</source>
-      <translation>%1 trabajos activos</translation>
-    </message>
-    <message>
-      <source>%1 printers ready</source>
-      <translation>%1 impresoras listas</translation>
-    </message>
-    <message>
-      <source>1 active job</source>
-      <translation>1 trabajo activo</translation>
-    </message>
-    <message>
-      <source>1 printer ready</source>
-      <translation>1 impresora lista</translation>
-    </message>
-    <message>
-      <source>Aborted</source>
-      <translation>Abortado</translation>
-    </message>
-    <message>
-      <source>CUPS unavailable</source>
-      <translation>CUPS no disponible</translation>
-    </message>
-    <message>
-      <source>Canceled</source>
-      <translation>Cancelado</translation>
-    </message>
-    <message>
-      <source>Completed</source>
-      <translation>Completado</translation>
-    </message>
-    <message>
-      <source>Could not connect to CUPS.</source>
-      <translation>No se pudo conectar con CUPS.</translation>
-    </message>
-    <message>
-      <source>Failed to cancel print job.</source>
-      <translation>No se pudo cancelar el trabajo de impresión.</translation>
-    </message>
-    <message>
-      <source>Held</source>
-      <translation>Retenido</translation>
-    </message>
-    <message>
-      <source>Idle</source>
-      <translation>Inactiva</translation>
-    </message>
-    <message>
-      <source>No printers</source>
-      <translation>Sin impresoras</translation>
-    </message>
-    <message>
-      <source>Paused</source>
-      <translation>En pausa</translation>
-    </message>
-    <message>
-      <source>Pending</source>
-      <translation>Pendiente</translation>
-    </message>
-    <message>
-      <source>Print job #%1</source>
-      <translation>Trabajo de impresión #%1</translation>
-    </message>
-    <message>
-      <source>Printer attention</source>
-      <translation>La impresora requiere atención</translation>
-    </message>
-    <message>
-      <source>Printing</source>
-      <translation>Imprimiendo</translation>
-    </message>
-    <message>
-      <source>Printing service is unavailable.</source>
-      <translation>El servicio de impresión no está disponible.</translation>
-    </message>
-    <message>
-      <source>Stopped</source>
-      <translation>Detenida</translation>
-    </message>
-  </context>
-  <context>
-    <name>ThemeModeControl</name>
-    <message>
-      <source>Failed to launch plasma-apply-lookandfeel</source>
-      <translation>No se pudo iniciar plasma-apply-lookandfeel</translation>
-    </message>
-    <message>
-      <source>plasma-apply-lookandfeel failed</source>
-      <translation>plasma-apply-lookandfeel falló</translation>
-    </message>
-    <message>
-      <source>plasma-apply-lookandfeel timed out</source>
-      <translation>Se agotó el tiempo de espera de plasma-apply-lookandfeel</translation>
-    </message>
-  </context>
+    <context>
+        <name>CameraMonitorControl</name>
+        <message>
+            <source>%1 cameras in use</source>
+            <translation>%1 cámaras en uso</translation>
+        </message>
+        <message>
+            <source>%1 cameras · Idle</source>
+            <translation>%1 cámaras · Inactivas</translation>
+        </message>
+        <message>
+            <source>%1 in use</source>
+            <translation>%1 en uso</translation>
+        </message>
+        <message>
+            <source>%1 · Idle</source>
+            <translation>%1 · Inactiva</translation>
+        </message>
+        <message>
+            <source>Camera %1</source>
+            <translation>Cámara %1</translation>
+        </message>
+        <message>
+            <source>Camera in use</source>
+            <translation>Cámara en uso</translation>
+        </message>
+        <message>
+            <source>Camera monitor unavailable</source>
+            <translation>Monitor de cámara no disponible</translation>
+        </message>
+        <message>
+            <source>Idle</source>
+            <translation>Inactiva</translation>
+        </message>
+        <message>
+            <source>In use</source>
+            <translation>En uso</translation>
+        </message>
+        <message>
+            <source>No cameras detected</source>
+            <translation>No se detectaron cámaras</translation>
+        </message>
+        <message>
+            <source>Standby</source>
+            <translation>En espera</translation>
+        </message>
+        <message>
+            <source>Starting…</source>
+            <translation>Iniciando…</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>No disponible</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopLauncher</name>
+        <message>
+            <source>Wayland activation request timed out</source>
+            <translation>Se agotó el tiempo de espera para activar en Wayland</translation>
+        </message>
+        <message>
+            <source>Wayland activation token was unavailable</source>
+            <translation>No se obtuvo el token de activación de Wayland</translation>
+        </message>
+    </context>
+    <context>
+        <name>InhibitionLease</name>
+        <message>
+            <source>Manual sleep and screen lock inhibition</source>
+            <translation>Inhibición manual de suspensión y bloqueo de pantalla</translation>
+        </message>
+    </context>
+    <context>
+        <name>KdeConnectControl</name>
+        <message>
+            <source>%1 connected</source>
+            <translation>%1 conectados</translation>
+        </message>
+        <message>
+            <source>No connected devices</source>
+            <translation>Sin dispositivos conectados</translation>
+        </message>
+    </context>
+    <context>
+        <name>KeyboardLocksControl</name>
+        <message>
+            <source>%1 active</source>
+            <translation>%1 activo</translation>
+        </message>
+        <message>
+            <source>Caps Lock on</source>
+            <translation>Bloq Mayús activado</translation>
+        </message>
+        <message>
+            <source>Keyboard lock LEDs unavailable</source>
+            <translation>Indicadores de bloqueo de teclado no disponibles</translation>
+        </message>
+        <message>
+            <source>Locks off</source>
+            <translation>Bloqueos desactivados</translation>
+        </message>
+        <message>
+            <source>Num Lock on</source>
+            <translation>Bloq Num activado</translation>
+        </message>
+    </context>
+    <context>
+        <name>MenuShortcut</name>
+        <message>
+            <source>Open or close the menu</source>
+            <translation>Abrir o cerrar el menú</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlasmaVaultControl</name>
+        <message>
+            <source>%1 vaults (all locked)</source>
+            <translation>%1 bóvedas (todas bloqueadas)</translation>
+        </message>
+        <message>
+            <source>%1 vaults unlocked</source>
+            <translation>%1 bóvedas desbloqueadas</translation>
+        </message>
+        <message>
+            <source>1 vault (locked)</source>
+            <translation>1 bóveda (bloqueada)</translation>
+        </message>
+        <message>
+            <source>1 vault unlocked</source>
+            <translation>1 bóveda desbloqueada</translation>
+        </message>
+        <message>
+            <source>Creating…</source>
+            <translation>Creando…</translation>
+        </message>
+        <message>
+            <source>Device missing</source>
+            <translation>Dispositivo no encontrado</translation>
+        </message>
+        <message>
+            <source>Error</source>
+            <translation>Error</translation>
+        </message>
+        <message>
+            <source>Locked</source>
+            <translation>Bloqueada</translation>
+        </message>
+        <message>
+            <source>Locking…</source>
+            <translation>Bloqueando…</translation>
+        </message>
+        <message>
+            <source>No vaults configured</source>
+            <translation>No hay bóvedas configuradas</translation>
+        </message>
+        <message>
+            <source>Not initialized</source>
+            <translation>Sin inicializar</translation>
+        </message>
+        <message>
+            <source>Plasma Vault unavailable</source>
+            <translation>Bóveda de Plasma no disponible</translation>
+        </message>
+        <message>
+            <source>Removed</source>
+            <translation>Eliminada</translation>
+        </message>
+        <message>
+            <source>Removing…</source>
+            <translation>Eliminando…</translation>
+        </message>
+        <message>
+            <source>Unlocked</source>
+            <translation>Desbloqueada</translation>
+        </message>
+        <message>
+            <source>Unlocking…</source>
+            <translation>Desbloqueando…</translation>
+        </message>
+    </context>
+    <context>
+        <name>PrinterControl</name>
+        <message>
+            <source>%1 active jobs</source>
+            <translation>%1 trabajos activos</translation>
+        </message>
+        <message>
+            <source>%1 printers ready</source>
+            <translation>%1 impresoras listas</translation>
+        </message>
+        <message>
+            <source>1 active job</source>
+            <translation>1 trabajo activo</translation>
+        </message>
+        <message>
+            <source>1 printer ready</source>
+            <translation>1 impresora lista</translation>
+        </message>
+        <message>
+            <source>Aborted</source>
+            <translation>Abortado</translation>
+        </message>
+        <message>
+            <source>CUPS unavailable</source>
+            <translation>CUPS no disponible</translation>
+        </message>
+        <message>
+            <source>Canceled</source>
+            <translation>Cancelado</translation>
+        </message>
+        <message>
+            <source>Completed</source>
+            <translation>Completado</translation>
+        </message>
+        <message>
+            <source>Could not connect to CUPS.</source>
+            <translation>No se pudo conectar con CUPS.</translation>
+        </message>
+        <message>
+            <source>Failed to cancel print job.</source>
+            <translation>No se pudo cancelar el trabajo de impresión.</translation>
+        </message>
+        <message>
+            <source>Held</source>
+            <translation>Retenido</translation>
+        </message>
+        <message>
+            <source>Idle</source>
+            <translation>Inactiva</translation>
+        </message>
+        <message>
+            <source>No printers</source>
+            <translation>Sin impresoras</translation>
+        </message>
+        <message>
+            <source>Paused</source>
+            <translation>En pausa</translation>
+        </message>
+        <message>
+            <source>Pending</source>
+            <translation>Pendiente</translation>
+        </message>
+        <message>
+            <source>Print job #%1</source>
+            <translation>Trabajo de impresión #%1</translation>
+        </message>
+        <message>
+            <source>Printer attention</source>
+            <translation>La impresora requiere atención</translation>
+        </message>
+        <message>
+            <source>Printing</source>
+            <translation>Imprimiendo</translation>
+        </message>
+        <message>
+            <source>Printing service is unavailable.</source>
+            <translation>El servicio de impresión no está disponible.</translation>
+        </message>
+        <message>
+            <source>Stopped</source>
+            <translation>Detenida</translation>
+        </message>
+    </context>
+    <context>
+        <name>ThemeModeControl</name>
+        <message>
+            <source>Failed to launch plasma-apply-lookandfeel</source>
+            <translation>No se pudo iniciar plasma-apply-lookandfeel</translation>
+        </message>
+        <message>
+            <source>plasma-apply-lookandfeel failed</source>
+            <translation>plasma-apply-lookandfeel falló</translation>
+        </message>
+        <message>
+            <source>plasma-apply-lookandfeel timed out</source>
+            <translation>Se agotó el tiempo de espera de plasma-apply-lookandfeel</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialDiagramPreview</name>
+        <message>
+            <source>Large</source>
+            <translation>Grande</translation>
+        </message>
+        <message>
+            <source>Normal</source>
+            <translation>Normal</translation>
+        </message>
+        <message>
+            <source>Radial switcher diagram: %1 size, %2 windows per page</source>
+            <translation>Esquema del selector radial: tamaño %1, %2 ventanas por página</translation>
+        </message>
+        <message>
+            <source>Small</source>
+            <translation>Pequeño</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialShortcutsSection</name>
+        <message>
+            <source>Active screen</source>
+            <translation>Pantalla activa</translation>
+        </message>
+        <message>
+            <source>Activities: %1</source>
+            <translation>Actividades: %1</translation>
+        </message>
+        <message>
+            <source>Advanced details</source>
+            <translation>Detalles avanzados</translation>
+        </message>
+        <message>
+            <source>After visible windows</source>
+            <translation>Después de las ventanas visibles</translation>
+        </message>
+        <message>
+            <source>All activities</source>
+            <translation>Todas las actividades</translation>
+        </message>
+        <message>
+            <source>All desktops</source>
+            <translation>Todos los escritorios</translation>
+        </message>
+        <message>
+            <source>All screens</source>
+            <translation>Todas las pantallas</translation>
+        </message>
+        <message>
+            <source>All windows</source>
+            <translation>Todas las ventanas</translation>
+        </message>
+        <message>
+            <source>Current activity</source>
+            <translation>Actividad actual</translation>
+        </message>
+        <message>
+            <source>Current desktop</source>
+            <translation>Escritorio actual</translation>
+        </message>
+        <message>
+            <source>Delay: %1 ms</source>
+            <translation>Retraso: %1 ms</translation>
+        </message>
+        <message>
+            <source>Desktops: %1</source>
+            <translation>Escritorios: %1</translation>
+        </message>
+        <message>
+            <source>Display: Off</source>
+            <translation>Vista: Desactivada</translation>
+        </message>
+        <message>
+            <source>Display: On</source>
+            <translation>Vista: Activada</translation>
+        </message>
+        <message>
+            <source>Excluded</source>
+            <translation>Excluidas</translation>
+        </message>
+        <message>
+            <source>Grouping: %1</source>
+            <translation>Agrupación: %1</translation>
+        </message>
+        <message>
+            <source>Highlight: Off</source>
+            <translation>Resaltado: Desactivado</translation>
+        </message>
+        <message>
+            <source>Highlight: On</source>
+            <translation>Resaltado: Activado</translation>
+        </message>
+        <message>
+            <source>Included</source>
+            <translation>Incluidas</translation>
+        </message>
+        <message>
+            <source>KDE window switcher behavior</source>
+            <translation>Comportamiento del selector de ventanas de KDE</translation>
+        </message>
+        <message>
+            <source>Minimized: %1</source>
+            <translation>Minimizadas: %1</translation>
+        </message>
+        <message>
+            <source>Mixed with visible windows</source>
+            <translation>Mezcladas con las ventanas visibles</translation>
+        </message>
+        <message>
+            <source>Next window</source>
+            <translation>Ventana siguiente</translation>
+        </message>
+        <message>
+            <source>Next window (alternative)</source>
+            <translation>Ventana siguiente (alternativo)</translation>
+        </message>
+        <message>
+            <source>Next window of current app</source>
+            <translation>Ventana siguiente de la app actual</translation>
+        </message>
+        <message>
+            <source>Next window of current app (alternative)</source>
+            <translation>Ventana siguiente de la app actual (alternativo)</translation>
+        </message>
+        <message>
+            <source>Not assigned</source>
+            <translation>Sin asignar</translation>
+        </message>
+        <message>
+            <source>One window per application</source>
+            <translation>Una ventana por aplicación</translation>
+        </message>
+        <message>
+            <source>Order: %1</source>
+            <translation>Orden: %1</translation>
+        </message>
+        <message>
+            <source>Previous window</source>
+            <translation>Ventana anterior</translation>
+        </message>
+        <message>
+            <source>Previous window (alternative)</source>
+            <translation>Ventana anterior (alternativo)</translation>
+        </message>
+        <message>
+            <source>Previous window of current app</source>
+            <translation>Ventana anterior de la app actual</translation>
+        </message>
+        <message>
+            <source>Previous window of current app (alternative)</source>
+            <translation>Ventana anterior de la app actual (alternativo)</translation>
+        </message>
+        <message>
+            <source>Recently used</source>
+            <translation>Usadas recientemente</translation>
+        </message>
+        <message>
+            <source>Screens: %1</source>
+            <translation>Pantallas: %1</translation>
+        </message>
+        <message>
+            <source>Stacking order</source>
+            <translation>Orden de apilamiento</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>No disponible</translation>
+        </message>
+    </context>
 </TS>

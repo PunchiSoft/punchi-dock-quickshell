@@ -135,6 +135,6 @@ ShellRoot {
         primaryScreenName: nativeScreens.primaryName
         runningApplications: dockServices.runningApplications
         systemTray: topBarHost.trayService
-        tilingEditor: nativeTilingEditor; minimizeEffectController: dockServices.minimizeEffects; memoryControl: dockServices.runtimeMemory
+        tilingEditor: nativeTilingEditor; minimizeEffectController: dockServices.minimizeEffects; radialSwitcher: dockServices.radialSwitcher; radialShortcutHints: dockServices.radialShortcutHints; kdeTools: dockServices.kdeTools; memoryControl: dockServices.runtimeMemory
     }
 }

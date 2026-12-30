@@ -25,6 +25,9 @@ Pane {
     // import-clean so Qt Quick Test can pass a double or leave it null.
     property var tilingEditor: null
     property var minimizeEffectController: null
+    property var radialSwitcher: null
+    property var radialShortcutHints: null
+    property var kdeTools: null
     property int currentPage: 1
     property bool hasPendingChanges: false
     property bool aboutDialogOpen: false
@@ -501,6 +504,10 @@ Pane {
                             settings: root.settings
                             tilingEditor: root.tilingEditor
                             minimizeEffectController: root.minimizeEffectController
+                            radialSwitcher: root.radialSwitcher
+                            radialShortcutHints: root.radialShortcutHints
+                            kdeTools: root.kdeTools
+                            pageActive: root.currentPage === 7
                             width: windowsViewport.width
                         }
                     }

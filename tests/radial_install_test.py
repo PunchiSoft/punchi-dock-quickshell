@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Phase 3 tests: Punchi Radial install, update, foreign-collision, rollback, and safe uninstall."""
+
+from pathlib import Path
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_install_helper(script_body: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    full = (
+        "set -euo pipefail\n"
+        f'punchi_project_root="{ROOT}"\n'
+        f'punchi_setup_script_dir="{ROOT}/scripts-user"\n'
+        f'source "{ROOT}/scripts-user/lib/setup-common.sh"\n'
+        f'source "{ROOT}/scripts-user/lib/setup-install.sh"\n'
+        "trap punchi_setup_cleanup EXIT\n"
+        + script_body
+    )
+    return subprocess.run(["bash", "-c", full], env=env, capture_output=True, text=True, timeout=30)
+
+
+def make_env(tmp: Path, build_dir: Path) -> dict[str, str]:
+    for sub in ("config", "data", "state", "runtime"):
+        (tmp / sub).mkdir(mode=0o700, exist_ok=True)
+    env = os.environ.copy()
+    env.update({
+        "HOME": str(tmp),
+        "XDG_CONFIG_HOME": str(tmp / "config"),
+        "XDG_DATA_HOME": str(tmp / "data"),
+        "XDG_DATA_DIRS": str(tmp / "data"),
+        "XDG_STATE_HOME": str(tmp / "state"),
+        "XDG_RUNTIME_DIR": str(tmp / "runtime"),
+        "PUNCHI_BUILD_DIR": str(build_dir),
+        "NO_COLOR": "1",
+        "TERM": "dumb",
+    })
+    return env
+
+
+def write_kde_default(data_root: Path) -> None:
+    pkg = data_root / "kwin" / "tabbox" / "thumbnail_grid"
+    (pkg / "contents" / "ui").mkdir(parents=True, exist_ok=True)
+    (pkg / "metadata.json").write_text(json.dumps({
+        "KPackageStructure": "KWin/WindowSwitcher",
+        "KPlugin": {"Id": "thumbnail_grid", "Name": "Thumbnail Grid", "Authors": [{"Name": "KDE", "Email": "dev@kde.org"}]},
+    }), encoding="utf-8")
+    (pkg / "contents" / "ui" / "main.qml").write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+
+
+def main() -> int:
+    build_dir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (ROOT / "build" / "dev")
+    backend = build_dir / "punchi-window-state"
+    assert backend.is_file(), f"missing backend binary: {backend}"
+
+    with tempfile.TemporaryDirectory(prefix="punchi-radial-install-test-") as td:
+        tmp = Path(td)
+        env = make_env(tmp, build_dir)
+        data_home = tmp / "data"
+        cfg_home = tmp / "config"
+        state_home = tmp / "state"
+        dest = data_home / "kwin" / "tabbox" / "punchi_radial"
+        write_kde_default(data_home)
+
+        # 1. Fresh install creates package + marker, never touches kwinrc.
+        r = run_install_helper('punchi_install_radial_switcher "0.2.0-beta.1"', env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert (dest / "metadata.json").is_file()
+        assert (dest / "contents/ui/main.qml").is_file()
+        assert (dest / ".punchi-radial-install").is_file()
+        assert not (cfg_home / "kwinrc").exists()
+
+        # 2. Update replaces cleanly without leaving backup dirs behind.
+        r = run_install_helper('punchi_install_radial_switcher "0.2.0-beta.1"', env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        leftovers = [p for p in (data_home / "kwin/tabbox").iterdir() if ".punchi_radial." in p.name]
+        assert not leftovers, f"stale staging/backup left behind: {leftovers}"
+
+        # 3. Uninstall while disabled removes package cleanly and is idempotent.
+        r = run_install_helper("punchi_uninstall_radial_switcher", env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert not dest.exists()
+        r = run_install_helper("punchi_uninstall_radial_switcher", env)
+        assert r.returncode == 0, r.stdout + r.stderr
+
+        # 4. Foreign unmarked directory collision is rejected and preserved.
+        dest.mkdir(parents=True)
+        (dest / "foreign.txt").write_text("keep me\n", encoding="utf-8")
+        r = run_install_helper('punchi_install_radial_switcher "0.2.0-beta.1"', env)
+        assert r.returncode != 0
+        assert (dest / "foreign.txt").is_file()
+        r = run_install_helper("punchi_uninstall_radial_switcher", env)
+        assert r.returncode == 0
+        assert (dest / "foreign.txt").is_file()
+        (dest / "foreign.txt").unlink()
+        dest.rmdir()
+
+        # 5. Symlink destination is rejected.
+        real_other = tmp / "other"
+        real_other.mkdir()
+        dest.symlink_to(real_other)
+        r = run_install_helper('punchi_install_radial_switcher "0.2.0-beta.1"', env)
+        assert r.returncode != 0
+        assert dest.is_symlink()
+        dest.unlink()
+
+        # 6. Active owned main switcher -> uninstall restores kwinrc and removes package.
+        r = run_install_helper('punchi_install_radial_switcher "0.2.0-beta.1"', env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        (cfg_home / "kwinrc").write_text("[TabBox]\nLayoutName=punchi_radial\n", encoding="utf-8")
+        rec_dir = state_home / "punchi-dock-quickshell"
+        rec_dir.mkdir(parents=True, exist_ok=True)
+        (rec_dir / "radial-switcher-ownership.json").write_text(json.dumps({
+            "version": 1,
+            "scope": "kwin-tabbox-main",
+            "original": {"present": True, "value": "thumbnail_grid"},
+            "written": {"present": True, "value": "punchi_radial"},
+        }), encoding="utf-8")
+        r = run_install_helper("punchi_uninstall_radial_switcher", env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert not dest.exists()
+        assert "LayoutName=thumbnail_grid" in (cfg_home / "kwinrc").read_text(encoding="utf-8")
+
+        # 7. TabBoxAlternative referencing punchi_radial -> uninstall blocks and preserves package!
+        r = run_install_helper('punchi_install_radial_switcher "0.2.0-beta.1"', env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        (cfg_home / "kwinrc").write_text(
+            "[TabBox]\nLayoutName=thumbnail_grid\n\n[TabBoxAlternative]\nLayoutName=punchi_radial\n",
+            encoding="utf-8",
+        )
+        r = run_install_helper("punchi_uninstall_radial_switcher", env)
+        assert r.returncode != 0
+        assert dest.is_dir(), "package must be preserved while TabBoxAlternative references it"
+        assert "LayoutName=punchi_radial" in (cfg_home / "kwinrc").read_text(encoding="utf-8")
+
+        # 8. External unowned main reference -> uninstall blocks and preserves package!
+        (cfg_home / "kwinrc").write_text("[TabBox]\nLayoutName=punchi_radial\n", encoding="utf-8")
+        r = run_install_helper("punchi_uninstall_radial_switcher", env)
+        assert r.returncode != 0
+        assert dest.is_dir(), "package must be preserved when main TabBox is unowned"
+
+    print("Radial Phase 3 install/update/rollback/uninstall checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

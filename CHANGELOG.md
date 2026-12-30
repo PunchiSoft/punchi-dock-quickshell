@@ -11,6 +11,21 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add **Punchi Radial**, an opt-in standalone `KWin/WindowSwitcher` package
+  (`kwin/punchi_radial/`) with bounded pagination (`<= 10` delegates per page
+  even with 500 windows), keyboard/pointer navigation, guarded close actions
+  (`×`, middle-click, non-repeating `Delete`), 5 animation modes aligned with
+  `PunchiMotion.js`, and a zero-shape fallback (`RadialFallback.qml`).
+  Includes persistent `[TabBox] LayoutName` ownership in
+  `radial-switcher-ownership.json` (independent from `minimizeEffect` and
+  `restore-kde.sh`), hardened provenance classification (`punchi`, `kde`,
+  corroborated `third-party`, neutral `unknown`), atomic `0600` visual
+  preference projection (`radial-switcher.conf`), safe CMake and
+  `scripts-user/setup.sh` installation/removal protecting `[TabBoxAlternative]`,
+  extended read-only 8-action shortcut hints in `GlobalShortcutHints`,
+  `kcm_kwintabbox` launch support in `KdeToolLauncher`, a staged
+  **Settings → Windows → Window switcher** card with static schematic preview
+  (`PunchiRadialDiagramPreview`), and `es`/`de`/`pt_BR` translations.
 - Persist the chosen KWin minimize effect in the profile (`minimizeEffect`,
   defaulting to **Follow KDE** so `kwinrc` stays untouched until chosen),
   connect **Settings → Windows → Minimizing** to the draft **Apply** flow,

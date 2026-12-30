@@ -48,9 +48,14 @@ QtObject {
         case "theme": return "kcm_lookandfeel"
         case "about": return "kcm_about-distro"
         case "desktops": return "kcm_kwin_virtualdesktops"
+        case "taskswitcher": return "kcm_kwintabbox"
         case "keyboard": return "kcm_keyboard"
         }
         return ""
+    }
+    function settingsModuleAvailable(module: string): bool {
+        const id = root.settingsModuleId(module)
+        return id.length > 0 && root.launcher.settingsModuleAvailable(id)
     }
     function openSettingsModule(module: string): bool {
         const id = root.settingsModuleId(module)

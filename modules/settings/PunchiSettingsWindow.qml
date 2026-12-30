@@ -21,9 +21,13 @@ Window {
     // editor button disabled in tests that do not provide one.
     property var tilingEditor: null
     property var minimizeEffectController: null
+    property var radialSwitcher: null
+    property var radialShortcutHints: null
+    property var kdeTools: null
     property var memoryControl: null
     readonly property bool hasPendingChanges: editor.dirty
         || (autostart !== null && autostart.dirty)
+        || (radialSwitcher !== null && radialSwitcher.dirty)
     // The settings view builds every page at once. Load it on the first open so
     // a shell that never opens settings does not keep that tree alive; after
     // closing, viewReleaseTimer unloads it following a short grace period.
@@ -90,6 +94,7 @@ Window {
         if (!wasVisible) {
             editor.begin()
             if (autostart !== null) autostart.begin()
+            if (radialSwitcher !== null) radialSwitcher.begin()
             if (root.view) root.view.clearSelection()
             applyDefaultGeometry()
         }
@@ -126,6 +131,7 @@ Window {
     onClosing: {
         if (root.view) root.view.cancelAddingItem(false)
         if (autostart !== null) autostart.cancel()
+        if (radialSwitcher !== null) radialSwitcher.cancel()
         editor.cancel()
     }
     // Destroying the view while focus/layout callbacks are still queued logs
@@ -149,6 +155,7 @@ Window {
             root.pendingPanelTab = -1
             root.pendingPanelSection = ""
             if (editor.active) editor.cancel()
+            if (radialSwitcher !== null && radialSwitcher.editing) radialSwitcher.cancel()
         }
         if (visible) viewReleaseTimer.stop()
         else if (root.viewRequested) viewReleaseTimer.restart()
@@ -177,15 +184,21 @@ Window {
                 systemTray: root.systemTray
                 tilingEditor: root.tilingEditor
                 minimizeEffectController: root.minimizeEffectController
+                radialSwitcher: root.radialSwitcher
+                radialShortcutHints: root.radialShortcutHints
+                kdeTools: root.kdeTools
                 hasPendingChanges: root.hasPendingChanges
                 applicationCatalog: root.applicationCatalog
                 onApplyRequested: {
                     editor.apply()
                     if (root.autostart !== null) root.autostart.apply()
+                    if (root.radialSwitcher !== null) root.radialSwitcher.apply()
                 }
                 onAcceptRequested: {
                     editor.apply()
-                    if (root.autostart === null || root.autostart.apply()) root.close()
+                    const autostartOk = root.autostart === null || root.autostart.apply()
+                    const radialOk = root.radialSwitcher === null || root.radialSwitcher.apply()
+                    if (autostartOk && radialOk) root.close()
                 }
                 onCloseRequested: root.close()
             }

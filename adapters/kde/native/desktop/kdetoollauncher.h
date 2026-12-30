@@ -44,6 +44,7 @@ public:
     // Plasma release. An unknown identifier is rejected before any process.
     Q_INVOKABLE bool openSettingsModule(const QString &moduleId) const;
     Q_INVOKABLE bool settingsModuleSupported(const QString &moduleId) const;
+    Q_INVOKABLE bool settingsModuleAvailable(const QString &moduleId) const;
 
     static QStringList supportedSettingsModules();
     static bool startDetachedProgram(const QString &program, const QStringList &arguments);

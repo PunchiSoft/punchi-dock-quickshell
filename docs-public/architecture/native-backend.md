@@ -345,9 +345,41 @@ payload cap, WGS84 coordinate validation, and WMO weather-code mapping inside
 `PunchiWeatherParser`, while temperature unit defaults follow
 `QLocale::measurementSystem()`.
 
-`KdeToolLauncher` expands its fixed allowlist with `kcm_clock` and
-`kcm_regionandlang`, and offers argument-list launchers for KDE's native Weather
-applet (`plasmawindowed org.kde.plasma.weather`) and optional `kweather` when
-present on `PATH`. `GlobalShortcutHints` adds a read-only `powerProfileShortcut`
-lookup for `org_kde_powerdevil` (`powerProfile`), filtering bare hardware keys
-such as `Battery` in favor of modified chords like `Meta+B`.
+`KdeToolLauncher` expands its fixed allowlist with `kcm_clock`,
+`kcm_regionandlang`, and `kcm_kwintabbox` (plus `settingsModuleAvailable()`),
+and offers argument-list launchers for KDE's native Weather applet
+(`plasmawindowed org.kde.plasma.weather`) and optional `kweather` when present
+on `PATH`. `GlobalShortcutHints` adds a read-only `powerProfileShortcut` lookup
+for `org_kde_powerdevil` (`powerProfile`), filtering bare hardware keys such as
+`Battery` in favor of modified chords like `Meta+B`. It also exposes
+`providerAvailable`, `windowSwitcherMainShortcuts`, and
+`windowSwitcherAlternativeShortcuts` (all active bindings, genuine unassigned
+actions, and unavailable provider reported distinctly) for all eight KWin
+`Walk Through Windows*` actions, refreshing via `KGlobalAccel` and D-Bus owner
+signals without polling.
+
+## Punchi Radial switcher controller
+
+`KWinRadialSwitcherController` (`Punchi.Kde`) manages KWin's `[TabBox]
+LayoutName` independently from `KWinMinimizeEffectController`:
+
+- Ownership persists across Punchi shutdown, logout, and reboot in
+  `${XDG_STATE_HOME:-$HOME/.local/state}/punchi-dock-quickshell/radial-switcher-ownership.json`
+  (`0600`, atomic `QSaveFile`, `original`/`written`/`pending` crash recovery).
+  The destructor never reverts `kwinrc`; recovery runs only on explicit disable
+  or uninstall via `punchi-window-state --restore-radial-switcher`.
+- Visual preferences are projected to
+  `${XDG_CONFIG_HOME:-$HOME/.config}/punchi-dock-quickshell/radial-switcher.conf`
+  (`0600`, `[Radial]`, `version=1`) so KWin reads updates on the next `Alt+Tab`
+  even when Punchi Dock is closed. Identical-size rapid updates append a newline
+  so Qt's `QSettings` `QConfFile` cache never returns stale values.
+- `effectiveStyleVerified` reports whether `kwinrc` was parsed cleanly so UI
+  warnings only state that the current switcher is unchanged when verified.
+- Provenance classification requires corroborated evidence: `"punchi"` requires
+  matching ID plus Punchi author/repository URL; `"kde"` matches `@kde.org`,
+  official non-store `kde.org` hosts, `bugs.kde.org`, `org.kde.*` IDs, or
+  system-root official/heavily localized KDE switchers without conflicting
+  external URLs; `"third-party"` requires corroborated external metadata
+  (external URL/bug tracker plus non-KDE author, community store host such as
+  `store.kde.org`, or external reverse-DNS ID); author-only or website-only
+  metadata stays `"unknown"`.

@@ -34,6 +34,8 @@ drops its ownership entry. Keep the record when restoration or its durable write
 fails so the script can retry after an unclean exit, and run that recovery even when
 the shell is already stopped. Closing the shell reveals the KDE interface with
 Punchi-owned KWin settings restored; other Plasma configuration remains untouched.
+Punchi Radial (`[TabBox] LayoutName`) keeps a separate persistent record
+(`radial-switcher-ownership.json`) restored only on disable or uninstall.
 
 ## Modularization — primary requirement
 
