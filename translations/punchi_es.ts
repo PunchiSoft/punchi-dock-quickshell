@@ -384,6 +384,14 @@
             <translation>Elegir color para %1</translation>
         </message>
         <message>
+            <source>Clear color for %1</source>
+            <translation>Quitar color de %1</translation>
+        </message>
+        <message>
+            <source>Clear color</source>
+            <translation>Quitar color</translation>
+        </message>
+        <message>
             <location line="+0" />
             <source>Choose color</source>
             <translation>Elegir color</translation>
