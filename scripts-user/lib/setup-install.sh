@@ -403,17 +403,121 @@ punchi_validate_radial_source() {
     local src="${1:?radial source directory is required}"
     local meta="$src/metadata.json"
     local main_qml="$src/contents/ui/main.qml"
+    local rel=""
+    local required_files=(
+        "metadata.json"
+        "contents/ui/main.qml"
+        "contents/ui/RadialSurface.qml"
+        "contents/ui/RadialFallback.qml"
+        "contents/ui/RadialPageLayer.qml"
+        "contents/ui/RadialCloseButton.qml"
+        "contents/ui/RadialSectorMotion.qml"
+        "contents/ui/RadialGeometry.js"
+        "contents/ui/RadialMotion.js"
+        "contents/ui/RadialPreferences.js"
+        "contents/ui/RadialStrings.js"
+        "contents/ui/RadialDecoration.js"
+    )
 
     [[ -d "$src" && ! -L "$src" ]] || return 1
-    [[ -f "$meta" && ! -L "$meta" && -s "$meta" ]] || return 1
-    [[ -f "$main_qml" && ! -L "$main_qml" && -s "$main_qml" ]] || return 1
+    for rel in "${required_files[@]}"; do
+        [[ -f "$src/$rel" && ! -L "$src/$rel" && -s "$src/$rel" ]] || return 1
+    done
+
     if command -v python3 >/dev/null 2>&1; then
-        python3 - "$meta" <<'PY' || return 1
-import json, sys
-data = json.load(open(sys.argv[1], encoding="utf-8"))
-assert data.get("KPackageStructure") == "KWin/WindowSwitcher"
-assert data.get("KPlugin", {}).get("Id") == "punchi_radial"
+        python3 - "$src" <<'PY' || return 1
+import json, pathlib, sys
+
+src = pathlib.Path(sys.argv[1])
+meta = json.load(open(src / "metadata.json", encoding="utf-8"))
+assert meta.get("KPackageStructure") == "KWin/WindowSwitcher"
+assert meta.get("KPlugin", {}).get("Id") == "punchi_radial"
+
+main_text = (src / "contents/ui/main.qml").read_text(encoding="utf-8")
+assert "org.kde.kwin" in main_text and "TabBoxSwitcher" in main_text
+
+def check_balanced(text: str) -> bool:
+    stack = []
+    pairs = {"}": "{", ")": "(", "]": "["}
+    i, n = 0, len(text)
+    in_str = None
+    in_line_cmt = False
+    in_block_cmt = False
+    saw_brace = False
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_line_cmt:
+            if ch == "\n":
+                in_line_cmt = False
+            i += 1
+            continue
+        if in_block_cmt:
+            if ch == "*" and nxt == "/":
+                in_block_cmt = False
+                i += 2
+            else:
+                i += 1
+            continue
+        if in_str:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == in_str:
+                in_str = None
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            in_line_cmt = True
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            in_block_cmt = True
+            i += 2
+            continue
+        if ch in ("'", '"', "`"):
+            in_str = ch
+            i += 1
+            continue
+        if ch in "{([":
+            if ch == "{":
+                saw_brace = True
+            stack.append(ch)
+        elif ch in "})]":
+            if not stack or stack[-1] != pairs[ch]:
+                return False
+            stack.pop()
+        i += 1
+    return not stack and in_str is None and not in_block_cmt and saw_brace
+
+for path in sorted((src / "contents/ui").iterdir()):
+    if path.suffix not in (".qml", ".js"):
+        continue
+    text = path.read_text(encoding="utf-8")
+    assert "Punchi.Kde" not in text and "Quickshell" not in text
+    assert '"../' not in text and "'../" not in text
+    assert check_balanced(text), f"unbalanced syntax in {path.name}"
 PY
+    fi
+
+    local qmllint_bin=""
+    if command -v qmllint-qt6 >/dev/null 2>&1; then
+        qmllint_bin="qmllint-qt6"
+    elif command -v qmllint >/dev/null 2>&1; then
+        qmllint_bin="qmllint"
+    fi
+    if [[ -n "$qmllint_bin" ]]; then
+        local lint_out=""
+        lint_out="$("$qmllint_bin" "$main_qml" 2>&1 || true)"
+        if printf '%s\n' "$lint_out" | grep -q '^Error:'; then
+            return 1
+        fi
+        "$qmllint_bin" --max-warnings 0 \
+            "$src/contents/ui/RadialCloseButton.qml" \
+            "$src/contents/ui/RadialPageLayer.qml" \
+            "$src/contents/ui/RadialSurface.qml" \
+            "$src/contents/ui/RadialFallback.qml" \
+            "$src/contents/ui/RadialSectorMotion.qml" >/dev/null 2>&1 || return 1
     fi
     return 0
 }
@@ -790,7 +894,10 @@ punchi_uninstall_local() {
 
     punchi_stop_owned_configurations "$install_root" || return 1
     local files_status=0
-    punchi_uninstall_radial_switcher || files_status=1
+    if ! punchi_uninstall_radial_switcher; then
+        punchi_error "Uninstall stopped to keep Punchi Radial and the recovery helper intact while KWin still references it."
+        return 1
+    fi
     punchi_remove_window_state_registration
     punchi_remove_runtime_instance "$punchi_project_root" "$install_root"
     punchi_remove_launcher "$install_root"

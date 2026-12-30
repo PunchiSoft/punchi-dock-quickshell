@@ -974,6 +974,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Harden **Punchi Radial** window-closing, package validation, and uninstall
+  recovery: reject empty or missing `windowId` values across `Delete`, middle
+  click, and contextual `×` close paths; bind pointer close gestures to the
+  pressed `windowId` so a window replaced between press and release is never
+  closed; validate `main.qml` syntax, `TabBoxSwitcher` contract, required child
+  files, and `qmllint` output before installing or activating; and preserve the
+  installed recovery helper and ownership record when KWin still references
+  `punchi_radial` or blocking D-Bus reconfiguration fails.
 - Prevent repeated hover attempts when a grouped window preview cannot fit.
 
 - Fix the dock losing every running window once it held about 25 icons: their

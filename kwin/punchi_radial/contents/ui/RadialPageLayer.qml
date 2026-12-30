@@ -275,12 +275,25 @@ Item {
             }
 
             // Contextual close button fixed inside the sector near its outer edge,
-            // appearing only after 450 ms continuous hover on a closeable window.
-            // Adapts to the active Aurorae decoration with a themed circular fallback.
+            // appearing only after 450 ms continuous hover on a closeable window
+            // with a valid identity. Binds the target windowId on press so a
+            // replacement between press and release never closes the new window.
             RadialCloseButton {
                 id: closeButton
                 objectName: "punchiRadialClose-" + sectorItem.index
-                readonly property bool closeSupported: root.interactive && root.canClose && sectorItem.isCloseable
+                readonly property bool hasValidIdentity: sectorItem.safeWindowId.trim().length > 0
+                readonly property bool closeSupported: root.interactive && root.canClose
+                    && sectorItem.isCloseable && hasValidIdentity
+                property bool pointerGestureActive: false
+                property string pressedWindowId: ""
+                property int pressedGlobalIndex: -1
+
+                function clearPressedTarget(): void {
+                    pointerGestureActive = false
+                    pressedWindowId = ""
+                    pressedGlobalIndex = -1
+                }
+
                 visible: closeSupported && ((sectorItem.isHovered && root.closeReady) || activeFocus)
                 enabled: visible
                 width: root.metrics.closeSize
@@ -291,10 +304,26 @@ Item {
                 decorationImagePath: root.decorationClosePath
                 decorationButtonSize: root.decorationButtonSize
                 tooltipText: root.closeTooltipText
+
+                onVisibleChanged: if (!visible) clearPressedTarget()
+                onPressed: {
+                    pointerGestureActive = true
+                    pressedWindowId = sectorItem.safeWindowId
+                    pressedGlobalIndex = sectorItem.globalIndex
+                }
+                onCanceled: clearPressedTarget()
                 onClicked: {
-                    // Re-verify identity & closeability at dispatch time.
-                    if (root.canClose && sectorItem.isCloseable && sectorItem.globalIndex >= 0)
-                        root.closeButtonClicked(sectorItem.globalIndex, sectorItem.safeWindowId)
+                    const fromPointer = pointerGestureActive
+                    const expectedId = fromPointer ? pressedWindowId : sectorItem.safeWindowId
+                    const expectedGlobal = fromPointer ? pressedGlobalIndex : sectorItem.globalIndex
+                    clearPressedTarget()
+                    if (!root.canClose || !sectorItem.isCloseable || sectorItem.globalIndex < 0)
+                        return
+                    if (expectedId.trim().length === 0 || sectorItem.safeWindowId.trim().length === 0)
+                        return
+                    if (sectorItem.globalIndex !== expectedGlobal || sectorItem.safeWindowId !== expectedId)
+                        return
+                    root.closeButtonClicked(sectorItem.globalIndex, expectedId)
                 }
             }
         }

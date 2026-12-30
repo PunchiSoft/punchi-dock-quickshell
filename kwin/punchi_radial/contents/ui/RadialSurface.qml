@@ -168,11 +168,16 @@ FocusScope {
         }
     }
 
+    function isValidWindowId(windowId: string): bool {
+        return typeof windowId === "string" && windowId.trim().length > 0
+    }
+
     function cancelHoverClose(): void {
         closeHoverTimer.stop()
         closeHoverReady = false
         closePendingWindowId = ""
         closePendingGlobalIndex = -1
+        ringPointerArea.clearMiddlePress()
     }
 
     function scheduleHoverCloseForSlot(slot: int): void {
@@ -180,7 +185,7 @@ FocusScope {
         if (!root.canClose || slot < 0)
             return
         const meta = currentLayer.slotMetadata(slot)
-        if (!meta || !meta.closeable)
+        if (!meta || !meta.closeable || !root.isValidWindowId(meta.windowId))
             return
         closePendingWindowId = meta.windowId
         closePendingGlobalIndex = meta.globalIndex
@@ -190,15 +195,15 @@ FocusScope {
     function dispatchSafeClose(slot: int, expectedWindowId: string): void {
         if (!root.canClose || root.totalCount <= 0)
             return
+        if (!root.isValidWindowId(expectedWindowId))
+            return
         const meta = currentLayer.slotMetadata(slot)
-        if (!meta || !meta.closeable)
+        if (!meta || !meta.closeable || !root.isValidWindowId(meta.windowId))
             return
         if (meta.globalIndex < 0 || meta.globalIndex >= root.totalCount)
             return
-        if (expectedWindowId.length > 0 && meta.windowId.length > 0
-                && meta.windowId !== expectedWindowId) {
+        if (meta.windowId !== expectedWindowId)
             return
-        }
         cancelHoverClose()
         root.closeRequested(meta.globalIndex)
     }
@@ -211,7 +216,7 @@ FocusScope {
             if (root.hoveredSlot < 0 || !root.canClose)
                 return
             const meta = currentLayer.slotMetadata(root.hoveredSlot)
-            if (!meta || !meta.closeable)
+            if (!meta || !meta.closeable || !root.isValidWindowId(meta.windowId))
                 return
             if (meta.globalIndex === root.closePendingGlobalIndex
                     && meta.windowId === root.closePendingWindowId) {
@@ -340,21 +345,69 @@ FocusScope {
         hoverEnabled: false
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
 
+        property bool middlePressActive: false
+        property int middlePressedSlot: -1
+        property int middlePressedGlobalIndex: -1
+        property string middlePressedWindowId: ""
+
+        function clearMiddlePress(): void {
+            middlePressActive = false
+            middlePressedSlot = -1
+            middlePressedGlobalIndex = -1
+            middlePressedWindowId = ""
+        }
+
+        onPressed: function(mouse) {
+            if (mouse.button !== Qt.MiddleButton) {
+                clearMiddlePress()
+                return
+            }
+            const slot = RadialGeometry.hitTestSector(
+                mouse.x, mouse.y,
+                root.metrics.center, root.metrics.center,
+                root.metrics.innerRadius, root.metrics.outerRadius,
+                root.activePageInfo.count)
+            if (slot < 0) {
+                clearMiddlePress()
+                return
+            }
+            const meta = currentLayer.slotMetadata(slot)
+            if (!meta || !meta.closeable || !root.isValidWindowId(meta.windowId)) {
+                clearMiddlePress()
+                return
+            }
+            middlePressActive = true
+            middlePressedSlot = slot
+            middlePressedGlobalIndex = meta.globalIndex
+            middlePressedWindowId = meta.windowId
+        }
+
+        onCanceled: clearMiddlePress()
+
         onClicked: function(mouse) {
             const slot = RadialGeometry.hitTestSector(
                 mouse.x, mouse.y,
                 root.metrics.center, root.metrics.center,
                 root.metrics.innerRadius, root.metrics.outerRadius,
                 root.activePageInfo.count)
-            if (slot < 0)
+            if (slot < 0) {
+                clearMiddlePress()
                 return
+            }
             const globalIdx = RadialGeometry.globalIndexForSlot(
                 root.totalCount, root.prefs.capacity, root.activePageInfo.pageIndex, slot)
-            if (globalIdx < 0)
+            if (globalIdx < 0) {
+                clearMiddlePress()
                 return
+            }
             if (mouse.button === Qt.MiddleButton) {
-                const meta = currentLayer.slotMetadata(slot)
-                root.dispatchSafeClose(slot, meta ? meta.windowId : "")
+                const wasActive = middlePressActive
+                const expectedSlot = middlePressedSlot
+                const expectedGlobal = middlePressedGlobalIndex
+                const expectedId = middlePressedWindowId
+                clearMiddlePress()
+                if (wasActive && slot === expectedSlot && globalIdx === expectedGlobal)
+                    root.dispatchSafeClose(slot, expectedId)
                 return
             }
             if (root.noModifierGrab || globalIdx === root.safeCurrentIndex)

@@ -144,6 +144,50 @@ def main() -> int:
         assert r.returncode != 0
         assert dest.is_dir(), "package must be preserved when main TabBox is unowned"
 
+        # 9. R02: punchi_validate_radial_source rejects broken QML syntax, missing child, and wrong root.
+        import shutil
+        good_copy = tmp / "good_radial"
+        shutil.copytree(ROOT / "kwin" / "punchi_radial", good_copy)
+        r = run_install_helper(f'punchi_validate_radial_source "{good_copy}"', env)
+        assert r.returncode == 0, f"positive control failed: {r.stdout}{r.stderr}"
+
+        broken_syntax = tmp / "broken_syntax_radial"
+        shutil.copytree(ROOT / "kwin" / "punchi_radial", broken_syntax)
+        (broken_syntax / "contents/ui/main.qml").write_text(
+            "import org.kde.kwin as KWin\nKWin.TabBoxSwitcher { broken syntax ((( \n",
+            encoding="utf-8",
+        )
+        r = run_install_helper(f'punchi_validate_radial_source "{broken_syntax}"', env)
+        assert r.returncode != 0, "broken main.qml syntax must be rejected"
+
+        missing_fallback = tmp / "missing_fallback_radial"
+        shutil.copytree(ROOT / "kwin" / "punchi_radial", missing_fallback)
+        (missing_fallback / "contents/ui/RadialFallback.qml").unlink()
+        r = run_install_helper(f'punchi_validate_radial_source "{missing_fallback}"', env)
+        assert r.returncode != 0, "missing RadialFallback.qml must be rejected"
+
+        wrong_root = tmp / "wrong_root_radial"
+        shutil.copytree(ROOT / "kwin" / "punchi_radial", wrong_root)
+        (wrong_root / "contents/ui/main.qml").write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+        r = run_install_helper(f'punchi_validate_radial_source "{wrong_root}"', env)
+        assert r.returncode != 0, "main.qml without TabBoxSwitcher must be rejected"
+
+        # 10. R03: punchi_uninstall_local stops before removing install_root when Radial uninstall is blocked.
+        install_root = data_home / "punchi-dock-quickshell"
+        install_root.mkdir(parents=True, exist_ok=True)
+        (install_root / ".punchi-dock-quickshell-install").write_text("format=1\n", encoding="utf-8")
+        (install_root / "keep-recovery-helper").write_text("ok\n", encoding="utf-8")
+        (cfg_home / "kwinrc").write_text(
+            "[TabBox]\nLayoutName=thumbnail_grid\n\n[TabBoxAlternative]\nLayoutName=punchi_radial\n",
+            encoding="utf-8",
+        )
+        r = run_install_helper("punchi_uninstall_local 0 0 0", env)
+        assert r.returncode != 0, "uninstall_local must fail when Radial is still referenced"
+        assert (install_root / "keep-recovery-helper").is_file(), (
+            "install_root must be preserved so recovery helper stays available"
+        )
+        assert dest.is_dir(), "Radial package must stay installed when uninstall_local aborts"
+
     print("Radial Phase 3 install/update/rollback/uninstall checks passed.")
     return 0
 
