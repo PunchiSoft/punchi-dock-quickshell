@@ -9,6 +9,7 @@ import "../../config"
 import "../../components"
 import "../../services"
 import "../../config/PunchiPanelItems.js" as PanelItems
+import "../../config/PunchiTrayAutoHidePolicy.js" as AutoHidePolicy
 import "../../config/PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "../../config/PunchiMotion.js" as PunchiMotion
 import "../../config/PunchiPowerProfileColors.js" as PowerProfileColors
@@ -91,6 +92,9 @@ Item {
     readonly property color activePowerProfileColor: PowerProfileColors.resolveThemeColor(
         root.activePowerProfileColorId, Kirigami.Theme)
     property bool trayEnabled: false
+    property bool trayAutoHideEnabled: false
+    property bool panelCanAutoHide: false
+    property string trayRevealAnimation: "elastic"
     property var trayItemModes: ({})
     signal trayItemModeRequested(string appKey, string mode)
     property var hostInfo: null
@@ -163,6 +167,7 @@ Item {
         - quickControlsButton.implicitWidth - root.notificationBellReservation
         - indicatorStrip.implicitWidth - (indicatorStrip.visible ? barRow.spacing : 0)
         - (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
+        - (trayRevealGroup.visible ? trayRevealGroup.implicitWidth + barRow.spacing : 0)
         - barRow.spacing * (root.clockCentered ? 5 : 4)
         - clockButton.leftPadding - clockButton.rightPadding
         - clockButton.standbyChromeWidth)
@@ -375,8 +380,65 @@ Item {
         showAll: root.panelShowAll
         mediaInControlCenter: !root.controlCenterNotificationsMode
     }
+    readonly property var indicatorPartition: AutoHidePolicy.partitionPanelEntries(
+        root.panelEntries.entries,
+        root.panelItemModes,
+        root.panelShowAll,
+        root.controls,
+        root.trayAutoHideEnabled)
+    readonly property var expandableIndicatorIds: root.indicatorPartition.expandable.map(entry => entry.id)
+    readonly property var fixedIndicatorIds: root.indicatorPartition.fixed.map(entry => entry.id)
+    readonly property var criticalIndicatorIds: root.indicatorPartition.criticalIds
+    // Verified critical desktop activity holds an auto-hidden or dodge-windows
+    // panel visible on every enabled screen until the last reason clears.
+    readonly property bool criticalHold: trayStrip.criticalCount > 0
+        || root.criticalIndicatorIds.length > 0
+    readonly property var reachableIndicatorIds: {
+        const result = []
+        for (let i = 0; i < root.fixedIndicatorIds.length; ++i)
+            result.push(root.fixedIndicatorIds[i])
+        for (let i = 0; i < root.expandableIndicatorIds.length; ++i)
+            if (result.indexOf(root.expandableIndicatorIds[i]) < 0)
+                result.push(root.expandableIndicatorIds[i])
+        return result
+    }
     readonly property var centreOmissions: PanelItems.centreOmissions(root.panelItemModes,
-        root.panelEntries.panelEntries.slice(0,root.indicatorCapacity).map(entry => entry.id))
+        root.trayRevealActive
+            ? root.reachableIndicatorIds
+            : root.panelEntries.panelEntries.slice(0, root.indicatorCapacity).map(entry => entry.id))
+    // Measure destinations before applying visibility. Using the rendered row
+    // here would make a collapsed group depend on its own visible children.
+    function indicatorReservation(ids: var): real {
+        let total = 0
+        for (let i = 0; i < indicatorRepeater.count; ++i) {
+            if (!ids.includes(PanelItems.ids[i])) continue
+            const button = indicatorRepeater.itemAt(i) as PunchiTopBarButton
+            if (button) total += button.implicitWidth + barRow.spacing
+        }
+        return total
+    }
+    readonly property var trayBarCapacity: AutoHidePolicy.resolveBarCapacity(
+        root.indicatorSpace,
+        trayStrip.fixedCount * trayStrip.slotWidth
+            + (trayStrip.hiddenCount > 0 ? trayStrip.overflowButton.implicitWidth + barRow.spacing : 0)
+            + root.indicatorReservation(root.fixedIndicatorIds),
+        trayRevealGroup.chevronWidth + barRow.spacing + trayRevealGroup.gapWidth,
+        trayStrip.expandableCount * trayStrip.slotWidth
+            + root.indicatorReservation(root.expandableIndicatorIds),
+        root.trayRevealAnimation,
+        root.reducedMotion,
+        root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2)
+    readonly property bool trayRevealActive: root.trayAutoHideEnabled
+        && root.trayBarCapacity.canReveal && root.trayBarCapacity.fitsAll
+    function trayAnchorButton(key: string): Item {
+        const fixed = trayStrip.buttonForKey(key)
+        if (fixed)
+            return fixed
+        const expandable = expandableTrayStrip.buttonForKey(key)
+        if (expandable)
+            return expandable
+        return null
+    }
     readonly property var energyEntry: root.panelEntries.entries.find(entry => entry.id === "energy")
     readonly property real energyIndicatorReservation: {
         if (!root.energyEntry.available || indicatorStrip.children.length === 0) return 0
@@ -410,7 +472,9 @@ Item {
         - quickControlsButton.implicitWidth - root.notificationBellReservation - minimumClockMetrics.advanceWidth
         - clockButton.leftPadding - clockButton.rightPadding - clockButton.standbyChromeWidth
         - barRow.spacing * (root.clockCentered ? 6 : 5)
-    readonly property int indicatorCapacity: PanelItems.capacity(root.indicatorSpace - root.energyIndicatorReservation,
+    readonly property int indicatorCapacity: PanelItems.capacity(root.indicatorSpace - root.energyIndicatorReservation
+        - (root.trayAutoHideEnabled && !root.trayRevealActive && trayStrip.visible
+            ? trayStrip.implicitWidth + barRow.spacing : 0),
         root.effectiveIconSize + Kirigami.Units.mediumSpacing * 2, barRow.spacing)
     TextMetrics { id: minimumClockMetrics; text: root.clockTimeOnlyText; font: Kirigami.Theme.defaultFont }
     function pointerOver(button: Item): bool {
@@ -420,17 +484,25 @@ Item {
         const tracked = button.x + button.y + button.width + button.height
             + clockCenterSlot.x + clockRightSlot.x
             + indicatorStrip.x + indicatorStrip.y + trayStrip.x + trayStrip.y
+            + trayRevealGroup.x + trayRevealGroup.y + trayRevealGroup.width
             + barRow.x + barRow.y + barRow.width + barRow.height
         return button.contains(button.mapFromItem(barSurface,
             position.x + tracked * 0, position.y))
     }
     function entryPanelAnchor(id: string): Item {
-        const children = indicatorStrip.children || []
         const targetName = "panelIndicator-" + id
+        const children = indicatorStrip.children || []
         for (let index = 0; index < children.length; ++index) {
             const child = children[index]
             if (child && child.objectName === targetName && child.visible)
                 return child
+        }
+        const expChildren = expandableIndicatorStrip.children || []
+        const expTargetName = "panelExpandableIndicator-" + id
+        for (let index = 0; index < expChildren.length; ++index) {
+            const child = expChildren[index]
+            if (child && child.objectName === expTargetName && child.visible)
+                return trayRevealGroup.expanded ? child : trayRevealGroup.chevronButton
         }
         return quickControlsButton
     }
@@ -626,6 +698,17 @@ Item {
         border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
             Kirigami.Theme.textColor.b, 0.12)
         HoverHandler { id: barPointer }
+        TapHandler {
+            enabled: trayRevealGroup.active && trayRevealGroup.controller.touchLatched
+            acceptedDevices: PointerDevice.TouchScreen
+            acceptedButtons: Qt.LeftButton
+            onTapped: function(eventPoint) {
+                const pos = trayRevealGroup.mapFromItem(barSurface,
+                    eventPoint.position.x, eventPoint.position.y)
+                if (!trayRevealGroup.contains(pos))
+                    trayRevealGroup.controller.dismissFromOutsideTouch()
+            }
+        }
         RowLayout {
             id: barRow
             anchors.fill: parent
@@ -654,7 +737,8 @@ Item {
                 visible: root.clockCentered
                 readonly property real leftUsed: punchiButton.implicitWidth + barRow.spacing * 2
                 readonly property real rightUsed:
-                    (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
+                    (trayRevealGroup.visible ? trayRevealGroup.implicitWidth + barRow.spacing : 0)
+                    + (trayStrip.visible ? trayStrip.implicitWidth + barRow.spacing : 0)
                     + (indicatorStrip.visible ? indicatorStrip.implicitWidth + barRow.spacing : 0)
                     + searchButton.implicitWidth + quickControlsButton.implicitWidth + root.notificationBellReservation
                     + barRow.spacing * 3
@@ -682,10 +766,81 @@ Item {
                     ? Math.max(0, leftClockSpacer.slack - leftClockSpacer.Layout.preferredWidth)
                     : 0
             }
+            PunchiTopBarTrayRevealGroup {
+                id: trayRevealGroup
+                itemCount: trayStrip.expandableCount + root.expandableIndicatorIds.length
+                visible: active
+                autoHideEnabled: root.trayAutoHideEnabled && root.visible
+                hasExpandableItems: root.trayAutoHideEnabled
+                    && (trayStrip.expandableCount > 0 || root.expandableIndicatorIds.length > 0)
+                canReveal: root.trayRevealActive
+                animationMode: root.trayRevealAnimation
+                reducedMotion: root.reducedMotion
+                iconSize: root.effectiveIconSize
+                maxClipWidth: root.trayBarCapacity.maxClipWidth
+                selectionActive: root.popupOpen
+                pointerOverFn: function(button) { return root.pointerOver(button) }
+                tooltipAnchorFloorY: root.popupAnchorFloorY
+                popupOpen: (trayMenuPopup.openRequested && root.trayMenuContent
+                        && expandableTrayStrip.buttonForKey(root.trayMenuContent.targetItemId) !== null)
+                    || (entryPopup.openRequested
+                        && root.expandableIndicatorIds.indexOf(root.entryId) >= 0)
+                onClosePopupRequested: {
+                    if (trayMenuPopup.openRequested)
+                        trayMenuPopup.close()
+                    else if (entryPopup.openRequested)
+                        entryPopup.close()
+                }
+
+                RowLayout {
+                    id: expandableContentRow
+                    spacing: barRow.spacing
+
+                    PunchiTopBarTrayStrip {
+                        id: expandableTrayStrip
+                        revealGroup: trayRevealGroup
+                        tray: root.trayAutoHideEnabled && root.trayEnabled
+                            && root.controls && root.controls.tray ? root.controls.tray : null
+                        trayItemModes: root.trayItemModes
+                        autoHideEnabled: root.trayAutoHideEnabled
+                        filterMode: "expandable"
+                        showOverflowButton: false
+                        iconSize: root.effectiveIconSize
+                        motionEnabled: !root.reducedMotion
+                        selectionActive: root.popupOpen
+                        activeTrayKey: trayMenuPopup.openRequested && root.trayMenuContent ? root.trayMenuContent.targetItemId : ""
+                        screenGeometry: root.screenGeometry
+                        barCoordinateItem: root
+                        pointerOverFn: function(button) { return root.pointerOver(button) }
+                        tooltipAnchorFloorY: root.popupAnchorFloorY
+                        onMenuRequested: key => root.requestTrayMenu(key)
+                        onTrayItemRemoved: key => root.trayAnchorRemoved(key)
+                        onCloseMenuRequested: trayMenuPopup.close()
+                        onCloseOtherPopupsRequested: root.closePopups()
+                    }
+
+                    RowLayout {
+                        id: expandableIndicatorStrip
+                        objectName: "panelExpandableIndicatorStrip"
+                        spacing: barRow.spacing
+                        visible: root.trayRevealActive && root.expandableIndicatorIds.length > 0
+                        Repeater {
+                            id: expandableIndicatorRepeater
+                            model: PanelItems.ids
+                            delegate: PunchiPanelIndicatorButton {
+                                isExpandableSlot: true
+                            }
+                        }
+                    }
+                }
+            }
             PunchiTopBarTrayStrip {
                 id: trayStrip
                 tray: root.trayEnabled && root.controls && root.controls.tray ? root.controls.tray : null
                 trayItemModes: root.trayItemModes
+                autoHideEnabled: root.trayAutoHideEnabled
+                filterMode: root.trayRevealActive ? "fixed" : "all"
+                showOverflowButton: true
                 iconSize: root.effectiveIconSize
                 motionEnabled: !root.reducedMotion
                 selectionActive: root.popupOpen
@@ -710,101 +865,13 @@ Item {
                 objectName: "panelIndicatorStrip"
                 spacing: barRow.spacing
                 visible: root.energyEntry.available
+                    || root.criticalIndicatorIds.length > 0
                     || (root.panelEntries.panelEntries.length > 0 && root.indicatorCapacity > 0)
                 Repeater {
                     id: indicatorRepeater
                     model: PanelItems.ids
-                    delegate: PunchiTopBarButton {
-                        id: indicator
-                        pointerHovered: root.pointerOver(indicator)
-                        selectionActive: root.popupOpen
-                        tooltipAnchorFloorY: root.popupAnchorFloorY
-                        required property int index
-                        required property string modelData
-                        readonly property var entry: root.panelEntries.entries.find(
-                            item => item.id === indicator.modelData)
-                        readonly property int panelIndex: root.panelEntries.panelEntries.findIndex(
-                            item => item.id === indicator.modelData)
-                        objectName: "panelIndicator-" + modelData
-                        visible: modelData === "energy" ? !!(entry && entry.available)
-                            : !!entry && panelIndex >= 0 && panelIndex < root.indicatorCapacity
-                        enabled: !!entry && entry.enabled !== false
-                        readonly property bool keyboardBadge: modelData === "keyboard"
-                            && !!(entry && entry.badge && entry.badge.length > 0)
-                        iconName: keyboardBadge ? "" : (entry ? entry.icon : "")
-                        fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
-                        accessibleName: entry ? entry.text : ""
-                        text: keyboardBadge ? entry.badge : (entry ? entry.text : "")
-                        toolTipText: modelData === "energy" && root.powerControl
-                            ? root.powerControl.trayTooltip
-                            : entry && entry.status && entry.status.length > 0
-                                ? entry.text + " — " + entry.status : (entry ? entry.text : "")
-                        trailingPercent: modelData === "energy" && root.showBatteryPercentage
-                            && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
-                            ? root.powerControl.percent : -1
-                        showLabel: keyboardBadge
-                        iconSize: root.effectiveIconSize
-                        motionEnabled: !root.reducedMotion
-                        hasAccentColor: (modelData === "energy" && root.activePowerProfileTinted)
-                            || (modelData === "camera" && !!(root.controls && root.controls.camera
-                                && root.controls.camera.inUse))
-                            || (modelData === "printers" && !!(root.controls && root.controls.printers
-                                && (root.controls.printers.hasError || root.controls.printers.printing)))
-                            || (modelData === "keylocks" && !!(root.controls && root.controls.keyLocks
-                                && root.controls.keyLocks.capsLock))
-                        accentColor: modelData === "camera"
-                            ? Kirigami.Theme.negativeTextColor
-                            : (modelData === "printers"
-                                ? (root.controls && root.controls.printers && root.controls.printers.hasError
-                                    ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor)
-                                : (modelData === "keylocks"
-                                    ? Kirigami.Theme.highlightColor
-                                    : root.activePowerProfileColor))
-                        selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
-                        Accessible.description: modelData === "energy" || modelData === "keyboard"
-                            ? indicator.toolTipText : ""
-                        onClicked: root.openEntry(modelData, indicator)
-                        onMiddleClicked: {
-                            if (modelData === "energy" && root.powerControl)
-                                root.powerControl.toggleManualInhibition()
-                            else if (modelData === "keyboard" && root.controls && root.controls.keyboardLayout)
-                                root.controls.keyboardLayout.switchToNextLayout()
-                            else if (modelData === "volume" && root.controls && root.controls.audio)
-                                root.controls.audio.toggleMute()
-                        }
-                        WheelHandler {
-                            enabled: indicator.modelData === "keyboard"
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                            onWheel: function(event) {
-                                const kb = root.controls && root.controls.keyboardLayout
-                                    ? root.controls.keyboardLayout : null
-                                if (!kb) return
-                                if (event.angleDelta.y > 0) kb.switchToPreviousLayout()
-                                else if (event.angleDelta.y < 0) kb.switchToNextLayout()
-                            }
-                        }
-                        TapHandler {
-                            enabled: indicator.modelData === "energy"
-                            acceptedButtons: Qt.RightButton
-                            onTapped: root.openEntry("energyMenu", indicator)
-                        }
-                        Keys.onPressed: event => {
-                            if (indicator.modelData === "energy" && (event.key === Qt.Key_Menu
-                                || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
-                                root.openEntry("energyMenu", indicator)
-                                event.accepted = true
-                            }
-                        }
-                        PunchiTopBarPowerWheel {
-                            energy: indicator.modelData === "energy" ? root.powerControl : null
-                        }
-                        onVisibleChanged: {
-                            if (!visible && entryPopup.anchorItem === indicator && entryPopup.openRequested) {
-                                entryPopup.suppressFocusRestore = true
-                                entryPopup.close()
-                                if (root.windowActive) quickControlsButton.forceActiveFocus(Qt.PopupFocusReason)
-                            }
-                        }
+                    delegate: PunchiPanelIndicatorButton {
+                        isExpandableSlot: false
                     }
                 }
             }
@@ -1522,7 +1589,7 @@ Item {
             root.pendingTrayKey = ""
             root.pendingTrayRequestId = 0
             if (!opened || tray.menuItemId !== key) return
-            const anchor = trayStrip.buttonForKey(key)
+            const anchor = root.trayAnchorButton(key)
             if (!anchor) {
                 tray.closeMenu(key, requestId)
                 return
@@ -1651,6 +1718,7 @@ Item {
                 PunchiTopBarTrayOverflowContent {
                     tray: trayStrip.tray
                     trayItemModes: root.trayItemModes
+                    autoHideEnabled: root.trayAutoHideEnabled
                     motionEnabled: !root.reducedMotion
                     activeTrayKey: trayMenuPopup.openRequested && root.trayMenuContent
                         ? root.trayMenuContent.targetItemId : ""
@@ -1830,6 +1898,117 @@ Item {
                     if (root.controlsCard && typeof root.controlsCard.focusFirst === "function")
                         root.controlsCard.focusFirst()
                 }
+            }
+        }
+    }
+
+    component PunchiPanelIndicatorButton: PunchiTopBarButton {
+        id: indicator
+        property bool isExpandableSlot: false
+        pointerHovered: root.pointerOver(indicator)
+        selectionActive: root.popupOpen
+        tooltipAnchorFloorY: root.popupAnchorFloorY
+        required property int index
+        required property string modelData
+        readonly property var entry: root.panelEntries.entries.find(
+            item => item.id === indicator.modelData)
+        readonly property int panelIndex: root.panelEntries.panelEntries.findIndex(
+            item => item.id === indicator.modelData)
+        readonly property bool isCriticalIndicator: root.criticalIndicatorIds.indexOf(modelData) >= 0
+        objectName: (indicator.isExpandableSlot
+            ? "panelExpandableIndicator-" : "panelIndicator-") + modelData
+        visible: {
+            if (indicator.isExpandableSlot)
+                return root.trayRevealActive && root.expandableIndicatorIds.includes(modelData)
+            if (indicator.isCriticalIndicator && (root.trayAutoHideEnabled || root.panelCanAutoHide))
+                return true
+            if (root.trayRevealActive)
+                return root.fixedIndicatorIds.includes(modelData)
+            if (modelData === "energy")
+                return !!(entry && entry.available)
+            return !!entry && panelIndex >= 0 && panelIndex < root.indicatorCapacity
+        }
+        transform: PunchiTrayItemReveal {
+            id: indicatorReveal
+            button: indicator
+            group: indicator.isExpandableSlot && indicator.visible ? trayRevealGroup : null
+        }
+        opacity: indicatorReveal.progress
+        enabled: !!entry && entry.enabled !== false && indicatorReveal.progress >= 0.85
+        readonly property bool keyboardBadge: modelData === "keyboard"
+            && !!(entry && entry.badge && entry.badge.length > 0)
+        iconName: keyboardBadge ? "" : (entry ? entry.icon : "")
+        fallbackIconName: modelData === "wifi" ? "network-wireless" : ""
+        accessibleName: entry ? entry.text : ""
+        text: keyboardBadge ? entry.badge : (entry ? entry.text : "")
+        toolTipText: modelData === "energy" && root.powerControl
+            ? root.powerControl.trayTooltip
+            : entry && entry.status && entry.status.length > 0
+                ? entry.text + " — " + entry.status : (entry ? entry.text : "")
+        trailingPercent: modelData === "energy" && root.showBatteryPercentage
+            && root.powerControl?.percentKnown && root.powerControl.chargeState !== "fullyCharged"
+            ? root.powerControl.percent : -1
+        showLabel: keyboardBadge
+        iconSize: root.effectiveIconSize
+        motionEnabled: !root.reducedMotion
+        hasAccentColor: (modelData === "energy" && root.activePowerProfileTinted)
+            || (modelData === "camera" && !!(root.controls && root.controls.camera
+                && root.controls.camera.inUse))
+            || (modelData === "printers" && !!(root.controls && root.controls.printers
+                && (root.controls.printers.hasError || root.controls.printers.printing)))
+            || (modelData === "keylocks" && !!(root.controls && root.controls.keyLocks
+                && root.controls.keyLocks.capsLock))
+        accentColor: modelData === "camera"
+            ? Kirigami.Theme.negativeTextColor
+            : (modelData === "printers"
+                ? (root.controls && root.controls.printers && root.controls.printers.hasError
+                    ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor)
+                : (modelData === "keylocks"
+                    ? Kirigami.Theme.highlightColor
+                    : root.activePowerProfileColor))
+        selected: entryPopup.openRequested && entryPopup.anchorItem === indicator
+        Accessible.description: modelData === "energy" || modelData === "keyboard"
+            ? indicator.toolTipText : ""
+        onClicked: root.openEntry(modelData, indicator)
+        onMiddleClicked: {
+            if (modelData === "energy" && root.powerControl)
+                root.powerControl.toggleManualInhibition()
+            else if (modelData === "keyboard" && root.controls && root.controls.keyboardLayout)
+                root.controls.keyboardLayout.switchToNextLayout()
+            else if (modelData === "volume" && root.controls && root.controls.audio)
+                root.controls.audio.toggleMute()
+        }
+        WheelHandler {
+            enabled: indicator.modelData === "keyboard"
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: function(event) {
+                const kb = root.controls && root.controls.keyboardLayout
+                    ? root.controls.keyboardLayout : null
+                if (!kb) return
+                if (event.angleDelta.y > 0) kb.switchToPreviousLayout()
+                else if (event.angleDelta.y < 0) kb.switchToNextLayout()
+            }
+        }
+        TapHandler {
+            enabled: indicator.modelData === "energy"
+            acceptedButtons: Qt.RightButton
+            onTapped: root.openEntry("energyMenu", indicator)
+        }
+        Keys.onPressed: event => {
+            if (indicator.modelData === "energy" && (event.key === Qt.Key_Menu
+                || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
+                root.openEntry("energyMenu", indicator)
+                event.accepted = true
+            }
+        }
+        PunchiTopBarPowerWheel {
+            energy: indicator.modelData === "energy" ? root.powerControl : null
+        }
+        onVisibleChanged: {
+            if (!visible && entryPopup.anchorItem === indicator && entryPopup.openRequested) {
+                entryPopup.suppressFocusRestore = true
+                entryPopup.close()
+                if (root.windowActive) quickControlsButton.forceActiveFocus(Qt.PopupFocusReason)
             }
         }
     }

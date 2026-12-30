@@ -37,18 +37,17 @@ PunchiSettingsCard {
         qsTr("Always show"),
         qsTr("Only in control centre")
     ]
-
     function focusFirst(): void {
         showAllSwitch.forceActiveFocus(Qt.TabFocusReason)
     }
 
     PunchiSettingsRow {
         Layout.fillWidth: true
-        text: qsTr("Show all")
+        text: qsTr("Show all indicators")
         Switch {
             id: showAllSwitch
             objectName: "controlCenterShowAll"
-            Accessible.name: qsTr("Show all panel entries")
+            Accessible.name: qsTr("Show all indicators")
             checked: !!(root.settings && root.settings.panelShowAll)
             onToggled: if (root.settings) root.settings.panelShowAll = checked
         }
@@ -102,6 +101,9 @@ PunchiSettingsCard {
             showSeparator: row.index + 1 < root.entries.length
             currentIndex: PunchiPanelItems.modes.indexOf(
                 PunchiPanelItems.mode(root.settings ? root.settings.panelItemModes : ({}), row.modelData.id))
+            toolTipText: currentIndex === 2
+                ? qsTr("This icon may appear temporarily when you need to take an important action.")
+                : ""
             onActivated: function(index) {
                 if (!root.settings) return
                 const modes = Object.assign({}, root.settings.panelItemModes)

@@ -5,6 +5,7 @@
 .import "PunchiControlCenterItems.js" as PunchiControlCenterItems
 .import "PunchiPanelItems.js" as PunchiPanelItems
 .import "PunchiTrayItems.js" as PunchiTrayItems
+.import "PunchiTrayAutoHidePolicy.js" as PunchiTrayAutoHidePolicy
 .import "PunchiClockPresets.js" as PunchiClockPresets
 .import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 .import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -52,6 +53,7 @@ const booleanKeys = ["magnificationEnabled", "reducedMotion", "bounceEnabled",
     "topBarMenuButtonShowText", "topBarClockShowCpuPill", "topBarClockShowMediaPill",
     "topBarClockMediaSpectrumEnabled", "topBarClockMediaSpectrumMulticolor",
     "topBarClockShowWeatherPill", "topBarPowerProfileColorEnabled", "topBarThirdPartyTrayEnabled",
+    "topBarTrayAutoHideEnabled",
     "topBarShowBatteryPercentage", "topBarBrightnessOsdVisible",
     "topBarCalendarHolidaysEnabled",
     "menuBackgroundBlurEnabled",
@@ -256,6 +258,9 @@ function validate(profile) {
     if (own(profile, "controlCenterLayout")
             && !PunchiControlCenterGeometry.validLayout(profile.controlCenterLayout)) return "invalid-field"
     if (own(profile, "topBarTrayItemModes") && !PunchiTrayItems.valid(profile.topBarTrayItemModes))
+        return "invalid-field"
+    if (own(profile, "topBarTrayRevealAnimation")
+            && !PunchiTrayAutoHidePolicy.validRevealAnimation(profile.topBarTrayRevealAnimation))
         return "invalid-field"
     if (own(profile, "panelItemModes") && !PunchiPanelItems.valid(profile.panelItemModes)) return "invalid-field"
     if (own(profile, "panelShowAll") && typeof profile.panelShowAll !== "boolean") return "invalid-field"

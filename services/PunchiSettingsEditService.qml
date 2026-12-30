@@ -121,6 +121,8 @@ QtObject {
         function onTopBarBalancedColorChanged() { root.synchronize() }
         function onTopBarPerformanceColorChanged() { root.synchronize() }
         function onTopBarThirdPartyTrayEnabledChanged() { root.synchronize() }
+        function onTopBarTrayAutoHideEnabledChanged() { root.synchronize() }
+        function onTopBarTrayRevealAnimationChanged() { root.synchronize() }
         function onTopBarTrayItemModesChanged() { root.synchronize() }
         function onTopBarShowBatteryPercentageChanged() { root.synchronize() }
         function onTopBarBrightnessOsdVisibleChanged() { root.synchronize() }

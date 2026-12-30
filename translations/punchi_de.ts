@@ -1,4 +1,5 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="de">
     <context>
         <name>PunchiAddDockItemHeader</name>
@@ -4066,6 +4067,53 @@
             <source>Hidden</source>
             <translation>Ausgeblendet</translation>
         </message>
+        <message>
+            <source>This icon may appear temporarily when you need to take an important action.</source>
+            <translation>Dieses Symbol kann vorübergehend erscheinen, wenn eine wichtige Aktion erforderlich ist.</translation>
+        </message>
+        <message>
+            <source>Show all indicators</source>
+            <translation>Alle Anzeigen einblenden</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTrayBehaviorSettingsCard</name>
+        <message>
+            <source>Tray behavior</source>
+            <translation>Verhalten des Systemabschnitts</translation>
+        </message>
+        <message>
+            <source>Accordion mode</source>
+            <translation>Akkordeonmodus</translation>
+        </message>
+        <message>
+            <source>Group icons to save space on the panel. Move the pointer over the arrow to reveal them.</source>
+            <translation>Gruppiert Symbole, um Platz in der Kontrollleiste zu sparen. Bewegen Sie den Mauszeiger über den Pfeil, um die Symbole einzublenden.</translation>
+        </message>
+        <message>
+            <source>Opening animation</source>
+            <translation>Öffnungsanimation</translation>
+        </message>
+        <message>
+            <source>Elastic</source>
+            <translation>Elastisch</translation>
+        </message>
+        <message>
+            <source>Slide</source>
+            <translation>Gleiten</translation>
+        </message>
+        <message>
+            <source>Fade</source>
+            <translation>Einblenden</translation>
+        </message>
+        <message>
+            <source>Slide and fade</source>
+            <translation>Gleiten und Einblenden</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Keine</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarAudioDetail</name>
@@ -6630,6 +6678,10 @@
             <source>Punchi</source>
             <translation>Punchi</translation>
         </message>
+        <message>
+            <source>The panel stays visible while an important control is active, even if it is normally hidden.</source>
+            <translation>Die Leiste bleibt sichtbar, solange ein wichtiges Steuerelement aktiv ist, auch wenn sie normalerweise ausgeblendet wird.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarStorageControl</name>
@@ -6978,6 +7030,10 @@
             <location line="+1" />
             <source>Reset all tray application visibility overrides to automatic</source>
             <translation>Sichtbarkeit aller Systemabschnitt-Apps auf automatisch zurücksetzen</translation>
+        </message>
+        <message>
+            <source>This icon may appear temporarily when you need to take an important action.</source>
+            <translation>Dieses Symbol kann vorübergehend erscheinen, wenn eine wichtige Aktion erforderlich ist.</translation>
         </message>
     </context>
     <context>
@@ -8014,6 +8070,48 @@
         <message>
             <source>Unavailable</source>
             <translation>Nicht verfügbar</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarTrayAutoHidePreview</name>
+        <message>
+            <source>Preview: automatic icon hiding disabled</source>
+            <translation>Vorschau: Automatisches Ausblenden von Symbolen deaktiviert</translation>
+        </message>
+        <message>
+            <source>Preview: automatic icon hiding enabled</source>
+            <translation>Vorschau: Automatisches Ausblenden von Symbolen aktiviert</translation>
+        </message>
+        <message>
+            <source>At rest</source>
+            <translation>Im Ruhezustand</translation>
+        </message>
+        <message>
+            <source>On pointer hover</source>
+            <translation>Bei Mauszeigerkontakt</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarTrayRevealGroup</name>
+        <message>
+            <source>Show hidden panel icons</source>
+            <translation>Ausgeblendete Leistensymbole anzeigen</translation>
+        </message>
+        <message>
+            <source>Collapse hidden panel icons</source>
+            <translation>Ausgeblendete Leistensymbole einklappen</translation>
+        </message>
+        <message>
+            <source>Show more icons.</source>
+            <translation>Weitere Symbole anzeigen.</translation>
+        </message>
+        <message>
+            <source>Move the pointer away from the tray to hide these icons.</source>
+            <translation>Bewegen Sie den Zeiger vom Bereich weg, um diese Symbole auszublenden.</translation>
+        </message>
+        <message>
+            <source>Press Escape to hide these icons.</source>
+            <translation>Drücken Sie Esc, um diese Symbole auszublenden.</translation>
         </message>
     </context>
 </TS>

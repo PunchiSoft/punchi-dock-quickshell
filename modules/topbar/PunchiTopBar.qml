@@ -53,6 +53,7 @@ PanelWindow {
     readonly property bool barContact: root.visibilityMode === "reserve"
         ? root.touchingWindow : root.contact
     readonly property bool dodgeHidden: root.visibilityMode === "dodge-windows" && root.contact
+        && !view.criticalHold
     readonly property bool barAllowed: root.windowAllowed && !root.fullscreenCovered
         && !root.dodgeHidden && !root.menuObscuresBar
     readonly property bool barShown: root.barAllowed && visibilityController.surfaceVisible
@@ -127,6 +128,7 @@ PanelWindow {
         pointerInside: (autoHide && view.barHovered) || barHover.hovered || nativeEdge.pointerInside
         menuOpen: view.popupOpen || (root.menuMapped && root.topBarOverMenu)
         keyboardFocused: root.barShown && view.Window.active
+        criticalHold: view.criticalHold
         reducedMotion: root.settings.effectiveReducedMotion
         transitionDuration: root.settings.slideDuration
     }
@@ -238,6 +240,9 @@ PanelWindow {
         balancedColor: root.settings ? root.settings.topBarBalancedColor : "normal"
         performanceColor: root.settings ? root.settings.topBarPerformanceColor : "red"
         trayEnabled: root.settings ? root.settings.topBarThirdPartyTrayEnabled : true
+        panelCanAutoHide: root.visibilityMode === "autohide" || root.visibilityMode === "dodge-windows"
+        trayAutoHideEnabled: root.settings ? root.settings.topBarTrayAutoHideEnabled : false
+        trayRevealAnimation: root.settings ? root.settings.topBarTrayRevealAnimation : "elastic"
         trayItemModes: root.settings ? root.settings.topBarTrayItemModes : ({})
         onTrayItemModeRequested: function(appKey, mode) {
             if (root.settings) root.settings.setTopBarTrayItemMode(appKey, mode)

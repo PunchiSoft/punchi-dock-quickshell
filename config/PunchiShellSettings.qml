@@ -4,6 +4,7 @@ import "PunchiDefaultProfile.js" as PunchiDefaultProfile
 import "PunchiControlCenterItems.js" as PunchiControlCenterItems
 import "PunchiPanelItems.js" as PunchiPanelItems
 import "PunchiTrayItems.js" as PunchiTrayItems
+import "PunchiTrayAutoHidePolicy.js" as PunchiTrayAutoHidePolicy
 import "PunchiClockPresets.js" as PunchiClockPresets
 import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
 import "PunchiDockItemIds.js" as PunchiDockItemIds
@@ -198,6 +199,12 @@ QtObject {
             topBarPerformanceColor = defaultProfile.topBarPerformanceColor
     }
     property bool topBarThirdPartyTrayEnabled: defaultProfile.topBarThirdPartyTrayEnabled
+    property bool topBarTrayAutoHideEnabled: defaultProfile.topBarTrayAutoHideEnabled
+    property string topBarTrayRevealAnimation: defaultProfile.topBarTrayRevealAnimation
+    onTopBarTrayRevealAnimationChanged: {
+        if (!PunchiTrayAutoHidePolicy.validRevealAnimation(topBarTrayRevealAnimation))
+            topBarTrayRevealAnimation = defaultProfile.topBarTrayRevealAnimation
+    }
     property var topBarTrayItemModes: ({})
     onTopBarTrayItemModesChanged: {
         if (!PunchiTrayItems.valid(topBarTrayItemModes))
@@ -651,7 +658,8 @@ QtObject {
             topBarClockMediaArtworkStyle,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
-            topBarThirdPartyTrayEnabled, topBarTrayItemModes, topBarShowBatteryPercentage,
+            topBarThirdPartyTrayEnabled, topBarTrayItemModes, topBarTrayAutoHideEnabled,
+            topBarTrayRevealAnimation, topBarShowBatteryPercentage,
             topBarBrightnessOsdVisible, topBarCalendarHolidaysEnabled, topBarCalendarHolidayRegion,
             topBarMenuButtonIcon, topBarMenuButtonShowText,
             topBarMenuButtonText, controlCenterKeepOpen, controlCenterPinnedApps, panelItemModes, panelShowAll, controlCenterLayout, controlCenterItemModes, controlCenterShowAll, controlCenterMode, controlCenterCustom, controlCenterScale,
@@ -799,6 +807,10 @@ QtObject {
                 ? data.topBarPerformanceColor : defaultProfile.topBarPerformanceColor
             topBarThirdPartyTrayEnabled = typeof data.topBarThirdPartyTrayEnabled === "boolean"
                 ? data.topBarThirdPartyTrayEnabled : defaultProfile.topBarThirdPartyTrayEnabled
+            topBarTrayAutoHideEnabled = data.topBarTrayAutoHideEnabled === true
+            topBarTrayRevealAnimation = PunchiTrayAutoHidePolicy.validRevealAnimation(
+                data.topBarTrayRevealAnimation)
+                ? data.topBarTrayRevealAnimation : defaultProfile.topBarTrayRevealAnimation
             topBarTrayItemModes = PunchiTrayItems.valid(data.topBarTrayItemModes)
                 ? PunchiTrayItems.normalize(data.topBarTrayItemModes) : ({})
             const menuButtonIconMaximum = PunchiDefaultProfile.limits.menuButtonIconName.maximum

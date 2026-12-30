@@ -18,6 +18,7 @@ ItemDelegate {
     property bool reserveIconSlot: false
     property bool mutedOverride: false
     property bool showSeparator: true
+    property string toolTipText: ""
     signal activated(int index)
 
     readonly property bool hasIcon: root.iconSource.length > 0
@@ -117,6 +118,12 @@ ItemDelegate {
             opacity: root.mutedOverride ? 0.72 : 1.0
             Accessible.role: Accessible.Grouping
             Accessible.name: root.text
+            ToolTip.text: root.toolTipText
+            ToolTip.visible: root.toolTipText.length > 0 && (groupHover.hovered || groupBox.activeFocus)
+            HoverHandler {
+                id: groupHover
+                blocking: false
+            }
 
             RowLayout {
                 id: segmentRow

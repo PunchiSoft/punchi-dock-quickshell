@@ -1141,6 +1141,8 @@ TestCase {
         mouseClick(trayTab)
         compare(tabs.currentIndex, 1)
         verify(!topPage.visible && trayPage.visible && !controlPage.visible && !dashboardPage.visible)
+        verify(control(window, "trayBehaviorSettingsCard").visible)
+        verify(control(window, "topBarTrayAutoHidePreview").visible)
         verify(control(window, "systemTraySettingsCard").visible)
         verify(control(window, "controlCenterShowAll").visible)
         verify(control(window, "topBarTrayAppsCard").visible)

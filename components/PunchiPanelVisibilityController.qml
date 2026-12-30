@@ -20,6 +20,10 @@ QtObject {
     property bool previewOpen: false
     property bool keyboardFocused: false
     property bool configuring: false
+    // Verified critical desktop activity (such as an active screen recording,
+    // screen-cast, camera capture, or printer error) keeps an auto-hidden
+    // panel revealed without fabricating a popup until the last reason clears.
+    property bool criticalHold: false
     property bool reducedMotion: false
     property int transitionDuration: 100
     property int hideDelay: 500
@@ -34,7 +38,7 @@ QtObject {
     signal hiding()
     signal revealing()
     readonly property bool interacting: pointerInside || menuOpen || previewOpen
-        || keyboardFocused || configuring
+        || keyboardFocused || configuring || criticalHold
     property bool revealed: true
     property bool surfaceVisible: true
     // Set before revealed changes so the slide behavior picks the entry curve
