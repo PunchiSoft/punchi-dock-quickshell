@@ -292,7 +292,13 @@ edits:
 3. **Media**: active player chip with quick multi-player switching,
    capability-gated **Focus** button (`canRaise` with desktop-entry Wayland
    activation fallback to bring the playing application's window to the front,
-   tooltip `Bring <player> to front`), selectable artwork frame in **Settings → Panel →
+   tooltip `Bring <player> to front`), selectable player layout in **Settings →
+   Panel → Clock & Dashboard → Media** (`topBarClockMediaLayout`: **Classic**
+   stacked default or **Side artwork** placing the scaled artwork on the left
+   with metadata, spectrum aligned to the progress bar, wavy progress track and
+   transport controls stacked on the right, automatically falling back to
+   stacked on narrow balloons below `420 px`, accompanied by a static schematic
+   preview of the selected artwork, spectrum and controls), selectable artwork frame in **Settings → Panel →
    Clock & Dashboard** (**Default (rounded)**, **90s Cassette** with tape reels, or
    **2000s CD** spinning inside an un-rotated circular rim when playing, all
    clipped in a single analytic SDF pass via `Kirigami.ShadowedTexture` and
@@ -327,6 +333,10 @@ edits:
    bounded to 32 entries keyed by PipeWire `node.name` and preserved on
    uninstall) that restore automatically only when the exact matching stereo
    output is active without conflicts while unseen outputs start off and flat.
+   At 32 saved outputs, new devices cannot enable the EQ. Existing profiles
+   remain editable. Switching outputs stops the old filter before loading the
+   next profile. Boosts require matching volume feedback on both channels.
+   Removing the last conflicting EQ node restores the selected profile.
 4. **Desktops**: interactive horizontal workspace strip backed by KWin's
    `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)
    to switch, create and remove Plasma virtual desktops using proportional

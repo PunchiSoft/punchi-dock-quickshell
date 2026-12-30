@@ -18,18 +18,25 @@ Item {
     property bool active: true
     property bool reducedMotion: false
     property color centerCutoutColor: Kirigami.Theme.backgroundColor
+    property real scaleFactor: 1.0
 
     readonly property bool isCassette: root.artworkStyle === "cassette"
     readonly property bool isCd: root.artworkStyle === "cd"
     readonly property bool isRounded: !root.isCassette && !root.isCd
     readonly property bool hasArtwork: cover.status === Image.Ready
-    readonly property real discSize: Math.round(Kirigami.Units.gridUnit * 4.5)
+    readonly property real effectiveScale: Math.max(1.0, root.scaleFactor)
+    readonly property real cassetteScale: Math.min(root.effectiveScale, 1.3)
+    readonly property real discSize: Math.round(Kirigami.Units.gridUnit * 4.5 * root.effectiveScale)
     readonly property real stickerWidth: Math.round(root.width - Kirigami.Units.smallSpacing * 2)
     readonly property real stickerHeight: Math.round(root.height * 0.72)
 
     objectName: "clockMediaArtworkContainer"
-    implicitWidth: Math.round(Kirigami.Units.gridUnit * 6.2)
-    implicitHeight: Math.round(Kirigami.Units.gridUnit * 4.5)
+    implicitWidth: root.effectiveScale > 1.01
+        ? (root.isCassette ? Math.round(Kirigami.Units.gridUnit * 6.2 * root.cassetteScale) : root.discSize)
+        : Math.round(Kirigami.Units.gridUnit * 6.2)
+    implicitHeight: root.isCassette
+        ? Math.round(Kirigami.Units.gridUnit * 4.5 * root.cassetteScale)
+        : root.discSize
 
     component CassetteReel: Kirigami.ShadowedRectangle {
         id: reel

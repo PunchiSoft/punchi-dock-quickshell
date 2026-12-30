@@ -46,6 +46,22 @@ private slots:
             QStringLiteral("auto_null"), 2, QString()), QStringLiteral("dummy"));
     }
 
+    void conflictRemovalAndDummyOutput()
+    {
+        AudioEqualizerControl control;
+        control.setRegistryNames({QStringLiteral("easyeffects_sink"), QStringLiteral("jamesdsp_sink")});
+        QVERIFY(control.externalEqDetected());
+        control.setRegistryNames({QStringLiteral("jamesdsp_sink")});
+        QVERIFY(control.externalEqDetected());
+        control.setRegistryNames({QStringLiteral("punchi.dashboard.eq.input")});
+        QVERIFY(!control.externalEqDetected());
+        control.setTargetOutput(QStringLiteral("auto_null"), QString(), 2, QString());
+        QTRY_VERIFY(control.unavailableReason() != QStringLiteral("probing"));
+        QVERIFY(!control.available());
+        QVERIFY(!control.active());
+        QVERIFY(!control.headroomVerified());
+    }
+
     void gainClampingAndPreampMath()
     {
         QCOMPARE(AudioEqualizerControl::clampGainDb(20.0), 12.0);
@@ -67,6 +83,7 @@ private slots:
         const std::array<double, 6> powerful { 5.0, 3.5, 0.5, 1.5, 3.5, 4.5 };
         const QString args = AudioEqualizerControl::buildFilterChainArgs(
             QStringLiteral("alsa_output.\"injected\"\n"), powerful, 0.501187);
+        QCOMPARE(args.count(QStringLiteral("\"Gain\" = 0.0")), 6);
         QVERIFY(args.contains(QStringLiteral("filter.smart = true")));
         QVERIFY(args.contains(QStringLiteral("node.passive = true")));
         QVERIFY(args.contains(QStringLiteral("node.virtual = true")));

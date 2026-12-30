@@ -61,6 +61,7 @@ public:
                                      int channels,
                                      const QString &profileName);
     Q_INVOKABLE void refreshEnvironment();
+    Q_INVOKABLE void setRegistryNames(const QStringList &names);
 
     // Pure testable helpers (used by audio_equalizer_control_test).
     static bool isVirtualMachineMarker(const QString &value);
@@ -82,8 +83,9 @@ signals:
 private:
     void probeVirtualMachineAsync();
     void probeFilterChainModule();
-    void startMonitorRegistry();
-    void stopMonitorRegistry();
+    void failFilterChain();
+    void observeVolumes(float left, float right);
+    void writeParams(const std::array<double, BandCount> &gains, double linear, bool allowBoost);
     void reconcileFilterChain();
     void startFilterChain();
     void stopFilterChain();
@@ -103,6 +105,11 @@ private:
     bool m_enabled = false;
     bool m_active = false;
     bool m_headroomVerified = false;
+    bool m_filterFailed = false;
+    quint64 m_generation = 0;
+    double m_requestedVolume = -1;
+    std::array<double, BandCount> m_pendingGains {};
+    QTimer m_bindDeadline;
 
     QString m_unavailableReason;
     QString m_unsupportedModeLabel;

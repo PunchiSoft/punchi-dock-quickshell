@@ -18,11 +18,16 @@ ColumnLayout {
     property var audio: null
     property bool multicolorSpectrum: true
     property string artworkStyle: "rounded"
+    property string mediaLayout: "classic"
     property bool reducedMotion: false
 
     property var observedControl: null
     readonly property var currentPlayer: root.control ? root.control.player : null
     readonly property var currentTrack: root.control ? root.control.trackKey : null
+    readonly property bool hasPlayer: !!(root.control && root.control.available)
+    readonly property bool sideArtworkActive: root.mediaLayout === "sideArtwork"
+        && root.hasPlayer
+        && (root.width <= 0 || root.width >= 420)
     readonly property bool spectrumActive: !!(root.control && root.control.playing
         && root.spectrum && root.spectrum.available
         && root.spectrum.levels && root.spectrum.levels.length > 0)
@@ -100,21 +105,32 @@ ColumnLayout {
         padding: Kirigami.Units.mediumSpacing
         spacing: Kirigami.Units.smallSpacing
 
-        RowLayout {
+        GridLayout {
+            id: mediaCardGrid
+            objectName: "clockMediaCardGrid"
             Layout.fillWidth: true
-            spacing: Kirigami.Units.mediumSpacing
+            columns: 2
+            columnSpacing: Kirigami.Units.mediumSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
 
             PunchiTopBarMediaArtwork {
+                id: artworkView
                 artwork: root.control ? root.control.artwork : ""
                 album: root.control && root.control.album ? root.control.album : ""
                 artworkStyle: root.artworkStyle
+                scaleFactor: root.sideArtworkActive ? 1.5 : 1.0
                 playing: !!(root.control && root.control.playing)
                 active: root.visible
                 reducedMotion: root.reducedMotion
+                Layout.row: 0
+                Layout.column: 0
+                Layout.rowSpan: root.sideArtworkActive ? 2 : 1
                 Layout.alignment: Qt.AlignVCenter
             }
 
             ColumnLayout {
+                Layout.row: 0
+                Layout.column: 1
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 spacing: 4
@@ -313,7 +329,16 @@ ColumnLayout {
                     textFormat: Text.PlainText
                 }
             }
-        }
+
+            ColumnLayout {
+                id: mediaControlsColumn
+                objectName: "clockMediaControlsColumn"
+                Layout.row: 1
+                Layout.column: root.sideArtworkActive ? 1 : 0
+                Layout.columnSpan: root.sideArtworkActive ? 1 : 2
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                spacing: Kirigami.Units.smallSpacing
 
         RowLayout {
             Layout.fillWidth: true
@@ -569,6 +594,8 @@ ColumnLayout {
                     border.width: repeatButton.loopActive || repeatButton.visualFocus ? 1 : 0
                     border.color: Kirigami.Theme.highlightColor
                 }
+            }
+        }
             }
         }
     }

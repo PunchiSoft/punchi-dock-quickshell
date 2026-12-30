@@ -493,7 +493,9 @@ QtObject {
     readonly property LazyLoader equalizerLoader: LazyLoader {
         active: root.audioEqualizerNeeded
         component: Component {
-            PunchiAudioEqualizerAdapter {}
+            PunchiAudioEqualizerAdapter {
+                nodeNames: root.audioProvider ? root.audioProvider.playbackNodeNames : []
+            }
         }
     }
     readonly property LazyLoader trayLoader: LazyLoader {

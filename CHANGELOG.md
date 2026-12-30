@@ -11,6 +11,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add a selectable **Media player layout** (`topBarClockMediaLayout`: **Classic**
+  default or **Side artwork**) in **Settings → Panel → Clock & Dashboard →
+  Media** with a compact preview of the selected cover, spectrum and controls
+  (`PunchiTopBarMediaLayoutPreview`), reordering Dashboard → Media into a
+  left artwork column (preserving Rounded/CD 1:1 and Cassette landscape
+  aspect ratios) paired with metadata, progress-aligned PipeWire spectrum, wavy
+  progress track, and transport controls on the right (with narrow-balloon
+  `< 420 px` fallback and `es`/`de`/`pt_BR` translations).
 - Add a 6-band **Audio equalizer** to the Clock Balloon **Media** tab
   (`topBarClockMediaEqualizerEnabled`, shown collapsed by default and hideable
   from **Settings → Panel → Clock & Dashboard → Media**, with audio processing
@@ -1010,6 +1018,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   as the popup entries.
 
 ### Fixed
+
+- Stop the previous equalizer before switching playback devices, verify stereo
+  attenuation before applying boosts, and resume after external equalizers exit.
+  Reject dummy outputs and prevent unsaved activation beyond 32 device profiles.
 
 - Prevent a crash when windows change order while Punchi Radial is open.
   Keep sectors in their correct positions on later pages and show a pointing

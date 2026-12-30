@@ -24,6 +24,11 @@ PunchiSettingsCard {
         {value: "fahrenheit", text: qsTr("Fahrenheit (°F)")}
     ]
 
+    readonly property var mediaLayoutOptions: [
+        {value: "classic", text: qsTr("Classic")},
+        {value: "sideArtwork", text: qsTr("Side artwork")}
+    ]
+
     readonly property var mediaArtworkOptions: [
         {value: "rounded", text: qsTr("Default (rounded)")},
         {value: "cassette", text: qsTr("90s Cassette")},
@@ -221,7 +226,25 @@ PunchiSettingsCard {
 
     PunchiSettingsRow {
         Layout.fillWidth: true
+        text: qsTr("Media player layout")
+        ComboBox {
+            id: mediaLayoutCombo
+            objectName: "dashboardMediaLayout"
+            Accessible.name: qsTr("Media player layout")
+            model: root.mediaLayoutOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.mediaLayoutOptions,
+                root.settings.topBarClockMediaLayout)
+            onActivated: function(index) {
+                if (index >= 0 && index < root.mediaLayoutOptions.length)
+                    root.settings.topBarClockMediaLayout = root.mediaLayoutOptions[index].value
+            }
+        }
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
         text: qsTr("Media artwork style")
+        showSeparator: false
         ComboBox {
             id: mediaArtworkCombo
             objectName: "dashboardMediaArtworkStyle"
@@ -234,6 +257,23 @@ PunchiSettingsCard {
             }
         }
     }
+
+    PunchiTopBarMediaLayoutPreview {
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        mediaLayout: root.settings.topBarClockMediaLayout
+        artworkStyle: root.settings.topBarClockMediaArtworkStyle
+        layoutLabel: root.mediaLayoutOptions[root.optionIndex(root.mediaLayoutOptions,
+            root.settings.topBarClockMediaLayout)].text
+        artworkLabel: root.mediaArtworkOptions[root.optionIndex(root.mediaArtworkOptions,
+            root.settings.topBarClockMediaArtworkStyle)].text
+        spectrumEnabled: root.settings.topBarClockMediaSpectrumEnabled
+        spectrumMulticolor: root.settings.topBarClockMediaSpectrumMulticolor
+    }
+
+    PunchiSettingsSeparator { Layout.fillWidth: true }
 
     PunchiSettingsRow {
         Layout.fillWidth: true

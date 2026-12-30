@@ -18,6 +18,7 @@ ColumnLayout {
     property var audio: null
     property bool mediaSpectrumMulticolor: true
     property string mediaArtworkStyle: "rounded"
+    property string mediaLayout: "classic"
     property var telemetry: null
     property var desktops: null
     property var previewWindows: []
@@ -327,6 +328,7 @@ ColumnLayout {
             audio: root.audio
             multicolorSpectrum: root.mediaSpectrumMulticolor
             artworkStyle: root.mediaArtworkStyle
+            mediaLayout: root.mediaLayout
             reducedMotion: root.reducedMotion
         }
 

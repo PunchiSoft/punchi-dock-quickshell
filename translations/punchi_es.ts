@@ -952,6 +952,18 @@
             <translation>Multimedia</translation>
         </message>
         <message>
+            <source>Classic</source>
+            <translation>Clásico</translation>
+        </message>
+        <message>
+            <source>Side artwork</source>
+            <translation>Carátula lateral</translation>
+        </message>
+        <message>
+            <source>Media player layout</source>
+            <translation>Diseño del reproductor multimedia</translation>
+        </message>
+        <message>
             <location line="+10" />
             <location line="+3" />
             <source>Media artwork style</source>
@@ -8247,6 +8259,13 @@
         <message>
             <source>Applies to %1. Switching the media player does not change the audio output.</source>
             <translation>Se aplica a %1. Cambiar de reproductor no cambia la salida de audio.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarMediaLayoutPreview</name>
+        <message>
+            <source>Preview</source>
+            <translation>Vista previa</translation>
         </message>
     </context>
 </TS>
