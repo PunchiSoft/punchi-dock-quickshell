@@ -89,7 +89,7 @@ function classifyTrayItem(modesMap, item, autoHideEnabled) {
         return "overflow"
 
     if (PunchiTrayItems.isPassiveStatus(status))
-        return "overflow"
+        return autoHideEnabled === true ? "expandable" : "overflow"
 
     // Ordinary NeedsAttention temporarily promotes an eligible automatic item
     // without expanding the group or holding an auto-hidden panel open.

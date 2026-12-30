@@ -683,13 +683,14 @@ notifications and polkit untouched.
   partitions admitted apps using saved per-application policies
   (`topBarTrayItemModes` in `PunchiShellSettings`, configured under
   **Settings → Panel → System tray → Third-party applications**):
-  - **Automatic** (default): shown in the top bar while `Active` or
-    `NeedsAttention`, and tucked into the hidden-icons overflow popup while
-    `Passive`.
+  - **Automatic** (default): with accordion mode enabled, both `Active` and
+    `Passive` apps appear in the expandable group. Without it, active apps
+    stay on the bar and passive apps move to the hidden-icons popup.
+    `NeedsAttention` temporarily promotes automatic apps to the fixed bar.
   - **Always show**: pinned to the top bar even while `Passive`.
   - **Always hidden**: kept inside the hidden-icons overflow popup; if a hidden
     item enters `NeedsAttention`, the chevron displays an accent indicator dot.
-- When one or more tray items are hidden or `Passive`, an overflow chevron
+- When one or more tray items belong in the hidden-icons popup, an overflow chevron
   button (`topBarTrayOverflowButton`) appears beside the tray strip. Clicking it
   opens a lazy-loaded `PunchiTopBarPopup` (`topBarTrayOverflowPopup`) listing
   those apps with full left-click activation, middle-click `SecondaryActivate`,
