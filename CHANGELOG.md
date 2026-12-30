@@ -504,6 +504,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Changed
 
+- Simplify `PunchiColorModeControl` in **Settings → Panel → Clock & Dashboard**
+  by removing the redundant color preset dropdown next to the clickable
+  circular swatch, keeping a compact clear-color button for power-profile rows
+  and a subtle hex readout for the custom equalizer color.
 - Stabilize `folder_container`'s fan emphasis test, isolate `XDG_CONFIG_DIRS`
   in `run-isolated.py`, wrap the private-bus C++ tests with `run-isolated.py`,
   add `folder_container` to the nightly stability workflow, narrow CI

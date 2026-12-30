@@ -24,14 +24,6 @@ PunchiSettingsCard {
         {value: "fahrenheit", text: qsTr("Fahrenheit (°F)")}
     ]
 
-    readonly property var profileColorOptions: [
-        {value: "normal", text: qsTr("Normal")},
-        {value: "blue", text: qsTr("Blue")},
-        {value: "red", text: qsTr("Red")},
-        {value: "amber", text: qsTr("Amber")},
-        {value: "green", text: qsTr("Green")}
-    ]
-
     readonly property var mediaArtworkOptions: [
         {value: "rounded", text: qsTr("Default (rounded)")},
         {value: "cassette", text: qsTr("90s Cassette")},
@@ -43,13 +35,6 @@ PunchiSettingsCard {
         {value: "plasma", text: qsTr("Plasma theme")},
         {value: "level", text: qsTr("Solid by level")},
         {value: "custom", text: qsTr("Custom color")}
-    ]
-
-    readonly property var eqCustomColorPresets: [
-        {value: "#3daee9", text: qsTr("Blue")},
-        {value: "#27ae60", text: qsTr("Green")},
-        {value: "#f67400", text: qsTr("Amber")},
-        {value: "#da4453", text: qsTr("Red")}
     ]
 
     property var equalizerProbe: null
@@ -210,10 +195,11 @@ PunchiSettingsCard {
             PunchiColorModeControl {
                 colorValue: colorRow.currentColorId
                 label: colorRow.modelData.label
-                presetOptions: root.profileColorOptions
                 buttonObjectName: colorRow.modelData.obj + "Swatch"
-                comboObjectName: colorRow.modelData.obj
+                clearObjectName: colorRow.modelData.obj + "Clear"
+                dialogObjectName: colorRow.modelData.obj + "Dialog"
                 tinted: colorRow.colorTinted
+                allowClear: true
                 swatchColor: PowerProfileColors.resolveThemeColor(colorRow.currentColorId, Kirigami.Theme)
                 enabled: colorRow.enabled
                 onColorSelected: function(value) {
@@ -350,10 +336,10 @@ PunchiSettingsCard {
         PunchiColorModeControl {
             colorValue: root.settings.topBarMediaEqCustomColor
             label: qsTr("Custom equalizer color")
-            presetOptions: root.eqCustomColorPresets
             buttonObjectName: "topBarMediaEqCustomColorSwatch"
-            comboObjectName: "topBarMediaEqCustomColor"
+            dialogObjectName: "topBarMediaEqCustomColorDialog"
             tinted: true
+            showHexCode: true
             swatchColor: root.settings.topBarMediaEqCustomColor
             onColorSelected: function(value) {
                 if (/^#[0-9a-fA-F]{6}$/.test(value))

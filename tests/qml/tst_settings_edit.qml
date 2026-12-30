@@ -1172,25 +1172,26 @@ TestCase {
         const mediaPill = control(window, "topBarClockShowMediaPill")
         const weatherUnit = control(window, "topBarWeatherUnit")
         const colorEnabled = control(window, "dashboardPowerProfileColorEnabled")
-        const saverColor = control(window, "dashboardPowerSaverColor")
         const saverColorSwatch = control(window, "dashboardPowerSaverColorSwatch")
-        const perfColor = control(window, "dashboardPerformanceColor")
+        const saverColorClear = control(window, "dashboardPowerSaverColorClear")
+        const perfColorSwatch = control(window, "dashboardPerformanceColorSwatch")
         const mediaArtworkStyle = control(window, "dashboardMediaArtworkStyle")
         verify(weatherPill !== null && cpuPill !== null && mediaPill !== null
             && weatherUnit !== null && colorEnabled !== null
-            && saverColor !== null && saverColorSwatch !== null
-            && perfColor !== null && mediaArtworkStyle !== null)
-        compare(saverColor.count, 6)
+            && saverColorSwatch !== null && saverColorClear !== null
+            && perfColorSwatch !== null && mediaArtworkStyle !== null)
+        verify(saverColorClear.visible)
         weatherPill.toggle()
         weatherUnit.activated(1)
-        saverColor.activated(4)
+        saverColorClear.clicked()
         mediaArtworkStyle.activated(1)
         compare(view.settings.topBarClockShowWeatherPill, true)
         compare(view.settings.topBarWeatherUnit, "celsius")
-        compare(view.settings.topBarPowerSaverColor, "green")
+        compare(view.settings.topBarPowerSaverColor, "normal")
+        verify(!saverColorClear.visible)
         compare(view.settings.topBarClockMediaArtworkStyle, "cassette")
         view.settings.topBarPowerSaverColor = "#12ab34"
-        tryCompare(saverColor, "currentIndex", 5)
+        tryCompare(saverColorClear, "visible", true)
         compare(view.settings.topBarPowerSaverColor, "#12ab34")
 
         // Keyboard Left arrow steps back through Control centre and System tray to Top panel.

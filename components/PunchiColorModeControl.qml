@@ -7,30 +7,28 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 // Reusable color selector pairing a clickable circular swatch (opening the
-// native ColorDialog directly) with a ComboBox of preset tokens plus Custom.
+// native ColorDialog directly) with an optional clear-to-default action when
+// the setting supports an untinted "normal" state.
 RowLayout {
     id: root
     property string colorValue: "normal"
     property string label: ""
-    property var presetOptions: []
     property string buttonObjectName: ""
-    property string comboObjectName: ""
+    property string clearObjectName: ""
+    property string dialogObjectName: ""
     property color swatchColor: Kirigami.Theme.textColor
     property bool tinted: false
+    property bool allowClear: false
+    property string clearValue: "normal"
+    property bool showHexCode: false
 
     signal colorSelected(string value)
 
     readonly property bool customSelected: /^#[0-9a-fA-F]{6}$/.test(root.colorValue)
-    readonly property int selectedComboIndex: {
-        for (let i = 0; i < root.presetOptions.length; ++i) {
-            if (root.presetOptions[i].value === root.colorValue) return i
-        }
-        return root.customSelected ? root.presetOptions.length : 0
-    }
-    readonly property var comboModel: root.presetOptions.map(option => option.text)
-        .concat([qsTr("Custom")])
     readonly property string swatchAccessibleName: root.label.length > 0
         ? qsTr("Choose color for %1").arg(root.label) : qsTr("Choose color")
+    readonly property string clearAccessibleName: root.label.length > 0
+        ? qsTr("Clear color for %1").arg(root.label) : qsTr("Clear color")
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -44,6 +42,36 @@ RowLayout {
         if (!root.enabled) return
         colorDialog.selectedColor = root.tinted ? root.swatchColor : Kirigami.Theme.highlightColor
         colorDialog.open()
+    }
+
+    Label {
+        visible: root.showHexCode && root.customSelected
+        text: root.colorValue.toUpperCase()
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+        textFormat: Text.PlainText
+        Layout.alignment: Qt.AlignVCenter
+    }
+
+    ToolButton {
+        id: clearButton
+        objectName: root.clearObjectName
+        visible: root.allowClear && root.tinted
+        enabled: root.enabled
+        Layout.alignment: Qt.AlignVCenter
+        icon.name: "edit-clear-symbolic"
+        icon.width: Kirigami.Units.iconSizes.small
+        icon.height: Kirigami.Units.iconSizes.small
+        PunchiPointerCursor {}
+        Accessible.name: root.clearAccessibleName
+        onClicked: root.colorSelected(root.clearValue)
+        PunchiBalloonTooltip {
+            objectName: root.clearObjectName.length > 0 ? root.clearObjectName + "Tooltip" : ""
+            targetItem: clearButton
+            text: root.clearAccessibleName
+            textFormat: Text.PlainText
+            visible: clearButton.hovered && !clearButton.pressed && clearButton.enabled
+        }
     }
 
     RoundButton {
@@ -89,30 +117,10 @@ RowLayout {
         }
     }
 
-    ComboBox {
-        id: modeCombo
-        objectName: root.comboObjectName
-        PunchiPointerCursor {}
-        Accessible.name: root.label
-        enabled: root.enabled
-        model: root.comboModel
-        currentIndex: root.selectedComboIndex
-        onActivated: function(selectedIndex) {
-            if (selectedIndex >= 0 && selectedIndex < root.presetOptions.length) {
-                root.colorSelected(root.presetOptions[selectedIndex].value)
-            } else {
-                root.openDialog()
-            }
-        }
-    }
-
     ColorDialog {
         id: colorDialog
-        objectName: root.comboObjectName.length > 0 ? root.comboObjectName + "Dialog" : ""
+        objectName: root.dialogObjectName.length > 0 ? root.dialogObjectName : ""
         title: root.label.length > 0 ? root.label : qsTr("Choose color")
         onAccepted: root.colorSelected(root.toHexRgb(colorDialog.selectedColor))
-        onRejected: modeCombo.currentIndex = root.selectedComboIndex
     }
-
-    onSelectedComboIndexChanged: modeCombo.currentIndex = root.selectedComboIndex
 }
