@@ -3024,4 +3024,31 @@ TestCase {
         const mediaTabItem = findChild(balloon, "clockMediaTab")
         verify(findChild(mediaTabItem, "clockMediaSettingsButton") === null)
     }
+
+    function test_tabBarLabelsAreCenteredAndEqualWidth() {
+        const balloon = createTemporaryObject(balloonComponent, test, { width: 620 })
+        verify(balloon !== null)
+        verify(waitForRendering(balloon))
+
+        const tabIds = [
+            "clockBalloonTab-dashboard",
+            "clockBalloonTab-performance",
+            "clockBalloonTab-media",
+            "clockBalloonTab-desktops"
+        ]
+        const widths = []
+        for (let i = 0; i < tabIds.length; ++i) {
+            const btn = findChild(balloon, tabIds[i])
+            const lbl = findChild(btn, tabIds[i] + "-label")
+            verify(btn !== null && lbl !== null)
+            widths.push(btn.width)
+            const lblPos = lbl.mapToItem(btn, 0, 0)
+            const lblCenter = lblPos.x + lbl.width / 2
+            const btnCenter = btn.width / 2
+            verify(Math.abs(lblCenter - btnCenter) <= 1.5)
+        }
+        const minW = Math.min.apply(null, widths)
+        const maxW = Math.max.apply(null, widths)
+        verify(maxW - minW <= 2)
+    }
 }
