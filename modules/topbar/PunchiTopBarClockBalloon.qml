@@ -14,6 +14,8 @@ ColumnLayout {
     property var hostInfo: null
     property var media: null
     property var spectrum: null
+    property var equalizer: null
+    property var audio: null
     property bool mediaSpectrumMulticolor: true
     property string mediaArtworkStyle: "rounded"
     property var telemetry: null
@@ -321,6 +323,8 @@ ColumnLayout {
             visible: root.currentTab === 2
             control: root.media
             spectrum: root.spectrum
+            equalizer: root.equalizer
+            audio: root.audio
             multicolorSpectrum: root.mediaSpectrumMulticolor
             artworkStyle: root.mediaArtworkStyle
             reducedMotion: root.reducedMotion

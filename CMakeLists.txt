@@ -104,6 +104,7 @@ qt_add_qml_module(punchikde
         adapters/kde/native/media/spectrumanalyzer.h adapters/kde/native/media/spectrumanalyzer.cpp
         adapters/kde/native/media/pipewireaudiobackend.h adapters/kde/native/media/pipewireaudiobackend.cpp
         adapters/kde/native/media/audiospectrumcontrol.h adapters/kde/native/media/audiospectrumcontrol.cpp
+        adapters/kde/native/media/audioequalizercontrol.h adapters/kde/native/media/audioequalizercontrol.cpp
         adapters/kde/native/notifications/notificationhistorylauncher.h adapters/kde/native/notifications/notificationhistorylauncher.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
         adapters/kde/native/notifications/notificationfallbackserver.h adapters/kde/native/notifications/notificationfallbackserver.cpp
@@ -508,6 +509,18 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:holiday_provider_test>)
     set_tests_properties(holiday_provider PROPERTIES TIMEOUT 45)
+    add_executable(audio_equalizer_control_test tests/audio_equalizer_control_test.cpp
+        adapters/kde/native/media/audioequalizercontrol.cpp)
+    target_include_directories(audio_equalizer_control_test PRIVATE ${CMAKE_SOURCE_DIR} ${PUNCHI_NATIVE_INCLUDE_DIRS})
+    target_link_libraries(audio_equalizer_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
+    if(PipeWire_FOUND)
+        target_compile_definitions(audio_equalizer_control_test PRIVATE PUNCHI_HAS_PIPEWIRE)
+        target_link_libraries(audio_equalizer_control_test PRIVATE PkgConfig::PipeWire)
+    endif()
+    add_test(NAME audio_equalizer_control COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:audio_equalizer_control_test>)
+    set_tests_properties(audio_equalizer_control PROPERTIES TIMEOUT 30)
     add_executable(kde_tool_launcher_test tests/kde_tool_launcher_test.cpp
         adapters/kde/native/desktop/kdetoollauncher.cpp)
     target_include_directories(kde_tool_launcher_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -887,6 +900,7 @@ if(BUILD_TESTING)
         telemetry_parser
         weather_parser
         spectrum_analyzer
+        audio_equalizer_control
         system_tray_host
         storage_control
         energy_control

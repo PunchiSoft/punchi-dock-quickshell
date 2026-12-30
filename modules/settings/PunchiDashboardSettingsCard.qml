@@ -38,6 +38,30 @@ PunchiSettingsCard {
         {value: "cd", text: qsTr("2000s CD")}
     ]
 
+    readonly property var eqColorModeOptions: [
+        {value: "gradient", text: qsTr("Continuous gradient")},
+        {value: "plasma", text: qsTr("Plasma theme")},
+        {value: "level", text: qsTr("Solid by level")},
+        {value: "custom", text: qsTr("Custom color")}
+    ]
+
+    readonly property var eqCustomColorPresets: [
+        {value: "#3daee9", text: qsTr("Blue")},
+        {value: "#27ae60", text: qsTr("Green")},
+        {value: "#f67400", text: qsTr("Amber")},
+        {value: "#da4453", text: qsTr("Red")}
+    ]
+
+    property var equalizerProbe: null
+    readonly property PunchiAudioEqualizerProbeService defaultEqualizerProbe: PunchiAudioEqualizerProbeService {}
+    readonly property var effectiveEqualizerProbe: root.equalizerProbe !== null
+        ? root.equalizerProbe : root.defaultEqualizerProbe
+    readonly property bool equalizerVmBlocked: !!(root.effectiveEqualizerProbe && root.effectiveEqualizerProbe.virtualMachine)
+    readonly property bool equalizerUnavailable: !!(root.effectiveEqualizerProbe
+        && (root.effectiveEqualizerProbe.unavailableReason === "virtual-machine"
+            || root.effectiveEqualizerProbe.unavailableReason === "no-pipewire"
+            || root.effectiveEqualizerProbe.unavailableReason === "no-filter-chain"))
+
     readonly property PunchiHolidayService holidayService: PunchiHolidayService {
         enabled: root.settings.topBarCalendarHolidaysEnabled
         regionSetting: root.settings.topBarCalendarHolidayRegion
@@ -260,5 +284,81 @@ PunchiSettingsCard {
         color: Kirigami.Theme.disabledTextColor
         wrapMode: Text.WordWrap
         textFormat: Text.PlainText
+    }
+
+    PunchiSettingsSeparator { Layout.fillWidth: true }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        text: qsTr("Show equalizer in Media tab")
+        showSeparator: root.settings.topBarClockMediaEqualizerEnabled && !root.equalizerUnavailable
+        enabled: !root.equalizerUnavailable
+        Switch {
+            id: mediaEqSwitch
+            objectName: "topBarClockMediaEqualizerEnabled"
+            Accessible.name: qsTr("Show equalizer in Media tab")
+            enabled: !root.equalizerUnavailable
+            checked: !root.equalizerUnavailable && root.settings.topBarClockMediaEqualizerEnabled
+            onToggled: root.settings.topBarClockMediaEqualizerEnabled = checked
+        }
+    }
+
+    Label {
+        id: mediaEqUnavailableNotice
+        objectName: "topBarClockMediaEqualizerNotice"
+        visible: root.equalizerUnavailable
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        text: root.equalizerVmBlocked
+            ? qsTr("The equalizer is not available in virtual machines.")
+            : qsTr("Your system's audio setup does not support the equalizer.")
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        visible: !root.equalizerUnavailable && root.settings.topBarClockMediaEqualizerEnabled
+        text: qsTr("Equalizer color style")
+        showSeparator: root.settings.topBarMediaEqColorMode === "custom"
+        ComboBox {
+            id: eqColorModeCombo
+            objectName: "topBarMediaEqColorMode"
+            Accessible.name: qsTr("Equalizer color style")
+            model: root.eqColorModeOptions.map(option => option.text)
+            currentIndex: root.optionIndex(root.eqColorModeOptions, root.settings.topBarMediaEqColorMode)
+            onActivated: function(index) {
+                if (index >= 0 && index < root.eqColorModeOptions.length)
+                    root.settings.topBarMediaEqColorMode = root.eqColorModeOptions[index].value
+            }
+        }
+    }
+
+    PunchiSettingsRow {
+        Layout.fillWidth: true
+        visible: !root.equalizerUnavailable
+            && root.settings.topBarClockMediaEqualizerEnabled
+            && root.settings.topBarMediaEqColorMode === "custom"
+        text: qsTr("Custom equalizer color")
+        showSeparator: false
+        PunchiColorModeControl {
+            colorValue: root.settings.topBarMediaEqCustomColor
+            label: qsTr("Custom equalizer color")
+            presetOptions: root.eqCustomColorPresets
+            buttonObjectName: "topBarMediaEqCustomColorSwatch"
+            comboObjectName: "topBarMediaEqCustomColor"
+            tinted: true
+            swatchColor: root.settings.topBarMediaEqCustomColor
+            onColorSelected: function(value) {
+                if (/^#[0-9a-fA-F]{6}$/.test(value))
+                    root.settings.topBarMediaEqCustomColor = value.toLowerCase()
+            }
+        }
     }
 }

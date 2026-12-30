@@ -18,11 +18,23 @@ QtObject {
     readonly property bool ready: root.available && root.sink !== null
         && root.sink.ready && root.sink.audio !== null
     readonly property string nodeId: root.ready ? String(root.sink.id) : ""
+    readonly property string nodeName: root.ready ? String(root.sink.name || "") : ""
     readonly property string description: root.ready
         ? String(root.sink.description || root.sink.nickname || root.sink.name || "") : ""
     readonly property real volume: root.ready ? Number(root.sink.audio.volume) : 0
     readonly property bool muted: root.ready ? root.sink.audio.muted === true : false
     readonly property var nodeProperties: root.ready && root.sink.properties ? root.sink.properties : ({})
+    readonly property int channelCount: {
+        if (!root.ready) return 0
+        const ch = Number(root.nodeProperties["audio.channels"] || 0)
+        if (ch > 0) return ch
+        return root.sink.audio && root.sink.audio.volumes ? root.sink.audio.volumes.length : 2
+    }
+    readonly property string profileName: String(
+        root.nodeProperties["api.bluez5.profile"]
+        || root.nodeProperties["device.profile.name"]
+        || root.nodeProperties["device.profile.description"]
+        || "")
     readonly property string formFactor: String(root.nodeProperties["device.form-factor"] || "").toLowerCase()
     readonly property string deviceIconName: String(root.nodeProperties["device.icon-name"] || "")
     signal changed()

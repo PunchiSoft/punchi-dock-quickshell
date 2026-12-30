@@ -307,7 +307,26 @@ edits:
    enabled, using a multicolor Plasma-theme frequency gradient by default (or
    monochrome accent in **Settings → Panel → Clock & Dashboard**). **Settings → Panel →
    Clock & Dashboard** notes alongside the spectrum toggles that the PipeWire monitor is
-   read-only and does not activate any physical microphone.
+   read-only and does not activate any physical microphone. An optional
+   6-band playback **Audio equalizer** (`topBarClockMediaEqualizerEnabled`,
+   shown by default in **Settings → Panel → Clock & Dashboard → Media** as a
+   collapsed section below the player with audio processing off until switched
+   on in one click) processes the active stereo
+   PipeWire playback output in-process via `libpipewire-module-filter-chain`
+   (`filter.smart = true`, `node.passive = true`) without replacing the user's
+   default sink or writing files to `~/.config/pipewire/`. It provides 6
+   cleanly spaced bands (`60 Hz`, `170 Hz`, `400 Hz`, `1 kHz`, `3.5 kHz`,
+   `10 kHz`, `-12.0` to `+12.0 dB` in `0.5 dB` steps), 7 presets (**Flat**,
+   **Powerful**, **Bass Boost**, **Vocal**, **Rock**, **Soft**, **Custom**),
+   automatic negative preamp headroom (`SPA_PROP_channelVolumes` on the EQ
+   input node, with a cut-only safety clamp if unverified), 4 configurable
+   slider color styles (`topBarMediaEqColorMode`: **Continuous gradient**
+   default, **Plasma theme**, **Solid by level**, and **Custom color** via
+   `topBarMediaEqCustomColor`), wheel (`±0.5 dB`) and double-click/middle-click
+   single-band reset, and per-output saved profiles (`topBarMediaEqProfiles`,
+   bounded to 32 entries keyed by PipeWire `node.name` and preserved on
+   uninstall) that restore automatically only when the exact matching stereo
+   output is active without conflicts while unseen outputs start off and flat.
 4. **Desktops**: interactive horizontal workspace strip backed by KWin's
    `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)
    to switch, create and remove Plasma virtual desktops using proportional
@@ -536,6 +555,20 @@ the KDE pairing wizard.
 - Brightness comes from PowerDevil; Punchi never writes `/sys/class/backlight`.
   An external display appears only when PowerDevil reports a controllable range
   for it, and a session without PowerDevil disables the row.
+- The **Audio equalizer (6 bands)** requires PipeWire with
+  `libpipewire-module-filter-chain` and WirePlumber smart-filter routing on
+  bare-metal Linux. In virtual machines (detected via
+  `org.freedesktop.systemd1.Manager.Virtualization` and DMI fallback) or
+  unsupported audio setups, the switch in **Settings → Panel → Clock &
+  Dashboard** stays visible and disabled with an explanatory notice, and the
+  Media tab stays clean. On Bluetooth headsets switching from A2DP stereo to
+  HFP/HSP call mode, or on mono, multi-channel surround, IEC958 passthrough, or
+  when an external equalizer (such as EasyEffects or JamesDSP) is already
+  active, Punchi pauses or blocks its own equalizer cleanly with an inline
+  notice without altering third-party configuration. Quantitative 48 kHz
+  post-EQ routing and headroom math were verified on an isolated PipeWire null
+  sink; live Bluetooth A2DP/HFP listening and multi-device hardware switching
+  remain manual session checks.
 - Physical USB removal, real Bluetooth pairing, live `StatusNotifierItem`
   apps, live NetworkManager WPA joins, live PipeWire app-name attribution and
   a physical audio-device swap are not automated by the headless test suite (they
