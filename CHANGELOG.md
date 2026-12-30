@@ -1019,6 +1019,9 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Keep automatic background tray apps such as Spotify in the accordion with
+  active apps, preserving explicit pin and hide choices.
+
 - Stop the previous equalizer before switching playback devices, verify stereo
   attenuation before applying boosts, and resume after external equalizers exit.
   Reject dummy outputs and prevent unsaved activation beyond 32 device profiles.

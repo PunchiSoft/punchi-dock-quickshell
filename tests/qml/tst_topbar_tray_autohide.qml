@@ -248,6 +248,28 @@ TestCase {
         verify(capScaled.maxRevealedWidth < capFullHd.maxRevealedWidth)
     }
 
+    function test_passiveAppFollowsAccordionWithoutOverflowDuplicate() {
+        const model = createTemporaryObject(trayFixtureModel, test)
+        model.allItems.set(1, { itemId: "spotify", title: "Spotify", toolTipTitle: "Spotify", status: "Passive" })
+        const strip = createTemporaryObject(fixedTrayStripFixture, test, {
+            tray: model, filterMode: "expandable", showOverflowButton: false
+        })
+        const overflow = createTemporaryObject(overflowContentFixture, test, {tray: model})
+        const row = findChild(overflow, "topBarTrayHiddenRow-spotify")
+        verify(row !== null)
+        tryCompare(strip, "visibleCount", 1)
+        verify(strip.buttonForKey(":1.20/SNI") !== null)
+        verify(!row.visible)
+        model.allItems.setProperty(1, "status", "Active")
+        compare(strip.visibleCount, 1)
+        model.allItems.setProperty(1, "status", "Passive")
+        compare(strip.visibleCount, 1)
+        strip.autoHideEnabled = false
+        overflow.autoHideEnabled = false
+        tryCompare(strip, "visibleCount", 0)
+        verify(row.visible)
+    }
+
     function test_trayStripSafeDispatchAndCriticalNoOverflowDuplicate() {
         const model = createTemporaryObject(trayFixtureModel, test)
         const strip = createTemporaryObject(fixedTrayStripFixture, test)
@@ -599,8 +621,10 @@ TestCase {
         compare(Policy.classifyTrayItem({ discord: "shown" }, discord, true), "fixed")
         // Always hidden stays in overflow even when auto-hide is ON.
         compare(Policy.classifyTrayItem({ discord: "hidden" }, discord, true), "overflow")
-        // Passive stays in overflow when auto.
-        compare(Policy.classifyTrayItem({}, steamPassive, true), "overflow")
+        // Background apps follow the accordion unless explicitly pinned or hidden.
+        compare(Policy.classifyTrayItem({}, steamPassive, true), "expandable")
+        compare(Policy.classifyTrayItem({ steam: "hidden" }, steamPassive, true), "overflow")
+        compare(Policy.classifyTrayItem({ steam: "shown" }, steamPassive, true), "fixed")
 
         // Ordinary NeedsAttention promotes eligible auto item to fixed,
         // without overriding Always hidden.
