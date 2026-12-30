@@ -368,6 +368,18 @@ LayoutName` independently from `KWinMinimizeEffectController`:
   (`0600`, atomic `QSaveFile`, `original`/`written`/`pending` crash recovery).
   The destructor never reverts `kwinrc`; recovery runs only on explicit disable
   or uninstall via `punchi-window-state --restore-radial-switcher`.
+- During restore, `pending` holds the exact target, including an absent key or
+  fallback. If a blocking reconfiguration request fails, uninstall retains the
+  package and record. A retry with the same target resends the request without
+  rewriting the key. A different external selection takes precedence. When
+  KWin is offline, the saved layout applies on the next startup. A successful
+  D-Bus request does not confirm that KWin has displayed the new layout.
+- Both installers check the Radial UI against `kwin/radial-ui.sha256`. The
+  controller embeds that manifest and verifies the installed files before
+  activation without executing installed QML or launching a linter. This
+  detects missing files, local edits and version mismatches. It cannot verify
+  availability of the host's QML modules. Other switchers use their own
+  package metadata and are outside this file check.
 - Visual preferences are projected to
   `${XDG_CONFIG_HOME:-$HOME/.config}/punchi-dock-quickshell/radial-switcher.conf`
   (`0600`, `[Radial]`, `version=1`) so KWin reads updates on the next `Alt+Tab`

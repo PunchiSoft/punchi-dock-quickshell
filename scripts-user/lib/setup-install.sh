@@ -401,104 +401,7 @@ punchi_radial_marker_name() {
 
 punchi_validate_radial_source() {
     local src="${1:?radial source directory is required}"
-    local meta="$src/metadata.json"
-    local main_qml="$src/contents/ui/main.qml"
-    local rel=""
-    local required_files=(
-        "metadata.json"
-        "contents/ui/main.qml"
-        "contents/ui/RadialSurface.qml"
-        "contents/ui/RadialFallback.qml"
-        "contents/ui/RadialPageLayer.qml"
-        "contents/ui/RadialCloseButton.qml"
-        "contents/ui/RadialSectorMotion.qml"
-        "contents/ui/RadialGeometry.js"
-        "contents/ui/RadialMotion.js"
-        "contents/ui/RadialPreferences.js"
-        "contents/ui/RadialStrings.js"
-        "contents/ui/RadialDecoration.js"
-    )
-
-    [[ -d "$src" && ! -L "$src" ]] || return 1
-    for rel in "${required_files[@]}"; do
-        [[ -f "$src/$rel" && ! -L "$src/$rel" && -s "$src/$rel" ]] || return 1
-    done
-
-    if command -v python3 >/dev/null 2>&1; then
-        python3 - "$src" <<'PY' || return 1
-import json, pathlib, sys
-
-src = pathlib.Path(sys.argv[1])
-meta = json.load(open(src / "metadata.json", encoding="utf-8"))
-assert meta.get("KPackageStructure") == "KWin/WindowSwitcher"
-assert meta.get("KPlugin", {}).get("Id") == "punchi_radial"
-
-main_text = (src / "contents/ui/main.qml").read_text(encoding="utf-8")
-assert "org.kde.kwin" in main_text and "TabBoxSwitcher" in main_text
-
-def check_balanced(text: str) -> bool:
-    stack = []
-    pairs = {"}": "{", ")": "(", "]": "["}
-    i, n = 0, len(text)
-    in_str = None
-    in_line_cmt = False
-    in_block_cmt = False
-    saw_brace = False
-    while i < n:
-        ch = text[i]
-        nxt = text[i + 1] if i + 1 < n else ""
-        if in_line_cmt:
-            if ch == "\n":
-                in_line_cmt = False
-            i += 1
-            continue
-        if in_block_cmt:
-            if ch == "*" and nxt == "/":
-                in_block_cmt = False
-                i += 2
-            else:
-                i += 1
-            continue
-        if in_str:
-            if ch == "\\":
-                i += 2
-                continue
-            if ch == in_str:
-                in_str = None
-            i += 1
-            continue
-        if ch == "/" and nxt == "/":
-            in_line_cmt = True
-            i += 2
-            continue
-        if ch == "/" and nxt == "*":
-            in_block_cmt = True
-            i += 2
-            continue
-        if ch in ("'", '"', "`"):
-            in_str = ch
-            i += 1
-            continue
-        if ch in "{([":
-            if ch == "{":
-                saw_brace = True
-            stack.append(ch)
-        elif ch in "})]":
-            if not stack or stack[-1] != pairs[ch]:
-                return False
-            stack.pop()
-        i += 1
-    return not stack and in_str is None and not in_block_cmt and saw_brace
-
-for path in sorted((src / "contents/ui").iterdir()):
-    if path.suffix not in (".qml", ".js"):
-        continue
-    text = path.read_text(encoding="utf-8")
-    assert "Punchi.Kde" not in text and "Quickshell" not in text
-    assert '"../' not in text and "'../" not in text
-    assert check_balanced(text), f"unbalanced syntax in {path.name}"
-PY
-    fi
+    cmake "-DRADIAL_SOURCE=$src" -P "$punchi_project_root/kwin/validate-radial.cmake" || return 1
 
     local qmllint_bin=""
     if command -v qmllint-qt6 >/dev/null 2>&1; then
@@ -507,11 +410,7 @@ PY
         qmllint_bin="qmllint"
     fi
     if [[ -n "$qmllint_bin" ]]; then
-        local lint_out=""
-        lint_out="$("$qmllint_bin" "$main_qml" 2>&1 || true)"
-        if printf '%s\n' "$lint_out" | grep -q '^Error:'; then
-            return 1
-        fi
+        "$qmllint_bin" "$src/contents/ui/main.qml" >/dev/null 2>&1 || return 1
         "$qmllint_bin" --max-warnings 0 \
             "$src/contents/ui/RadialCloseButton.qml" \
             "$src/contents/ui/RadialPageLayer.qml" \
@@ -602,15 +501,25 @@ punchi_uninstall_radial_switcher() {
     local config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
     local kwinrc="$config_home/kwinrc"
     local pref_file="$config_home/punchi-dock-quickshell/radial-switcher.conf"
+    local record="${XDG_STATE_HOME:-$HOME/.local/state}/punchi-dock-quickshell/radial-switcher-ownership.json"
 
     dest="$(punchi_radial_install_dir 2>/dev/null || true)"
     marker="$(punchi_radial_marker_name)"
 
     if backend="$(punchi_window_state_backend)"; then
         if ! notice="$("$backend" --restore-radial-switcher 2>&1)"; then
-            punchi_warning "KDE still uses Punchi Radial. Select another style in System Settings before uninstalling it."
+            case "${notice##*$'\n'}" in
+                alternative-in-use|external-unowned)
+                    punchi_warning "KDE still uses Punchi Radial. Select another style in System Settings before uninstalling it." ;;
+                reconfigure-failed|sync-failed|immutable)
+                    punchi_error "punchi-window-state --restore-radial-switcher: ${notice##*$'\n'}" ;;
+                *) punchi_error "punchi-window-state --restore-radial-switcher failed" ;;
+            esac
             return 1
         fi
+    elif [[ -e "$record" || -L "$record" ]]; then
+        punchi_error "punchi-window-state --restore-radial-switcher: recovery helper unavailable"
+        return 1
     elif [[ -f "$kwinrc" ]] && grep -Eq '^[[:space:]]*LayoutName[[:space:]]*=[[:space:]]*punchi_radial[[:space:]]*$' "$kwinrc" 2>/dev/null; then
         punchi_warning "KWin still references punchi_radial and the recovery helper is unavailable; keeping package at $dest."
         return 1
@@ -895,7 +804,7 @@ punchi_uninstall_local() {
     punchi_stop_owned_configurations "$install_root" || return 1
     local files_status=0
     if ! punchi_uninstall_radial_switcher; then
-        punchi_error "Uninstall stopped to keep Punchi Radial and the recovery helper intact while KWin still references it."
+        punchi_error "Uninstall stopped to keep Punchi Radial and the recovery helper intact."
         return 1
     fi
     punchi_remove_window_state_registration

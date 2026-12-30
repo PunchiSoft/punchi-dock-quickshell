@@ -118,6 +118,7 @@ FocusScope {
                 }
 
                 MouseArea {
+                    objectName: "punchiRadialFallbackPointer-" + rowItem.index
                     anchors.fill: parent
                     onClicked: {
                         if (rowItem.index === listView.currentIndex)

@@ -16,6 +16,11 @@ Item {
         Radial.RadialSurface {}
     }
 
+    Component {
+        id: fallbackComp
+        Radial.RadialFallback {}
+    }
+
     TestCase {
         id: test
         name: "RadialSwitcherSurface"
@@ -126,6 +131,20 @@ Item {
             verify(portrait.outerMargin >= portrait.hopDistance)
         }
 
+        function test_destroyWithLiveDelegates(): void {
+            failOnWarning(/.*updateSlotMetadata.*/)
+            const model = makeListModel(24)
+            for (let i = 0; i < 4; ++i) {
+                const surface = createTemporaryObject(surfaceComp, root, { model: model, currentIndex: 0 })
+                verify(surface !== null)
+                tryVerify(() => surface.activeDelegateCount > 0)
+                surface.currentIndex = 19
+                surface.destroy()
+                tryVerify(() => !Qt.isQtObject(surface))
+            }
+            model.destroy()
+        }
+
         function test_boundedDelegatesAt500WindowsAndNegativeScreenOrigin(): void {
             const big = makeListModel(500)
             const surface = createTemporaryObject(surfaceComp, root, {
@@ -145,6 +164,59 @@ Item {
             verify(surface.activeDelegateCount <= 8)
             compare(surface.selectedCaption, "Window 499")
             big.destroy()
+        }
+
+        function test_reorderWhileVisible(): void {
+            const m = makeListModel(4, (row, i) => { row.minimized = i === 1 })
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: m, currentIndex: 1, canClose: true, reducedMotion: true
+            })
+            verify(waitForRendering(surface))
+            const layer = findChild(surface, "punchiRadialCurrentLayer")
+            const closed = []
+            surface.closeRequested.connect(i => closed.push(i))
+            surface.forceActiveFocus()
+
+            function matchesPage() {
+                const page = surface.activePageInfo
+                if (layer.instantiatedCount !== page.count || surface.selectedCaption !== m.get(surface.currentIndex).caption)
+                    return false
+                for (let i = 0; i < page.count; ++i) {
+                    const meta = layer.slotMetadata(i)
+                    const sector = findChild(layer, "punchiRadialSector-" + i)
+                    const row = m.get(page.start + i)
+                    if (!meta || !sector || meta.globalIndex !== page.start + i
+                        || meta.windowId !== row.windowId || sector.safeWindowId !== row.windowId
+                        || sector.isMinimized !== row.minimized)
+                        return false
+                }
+                return true
+            }
+
+            tryVerify(matchesPage)
+            const cx = surface.metrics.center
+            const x = cx + surface.metrics.iconRadius
+            mousePress(surface, x, cx, Qt.MiddleButton)
+            m.move(1, 3, 1)
+            mouseRelease(surface, x, cx, Qt.MiddleButton)
+            tryVerify(matchesPage)
+            compare(closed, [])
+            m.move(3, 0, 1)
+            tryVerify(matchesPage)
+            for (let i = 4; i < 17; ++i)
+                m.append({ caption: "Window " + i, windowId: "win-" + i,
+                    icon: "utilities-terminal", minimized: false, closeable: true })
+            surface.currentIndex = 9
+            tryVerify(matchesPage)
+            for (let j = 0; j < 10; ++j) {
+                m.move(0, 9, 1)
+                m.move(10, 16, 1)
+                tryVerify(matchesPage)
+            }
+            verify(surface.activeFocus)
+            keyClick(Qt.Key_Delete)
+            compare(closed, [9])
+            m.destroy()
         }
 
         function test_stationaryCursorPreservesKeyboardSelectionAndDeliberateMoveSelects(): void {

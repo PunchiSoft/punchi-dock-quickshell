@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "kwinradialswitcher.h"
 
+#include <QCryptographicHash>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
@@ -8,13 +9,13 @@
 #include <QDBusServiceWatcher>
 #include <QDebug>
 #include <QDir>
+#include <QDirListing>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
-#include <QProcess>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QStringDecoder>
@@ -51,7 +52,6 @@ struct PackageInfo {
     QString id;
     QString displayName;
     QString provenance = QStringLiteral("unknown");
-    QString rootPath;
 };
 
 bool isSafePackageId(const QString &id)
@@ -404,7 +404,7 @@ bool hasBalancedQmlSyntax(const QString &source)
     return stack.isEmpty() && stringQuote.isNull() && !inBlockComment && sawBrace;
 }
 
-bool validateMainQmlFile(const QFileInfo &mainInfo, bool strictRadialContract)
+bool validateMainQmlFile(const QFileInfo &mainInfo)
 {
     if (!mainInfo.isFile() || mainInfo.isSymLink() || mainInfo.size() <= 0
         || mainInfo.size() > kMaxMetadataBytes) {
@@ -420,42 +420,45 @@ bool validateMainQmlFile(const QFileInfo &mainInfo, bool strictRadialContract)
     const QString text = decoder.decode(raw);
     if (decoder.hasError())
         return false;
-    if (!hasBalancedQmlSyntax(text))
-        return false;
-    if (strictRadialContract) {
-        if (!text.contains(QStringLiteral("org.kde.kwin"))
-            || !text.contains(QStringLiteral("TabBoxSwitcher"))) {
-            return false;
-        }
-    }
-    return true;
+    return hasBalancedQmlSyntax(text);
 }
 
-bool lintRadialRootIfAvailable(const QString &mainQmlPath)
+// Only the bundled switcher is pinned. Never run an external linter or load
+// installed code into the settings process to decide whether it can be enabled.
+bool matchesRadialUi(const QDir &pkg)
 {
-    QString lintBin = QStandardPaths::findExecutable(QStringLiteral("qmllint-qt6"));
-    if (lintBin.isEmpty())
-        lintBin = QStandardPaths::findExecutable(QStringLiteral("qmllint"));
-    if (lintBin.isEmpty())
-        return true;
-
-    QProcess proc;
-    proc.setProcessChannelMode(QProcess::MergedChannels);
-    proc.start(lintBin, {mainQmlPath});
-    if (!proc.waitForStarted(1500))
-        return true;
-    if (!proc.waitForFinished(3000)) {
-        proc.kill();
-        proc.waitForFinished(500);
+    const QDir ui(pkg.filePath(QStringLiteral("contents/ui")));
+    if (QFileInfo(pkg.absolutePath()).isSymLink()
+        || QFileInfo(pkg.filePath(QStringLiteral("contents"))).isSymLink()
+        || QFileInfo(ui.absolutePath()).isSymLink())
         return false;
+
+    QFile manifest(QStringLiteral(":/punchi/radial-ui.sha256"));
+    if (!manifest.open(QIODevice::ReadOnly) || manifest.size() == 0)
+        return false;
+    QHash<QString, QByteArray> expected;
+    while (!manifest.atEnd()) {
+        const QByteArray line = manifest.readLine().trimmed();
+        if (line.size() <= 66 || line.mid(64, 2) != "  ")
+            return false;
+        expected.insert(QString::fromLatin1(line.mid(66)), line.left(64));
     }
-    const QString output = QString::fromUtf8(proc.readAll());
-    const QStringList lines = output.split(QLatin1Char('\n'));
-    for (const QString &line : lines) {
-        if (line.startsWith(QStringLiteral("Error:")))
+    for (const auto &entry : QDirListing(ui.absolutePath(), QDirListing::IteratorFlag::IncludeHidden)) {
+        const auto digest = expected.take(entry.fileName());
+        if (digest.isEmpty())
+            return false;
+        const QFileInfo info = entry.fileInfo();
+        if (info.isSymLink() || !info.isFile() || info.size() <= 0 || info.size() > kMaxMetadataBytes)
+            return false;
+        QFile file(info.filePath());
+        if (!file.open(QIODevice::ReadOnly))
+            return false;
+        const auto data = file.read(kMaxMetadataBytes + 1);
+        if (data.size() != info.size()
+            || QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() != digest)
             return false;
     }
-    return true;
+    return expected.isEmpty();
 }
 
 PackageInfo inspectSwitcherPackage(const QString &id)
@@ -465,27 +468,26 @@ PackageInfo inspectSwitcherPackage(const QString &id)
     if (!isSafePackageId(id))
         return info;
 
+    const bool isRadial = (id == QLatin1String(kRadialId));
+    bool foundRadial = false;
     for (const QString &searchRoot : tabBoxSearchRoots()) {
+        // A damaged user copy can shadow a valid system copy.
+        if (foundRadial)
+            break;
         const QDir pkgDir(QDir(searchRoot).filePath(id));
-        if (!pkgDir.exists())
+        if (!pkgDir.exists() && !QFileInfo(pkgDir.path()).isSymLink())
             continue;
+        foundRadial = isRadial;
+        if (isRadial && !matchesRadialUi(pkgDir))
+            return info;
         const QFileInfo metaInfo(pkgDir.filePath(QStringLiteral("metadata.json")));
         const QFileInfo mainInfo(pkgDir.filePath(QStringLiteral("contents/ui/main.qml")));
         if (!metaInfo.isFile() || metaInfo.isSymLink() || metaInfo.size() <= 0
             || metaInfo.size() > kMaxMetadataBytes) {
             continue;
         }
-        const bool isRadial = (id == QLatin1String(kRadialId));
-        if (!validateMainQmlFile(mainInfo, isRadial))
+        if (!isRadial && !validateMainQmlFile(mainInfo))
             continue;
-        if (isRadial) {
-            const QFileInfo surfaceInfo(pkgDir.filePath(QStringLiteral("contents/ui/RadialSurface.qml")));
-            const QFileInfo fallbackInfo(pkgDir.filePath(QStringLiteral("contents/ui/RadialFallback.qml")));
-            if (!surfaceInfo.isFile() || surfaceInfo.isSymLink() || surfaceInfo.size() <= 0
-                || !fallbackInfo.isFile() || fallbackInfo.isSymLink() || fallbackInfo.size() <= 0) {
-                continue;
-            }
-        }
 
         QFile metaFile(metaInfo.filePath());
         if (!metaFile.open(QIODevice::ReadOnly))
@@ -503,13 +505,14 @@ PackageInfo inspectSwitcherPackage(const QString &id)
         const QString structure = rootObj.value(QStringLiteral("KPackageStructure")).toString();
         const QJsonObject plugin = rootObj.value(QStringLiteral("KPlugin")).toObject();
         const QString declaredId = plugin.value(QStringLiteral("Id")).toString();
+        if (isRadial && (structure != QStringLiteral("KWin/WindowSwitcher") || declaredId != id))
+            return info;
         if (!structure.isEmpty() && structure != QStringLiteral("KWin/WindowSwitcher"))
             continue;
         if (!declaredId.isEmpty() && declaredId != id)
             continue;
 
         info.valid = true;
-        info.rootPath = pkgDir.absolutePath();
         info.displayName = localizedPluginString(plugin, QStringLiteral("Name"));
         if (info.displayName.isEmpty())
             info.displayName = id;
@@ -721,6 +724,27 @@ ReconfigureResult requestKWinReconfigure(QObject *owner, bool blocking)
     return ReconfigureResult::Succeeded;
 }
 
+bool finishLayoutRestore(QObject *reconfigureOwner, bool blocking, QString *noticeCode)
+{
+    const ReconfigureResult reconf = requestKWinReconfigure(reconfigureOwner, blocking);
+    if (blocking && reconf == ReconfigureResult::Failed) {
+        // Keep ownership record and fail restore so uninstall preserves the
+        // package until KWin reloads cleanly or the user retries.
+        if (noticeCode)
+            *noticeCode = QStringLiteral("reconfigure-failed");
+        return false;
+    }
+
+    if (!removeOwnershipRecord()) {
+        // Keep returning false so caller knows durable cleanup needs retry.
+        if (noticeCode)
+            *noticeCode = QStringLiteral("sync-failed");
+        return false;
+    }
+
+    return true;
+}
+
 bool applyLayoutRestore(KSharedConfig::Ptr config, OwnershipRecord &record, QString *noticeCode,
     QObject *reconfigureOwner, bool blocking)
 {
@@ -755,6 +779,16 @@ bool applyLayoutRestore(KSharedConfig::Ptr config, OwnershipRecord &record, QStr
         }
     }
 
+    // Journal the exact restore target (including deletion or fallback) before
+    // syncing. A retry can then distinguish our write from an external edit.
+    record.pending = target;
+    record.hasPending = true;
+    if (!saveOwnershipRecord(record)) {
+        if (noticeCode)
+            *noticeCode = QStringLiteral("sync-failed");
+        return false;
+    }
+
     if (target.present)
         tabBox.writeEntry(QStringLiteral("LayoutName"), target.value, KConfigBase::Notify);
     else
@@ -767,22 +801,8 @@ bool applyLayoutRestore(KSharedConfig::Ptr config, OwnershipRecord &record, QStr
         return false;
     }
 
-    const ReconfigureResult reconf = requestKWinReconfigure(reconfigureOwner, blocking);
-    if (blocking && reconf == ReconfigureResult::Failed) {
-        // Keep ownership record and fail restore so uninstall preserves the
-        // package until KWin reloads cleanly or the user retries.
-        if (noticeCode)
-            *noticeCode = QStringLiteral("reconfigure-failed");
+    if (!finishLayoutRestore(reconfigureOwner, blocking, noticeCode))
         return false;
-    }
-
-    if (!removeOwnershipRecord()) {
-        // Keep returning false so caller knows durable cleanup needs retry.
-        if (noticeCode)
-            *noticeCode = QStringLiteral("sync-failed");
-        return false;
-    }
-
     if (usedFallback && noticeCode)
         *noticeCode = QStringLiteral("fallback-default");
     return true;
@@ -947,6 +967,8 @@ bool KWinRadialSwitcherController::setEnabled(bool enabled, const QString &expec
     const auto unlock = qScopeGuard([this]() { m_busy = false; });
 
     clearFeedback();
+    // Read the style baseline after the package check, immediately before apply.
+    const bool packageValid = !enabled || inspectSwitcherPackage(QStringLiteral("punchi_radial")).valid;
     m_config->reparseConfiguration();
     KConfigGroup tabBox(m_config, QStringLiteral("TabBox"));
     const StoredKey current = readLayoutKey(tabBox);
@@ -969,12 +991,16 @@ bool KWinRadialSwitcherController::setEnabled(bool enabled, const QString &expec
         refresh();
         return false;
     }
+    // A redundant disable must not discard an uninstall retry.
+    if (!enabled && hasRecord && record.hasPending && current == record.pending
+        && currentEffective != QLatin1String(kRadialId)) {
+        refresh();
+        return true;
+    }
     const bool reconciled = hasRecord && reconcilePending(record, tabBox);
 
     if (enabled) {
-        const PackageInfo radialPkg = inspectSwitcherPackage(QStringLiteral("punchi_radial"));
-        if (!radialPkg.valid
-            || !lintRadialRootIfAvailable(radialPkg.rootPath + QStringLiteral("/contents/ui/main.qml"))) {
+        if (!packageValid) {
             setFeedback(QStringLiteral("invalid-package"),
                 QStringLiteral("Punchi Radial package is missing or invalid"));
             refresh();
@@ -997,10 +1023,11 @@ bool KWinRadialSwitcherController::setEnabled(bool enabled, const QString &expec
             return true;
         }
 
-        if (!hasRecord || !record.hasOriginal) {
-            record.original = current;
-            record.hasOriginal = true;
-        }
+        // A new activation owns the style visible now, even after an
+        // interrupted restore or an external style change.
+        record = {};
+        record.original = current;
+        record.hasOriginal = true;
         const StoredKey target = {true, QStringLiteral("punchi_radial")};
         record.pending = target;
         record.hasPending = true;
@@ -1195,8 +1222,13 @@ bool KWinRadialSwitcherController::restoreOwnedForUninstall(QString *noticeCode,
         : QStringLiteral("thumbnail_grid");
 
     if (effective != QLatin1String(kRadialId)) {
-        if (hasRecord)
-            removeOwnershipRecord();
+        if (hasRecord && record.hasPending && current == record.pending)
+            return finishLayoutRestore(nullptr, blockingReconfigure, noticeCode);
+        if (hasRecord && !removeOwnershipRecord()) {
+            if (noticeCode)
+                *noticeCode = QStringLiteral("sync-failed");
+            return false;
+        }
         return true;
     }
 

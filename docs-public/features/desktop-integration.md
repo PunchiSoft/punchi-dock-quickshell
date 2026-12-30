@@ -69,6 +69,12 @@ Punchi Radial is an optional standalone `KWin/WindowSwitcher` QML package
   `punchi-window-state --restore-radial-switcher` and refuses to remove the
   package if `[TabBoxAlternative]` or an unowned `[TabBox]` selection still
   references `punchi_radial`.
+- The pointer changes to a hand over a window sector, its close button or
+  a row in the fallback list. The center and the space outside the ring keep
+  the arrow. A stationary pointer leaves the keyboard selection in place.
+- If windows change order while the switcher is open, Radial refreshes the
+  visible page after the move. Repeat a pending close gesture if the target
+  moved during the click.
 - Provenance notices appear only when a style has corroborated external
   metadata; official KDE styles and styles with insufficient metadata stay
   neutral.

@@ -115,6 +115,7 @@ FocusScope {
         target: root.model
         ignoreUnknownSignals: true
         function onRowsInserted(): void { root.modelRevision += 1; root.cancelHoverClose() }
+        function onRowsMoved(): void { root.modelRevision += 1; root.cancelHoverClose() }
         function onRowsRemoved(): void { root.modelRevision += 1; root.cancelHoverClose() }
         function onModelReset(): void { root.modelRevision += 1; root.cancelHoverClose() }
         function onLayoutChanged(): void { root.modelRevision += 1; root.cancelHoverClose() }
@@ -193,14 +194,14 @@ FocusScope {
     }
 
     function dispatchSafeClose(slot: int, expectedWindowId: string): void {
-        if (!root.canClose || root.totalCount <= 0)
+        if (!root.canClose || currentLayer.pageSyncPending || root.totalCount <= 0)
             return
         if (!root.isValidWindowId(expectedWindowId))
             return
         const meta = currentLayer.slotMetadata(slot)
         if (!meta || !meta.closeable || !root.isValidWindowId(meta.windowId))
             return
-        if (meta.globalIndex < 0 || meta.globalIndex >= root.totalCount)
+        if (meta.globalIndex !== root.activePageInfo.start + slot || meta.globalIndex >= root.totalCount)
             return
         if (meta.windowId !== expectedWindowId)
             return
@@ -291,6 +292,13 @@ FocusScope {
         }
     }
 
+    function ringSlotAt(x: real, y: real): int {
+        if (!root.enabled || currentLayer.pageSyncPending)
+            return -1
+        return RadialGeometry.hitTestSector(x, y, root.metrics.center, root.metrics.center,
+            root.metrics.innerRadius, root.metrics.outerRadius, root.activePageInfo.count)
+    }
+
     // HoverHandler stays active even when the pointer moves onto a sector's close
     // button, preventing the button from vanishing on hover while keeping
     // stationary-cursor protection (deliberate movement >= 4 logical px required).
@@ -310,11 +318,7 @@ FocusScope {
                     return
                 root.pointerDeliberate = true
             }
-            const slot = RadialGeometry.hitTestSector(
-                p.x, p.y,
-                root.metrics.center, root.metrics.center,
-                root.metrics.innerRadius, root.metrics.outerRadius,
-                root.activePageInfo.count)
+            const slot = root.ringSlotAt(p.x, p.y)
             if (slot !== root.hoveredSlot) {
                 root.hoveredSlot = slot
                 if (slot >= 0) {
@@ -362,11 +366,7 @@ FocusScope {
                 clearMiddlePress()
                 return
             }
-            const slot = RadialGeometry.hitTestSector(
-                mouse.x, mouse.y,
-                root.metrics.center, root.metrics.center,
-                root.metrics.innerRadius, root.metrics.outerRadius,
-                root.activePageInfo.count)
+            const slot = root.ringSlotAt(mouse.x, mouse.y)
             if (slot < 0) {
                 clearMiddlePress()
                 return
@@ -385,11 +385,7 @@ FocusScope {
         onCanceled: clearMiddlePress()
 
         onClicked: function(mouse) {
-            const slot = RadialGeometry.hitTestSector(
-                mouse.x, mouse.y,
-                root.metrics.center, root.metrics.center,
-                root.metrics.innerRadius, root.metrics.outerRadius,
-                root.activePageInfo.count)
+            const slot = root.ringSlotAt(mouse.x, mouse.y)
             if (slot < 0) {
                 clearMiddlePress()
                 return

@@ -50,7 +50,10 @@ def run_qml_test(qml_text: str, extra_files: dict[str, str] | None = None) -> su
         tst.write_text(qml_text, encoding="utf-8")
         env = dict(os.environ)
         env["QT_QPA_PLATFORM"] = "offscreen"
-        env["XDG_CONFIG_HOME"] = str(tmp / "config")
+        env.update(HOME=td, XDG_CONFIG_HOME=str(tmp / "config"), XDG_DATA_HOME=str(tmp / "data"),
+                   XDG_CACHE_HOME=str(tmp / "cache"), XDG_STATE_HOME=str(tmp / "state"),
+                   XDG_RUNTIME_DIR=td, DBUS_SESSION_BUS_ADDRESS=f"unix:path={tmp}/no-bus",
+                   QT_QPA_PLATFORMTHEME="generic", QT_QUICK_BACKEND="software")
         qml_runner = shutil.which("qmltestrunner-qt6") or shutil.which("qmltestrunner")
         assert qml_runner, "qmltestrunner-qt6 not found"
         return subprocess.run(
@@ -164,6 +167,34 @@ TestCase {
         host.activateWindow(99)
         host.destroy()
         kcmModel.destroy()
+    }
+
+    // Mirror the host's Instantiator lifetime without opening a Plasma
+    // window on the offscreen platform.
+    Instantiator {
+        id: switcher
+        active: false
+        property var windows: null
+        delegate: RadialPkg.RadialSurface {
+            model: switcher.windows
+            currentIndex: 0
+            reducedMotion: true
+        }
+    }
+
+    function test_closeWithActivePage(): void {
+        failOnWarning(/.*updateSlotMetadata.*/)
+        const model = makeModel([{ caption: "Window", windowId: "1", closeable: true }], false)
+        switcher.windows = model
+        for (let i = 0; i < 3; ++i) {
+            switcher.active = true
+            tryVerify(() => switcher.object && switcher.object.activeDelegateCount === 1)
+            const surface = switcher.object
+            switcher.active = false
+            tryVerify(() => !Qt.isQtObject(surface))
+        }
+        switcher.windows = null
+        model.destroy()
     }
 
     function test_guardedModelCallsWithKWinMethods(): void {
