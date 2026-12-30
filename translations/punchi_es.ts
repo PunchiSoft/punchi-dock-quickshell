@@ -1,4 +1,5 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="es">
     <context>
         <name>PunchiAddDockItemHeader</name>
@@ -4066,6 +4067,53 @@
             <source>Hidden</source>
             <translation>Oculto</translation>
         </message>
+        <message>
+            <source>This icon may appear temporarily when you need to take an important action.</source>
+            <translation>Este icono puede aparecer temporalmente cuando necesites realizar una acción importante.</translation>
+        </message>
+        <message>
+            <source>Show all indicators</source>
+            <translation>Mostrar todos los indicadores</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTrayBehaviorSettingsCard</name>
+        <message>
+            <source>Tray behavior</source>
+            <translation>Comportamiento de la bandeja</translation>
+        </message>
+        <message>
+            <source>Accordion mode</source>
+            <translation>Modo acordeón</translation>
+        </message>
+        <message>
+            <source>Group icons to save space on the panel. Move the pointer over the arrow to reveal them.</source>
+            <translation>Agrupa los iconos para ahorrar espacio en el panel. Pasa el puntero sobre la flecha para desplegarlos.</translation>
+        </message>
+        <message>
+            <source>Opening animation</source>
+            <translation>Animación de apertura</translation>
+        </message>
+        <message>
+            <source>Elastic</source>
+            <translation>Elástica</translation>
+        </message>
+        <message>
+            <source>Slide</source>
+            <translation>Deslizar</translation>
+        </message>
+        <message>
+            <source>Fade</source>
+            <translation>Desvanecer</translation>
+        </message>
+        <message>
+            <source>Slide and fade</source>
+            <translation>Deslizar y desvanecer</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Ninguna</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarAudioDetail</name>
@@ -6630,6 +6678,10 @@
             <source>Punchi</source>
             <translation>Punchi</translation>
         </message>
+        <message>
+            <source>The panel stays visible while an important control is active, even if it is normally hidden.</source>
+            <translation>El panel permanece visible mientras haya un control importante activo, aunque normalmente se oculte.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarStorageControl</name>
@@ -6978,6 +7030,10 @@
             <location line="+1" />
             <source>Reset all tray application visibility overrides to automatic</source>
             <translation>Restablecer a automático la visibilidad de todas las aplicaciones de bandeja</translation>
+        </message>
+        <message>
+            <source>This icon may appear temporarily when you need to take an important action.</source>
+            <translation>Este icono puede aparecer temporalmente cuando necesites realizar una acción importante.</translation>
         </message>
     </context>
     <context>
@@ -8014,6 +8070,48 @@
         <message>
             <source>Unavailable</source>
             <translation>No disponible</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarTrayAutoHidePreview</name>
+        <message>
+            <source>Preview: automatic icon hiding disabled</source>
+            <translation>Vista previa: ocultado automático de iconos desactivado</translation>
+        </message>
+        <message>
+            <source>Preview: automatic icon hiding enabled</source>
+            <translation>Vista previa: ocultado automático de iconos activado</translation>
+        </message>
+        <message>
+            <source>At rest</source>
+            <translation>En reposo</translation>
+        </message>
+        <message>
+            <source>On pointer hover</source>
+            <translation>Al pasar el puntero</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarTrayRevealGroup</name>
+        <message>
+            <source>Show hidden panel icons</source>
+            <translation>Mostrar iconos ocultos del panel</translation>
+        </message>
+        <message>
+            <source>Collapse hidden panel icons</source>
+            <translation>Contraer iconos ocultos del panel</translation>
+        </message>
+        <message>
+            <source>Show more icons.</source>
+            <translation>Mostrar más iconos.</translation>
+        </message>
+        <message>
+            <source>Move the pointer away from the tray to hide these icons.</source>
+            <translation>Aleja el puntero de la bandeja para ocultar estos iconos.</translation>
+        </message>
+        <message>
+            <source>Press Escape to hide these icons.</source>
+            <translation>Pulsa Esc para ocultar estos iconos.</translation>
         </message>
     </context>
 </TS>

@@ -142,6 +142,10 @@ const profile = {
     // ownership of org.kde.StatusNotifierWatcher and its own tray.
     topBarThirdPartyTrayEnabled: true,
     topBarTrayItemModes: {},
+    // Optional automatic hiding of non-pinned top-panel icons behind a
+    // hover-revealed chevron. Always off by default.
+    topBarTrayAutoHideEnabled: false,
+    topBarTrayRevealAnimation: "elastic",
     // The Punchi menu trigger keeps its own icon and label. An empty text falls
     // back to Punchi; an unavailable icon preference falls back to the theme's
     // start-here-kde without rewriting the stored name.

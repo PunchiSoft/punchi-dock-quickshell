@@ -145,6 +145,9 @@ PunchiSettingsCard {
             currentIndex: PunchiTrayItems.modes.indexOf(
                 PunchiTrayItems.mode(root.settings ? root.settings.topBarTrayItemModes : ({}),
                     appRow.modelData.appKey))
+            toolTipText: currentIndex === 2
+                ? qsTr("This icon may appear temporarily when you need to take an important action.")
+                : ""
             onActivated: function(optionIndex) {
                 if (root.settings) {
                     root.settings.setTopBarTrayItemMode(

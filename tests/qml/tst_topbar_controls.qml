@@ -414,6 +414,8 @@ TestCase {
     }
     QtObject {
         id: fakeControls
+        property var tray: null
+        property var camera: null
         property var dnd: PunchiDoNotDisturbService { provider: notificationProvider }
         property var notificationHistory: null
         property var media: PunchiMediaControlService { provider: mediaProvider }
@@ -804,6 +806,133 @@ TestCase {
         verify(findItem(view, "controlCenterNotificationsSection").visible)
     }
 
+    Component {
+        id: trayProviderFixture
+        QtObject { property ListModel allItems: ListModel {} }
+    }
+
+    function test_elasticTrayOrdersAppsAndIndicatorsInOneSweep(): void {
+        resetFakes()
+        const provider = createTemporaryObject(trayProviderFixture, test)
+        const items = provider.allItems
+        for (const id of ["spectacle", "alpha", "beta"]) {
+            items.append({itemKey: id, itemId: id, title: id, toolTipTitle: id,
+                toolTipText: "", iconSource: "folder", overlayIconSource: "",
+                status: "Active", needsAttention: false, hasMenu: false, itemIsMenu: false})
+        }
+        fakeControls.tray = provider
+        try {
+            const view = createTemporaryObject(fixture, test, {
+                trayAutoHideEnabled: true, trayEnabled: true, reducedMotion: false
+            })
+            const group = findItem(view, "topBarTrayRevealGroup")
+            const first = findItem(view, "topBarExpandableTrayItem-alpha")
+            const second = findItem(view, "topBarExpandableTrayItem-beta")
+            const wifi = findItem(view, "panelExpandableIndicator-wifi")
+            const recording = findItem(view, "topBarTrayItem-spectacle")
+            verify(waitForRendering(view))
+            verify(recording.visible && recording.enabled)
+            verify(group.itemCount >= 3)
+            const arrivals = []
+            for (const icon of [first, second, wifi]) {
+                icon.opacityChanged.connect(function() {
+                    if (icon.opacity > 0.1 && !arrivals.includes(icon.objectName))
+                        arrivals.push(icon.objectName)
+                })
+            }
+            group.controller.openByTouch()
+            tryVerify(() => first.opacity > 0.25 && wifi.opacity === 0)
+            verify(!wifi.enabled)
+            verify(recording.enabled && recording.opacity === 1)
+            tryCompare(group, "sweepProgress", 1)
+            compare(arrivals, [first.objectName, second.objectName, wifi.objectName])
+            for (const icon of [first, second, wifi])
+                verify(icon.enabled && icon.opacity === 1)
+            group.controller.dismissFromOutsideTouch()
+            tryVerify(() => group.sweepProgress < 1)
+            group.controller.openByTouch()
+            view.reducedMotion = true
+            compare(group.sweepProgress, 1)
+            verify(wifi.enabled && wifi.opacity === 1)
+        } finally {
+            fakeControls.tray = null
+        }
+    }
+
+    function test_elasticTrayKeepsChevronAndPinnedVolumeStationary(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            trayAutoHideEnabled: true, trayEnabled: false, reducedMotion: false,
+            panelItemModes: { volume: "shown" }
+        })
+        const group = findItem(view, "topBarTrayRevealGroup")
+        const arrow = group.chevronButton
+        const volume = findItem(view, "panelIndicator-volume")
+        const wifi = findItem(view, "panelExpandableIndicator-wifi")
+        verify(waitForRendering(view))
+        const origin = arrow.mapToItem(view, 0, 0).x
+        const pinned = volume.mapToItem(view, 0, 0).x
+        mouseMove(arrow, arrow.width / 2, arrow.height / 2)
+        tryCompare(group, "expanded", true)
+        tryVerify(() => group.revealProgress > 1.15)
+        const overshoot = wifi.mapToItem(view, 0, 0).x
+        fuzzyCompare(arrow.mapToItem(view, 0, 0).x, origin, 1)
+        fuzzyCompare(volume.mapToItem(view, 0, 0).x, pinned, 1)
+        tryCompare(group, "revealProgress", 1)
+        verify(wifi.mapToItem(view, 0, 0).x > overshoot + group.contentWidth * 0.1)
+        mouseMove(view, 400, 400)
+    }
+
+    function test_autoHideWithSystemIndicatorsOnly(): void {
+        resetFakes()
+        const view = createTemporaryObject(fixture, test, {
+            trayAutoHideEnabled: true, trayEnabled: false, reducedMotion: true,
+            panelItemModes: { volume: "shown", camera: "hidden" }
+        })
+        const group = findItem(view, "topBarTrayRevealGroup")
+        verify(view.expandableIndicatorIds.includes("wifi"))
+        tryCompare(group, "active", true)
+        verify(findItem(view, "panelIndicator-volume").visible)
+        verify(!findItem(view, "panelIndicator-wifi").visible)
+        const arrow = group.chevronButton
+        verify(waitForRendering(view))
+        mouseMove(arrow, arrow.width / 2, arrow.height / 2)
+        tryCompare(group, "expanded", true)
+        const wifi = findItem(view, "panelExpandableIndicator-wifi")
+        tryCompare(wifi, "visible", true)
+        tryVerify(() => group.clipWidth >= wifi.width)
+        mouseMove(wifi, wifi.width / 2, wifi.height / 2)
+        tryCompare(group.controller, "contentHovered", true)
+        mouseMove(view, 400, 400)
+        tryCompare(group, "expanded", false)
+        group.controller.openByTouch()
+        verify(group.expanded)
+        view.visible = false
+        tryCompare(group, "expanded", false)
+        view.visible = true
+        try {
+            fakeControls.camera = { available: true, inUse: true, statusText: "In use" }
+            tryCompare(view, "criticalHold", true)
+            const camera = findItem(view, "panelIndicator-camera")
+            tryCompare(camera, "visible", true)
+            view.width = 300
+            tryCompare(group, "visible", false)
+            verify(camera.visible)
+            view.width = 1280
+            tryCompare(group, "active", true)
+            view.panelCanAutoHide = true
+            view.trayAutoHideEnabled = false
+            verify(camera.visible)
+            view.panelCanAutoHide = false
+            verify(!camera.visible)
+            view.panelCanAutoHide = true
+            verify(camera.visible)
+        } finally {
+            fakeControls.camera = null
+        }
+        tryCompare(view, "criticalHold", false)
+        verify(!findItem(view, "panelIndicator-camera").visible)
+    }
     function test_panelWifiSignalUsesNativeLevelsWithoutRadioRequests(): void {
         resetFakes()
         networkProvider.wirelessEnabled = true

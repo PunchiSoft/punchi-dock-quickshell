@@ -6,13 +6,21 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiTrayItems.js" as PunchiTrayItems
+import "../../config/PunchiTrayAutoHidePolicy.js" as Policy
 
 // Compact passive strip displaying opt-in third-party SNI tray applications
 // on the top bar without replacing KDE Plasma's native tray or notifications.
 RowLayout {
     id: root
     property var tray: null
+    property PunchiTopBarTrayRevealGroup revealGroup: null
     property var trayItemModes: ({})
+    property bool autoHideEnabled: false
+    // "all" renders all bar-visible items (legacy/off mode);
+    // "fixed" renders fixed/critical/pinned/attention items;
+    // "expandable" renders automatic active items inside the collapsible group.
+    property string filterMode: "all"
+    property bool showOverflowButton: true
     property int iconSize: Kirigami.Units.iconSizes.smallMedium
     property bool motionEnabled: true
     property bool selectionActive: false
@@ -23,6 +31,11 @@ RowLayout {
     property var pointerOverFn: null
     property real tooltipAnchorFloorY: 0
     property int visibleCount: 0
+    property int expandableCount: 0
+    property int criticalCount: 0
+    property int fixedCount: 0
+    readonly property real slotWidth: Math.max(root.iconSize + Kirigami.Units.mediumSpacing * 1.5,
+        Kirigami.Units.gridUnit * 1.55) + root.spacing
     property int hiddenCount: 0
     property bool hiddenNeedsAttention: false
     readonly property Item overflowButton: trayOverflowButton
@@ -33,29 +46,44 @@ RowLayout {
     signal closeOtherPopupsRequested()
     signal overflowToggled()
 
-    objectName: "topBarThirdPartyTrayStrip"
+    objectName: root.filterMode === "expandable"
+        ? "topBarThirdPartyTrayExpandableStrip" : "topBarThirdPartyTrayStrip"
     spacing: Kirigami.Units.smallSpacing
-    visible: root.visibleCount > 0 || root.hiddenCount > 0
+    visible: root.visibleCount > 0 || (root.showOverflowButton && root.hiddenCount > 0)
 
     onTrayItemModesChanged: root.refreshCounts()
+    onAutoHideEnabledChanged: root.refreshCounts()
+    onFilterModeChanged: root.refreshCounts()
     onTrayChanged: Qt.callLater(root.refreshCounts)
 
     function refreshCounts(): void {
+        let fixed = 0
         let shown = 0
+        let expandable = 0
+        let critical = 0
         let hidden = 0
         let attention = false
         for (let i = 0; i < itemRepeater.count; ++i) {
             const button = itemRepeater.itemAt(i) as PunchiTrayButton
             if (!button) continue
-            if (button.visibleInBar) {
+            if (button.destination === "fixed")
+                ++fixed
+            if (button.isCritical)
+                ++critical
+            if (button.destination === "expandable")
+                ++expandable
+            if (button.visibleInThisStrip) {
                 ++shown
-            } else {
+            } else if (button.destination === "overflow") {
                 ++hidden
                 if (button.itemNeedsAttention)
                     attention = true
             }
         }
+        root.fixedCount = fixed
         root.visibleCount = shown
+        root.expandableCount = expandable
+        root.criticalCount = critical
         root.hiddenCount = hidden
         root.hiddenNeedsAttention = attention
     }
@@ -65,11 +93,13 @@ RowLayout {
         for (let i = 0; i < itemRepeater.count; ++i) {
             const button = itemRepeater.itemAt(i) as PunchiTrayButton
             if (!button || button.itemKey !== key) continue
-            if (button.visibleInBar && button.visible)
+            if (button.visibleInThisStrip && button.visible)
                 return button
-            matchedHidden = true
+            if (button.destination === "overflow")
+                matchedHidden = true
         }
-        return matchedHidden && trayOverflowButton.visible ? trayOverflowButton : null
+        return matchedHidden && root.showOverflowButton && trayOverflowButton.visible
+            ? trayOverflowButton : null
     }
 
     function globalPoint(item: Item, localX: real, localY: real): point {
@@ -97,8 +127,9 @@ RowLayout {
 
     AbstractButton {
         id: trayOverflowButton
-        objectName: "topBarTrayOverflowButton"
-        visible: root.hiddenCount > 0
+        objectName: root.showOverflowButton
+            ? "topBarTrayOverflowButton" : "topBarExpandableTrayOverflowButton"
+        visible: root.showOverflowButton && root.hiddenCount > 0
         focusPolicy: Qt.StrongFocus
         hoverEnabled: true
         padding: Kirigami.Units.smallSpacing
@@ -145,7 +176,8 @@ RowLayout {
             }
 
             Rectangle {
-                objectName: "topBarTrayOverflowAttentionDot"
+                objectName: root.showOverflowButton
+                    ? "topBarTrayOverflowAttentionDot" : "topBarExpandableTrayOverflowAttentionDot"
                 visible: root.hiddenNeedsAttention
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -191,11 +223,50 @@ RowLayout {
             ? String(model.status) : "Active"
         readonly property bool itemNeedsAttention: !!(model && model.needsAttention === true)
         readonly property string appKey: PunchiTrayItems.normalizeKey(itemId, title, toolTipTitle)
-        readonly property bool visibleInBar: PunchiTrayItems.isVisibleInBar(
-            root.trayItemModes, appKey, itemStatus)
-        visible: visibleInBar
-        onVisibleInBarChanged: root.refreshCounts()
+        readonly property bool isCritical: Policy.isVerifiedCriticalTrayItem(itemId, appKey, itemStatus)
+        readonly property string destination: Policy.classifyTrayItem(
+            root.trayItemModes,
+            {
+                itemId: itemId,
+                appKey: appKey,
+                title: title,
+                toolTipTitle: toolTipTitle,
+                status: itemStatus,
+                needsAttention: itemNeedsAttention
+            },
+            root.autoHideEnabled)
+        readonly property bool visibleInBar: destination === "fixed" || destination === "expandable"
+        readonly property bool visibleInThisStrip: root.filterMode === "fixed"
+            ? destination === "fixed"
+            : (root.filterMode === "expandable" ? destination === "expandable" : visibleInBar)
+        visible: visibleInThisStrip
+        transform: PunchiTrayItemReveal {
+            id: trayReveal
+            button: trayButton
+            group: trayButton.visible ? root.revealGroup : null
+        }
+        opacity: trayReveal.progress
+        enabled: trayReveal.progress >= 0.85
+        onVisibleInThisStripChanged: root.refreshCounts()
+        onDestinationChanged: root.refreshCounts()
+        onIsCriticalChanged: root.refreshCounts()
         onItemNeedsAttentionChanged: root.refreshCounts()
+        // Bind press and release to the same live registration key so a
+        // replaced or shifted slot never dispatches to the new occupant.
+        property string pressedItemKey: ""
+        property bool pressInvalidated: false
+        onItemKeyChanged: {
+            if (pressedItemKey.length > 0 && pressedItemKey !== itemKey)
+                pressInvalidated = true
+        }
+        onPressed: {
+            pressedItemKey = itemKey
+            pressInvalidated = false
+        }
+        onCanceled: {
+            pressedItemKey = ""
+            pressInvalidated = false
+        }
         readonly property bool isBitmapSource: iconSource.startsWith("data:")
             || iconSource.startsWith("file:")
             || iconSource.startsWith("/")
@@ -211,7 +282,8 @@ RowLayout {
         readonly property string accessibleLabel: toolTipTitle || title || itemId || qsTr("Tray application")
         readonly property string tooltipLabel: toolTipText || accessibleLabel
 
-        objectName: "topBarTrayItem-" + (trayButton.itemId || trayButton.itemKey)
+        objectName: (root.filterMode === "expandable"
+            ? "topBarExpandableTrayItem-" : "topBarTrayItem-") + (trayButton.itemId || trayButton.itemKey)
         focusPolicy: Qt.StrongFocus
         hoverEnabled: true
         padding: Kirigami.Units.smallSpacing
@@ -219,8 +291,7 @@ RowLayout {
         rightPadding: Kirigami.Units.mediumSpacing * 0.75
         topPadding: Kirigami.Units.smallSpacing
         bottomPadding: Kirigami.Units.smallSpacing
-        implicitWidth: Math.max(root.iconSize + leftPadding + rightPadding,
-            Kirigami.Units.gridUnit * 1.55)
+        implicitWidth: root.slotWidth - root.spacing
         implicitHeight: Math.max(Kirigami.Units.gridUnit * 1.75,
             root.iconSize + topPadding + bottomPadding)
         Layout.alignment: Qt.AlignVCenter
@@ -321,9 +392,19 @@ RowLayout {
         }
 
         TapHandler {
+            id: secondaryTap
             acceptedButtons: Qt.RightButton | Qt.MiddleButton
+            property string pressedKey: ""
+            onActiveChanged: {
+                if (active)
+                    pressedKey = trayButton.itemKey
+            }
             onTapped: function(eventPoint, button) {
+                const expectedKey = pressedKey
+                pressedKey = ""
                 if (!root.tray) return
+                if (expectedKey.length > 0 && expectedKey !== trayButton.itemKey)
+                    return
                 const pt = root.globalPoint(trayButton, eventPoint.position.x, eventPoint.position.y)
                 if (button === Qt.MiddleButton) {
                     root.closeOtherPopupsRequested()
@@ -355,7 +436,13 @@ RowLayout {
         }
 
         onClicked: {
+            const expectedKey = trayButton.pressedItemKey
+            const invalidated = trayButton.pressInvalidated
+            trayButton.pressedItemKey = ""
+            trayButton.pressInvalidated = false
             if (!root.tray) return
+            if (invalidated || (expectedKey.length > 0 && expectedKey !== trayButton.itemKey))
+                return
             if (trayButton.selected) {
                 root.closeMenuRequested()
                 return

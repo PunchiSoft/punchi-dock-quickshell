@@ -137,10 +137,15 @@ PunchiSettingsCard {
         Layout.fillWidth: true
         text: qsTr("Visibility")
         ComboBox {
+            id: visibilityCombo
             objectName: "topBarVisibility"
             Accessible.name: qsTr("Panel visibility")
             model: root.visibilityOptions.map(option => option.text)
             currentIndex: root.optionIndex(root.visibilityOptions, root.settings.topBarVisibility)
+            ToolTip.text: qsTr("The panel stays visible while an important control is active, even if it is normally hidden.")
+            ToolTip.visible: (root.settings.topBarVisibility === "autohide"
+                    || root.settings.topBarVisibility === "dodge-windows")
+                && (visibilityCombo.hovered || visibilityCombo.activeFocus)
             onActivated: function(index) {
                 root.settings.topBarVisibility = root.visibilityOptions[index].value
             }

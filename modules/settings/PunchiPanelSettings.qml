@@ -121,6 +121,9 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
+            PunchiTrayBehaviorSettingsCard {
+                settings: root.settings
+            }
             PunchiSystemTraySettingsCard {
                 id: systemTrayCard
                 settings: root.settings

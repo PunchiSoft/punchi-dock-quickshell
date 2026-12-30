@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiTrayItems.js" as PunchiTrayItems
+import "../../config/PunchiTrayAutoHidePolicy.js" as Policy
 
 // Popup listing hidden and passive SNI tray applications reached from the
 // top-bar overflow chevron, preserving full activation, DBusMenu, middle-click,
@@ -15,6 +16,7 @@ ColumnLayout {
     objectName: "topBarTrayOverflowContent"
     property var tray: null
     property var trayItemModes: ({})
+    property bool autoHideEnabled: false
     property bool motionEnabled: true
     property string activeTrayKey: ""
     property rect screenGeometry: Qt.rect(0, 0, 0, 0)
@@ -108,8 +110,17 @@ ColumnLayout {
             ? String(model.status) : "Active"
         readonly property bool itemNeedsAttention: !!(model && model.needsAttention === true)
         readonly property string appKey: PunchiTrayItems.normalizeKey(itemId, title, toolTipTitle)
-        readonly property bool isHiddenItem: !PunchiTrayItems.isVisibleInBar(
-            root.trayItemModes, appKey, itemStatus)
+        readonly property bool isHiddenItem: Policy.isTrayItemInOverflow(
+            root.trayItemModes,
+            {
+                itemId: itemId,
+                appKey: appKey,
+                title: title,
+                toolTipTitle: toolTipTitle,
+                status: itemStatus,
+                needsAttention: itemNeedsAttention
+            },
+            root.autoHideEnabled)
         readonly property bool isBitmapSource: iconSource.startsWith("data:")
             || iconSource.startsWith("file:")
             || iconSource.startsWith("/")

@@ -38,9 +38,36 @@ for third-party desktop apps without replacing Plasma's tray.
   height so maximized windows start below it.
 - **Hide automatically** leaves the desktop's full height available. Move the
   pointer to the top edge to reveal the bar. It stays open while the pointer is
-  on it, a popup is open, or Punchi's settings are open. It slides away after
-  a short delay and respects reduced motion. The shared-edge preference also
+  on it, a popup is open, Punchi's settings are open, or a verified critical
+  control is active (such as an active Spectacle screen recording, a KDE Portal
+  screen-cast/remote-desktop session, an in-use PipeWire camera, or a CUPS
+  printer fault). It slides away after a short delay once the last active
+  condition clears and respects reduced motion. The shared-edge preference also
   applies when another screen borders the top edge.
+- **Accordion mode** (**Settings → Panel → System tray → Tray behavior**, `topBarTrayAutoHideEnabled`, off by default) groups
+  automatic non-pinned panel indicators and third-party tray items behind an
+  independent horizontal chevron to the left of the permanent area. Mouse
+  interaction on the chevron is hover-only (120 ms open delay, 450 ms close
+  delay, with no click-to-pin latch); keyboard (`Space`/`Return`, `Escape`)
+  and direct touch reveal and dismiss the group independently per screen. Five
+  opening animation styles are available (`topBarTrayRevealAnimation`):
+  **Elastic** (default, with the compact menu search rebound and icons
+  unfolding in sequence from the arrow),
+  **Slide**, **Fade**, **Slide and fade**, and **None**, all respecting reduced
+  motion. Verified critical items (Spectacle recording, KDE Portal screen-cast,
+  active camera, printer error) stay fixed and operable outside the collapsible
+  group and are removed from overflow even when configured as **Always hidden**,
+  without force-enabling third-party tray tracking when disabled. Unverified
+  third-party recorders (such as OBS Studio) keep their native tray actions
+  without automatic critical hold. The static preview compares the tray at
+  rest and on hover even when the mode is off. Only the opening animation
+  selector is disabled in that case. When there is too little space to reveal
+  the whole group, the panel falls back to its normal icon layout.
+- **Fullscreen takes priority on the covered screen**, including while
+  recording. The panel stays hidden and its top edge is inactive. Use the
+  recorder's global shortcut or leave fullscreen to reach its tray control.
+  The panel rechecks active conditions on return. Other screens keep their
+  own visibility policy.
 - The surface stays transparent and input-transparent outside the bar and the open
   popup. Popups are clamped inside their screen.
 - When **Floating** is set to **Panel** and **Always visible** is active,
@@ -655,7 +682,7 @@ removes the panel indicator while keeping the function accessible in the centre.
 to remove the panel shortcut.
 Automatic media placement keeps one visible access when the indicator fits.
 Wi-Fi, Bluetooth, brightness and volume keep their centre controls.
-**Show all** promotes entries without overwriting saved modes.
+**Show all indicators** promotes entries without overwriting saved modes.
 
 Wi-Fi, Bluetooth, Do Not Disturb, brightness, volume, media, removable storage
 and Power and battery share the existing native providers. Panel indicators open

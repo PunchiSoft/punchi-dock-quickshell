@@ -11,6 +11,21 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add **Accordion mode** for automatic tray icon hiding (`topBarTrayAutoHideEnabled`, off by
+  default; `topBarTrayRevealAnimation`, defaulting to **Elastic** with
+  **Slide**, **Fade**, **Slide and fade**, and **None**): collapses automatic
+  non-pinned panel indicators and third-party tray items behind a local
+  per-screen horizontal chevron (`PunchiTrayRevealController`,
+  `PunchiTopBarTrayRevealGroup`) with hover-only mouse reveal (120 ms / 450 ms,
+  no click latch), keyboard and direct-touch accessibility, elastic overshoot
+  capacity reservation (`PunchiTrayAutoHidePolicy`), press/release registration
+  binding on tray buttons, and critical-control hold (`criticalHold` in
+  `PunchiPanelVisibilityController`) keeping verified active Spectacle
+  recordings, KDE Portal screen-casts, in-use cameras, and printer errors fixed
+  and operable even on auto-hidden or dodge-windows panels or when set to
+  **Always hidden**. Fullscreen keeps the panel and its reveal edge inactive
+  on the covered screen. Includes Settings controls with a static schematic preview
+  (`PunchiTopBarTrayAutoHidePreview`) and `es`/`de`/`pt_BR` translations.
 - Add **Punchi Radial**, an opt-in standalone `KWin/WindowSwitcher` package
   (`kwin/punchi_radial/`) with bounded pagination (`<= 10` delegates per page
   even with 500 windows), keyboard/pointer navigation, guarded close actions

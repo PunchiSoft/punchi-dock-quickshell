@@ -131,6 +131,8 @@ Scope {
         function onTopBarBalancedColorChanged() { root.save() }
         function onTopBarPerformanceColorChanged() { root.save() }
         function onTopBarThirdPartyTrayEnabledChanged() { root.save() }
+        function onTopBarTrayAutoHideEnabledChanged() { root.save() }
+        function onTopBarTrayRevealAnimationChanged() { root.save() }
         function onTopBarMenuButtonIconChanged() { root.save() }
         function onTopBarMenuButtonShowTextChanged() { root.save() }
         function onTopBarMenuButtonTextChanged() { root.save() }
