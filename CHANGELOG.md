@@ -1019,6 +1019,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Center the four Clock Balloon tab labels (`Dashboard`, `Performance`, `Media`,
+  `Desktops`) geometrically with equal-width segments in
+  `PunchiTopBarClockBalloon` so Breeze/Qt Quick Controls styling never leaves
+  them flush-left.
 - Keep automatic background tray apps such as Spotify in the accordion with
   active apps, preserving explicit pin and hide choices.
 

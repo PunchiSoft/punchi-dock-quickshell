@@ -145,7 +145,7 @@ ColumnLayout {
                         { id: 2, label: qsTr("Media"), obj: "clockBalloonTab-media" },
                         { id: 3, label: qsTr("Desktops"), obj: "clockBalloonTab-desktops" }
                     ]
-                    delegate: ToolButton {
+                    delegate: AbstractButton {
                         id: tabButton
                         required property var modelData
                         readonly property bool selectedTab: root.currentTab === modelData.id
@@ -154,7 +154,10 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.minimumWidth: 0
+                        Layout.preferredWidth: 1
                         Layout.preferredHeight: implicitHeight
+                        hoverEnabled: true
+                        focusPolicy: Qt.StrongFocus
                         checkable: true
                         checked: selectedTab
                         text: modelData.label
@@ -171,17 +174,24 @@ ColumnLayout {
                         Accessible.role: Accessible.PageTab
                         Accessible.checked: selectedTab
                         onClicked: root.currentTab = modelData.id
-                        contentItem: Label {
-                            id: tabLabel
-                            text: tabButton.text
-                            font.family: tabButton.font.family
-                            font.pointSize: tabButton.font.pointSize
-                            font.weight: tabButton.selectedTab ? Font.DemiBold : Font.Normal
-                            color: tabButton.selectedTab ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
+                        contentItem: Item {
+                            implicitWidth: tabLabel.implicitWidth
+                            implicitHeight: tabLabel.implicitHeight
+                            Label {
+                                id: tabLabel
+                                objectName: tabButton.modelData.obj + "-label"
+                                anchors.centerIn: parent
+                                width: Math.min(parent.width, implicitWidth)
+                                text: tabButton.text
+                                font.family: tabButton.font.family
+                                font.pointSize: tabButton.font.pointSize
+                                font.weight: tabButton.selectedTab ? Font.DemiBold : Font.Normal
+                                color: tabButton.selectedTab ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                            }
                         }
                         background: Rectangle {
                             radius: Math.max(2, Kirigami.Units.cornerRadius)
