@@ -388,6 +388,21 @@ running-marker test drives an owned producer through the native provider and
 real application catalog into the actual dock. Its desktop entry is never launched.
 Actual dedicated-backend access on KWin remains a separate manual check.
 
+## Updating the bundled Radial switcher
+
+After reviewing changes to the QML or JavaScript files, regenerate the UI
+manifest from the checkout root. Include the manifest in the same change.
+Rebuild the native module and recovery helper before reinstalling. The
+manifest detects differences from the reviewed package. Review the source
+and test the host separately before accepting new checksums.
+
+```bash
+(export LC_ALL=C && cd kwin/punchi_radial/contents/ui && sha256sum *.qml *.js) > kwin/radial-ui.sha256
+cmake -P kwin/validate-radial.cmake
+cmake --build --preset dev
+ctest --preset headless -R '^(kwin_radial_switcher|radial_package|radial_install|cmake_install)$'
+```
+
 ## Evidence levels
 
 Component tests cover selection intent, keyboard navigation, Escape, hover/focus

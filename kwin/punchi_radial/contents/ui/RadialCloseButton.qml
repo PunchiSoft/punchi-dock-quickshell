@@ -31,11 +31,6 @@ ToolButton {
     PlasmaComponents3.ToolTip.visible: root.hovered || root.activeFocus
     PlasmaComponents3.ToolTip.text: root.tooltipText
 
-    HoverHandler {
-        enabled: root.enabled
-        cursorShape: Qt.PointingHandCursor
-    }
-
     // Fallback circular backdrop: only painted when no compatible Aurorae
     // decoration button is detected so the icon stays legible on any surface.
     background: Rectangle {

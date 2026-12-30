@@ -413,7 +413,7 @@ ColumnLayout {
                         sizeMode: root.settings !== null ? String(root.settings.radialSwitcherSize || "normal") : "normal"
                         capacity: root.settings !== null ? Number(root.settings.radialSwitcherCapacity || 8) : 8
                         hoverAnimation: root.settings !== null ? String(root.settings.radialSwitcherHoverAnimation || "radialHop") : "radialHop"
-                        showAppName: root.settings === null || root.settings.radialSwitcherShowAppName !== false
+                        showAppName: false
                         showTitle: root.settings === null || root.settings.radialSwitcherShowTitle !== false
                         showDots: root.settings === null || root.settings.radialSwitcherShowDots !== false
                     }
@@ -486,17 +486,6 @@ ColumnLayout {
                         if (root.settings !== null && root.radialHoverOptions[index])
                             root.settings.radialSwitcherHoverAnimation = root.radialHoverOptions[index].value
                     }
-                }
-            }
-
-            PunchiSettingsRow {
-                Layout.fillWidth: true
-                text: qsTr("Show application name")
-                Switch {
-                    objectName: "radialShowAppNameToggle"
-                    checked: root.settings === null || root.settings.radialSwitcherShowAppName !== false
-                    Accessible.name: qsTr("Show application name")
-                    onToggled: if (root.settings !== null) root.settings.radialSwitcherShowAppName = checked
                 }
             }
 

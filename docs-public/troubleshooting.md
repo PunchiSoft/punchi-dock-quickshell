@@ -56,6 +56,13 @@ Plasma keeps running and other Plasma configuration is untouched. See
 
 ## Punchi Radial recovery
 
+- **Radial unavailable after an update.** Reinstall Punchi Dock and its
+  bundled switcher from the same version. A modified or incomplete Radial
+  package cannot be enabled through Punchi.
+- **Uninstall reports `reconfigure-failed`.** Retry uninstall when KWin is
+  available. Punchi keeps the switcher and recovery helper until recovery
+  finishes. The previous style may already appear in KDE settings.
+
 - **Switcher display is hidden in KDE:** Punchi never enables `ShowTabBox`
   implicitly. Turn on **Show selected window** / task switcher visualization in
   KDE System Settings (`kcm_kwintabbox`) to see the radial switcher.
@@ -68,6 +75,28 @@ Plasma keeps running and other Plasma configuration is untouched. See
   not lose its active switcher. Choose another switcher in KDE System Settings
   and re-run uninstall. To restore an owned main selection manually, run
   `punchi-window-state --restore-radial-switcher`.
+- **KWin internal window limits (Plasma/KWin 6.8.4):** KWin's internal QPA
+  plugin leaves `PlatformCursor::changeCursor` unimplemented, so the compositor
+  always keeps the default arrow cursor inside the switcher; Punchi never
+  simulates a custom cursor in QML. KWin's `ClientModel` also exposes window
+  `caption` without a separate application-name role, so only the window title
+  toggle is shown in Settings while passive model support stays in place.
+
+### An app is running but missing from Alt+Tab
+
+**Click the app in the dock to bring its window to the front, then try
+Alt+Tab again.** If the app has several windows, select the missing one
+from its previews.
+
+On KDE Plasma with Wayland, a newly opened window can start minimized
+without receiving keyboard focus. This has been observed with Firefox
+when switching to another app while Firefox is still starting. The dock
+can show a running indicator even when KWin omits that window from the
+list it sends to Punchi Radial.
+
+In the observed case, Firefox appeared in Alt+Tab after receiving focus
+once and remained listed when minimized again. The exact cause of the
+startup behavior is still under investigation.
 
 ## A KDE setting changed outside the dock
 

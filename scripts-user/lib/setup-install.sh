@@ -401,19 +401,22 @@ punchi_radial_marker_name() {
 
 punchi_validate_radial_source() {
     local src="${1:?radial source directory is required}"
-    local meta="$src/metadata.json"
-    local main_qml="$src/contents/ui/main.qml"
+    cmake "-DRADIAL_SOURCE=$src" -P "$punchi_project_root/kwin/validate-radial.cmake" || return 1
 
-    [[ -d "$src" && ! -L "$src" ]] || return 1
-    [[ -f "$meta" && ! -L "$meta" && -s "$meta" ]] || return 1
-    [[ -f "$main_qml" && ! -L "$main_qml" && -s "$main_qml" ]] || return 1
-    if command -v python3 >/dev/null 2>&1; then
-        python3 - "$meta" <<'PY' || return 1
-import json, sys
-data = json.load(open(sys.argv[1], encoding="utf-8"))
-assert data.get("KPackageStructure") == "KWin/WindowSwitcher"
-assert data.get("KPlugin", {}).get("Id") == "punchi_radial"
-PY
+    local qmllint_bin=""
+    if command -v qmllint-qt6 >/dev/null 2>&1; then
+        qmllint_bin="qmllint-qt6"
+    elif command -v qmllint >/dev/null 2>&1; then
+        qmllint_bin="qmllint"
+    fi
+    if [[ -n "$qmllint_bin" ]]; then
+        "$qmllint_bin" "$src/contents/ui/main.qml" >/dev/null 2>&1 || return 1
+        "$qmllint_bin" --max-warnings 0 \
+            "$src/contents/ui/RadialCloseButton.qml" \
+            "$src/contents/ui/RadialPageLayer.qml" \
+            "$src/contents/ui/RadialSurface.qml" \
+            "$src/contents/ui/RadialFallback.qml" \
+            "$src/contents/ui/RadialSectorMotion.qml" >/dev/null 2>&1 || return 1
     fi
     return 0
 }
@@ -498,15 +501,25 @@ punchi_uninstall_radial_switcher() {
     local config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
     local kwinrc="$config_home/kwinrc"
     local pref_file="$config_home/punchi-dock-quickshell/radial-switcher.conf"
+    local record="${XDG_STATE_HOME:-$HOME/.local/state}/punchi-dock-quickshell/radial-switcher-ownership.json"
 
     dest="$(punchi_radial_install_dir 2>/dev/null || true)"
     marker="$(punchi_radial_marker_name)"
 
     if backend="$(punchi_window_state_backend)"; then
         if ! notice="$("$backend" --restore-radial-switcher 2>&1)"; then
-            punchi_warning "KDE still uses Punchi Radial. Select another style in System Settings before uninstalling it."
+            case "${notice##*$'\n'}" in
+                alternative-in-use|external-unowned)
+                    punchi_warning "KDE still uses Punchi Radial. Select another style in System Settings before uninstalling it." ;;
+                reconfigure-failed|sync-failed|immutable)
+                    punchi_error "punchi-window-state --restore-radial-switcher: ${notice##*$'\n'}" ;;
+                *) punchi_error "punchi-window-state --restore-radial-switcher failed" ;;
+            esac
             return 1
         fi
+    elif [[ -e "$record" || -L "$record" ]]; then
+        punchi_error "punchi-window-state --restore-radial-switcher: recovery helper unavailable"
+        return 1
     elif [[ -f "$kwinrc" ]] && grep -Eq '^[[:space:]]*LayoutName[[:space:]]*=[[:space:]]*punchi_radial[[:space:]]*$' "$kwinrc" 2>/dev/null; then
         punchi_warning "KWin still references punchi_radial and the recovery helper is unavailable; keeping package at $dest."
         return 1
@@ -790,7 +803,10 @@ punchi_uninstall_local() {
 
     punchi_stop_owned_configurations "$install_root" || return 1
     local files_status=0
-    punchi_uninstall_radial_switcher || files_status=1
+    if ! punchi_uninstall_radial_switcher; then
+        punchi_error "Uninstall stopped to keep Punchi Radial and the recovery helper intact."
+        return 1
+    fi
     punchi_remove_window_state_registration
     punchi_remove_runtime_instance "$punchi_project_root" "$install_root"
     punchi_remove_launcher "$install_root"

@@ -57,7 +57,18 @@ Item {
         root.slotMetadataMap = next
     }
 
+    // Rebuilding the filtered group inside items.changed can re-enter
+    // QQuickRepeater while it is still moving delegates. Coalesce changes
+    // and always use the latest page after the model finishes the update.
+    property bool pageSyncPending: false
+
+    function finishPageSync(): void {
+        if (root && root.pageSyncPending)
+            root.syncPageGroup()
+    }
+
     function syncPageGroup(): void {
+        pageSyncPending = false
         if (pageGroup.count > 0)
             pageGroup.remove(0, pageGroup.count)
         if (!sourceModel || sectorCount <= 0) {
@@ -110,18 +121,22 @@ Item {
                 includeByDefault: false
             }
         ]
-        items.onChanged: root.syncPageGroup()
+        items.onChanged: {
+            root.pageSyncPending = true
+            Qt.callLater(root.finishPageSync)
+        }
 
         delegate: Item {
             id: sectorItem
-            objectName: "punchiRadialSector-" + index
-            required property int index
+            objectName: "punchiRadialSector-" + slotIndex
             required property var model
 
             readonly property int globalIndex: DelegateModel.itemsIndex
+            // DelegateModel exposes the source index even on filtered pages.
+            readonly property int slotIndex: globalIndex - root.pageStart
             readonly property bool isSelected: root.selectedGlobalIndex === globalIndex
-            readonly property bool isHovered: root.interactive && root.hoveredSlot === index
-            readonly property var geom: RadialGeometry.sectorGeometry(index, Math.max(1, root.sectorCount))
+            readonly property bool isHovered: root.interactive && root.hoveredSlot === slotIndex
+            readonly property var geom: RadialGeometry.sectorGeometry(slotIndex, Math.max(1, root.sectorCount))
             readonly property string safeCaption: (model && typeof model.caption === "string") ? model.caption : ""
             readonly property var safeIcon: (model && model.icon) ? model.icon : "application-x-executable"
             readonly property bool isMinimized: !!(model && model.minimized)
@@ -136,7 +151,9 @@ Item {
                     ? model.resourceClass.trim() : "")
 
             function publishMetadata(): void {
-                root.updateSlotMetadata(sectorItem.index, {
+                if (!root || slotIndex < 0 || slotIndex >= root.sectorCount)
+                    return
+                root.updateSlotMetadata(sectorItem.slotIndex, {
                     globalIndex: sectorItem.globalIndex,
                     caption: sectorItem.safeCaption,
                     applicationName: sectorItem.safeAppName,
@@ -147,8 +164,12 @@ Item {
             }
 
             Component.onCompleted: publishMetadata()
-            Component.onDestruction: root.updateSlotMetadata(sectorItem.index, null, sectorItem.globalIndex)
-            onIndexChanged: publishMetadata()
+            Component.onDestruction: {
+                // KWin can destroy the page before its remaining delegates.
+                if (root)
+                    root.updateSlotMetadata(sectorItem.slotIndex, null, sectorItem.globalIndex)
+            }
+            onSlotIndexChanged: publishMetadata()
             onGlobalIndexChanged: publishMetadata()
             onSafeCaptionChanged: publishMetadata()
             onSafeAppNameChanged: publishMetadata()
@@ -202,7 +223,7 @@ Item {
                         path: RadialGeometry.sectorArcPath(
                             root.centerX, root.centerY,
                             root.metrics.innerRadius, root.metrics.outerRadius,
-                            sectorItem.index, Math.max(1, root.sectorCount))
+                            sectorItem.slotIndex, Math.max(1, root.sectorCount))
                     }
                 }
             }
@@ -210,7 +231,7 @@ Item {
             // Upright application icon translated strictly along outward unit vector.
             Item {
                 id: iconAnchor
-                objectName: "punchiRadialIcon-" + sectorItem.index
+                objectName: "punchiRadialIcon-" + sectorItem.slotIndex
                 width: root.metrics.iconSize
                 height: root.metrics.iconSize
                 x: Math.round(root.centerX + root.metrics.iconRadius * sectorItem.geom.ux - width / 2)
@@ -242,7 +263,7 @@ Item {
                 // Non-color minimized state indicator (high-contrast pill with horizontal bar).
                 Rectangle {
                     id: minimizedBadge
-                    objectName: "punchiRadialMinimizedBadge-" + sectorItem.index
+                    objectName: "punchiRadialMinimizedBadge-" + sectorItem.slotIndex
                     visible: sectorItem.isMinimized
                     width: Math.max(12, Math.round(iconAnchor.width * 0.34))
                     height: Math.max(8, Math.round(iconAnchor.height * 0.22))
@@ -275,12 +296,25 @@ Item {
             }
 
             // Contextual close button fixed inside the sector near its outer edge,
-            // appearing only after 450 ms continuous hover on a closeable window.
-            // Adapts to the active Aurorae decoration with a themed circular fallback.
+            // appearing only after 450 ms continuous hover on a closeable window
+            // with a valid identity. Binds the target windowId on press so a
+            // replacement between press and release never closes the new window.
             RadialCloseButton {
                 id: closeButton
-                objectName: "punchiRadialClose-" + sectorItem.index
-                readonly property bool closeSupported: root.interactive && root.canClose && sectorItem.isCloseable
+                objectName: "punchiRadialClose-" + sectorItem.slotIndex
+                readonly property bool hasValidIdentity: sectorItem.safeWindowId.trim().length > 0
+                readonly property bool closeSupported: root.interactive && root.canClose
+                    && sectorItem.isCloseable && hasValidIdentity
+                property bool pointerGestureActive: false
+                property string pressedWindowId: ""
+                property int pressedGlobalIndex: -1
+
+                function clearPressedTarget(): void {
+                    pointerGestureActive = false
+                    pressedWindowId = ""
+                    pressedGlobalIndex = -1
+                }
+
                 visible: closeSupported && ((sectorItem.isHovered && root.closeReady) || activeFocus)
                 enabled: visible
                 width: root.metrics.closeSize
@@ -291,10 +325,26 @@ Item {
                 decorationImagePath: root.decorationClosePath
                 decorationButtonSize: root.decorationButtonSize
                 tooltipText: root.closeTooltipText
+
+                onVisibleChanged: if (!visible) clearPressedTarget()
+                onPressed: {
+                    pointerGestureActive = true
+                    pressedWindowId = sectorItem.safeWindowId
+                    pressedGlobalIndex = sectorItem.globalIndex
+                }
+                onCanceled: clearPressedTarget()
                 onClicked: {
-                    // Re-verify identity & closeability at dispatch time.
-                    if (root.canClose && sectorItem.isCloseable && sectorItem.globalIndex >= 0)
-                        root.closeButtonClicked(sectorItem.globalIndex, sectorItem.safeWindowId)
+                    const fromPointer = pointerGestureActive
+                    const expectedId = fromPointer ? pressedWindowId : sectorItem.safeWindowId
+                    const expectedGlobal = fromPointer ? pressedGlobalIndex : sectorItem.globalIndex
+                    clearPressedTarget()
+                    if (!root.canClose || !sectorItem.isCloseable || sectorItem.globalIndex < 0)
+                        return
+                    if (expectedId.trim().length === 0 || sectorItem.safeWindowId.trim().length === 0)
+                        return
+                    if (sectorItem.globalIndex !== expectedGlobal || sectorItem.safeWindowId !== expectedId)
+                        return
+                    root.closeButtonClicked(sectorItem.globalIndex, expectedId)
                 }
             }
         }
@@ -313,4 +363,5 @@ Item {
     }
 
     Component.onCompleted: syncPageGroup()
+    Component.onDestruction: pageSyncPending = false
 }

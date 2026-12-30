@@ -16,6 +16,11 @@ Item {
         Radial.RadialSurface {}
     }
 
+    Component {
+        id: fallbackComp
+        Radial.RadialFallback {}
+    }
+
     TestCase {
         id: test
         name: "RadialSwitcherSurface"
@@ -126,6 +131,20 @@ Item {
             verify(portrait.outerMargin >= portrait.hopDistance)
         }
 
+        function test_destroyWithLiveDelegates(): void {
+            failOnWarning(/.*updateSlotMetadata.*/)
+            const model = makeListModel(24)
+            for (let i = 0; i < 4; ++i) {
+                const surface = createTemporaryObject(surfaceComp, root, { model: model, currentIndex: 0 })
+                verify(surface !== null)
+                tryVerify(() => surface.activeDelegateCount > 0)
+                surface.currentIndex = 19
+                surface.destroy()
+                tryVerify(() => !Qt.isQtObject(surface))
+            }
+            model.destroy()
+        }
+
         function test_boundedDelegatesAt500WindowsAndNegativeScreenOrigin(): void {
             const big = makeListModel(500)
             const surface = createTemporaryObject(surfaceComp, root, {
@@ -145,6 +164,59 @@ Item {
             verify(surface.activeDelegateCount <= 8)
             compare(surface.selectedCaption, "Window 499")
             big.destroy()
+        }
+
+        function test_reorderWhileVisible(): void {
+            const m = makeListModel(4, (row, i) => { row.minimized = i === 1 })
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: m, currentIndex: 1, canClose: true, reducedMotion: true
+            })
+            verify(waitForRendering(surface))
+            const layer = findChild(surface, "punchiRadialCurrentLayer")
+            const closed = []
+            surface.closeRequested.connect(i => closed.push(i))
+            surface.forceActiveFocus()
+
+            function matchesPage() {
+                const page = surface.activePageInfo
+                if (layer.instantiatedCount !== page.count || surface.selectedCaption !== m.get(surface.currentIndex).caption)
+                    return false
+                for (let i = 0; i < page.count; ++i) {
+                    const meta = layer.slotMetadata(i)
+                    const sector = findChild(layer, "punchiRadialSector-" + i)
+                    const row = m.get(page.start + i)
+                    if (!meta || !sector || meta.globalIndex !== page.start + i
+                        || meta.windowId !== row.windowId || sector.safeWindowId !== row.windowId
+                        || sector.isMinimized !== row.minimized)
+                        return false
+                }
+                return true
+            }
+
+            tryVerify(matchesPage)
+            const cx = surface.metrics.center
+            const x = cx + surface.metrics.iconRadius
+            mousePress(surface, x, cx, Qt.MiddleButton)
+            m.move(1, 3, 1)
+            mouseRelease(surface, x, cx, Qt.MiddleButton)
+            tryVerify(matchesPage)
+            compare(closed, [])
+            m.move(3, 0, 1)
+            tryVerify(matchesPage)
+            for (let i = 4; i < 17; ++i)
+                m.append({ caption: "Window " + i, windowId: "win-" + i,
+                    icon: "utilities-terminal", minimized: false, closeable: true })
+            surface.currentIndex = 9
+            tryVerify(matchesPage)
+            for (let j = 0; j < 10; ++j) {
+                m.move(0, 9, 1)
+                m.move(10, 16, 1)
+                tryVerify(matchesPage)
+            }
+            verify(surface.activeFocus)
+            keyClick(Qt.Key_Delete)
+            compare(closed, [9])
+            m.destroy()
         }
 
         function test_stationaryCursorPreservesKeyboardSelectionAndDeliberateMoveSelects(): void {
@@ -312,6 +384,99 @@ Item {
             compare(fallbackBackdrop.visible, true)
             compare(fallbackGlyph.visible, true)
             compare(decoGlyph.visible, false)
+            m.destroy()
+        }
+
+        function test_r01a_missingOrEmptyWindowIdRejectedAcrossClosePaths(): void {
+            const m = makeListModel(3)
+            m.setProperty(0, "windowId", "")
+            m.setProperty(1, "windowId", "   ")
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: m,
+                currentIndex: 0,
+                canClose: true,
+                reducedMotion: true
+            })
+            verify(surface !== null)
+            verify(waitForRendering(surface))
+            const closed = []
+            surface.closeRequested.connect(idx => closed.push(idx))
+
+            // Empty windowId on row 0: Delete must NOT dispatch.
+            surface.forceActiveFocus()
+            keyClick(Qt.Key_Delete)
+            compare(closed.length, 0)
+
+            // Contextual close button is suppressed when windowId is empty.
+            surface.hoveredSlot = 0
+            surface.closeHoverReady = true
+            const btn0 = findChild(surface, "punchiRadialClose-0")
+            verify(btn0 !== null)
+            compare(btn0.visible, false)
+
+            // Middle click on row 0 (empty ID) and row 1 (whitespace ID) must NOT dispatch.
+            const g0 = RadialGeometry.sectorGeometry(0, 3)
+            const rMid = (surface.metrics.innerRadius + surface.metrics.outerRadius) / 2
+            mouseClick(surface,
+                Math.round(surface.metrics.center + rMid * g0.ux),
+                Math.round(surface.metrics.center + rMid * g0.uy),
+                Qt.MiddleButton)
+            compare(closed.length, 0)
+
+            surface.currentIndex = 1
+            keyClick(Qt.Key_Delete)
+            compare(closed.length, 0)
+
+            // Positive control: row 2 has a valid windowId and dispatches once.
+            surface.currentIndex = 2
+            keyClick(Qt.Key_Delete)
+            compare(closed, [2])
+            m.destroy()
+        }
+
+        function test_r01b_windowReplacedBetweenPressAndReleaseCancelsClose(): void {
+            const m = makeListModel(3)
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: m,
+                currentIndex: 0,
+                canClose: true,
+                reducedMotion: true
+            })
+            verify(surface !== null)
+            verify(waitForRendering(surface))
+            const closed = []
+            surface.closeRequested.connect(idx => closed.push(idx))
+
+            // 1. Contextual close button: press on win-0, swap row 0 to "other", release -> 0 dispatches.
+            surface.hoveredSlot = 0
+            surface.closeHoverReady = true
+            const btn0 = findChild(surface, "punchiRadialClose-0")
+            verify(btn0 !== null && btn0.visible)
+            mousePress(btn0, btn0.width / 2, btn0.height / 2, Qt.LeftButton)
+            compare(btn0.down, true)
+            m.setProperty(0, "windowId", "other")
+            mouseRelease(btn0, btn0.width / 2, btn0.height / 2, Qt.LeftButton)
+            compare(closed.length, 0)
+
+            // Positive control: without replacement, contextual close button dispatches once.
+            surface.hoveredSlot = 0
+            surface.closeHoverReady = true
+            mouseClick(btn0, btn0.width / 2, btn0.height / 2, Qt.LeftButton)
+            compare(closed, [0])
+
+            // 2. Middle click: press on row 1 (win-1), swap row 1 to "replaced", release -> 0 new dispatches.
+            const g1 = RadialGeometry.sectorGeometry(1, 3)
+            const rMid = (surface.metrics.innerRadius + surface.metrics.outerRadius) / 2
+            const px = Math.round(surface.metrics.center + rMid * g1.ux)
+            const py = Math.round(surface.metrics.center + rMid * g1.uy)
+            mousePress(surface, px, py, Qt.MiddleButton)
+            m.setProperty(1, "windowId", "replaced")
+            mouseRelease(surface, px, py, Qt.MiddleButton)
+            compare(closed, [0])
+
+            // Positive control: middle click without replacement dispatches once.
+            mouseClick(surface, px, py, Qt.MiddleButton)
+            compare(closed, [0, 1])
             m.destroy()
         }
     }

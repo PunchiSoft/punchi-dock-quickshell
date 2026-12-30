@@ -974,6 +974,16 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Prevent a crash when windows change order while Punchi Radial is open.
+  Keep sectors in their correct positions on later pages and show a pointing
+  hand over clickable sectors and fallback rows.
+- Guard **Punchi Radial** close actions against missing window IDs and
+  replacement windows between press and release. Skip metadata updates after
+  the page is destroyed.
+- Check the bundled Radial UI against its versioned file list during installation
+  and activation. Applying the setting no longer starts a blocking QML linter.
+- Preserve the recovery helper and retry failed KWin reconfiguration requests
+  during uninstall, even after the previous layout was written to disk.
 - Prevent repeated hover attempts when a grouped window preview cannot fit.
 
 - Fix the dock losing every running window once it held about 25 icons: their

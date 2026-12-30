@@ -166,10 +166,17 @@ target_link_libraries(punchi-window-state PRIVATE Qt6::Gui Qt6::Qml Qt6::DBus KF
 add_library(punchi_task_identity STATIC adapters/kde/window-state/taskidentity.cpp)
 target_link_libraries(punchi_task_identity PUBLIC Qt6::Gui KF6::Service KF6::CoreAddons)
 target_link_libraries(punchi-window-state PRIVATE punchi_task_identity)
+function(punchi_radial_manifest target)
+    qt_add_resources(${target} "radial_manifest" PREFIX "/punchi"
+        BASE kwin FILES kwin/radial-ui.sha256)
+endfunction()
+punchi_radial_manifest(punchikde)
+punchi_radial_manifest(punchi-window-state)
 qt_add_resources(punchi-window-state "window_models" PREFIX "/"
     FILES adapters/kde/window-state/PunchiWindowModels.qml)
 
 set(PUNCHI_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}/punchi-dock-quickshell")
+install(SCRIPT kwin/validate-radial.cmake)
 install(FILES shell.qml DESTINATION "${PUNCHI_INSTALL_DATADIR}")
 install(DIRECTORY modules components services config assets
     DESTINATION "${PUNCHI_INSTALL_DATADIR}")
@@ -294,6 +301,7 @@ if(BUILD_TESTING)
         PUNCHI_RESTORE_SCRIPT="${CMAKE_SOURCE_DIR}/scripts-user/restore-kde.sh")
     add_executable(kwin_radial_switcher_test tests/kwin_radial_switcher_test.cpp
         adapters/kde/native/windows/kwinradialswitcher.cpp)
+    punchi_radial_manifest(kwin_radial_switcher_test)
     target_include_directories(kwin_radial_switcher_test PRIVATE ${CMAKE_SOURCE_DIR})
     target_link_libraries(kwin_radial_switcher_test PRIVATE Qt6::Test Qt6::DBus KF6::ConfigCore)
     add_executable(kwin_tiling_editor_test tests/kwin_tiling_editor_test.cpp

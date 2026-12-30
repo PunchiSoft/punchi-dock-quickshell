@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QtTest>
+#include <QDBusConnection>
+#include <QDBusContext>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -46,10 +48,17 @@ void writeSwitcherPackage(const QString &dataRoot, const QString &id, const QStr
     metaFile.write(QJsonDocument(meta).toJson());
     metaFile.close();
 
-    QFile mainFile(QDir(pkg).filePath(QStringLiteral("contents/ui/main.qml")));
-    QVERIFY(mainFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    mainFile.write("import QtQuick\nItem {}\n");
-    mainFile.close();
+    if (id == QLatin1String("punchi_radial")) {
+        const QDir source(QFINDTESTDATA("../kwin/punchi_radial/contents/ui"));
+        QVERIFY(source.exists(QStringLiteral("main.qml")));
+        for (const auto &file : source.entryList(QDir::Files)) {
+            QVERIFY(QFile::copy(source.filePath(file), QDir(pkg).filePath(QStringLiteral("contents/ui/") + file)));
+        }
+    } else {
+        QFile mainFile(QDir(pkg).filePath(QStringLiteral("contents/ui/main.qml")));
+        QVERIFY(mainFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        mainFile.write("import QtQuick\nItem {}\n");
+    }
 }
 
 void writeKwinTabBox(const QString &layoutName, const QString &altLayout = {},
@@ -83,6 +92,23 @@ QString readMainLayout(bool *present = nullptr)
         *present = grp.hasKey(QStringLiteral("LayoutName"));
     return grp.readEntry(QStringLiteral("LayoutName"), QString());
 }
+
+class MockKWinDbusObject : public QObject, protected QDBusContext {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.KWin")
+public:
+    bool failNext = false;
+    int reconfigureCalls = 0;
+
+public slots:
+    Q_SCRIPTABLE void reconfigure()
+    {
+        ++reconfigureCalls;
+        if (failNext) {
+            sendErrorReply(QDBusError::Failed, QStringLiteral("simulated reconfigure failure"));
+        }
+    }
+};
 }
 
 class KWinRadialSwitcherTest : public QObject {
@@ -430,6 +456,143 @@ private slots:
         writeKwinTabBox(QStringLiteral("store_pkg"));
         ctrl.refresh();
         QCOMPARE(ctrl.effectiveStyleProvenance(), QStringLiteral("third-party"));
+    }
+
+    void r02_invalidRootSyntaxRejectedBeforeActivation()
+    {
+        writeSwitcherPackage(m_dataDir, QStringLiteral("thumbnail_grid"), QStringLiteral("Thumbnail Grid"),
+            QStringLiteral("KDE"), QStringLiteral("dev@kde.org"));
+        writeSwitcherPackage(m_dataDir, QStringLiteral("punchi_radial"), QStringLiteral("Punchi Radial"),
+            QStringLiteral("PunchiSoft"), {}, QStringLiteral("https://github.com/PunchiSoft/punchi-dock-quickshell"));
+        writeKwinTabBox(QStringLiteral("thumbnail_grid"));
+
+        const QString mainPath = QDir(m_dataDir).filePath(QStringLiteral("kwin/tabbox/punchi_radial/contents/ui/main.qml"));
+        const QString fallbackPath = QDir(m_dataDir).filePath(QStringLiteral("kwin/tabbox/punchi_radial/contents/ui/RadialFallback.qml"));
+
+        // Positive control: valid package is detected.
+        KWinRadialSwitcherController ctrl;
+        QVERIFY(ctrl.packageInstalled());
+
+        QFile original(mainPath);
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        const QByteArray validRoot = original.readAll();
+        original.close();
+        const QList<QByteArray> invalidRoots = {
+            "import Nonexistent.Punchi.Module 1.0\n" + validRoot,
+            "import QtQuick\nimport org.kde.kwin as KWin\n// KWin.TabBoxSwitcher\nItem {}",
+            "import org.kde.kwin as KWin\nKWin.TabBoxSwitcher { property int x: ??? }",
+        };
+        for (const auto &invalid : invalidRoots) {
+            QVERIFY(original.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            QCOMPARE(original.write(invalid), invalid.size());
+            original.close();
+            QVERIFY(!ctrl.setEnabled(true, QStringLiteral("thumbnail_grid")));
+            QCOMPARE(ctrl.lastNoticeCode(), QStringLiteral("invalid-package"));
+            QCOMPARE(readMainLayout(), QStringLiteral("thumbnail_grid"));
+            QVERIFY(!QFileInfo::exists(KWinRadialSwitcherController::ownershipRecordPath()));
+        }
+
+        // 1. Syntactically broken main.qml rejected before writing kwinrc.
+        {
+            QFile f(mainPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("import org.kde.kwin as KWin\nKWin.TabBoxSwitcher { broken ((( \n");
+            f.close();
+        }
+        ctrl.refresh();
+        QVERIFY(!ctrl.packageInstalled());
+        QVERIFY(!ctrl.setEnabled(true, QStringLiteral("thumbnail_grid")));
+        QCOMPARE(ctrl.lastNoticeCode(), QStringLiteral("invalid-package"));
+        QCOMPARE(readMainLayout(), QStringLiteral("thumbnail_grid"));
+
+        // 2. Balanced but missing TabBoxSwitcher contract rejected.
+        {
+            QFile f(mainPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("import QtQuick\nItem {}\n");
+            f.close();
+        }
+        ctrl.refresh();
+        QVERIFY(!ctrl.packageInstalled());
+
+        // 3. Valid main.qml but missing RadialFallback.qml rejected.
+        {
+            QFile f(mainPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            QCOMPARE(f.write(validRoot), validRoot.size());
+            f.close();
+        }
+        ctrl.refresh();
+        QVERIFY(ctrl.packageInstalled());
+        QVERIFY(QFile::remove(fallbackPath));
+        ctrl.refresh();
+        QVERIFY(!ctrl.packageInstalled());
+        QVERIFY(!ctrl.setEnabled(true, QStringLiteral("thumbnail_grid")));
+        QCOMPARE(readMainLayout(), QStringLiteral("thumbnail_grid"));
+    }
+
+    void r03_blockingReconfigureFailurePreservesRecordUntilRetry_data()
+    {
+        QTest::addColumn<bool>("present");
+        QTest::addColumn<bool>("external");
+        QTest::newRow("original") << true << false;
+        QTest::newRow("absent") << false << false;
+        QTest::newRow("external-change") << true << true;
+    }
+
+    void r03_blockingReconfigureFailurePreservesRecordUntilRetry()
+    {
+        writeSwitcherPackage(m_dataDir, QStringLiteral("thumbnail_grid"), QStringLiteral("Thumbnail Grid"),
+            QStringLiteral("KDE"), QStringLiteral("dev@kde.org"));
+        writeSwitcherPackage(m_dataDir, QStringLiteral("punchi_radial"), QStringLiteral("Punchi Radial"),
+            QStringLiteral("PunchiSoft"), {}, QStringLiteral("https://github.com/PunchiSoft/punchi-dock-quickshell"));
+        QFETCH(bool, present);
+        QFETCH(bool, external);
+        writeKwinTabBox(QStringLiteral("thumbnail_grid"), {}, true, present);
+
+        KWinRadialSwitcherController ctrl;
+        QVERIFY(ctrl.setEnabled(true, QStringLiteral("thumbnail_grid")));
+        QVERIFY(QFileInfo::exists(KWinRadialSwitcherController::ownershipRecordPath()));
+
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QVERIFY(bus.isConnected());
+        MockKWinDbusObject mockKwin;
+        mockKwin.failNext = true;
+        QVERIFY(bus.registerService(QStringLiteral("org.kde.KWin")));
+        QVERIFY(bus.registerObject(QStringLiteral("/KWin"), &mockKwin, QDBusConnection::ExportAllSlots));
+
+        // Blocking reconfigure error -> returns false, sets notice, preserves ownership record.
+        QString notice;
+        QVERIFY(!KWinRadialSwitcherController::restoreOwnedForUninstall(&notice, true));
+        QCOMPARE(notice, QStringLiteral("reconfigure-failed"));
+        QCOMPARE(mockKwin.reconfigureCalls, 1);
+        QVERIFY(QFileInfo::exists(KWinRadialSwitcherController::ownershipRecordPath()));
+        bool restoredPresent = false;
+        QCOMPARE(readMainLayout(&restoredPresent), present ? QStringLiteral("thumbnail_grid") : QString());
+        QCOMPARE(restoredPresent, present);
+        QVERIFY(ctrl.setEnabled(false));
+        QVERIFY(QFileInfo::exists(KWinRadialSwitcherController::ownershipRecordPath()));
+
+        // The restored value on disk does not prove the request reached KWin.
+        notice.clear();
+        QVERIFY(!KWinRadialSwitcherController::restoreOwnedForUninstall(&notice, true));
+        QCOMPARE(notice, QStringLiteral("reconfigure-failed"));
+        QCOMPARE(mockKwin.reconfigureCalls, 2);
+        QVERIFY(QFileInfo::exists(KWinRadialSwitcherController::ownershipRecordPath()));
+
+        // Retry after KWin recovers -> succeeds and cleans up ownership record cleanly.
+        if (external)
+            writeKwinTabBox(QStringLiteral("compact"));
+        mockKwin.failNext = false;
+        notice.clear();
+        QVERIFY(KWinRadialSwitcherController::restoreOwnedForUninstall(&notice, true));
+        QVERIFY(!QFileInfo::exists(KWinRadialSwitcherController::ownershipRecordPath()));
+
+        QCOMPARE(mockKwin.reconfigureCalls, external ? 2 : 3);
+        if (external)
+            QCOMPARE(readMainLayout(), QStringLiteral("compact"));
+        bus.unregisterObject(QStringLiteral("/KWin"));
+        bus.unregisterService(QStringLiteral("org.kde.KWin"));
     }
 
 private:
