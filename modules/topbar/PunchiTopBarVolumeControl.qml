@@ -89,6 +89,14 @@ ColumnLayout {
             if (pressed) root.control.beginGesture()
             else root.control.endGesture()
         }
+        PunchiBalloonTooltip {
+            objectName: "topBarVolumeSliderTooltip"
+            targetItem: slider
+            text: root.control && root.control.muted
+                ? qsTr("Mute") : qsTr("%1%").arg(Math.round(slider.value))
+            textFormat: Text.PlainText
+            visible: (slider.hovered || slider.pressed) && root.ready
+        }
     }
     readonly property Connections controlChanges: Connections {
         target: root.control

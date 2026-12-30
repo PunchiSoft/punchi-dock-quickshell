@@ -198,6 +198,13 @@ PunchiTopBarSection {
             Accessible.name: qsTr("Enable equalizer")
             PunchiPointerCursor {}
             onToggled: if (root.equalizer) root.equalizer.setEnabled(checked)
+            PunchiBalloonTooltip {
+                objectName: "clockMediaEqPowerTooltip"
+                targetItem: powerSwitch
+                text: powerSwitch.Accessible.name
+                textFormat: Text.PlainText
+                visible: powerSwitch.hovered && !powerSwitch.pressed
+            }
         }
     }
 
@@ -262,6 +269,13 @@ PunchiTopBarSection {
                 Accessible.name: qsTr("Reset equalizer to flat")
                 PunchiPointerCursor {}
                 onClicked: if (root.equalizer) root.equalizer.resetFlat()
+                PunchiBalloonTooltip {
+                    objectName: "clockMediaEqResetTooltip"
+                    targetItem: resetButton
+                    text: resetButton.Accessible.name
+                    textFormat: Text.PlainText
+                    visible: resetButton.hovered && !resetButton.pressed && resetButton.enabled
+                }
             }
         }
 
@@ -539,6 +553,15 @@ PunchiTopBarSection {
 
                                 PunchiPointerCursor {}
 
+                                PunchiBalloonTooltip {
+                                    objectName: "clockMediaEqBandTooltip-" + bandCol.index
+                                    targetItem: bandSlider
+                                    text: bandCol.modelData.unitLabel + " · "
+                                        + qsTr("%1 dB").arg(EqPolicy.formatDb(bandCol.gainValue))
+                                    textFormat: Text.PlainText
+                                    visible: (bandSlider.hovered || bandSlider.pressed) && bandCol.interactive
+                                }
+
                                 onMoved: {
                                     if (root.equalizer)
                                         root.equalizer.setBandGain(bandCol.index, value)
@@ -625,12 +648,12 @@ PunchiTopBarSection {
                                     x: Math.round((bandSlider.width - width) / 2)
                                     y: Math.round(bandSlider.topPadding
                                         + bandSlider.visualPosition * (bandSlider.availableHeight - height))
-                                    implicitWidth: 14
-                                    implicitHeight: 14
-                                    radius: 7
+                                    implicitWidth: bandSlider.hovered || bandSlider.pressed ? 16 : 14
+                                    implicitHeight: implicitWidth
+                                    radius: width / 2
                                     color: bandCol.tipColor
-                                    border.width: bandSlider.activeFocus ? 2 : 1
-                                    border.color: bandSlider.activeFocus
+                                    border.width: bandSlider.activeFocus || bandSlider.hovered || bandSlider.pressed ? 2 : 1
+                                    border.color: bandSlider.activeFocus || bandSlider.hovered || bandSlider.pressed
                                         ? Kirigami.Theme.textColor : Kirigami.Theme.backgroundColor
                                 }
                             }
@@ -697,6 +720,16 @@ PunchiTopBarSection {
                         Accessible.description: root.audioMuted ? qsTr("Mute") : (root.audioPercent + "%")
 
                         PunchiPointerCursor {}
+
+                        PunchiBalloonTooltip {
+                            objectName: "clockMediaEqVolumeTooltip"
+                            targetItem: volumeSlider
+                            text: root.audioMuted
+                                ? qsTr("Mute")
+                                : (Math.round(volumeSlider.value) + "%")
+                            textFormat: Text.PlainText
+                            visible: (volumeSlider.hovered || volumeSlider.pressed) && root.audioReady
+                        }
 
                         onPressedChanged: {
                             if (!root.audio) return
@@ -803,12 +836,12 @@ PunchiTopBarSection {
                             x: Math.round((volumeSlider.width - width) / 2)
                             y: Math.round(volumeSlider.topPadding
                                 + volumeSlider.visualPosition * (volumeSlider.availableHeight - height))
-                            implicitWidth: 14
-                            implicitHeight: 14
-                            radius: 7
+                            implicitWidth: volumeSlider.hovered || volumeSlider.pressed ? 16 : 14
+                            implicitHeight: implicitWidth
+                            radius: width / 2
                             color: root.volumeAccentColor(volumeSlider.value, root.audioMuted)
-                            border.width: volumeSlider.activeFocus ? 2 : 1
-                            border.color: volumeSlider.activeFocus
+                            border.width: volumeSlider.activeFocus || volumeSlider.hovered || volumeSlider.pressed ? 2 : 1
+                            border.color: volumeSlider.activeFocus || volumeSlider.hovered || volumeSlider.pressed
                                 ? Kirigami.Theme.textColor : Kirigami.Theme.backgroundColor
                         }
                     }
@@ -825,6 +858,13 @@ PunchiTopBarSection {
                         Accessible.role: Accessible.Button
                         PunchiPointerCursor {}
                         onClicked: if (root.audio) root.audio.toggleMute()
+                        PunchiBalloonTooltip {
+                            objectName: "clockMediaEqMuteTooltip"
+                            targetItem: muteButton
+                            text: muteButton.Accessible.name
+                            textFormat: Text.PlainText
+                            visible: muteButton.hovered && !muteButton.pressed
+                        }
                         contentItem: Kirigami.Icon {
                             anchors.centerIn: parent
                             source: root.audioIconName
