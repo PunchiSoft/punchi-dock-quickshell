@@ -142,6 +142,7 @@ ShellRoot {
             server.enabled = enabled
             return true
         }
+        function watchLock(watch: bool): bool { server.watchLock = watch; return true }
         function setManualDnd(active: bool): bool { server.manualDndActive = active; return true }
         function dismiss(id: int): bool { server.dismissNotification(id); return true }
         function action(id: int, key: string): bool { server.invokeAction(id, key); return true }
@@ -164,6 +165,16 @@ ShellRoot {
             assert state['owning'] is False and state['attemptCount'] == 0, state
             assert state['screenLocked'] is True, state
             assert not bus.name_has_owner(SERVICE)
+
+            # Audio-only lock monitoring must not acquire the notification bus name.
+            ipc(shell, 'watchLock', 'true')
+            screensaver.ActiveChanged(False)
+            state = wait_for(shell, lambda s: not s['screenLocked'])
+            assert not state['enabled'] and not state['owning'] and state['attemptCount'] == 0
+            assert not bus.name_has_owner(SERVICE)
+            screensaver.ActiveChanged(True)
+            wait_for(shell, lambda s: s['screenLocked'])
+            ipc(shell, 'watchLock', 'false')
 
             # 2. Existing external owner is never displaced.
             external = FakeExternalNotifications(bus, allow_replacement=True)

@@ -198,6 +198,23 @@ Item {
                         }
                     }
                 }
+                readonly property var audioWarnings: runtime.activeServices
+                    ? runtime.activeServices.audioWarnings : null
+                readonly property LazyLoader audioWarningOsdLoader: LazyLoader {
+                    active: !!(runtime.audioWarnings && runtime.audioWarnings.warningVisible
+                        && runtime.osdScreen !== null
+                        && !runtime.audioWarnings.screenLocked)
+                    component: Component {
+                        PunchiTopBarAudioWarningOsd {
+                            screen: runtime.osdScreen
+                            warningKind: runtime.audioWarnings ? runtime.audioWarnings.warningKind : ""
+                            volumePercent: runtime.audioWarnings ? runtime.audioWarnings.warningPercent : 100
+                            triggerRevision: runtime.audioWarnings ? runtime.audioWarnings.warningRevision : 0
+                            reducedMotion: root.settings.reducedMotion
+                            onFinished: if (runtime.audioWarnings) runtime.audioWarnings.dismiss()
+                        }
+                    }
+                }
                 readonly property var fallbackPopups: runtime.activeServices
                     && runtime.activeServices.notificationFallback
                     ? runtime.activeServices.notificationFallback.activePopups : []

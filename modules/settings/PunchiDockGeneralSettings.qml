@@ -35,4 +35,7 @@ ColumnLayout {
     PunchiDockMotionSettings {
         settings: root.settings
     }
+    PunchiDockNoticesSettings {
+        settings: root.settings
+    }
 }

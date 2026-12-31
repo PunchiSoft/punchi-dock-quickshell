@@ -105,6 +105,9 @@ qt_add_qml_module(punchikde
         adapters/kde/native/media/pipewireaudiobackend.h adapters/kde/native/media/pipewireaudiobackend.cpp
         adapters/kde/native/media/audiospectrumcontrol.h adapters/kde/native/media/audiospectrumcontrol.cpp
         adapters/kde/native/media/audioequalizercontrol.h adapters/kde/native/media/audioequalizercontrol.cpp
+        adapters/kde/native/media/punchisoundtransition.h
+        adapters/kde/native/media/punchisoundstream.h adapters/kde/native/media/punchisoundstream.cpp
+        adapters/kde/native/media/punchisounddsp.h adapters/kde/native/media/punchisounddsp.cpp
         adapters/kde/native/notifications/notificationhistorylauncher.h adapters/kde/native/notifications/notificationhistorylauncher.cpp
         adapters/kde/native/notifications/notificationstatecontrol.h adapters/kde/native/notifications/notificationstatecontrol.cpp
         adapters/kde/native/notifications/notificationfallbackserver.h adapters/kde/native/notifications/notificationfallbackserver.cpp
@@ -510,7 +513,10 @@ if(BUILD_TESTING)
         $<TARGET_FILE:holiday_provider_test>)
     set_tests_properties(holiday_provider PROPERTIES TIMEOUT 45)
     add_executable(audio_equalizer_control_test tests/audio_equalizer_control_test.cpp
-        adapters/kde/native/media/audioequalizercontrol.cpp)
+        adapters/kde/native/media/audioequalizercontrol.cpp
+        adapters/kde/native/media/punchisoundtransition.h
+        adapters/kde/native/media/punchisoundstream.h adapters/kde/native/media/punchisoundstream.cpp
+        adapters/kde/native/media/punchisounddsp.cpp)
     target_include_directories(audio_equalizer_control_test PRIVATE ${CMAKE_SOURCE_DIR} ${PUNCHI_NATIVE_INCLUDE_DIRS})
     target_link_libraries(audio_equalizer_control_test PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Qml)
     if(PipeWire_FOUND)
@@ -521,6 +527,15 @@ if(BUILD_TESTING)
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
         $<TARGET_FILE:audio_equalizer_control_test>)
     set_tests_properties(audio_equalizer_control PROPERTIES TIMEOUT 30)
+    add_executable(punchisound_dsp_test tests/punchisound_dsp_test.cpp
+        adapters/kde/native/media/punchisoundtransition.h
+        adapters/kde/native/media/punchisounddsp.cpp)
+    target_include_directories(punchisound_dsp_test PRIVATE ${CMAKE_SOURCE_DIR} ${PUNCHI_NATIVE_INCLUDE_DIRS})
+    target_link_libraries(punchisound_dsp_test PRIVATE Qt6::Test Qt6::Core)
+    add_test(NAME punchisound_dsp COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+        $<TARGET_FILE:punchisound_dsp_test>)
+    set_tests_properties(punchisound_dsp PROPERTIES TIMEOUT 30)
     add_executable(kde_tool_launcher_test tests/kde_tool_launcher_test.cpp
         adapters/kde/native/desktop/kdetoollauncher.cpp)
     target_include_directories(kde_tool_launcher_test PRIVATE ${CMAKE_SOURCE_DIR}
@@ -598,6 +613,7 @@ if(BUILD_TESTING)
 
     add_test(NAME qml_lint COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/validate-qml.py ${QMLLINT_EXECUTABLE})
+    set_tests_properties(qml_lint PROPERTIES ENVIRONMENT "PUNCHI_BUILD_DIR=${CMAKE_BINARY_DIR}")
     add_test(NAME dock_components COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --deadline 180 --
         ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_SOURCE_DIR}/tests/qml)
@@ -877,6 +893,16 @@ if(BUILD_TESTING)
         configuration_runtime
         placement_runtime
     )
+    # Union nests the combo list inside a ScrollView, unlike the Basic CI style.
+    if(EXISTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_QML}/org/kde/union/qmldir")
+        add_test(NAME eq_preset_union COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --
+            ${CMAKE_COMMAND} -E env QT_QUICK_CONTROLS_STYLE=org.kde.union
+            ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_SOURCE_DIR}/tests/qml/tst_dashboard_eq.qml
+            DashboardAudioEqualizer::test_presetDropdownScrollsAndKeepsBandsVisible)
+        set_tests_properties(eq_preset_union PROPERTIES TIMEOUT 30)
+        list(APPEND PUNCHI_QML_TESTS eq_preset_union)
+    endif()
     set(PUNCHI_UNIT_TESTS
         motion_contract
         test_timing_contract
@@ -901,6 +927,7 @@ if(BUILD_TESTING)
         weather_parser
         spectrum_analyzer
         audio_equalizer_control
+        punchisound_dsp
         system_tray_host
         storage_control
         energy_control
@@ -955,6 +982,12 @@ if(BUILD_TESTING)
         user_setup_install
         cmake_install
     )
+    if(PipeWire_FOUND)
+        add_test(NAME punchisound_routing COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_SOURCE_DIR}/scripts-dev/run-isolated.py --build-dir ${CMAKE_BINARY_DIR} --deadline 25 --
+            dbus-run-session -- bash ${CMAKE_SOURCE_DIR}/tests/punchisound_routing_test.sh ${QMLTESTRUNNER_EXECUTABLE})
+        set_tests_properties(punchisound_routing PROPERTIES LABELS session TIMEOUT 35)
+    endif()
     set(PUNCHI_SESSION_TESTS
         settings_reload
         topbar_runtime

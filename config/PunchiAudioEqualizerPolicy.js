@@ -20,15 +20,28 @@ const bands = [
     { id: "eq_band_6", freq: 10000.0, label: "10k",  unitLabel: "10 kHz",  type: "bq_highshelf", q: 1.0 }
 ]
 
-const presetIds = ["flat", "powerful", "bass", "vocal", "rock", "soft", "custom"]
+const soundModeIds = ["off", "auto", "music", "cinema", "games", "voice", "night"]
+const defaultSoundMode = "off"
+const minIntensity = 0
+const maxIntensity = 100
+const defaultIntensity = 50
 const namedPresetTable = {
     flat:     [0.0,  0.0,  0.0,  0.0,  0.0,  0.0],
     powerful: [5.0,  3.5,  0.5,  1.5,  3.5,  4.5],
     bass:     [6.0,  4.0,  1.0,  0.0,  0.0,  0.0],
     vocal:    [-2.0, -1.0, 1.5,  3.5,  2.5,  0.0],
     rock:     [4.0,  2.5,  -1.0, 1.0,  3.0,  4.0],
-    soft:     [1.5,  1.0,  0.0,  1.0,  1.5,  2.0]
+    soft:     [1.5,  1.0,  0.0,  1.0,  1.5,  2.0],
+    pop:        [ 2.0,  1.0, -1.0,  1.0,  2.0,  1.5],
+    electronic: [ 4.0,  2.0, -1.5, -0.5,  1.5,  3.0],
+    hiphop:     [ 4.5,  3.0, -0.5,  1.5,  2.0,  0.5],
+    jazz:       [ 1.5,  1.5,  0.5,  0.0,  1.0,  2.0],
+    classical:  [ 1.0,  0.5,  0.0,  0.0,  0.5,  1.5],
+    acoustic:   [-1.0,  0.0,  1.0,  2.0,  1.5,  1.0],
+    lessBass:   [-4.0, -2.5, -0.5,  0.0,  0.0,  0.0],
+    lessTreble: [ 0.0,  0.0,  0.0,  0.0, -2.0, -4.0]
 }
+const presetIds = Object.keys(namedPresetTable).concat(["custom"])
 
 const colorModes = ["plasma", "gradient", "level", "custom"]
 const defaultColorMode = "gradient"
@@ -103,6 +116,29 @@ function validPreset(preset) {
     return typeof preset === "string" && presetIds.indexOf(preset) >= 0
 }
 
+function validSoundMode(mode) {
+    return typeof mode === "string" && soundModeIds.indexOf(mode) >= 0
+}
+
+function normalizeSoundMode(mode) {
+    return validSoundMode(mode) ? mode : defaultSoundMode
+}
+
+function validIntensity(value) {
+    return typeof value === "number"
+        && Number.isFinite(value)
+        && Math.floor(value) === value
+        && value >= minIntensity
+        && value <= maxIntensity
+}
+
+function clampIntensity(value) {
+    const num = Number(value)
+    if (!Number.isFinite(num))
+        return defaultIntensity
+    return Math.max(minIntensity, Math.min(maxIntensity, Math.round(num)))
+}
+
 // Automatic negative preamp headroom: lowers overall input gain by
 // (maxPositiveGain + 1.0 dB) whenever any band boosts above 0 dB so combined
 // boosts never clip locally or in lossy Bluetooth encoders.
@@ -162,21 +198,49 @@ function validProfileEntry(entry) {
     for (const key of Object.keys(entry))
         if (unsafeKey(key))
             return false
-    return typeof entry.enabled === "boolean"
-        && validPreset(entry.preset)
-        && validGains(entry.gains)
+    if (typeof entry.enabled !== "boolean"
+            || !validPreset(entry.preset)
+            || !validGains(entry.gains))
+        return false
+    if (Object.prototype.hasOwnProperty.call(entry, "soundMode")
+            && !validSoundMode(entry.soundMode))
+        return false
+    if (Object.prototype.hasOwnProperty.call(entry, "lastSoundMode")
+            && (!validSoundMode(entry.lastSoundMode) || entry.lastSoundMode === "off"))
+        return false
+    if (Object.prototype.hasOwnProperty.call(entry, "intensity")
+            && !validIntensity(entry.intensity))
+        return false
+    return true
 }
 
 function normalizeProfileEntry(entry) {
-    if (entry === null || typeof entry !== "object" || Array.isArray(entry))
-        return { enabled: false, preset: "flat", gains: flatGains() }
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+        return {
+            enabled: false,
+            preset: "flat",
+            gains: flatGains(),
+            soundMode: defaultSoundMode,
+            intensity: defaultIntensity
+        }
+    }
     const gains = normalizeGains(entry.gains)
     const preset = validPreset(entry.preset) ? entry.preset : detectPreset(gains)
-    return {
+    const hasSoundMode = Object.prototype.hasOwnProperty.call(entry, "soundMode")
+    const hasIntensity = Object.prototype.hasOwnProperty.call(entry, "intensity")
+    const soundModeValid = !hasSoundMode || validSoundMode(entry.soundMode)
+    const intensityValid = !hasIntensity || validIntensity(entry.intensity)
+    const out = {
         enabled: entry.enabled === true,
         preset: preset,
-        gains: gains
+        gains: gains,
+        soundMode: soundModeValid && hasSoundMode ? entry.soundMode : defaultSoundMode,
+        intensity: intensityValid && hasIntensity ? entry.intensity : defaultIntensity
     }
+    if (out.soundMode === "off" && Object.prototype.hasOwnProperty.call(entry, "lastSoundMode")
+            && validSoundMode(entry.lastSoundMode) && entry.lastSoundMode !== "off")
+        out.lastSoundMode = entry.lastSoundMode
+    return out
 }
 
 function validProfilesMap(value) {

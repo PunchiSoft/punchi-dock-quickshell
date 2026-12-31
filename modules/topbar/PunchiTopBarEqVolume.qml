@@ -97,65 +97,55 @@ RowLayout {
                 implicitWidth: 28
                 implicitHeight: 108
 
-                readonly property real ratio100: 100.0 / Math.max(100.0, root.audioMaxPercent)
-                readonly property real y100: height * (1.0 - ratio100)
-                readonly property real fillRatio: root.audioMuted
-                    ? 0.0 : Math.max(0.0, Math.min(1.0, volumeSlider.value / Math.max(100.0, root.audioMaxPercent)))
+                readonly property real ratio100: 100 / root.audioMaxPercent
+                readonly property real startY: volumeSlider.topPadding + volumeSlider.handle.height / 2
+                readonly property real travel: Math.max(0, volumeSlider.availableHeight - volumeSlider.handle.height)
+                readonly property real y100: startY + travel * (1 - ratio100)
+                readonly property real fillStart: startY + travel * volumeSlider.visualPosition
+                readonly property real endY: startY + travel
 
-                // Track groove
+                // A fixed scale keeps the color at each level independent of the thumb.
                 Rectangle {
+                    id: groove
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 6
-                    height: parent.height
-                    radius: 3
-                    color: Qt.alpha(Kirigami.Theme.textColor, 0.16)
+                    y: volumeTrack.startY
+                    width: 7
+                    height: volumeTrack.travel
+                    radius: width / 2
+                    color: Qt.alpha(Kirigami.Theme.textColor, 0.13)
                 }
 
-                // Subtle danger-zone backdrop above 100% when KDE boost is active
+                Item {
+                    id: levelClip
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: volumeTrack.fillStart
+                    width: groove.width
+                    height: Math.max(0, volumeTrack.endY - y)
+                    clip: true
+                    visible: !root.audioMuted
+
+                    Rectangle {
+                        width: groove.width
+                        height: groove.height
+                        y: volumeTrack.startY - levelClip.y
+                        radius: width / 2
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: root.audioBoosted ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor }
+                            GradientStop { position: (1 - volumeTrack.ratio100) * 0.84; color: root.audioBoosted ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor }
+                            GradientStop { position: 1 - volumeTrack.ratio100; color: Kirigami.Theme.highlightColor }
+                            GradientStop { position: 1; color: Kirigami.Theme.positiveTextColor }
+                        }
+                    }
+                }
+
                 Rectangle {
                     visible: root.audioBoosted
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 0
-                    width: 6
-                    height: parent.y100
-                    radius: 3
+                    y: volumeTrack.startY
+                    width: groove.width
+                    height: volumeTrack.y100 - y
+                    radius: width / 2
                     color: Qt.alpha(Kirigami.Theme.negativeTextColor, 0.16)
-                }
-
-                // Normal 0..100% fill
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    readonly property real normalFillH: Math.min(parent.height * parent.fillRatio, parent.height - parent.y100)
-                    y: parent.height - normalFillH
-                    width: 6
-                    height: Math.max(0, normalFillH)
-                    radius: 3
-                    color: root.audioMuted
-                        ? Kirigami.Theme.disabledTextColor
-                        : Kirigami.Theme.highlightColor
-                }
-
-                // Over-amplification (>100% to 150%) amber -> red gradient fill
-                Item {
-                    id: boostClip
-                    visible: root.audioBoosted && !root.audioMuted && volumeSlider.value > 100
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    readonly property real boostH: Math.max(0, parent.height * parent.fillRatio - (parent.height - parent.y100))
-                    y: parent.y100 - boostH
-                    width: 6
-                    height: boostH
-                    clip: true
-
-                    Rectangle {
-                        width: 6
-                        height: Math.max(1, volumeTrack.y100)
-                        y: -boostClip.y
-                        radius: 3
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Kirigami.Theme.negativeTextColor }
-                            GradientStop { position: 1.0; color: Kirigami.Theme.neutralTextColor }
-                        }
-                    }
                 }
 
                 // Clear 100% ceiling reference tick when boost is enabled

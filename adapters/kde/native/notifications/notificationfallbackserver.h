@@ -56,6 +56,7 @@ class NotificationFallbackServer : public QObject, protected QDBusContext
 {
     Q_OBJECT
     QML_ELEMENT
+    Q_PROPERTY(bool watchLock READ watchLock WRITE setWatchLock NOTIFY watchLockChanged)
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
     Q_PROPERTY(bool historyEnabled READ historyEnabled WRITE setHistoryEnabled NOTIFY historyEnabledChanged)
     Q_PROPERTY(QString ownerState READ ownerState WRITE setOwnerState NOTIFY ownerStateChanged)
@@ -76,6 +77,8 @@ public:
     explicit NotificationFallbackServer(QObject *parent = nullptr);
     ~NotificationFallbackServer() override;
 
+    bool watchLock() const { return m_watchLock; }
+    void setWatchLock(bool watch);
     bool enabled() const { return m_enabled; }
     void setEnabled(bool enabled);
     bool historyEnabled() const { return m_historyEnabled; }
@@ -118,6 +121,7 @@ public:
     void handleUnInhibit(uint cookie);
 
 signals:
+    void watchLockChanged();
     void enabledChanged();
     void historyEnabledChanged();
     void ownerStateChanged();
@@ -228,6 +232,7 @@ private:
     int m_unreadCount = 0;
     int m_attemptCount = 0;
     int m_rejectedCount = 0;
+    bool m_watchLock = false;
     bool m_enabled = false;
     bool m_historyEnabled = false;
     QString m_ownerState = QStringLiteral("unknown");

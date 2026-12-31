@@ -27,6 +27,10 @@ QtObject {
     readonly property string unsupportedModeLabel: root.provider ? String(root.provider.unsupportedModeLabel || "") : ""
     readonly property bool active: !!(root.provider && root.provider.active)
     readonly property bool headroomVerified: !!(root.provider && root.provider.headroomVerified)
+    readonly property bool limiterVerified: !!(root.provider && root.provider.limiterVerified)
+    readonly property bool soundModeAvailable: !!(root.provider && root.provider.soundModeAvailable)
+    readonly property string activeSoundMode: root.provider && root.provider.activeSoundMode
+        ? String(root.provider.activeSoundMode) : EqPolicy.defaultSoundMode
     readonly property string colorMode: root.settings
         ? EqPolicy.normalizeColorMode(root.settings.topBarMediaEqColorMode)
         : EqPolicy.defaultColorMode
@@ -42,13 +46,31 @@ QtObject {
         ? Number(root.audioProvider.channelCount ?? 2) : 0
     readonly property string targetProfileName: root.audioProvider && root.audioProvider.ready
         ? String(root.audioProvider.profileName || "") : ""
+    readonly property string targetPortName: root.audioProvider && root.audioProvider.ready
+        ? String(root.audioProvider.portName || "") : ""
 
     property bool eqEnabled: false
     property string preset: "flat"
     property var gains: EqPolicy.flatGains()
-    readonly property real preampDb: EqPolicy.computePreampDb(root.gains)
+    property string soundMode: EqPolicy.defaultSoundMode
+    property int intensity: EqPolicy.defaultIntensity
+    readonly property real outputVolume: root.audioProvider && root.audioProvider.ready
+        ? Number(root.audioProvider.volume ?? 1) : 1
+    function updateOutputVolume(): void {
+        if (root.provider && typeof root.provider.setOutputVolume === "function")
+            root.provider.setOutputVolume(root.outputVolume)
+    }
+    onOutputVolumeChanged: updateOutputVolume()
+    property string lastNodeName: ""
+    property string lastPortName: ""
+    readonly property real reductionDb: root.activeSoundMode !== "off" && root.provider
+        ? Number(root.provider.reductionDb || 0) : 0
+    readonly property real preampDb: root.activeSoundMode !== "off" && root.provider
+        ? Number(root.provider.preampDb) : EqPolicy.computePreampDb(root.gains)
 
-    function loadProfileForTarget(): void {
+    signal explicitSoundModeActivated(string mode)
+
+    function loadProfileForTarget(portChangedOnSameNode: bool): void {
         const node = root.targetNodeName
         const map = root.settings && root.settings.topBarMediaEqProfiles
             ? root.settings.topBarMediaEqProfiles : ({})
@@ -57,16 +79,26 @@ QtObject {
             root.eqEnabled = entry.enabled
             root.preset = entry.preset
             root.gains = entry.gains
+            // When a shared ALSA node switches active port (e.g. internal speakers
+            // to wired jack), default additional sound mode off until explicitly chosen.
+            root.soundMode = portChangedOnSameNode ? EqPolicy.defaultSoundMode : entry.soundMode
+            root.intensity = entry.intensity
         } else {
             root.eqEnabled = false
             root.preset = "flat"
             root.gains = EqPolicy.flatGains()
+            root.soundMode = EqPolicy.defaultSoundMode
+            root.intensity = EqPolicy.defaultIntensity
         }
         syncProvider(false)
     }
 
     function syncTargetOutput(): void {
         // setTargetOutput can synchronously emit availability changes and start DSP.
+        const sameNode = root.lastNodeName.length > 0 && root.lastNodeName === root.targetNodeName
+        const portChangedOnSameNode = sameNode && root.lastPortName !== root.targetPortName
+        root.lastNodeName = root.targetNodeName
+        root.lastPortName = root.targetPortName
         root.switchingOutput = true
         if (root.provider && typeof root.provider.setEnabled === "function")
             root.provider.setEnabled(false)
@@ -75,10 +107,14 @@ QtObject {
                 root.targetNodeName,
                 root.targetDescription,
                 root.targetChannels,
-                root.targetProfileName)
+                root.targetProfileName + (root.targetPortName ? " " + root.targetPortName : ""))
         }
         root.switchingOutput = false
-        loadProfileForTarget()
+        loadProfileForTarget(portChangedOnSameNode)
+        // A second metadata change must not restore an effect from the old port.
+        if (portChangedOnSameNode && root.profileWritable
+                && Object.prototype.hasOwnProperty.call(root.settings.topBarMediaEqProfiles, root.targetNodeName))
+            saveCurrentProfile()
     }
 
     function syncProvider(ramp: bool): void {
@@ -86,6 +122,9 @@ QtObject {
             return
         if (typeof root.provider.setGains === "function")
             root.provider.setGains(root.gains, ramp)
+        updateOutputVolume()
+        if (typeof root.provider.setSoundMode === "function")
+            root.provider.setSoundMode(root.soundMode, root.intensity)
         const shouldEnable = root.optInEnabled && root.eqEnabled && root.available
         if (typeof root.provider.setEnabled === "function")
             root.provider.setEnabled(shouldEnable)
@@ -94,8 +133,13 @@ QtObject {
     function saveCurrentProfile(): void {
         if (!root.settings || !EqPolicy.validNodeName(root.targetNodeName))
             return
-        root.settings.setTopBarMediaEqProfile(
-            root.targetNodeName, root.eqEnabled, root.preset, root.gains)
+        root.settings.setTopBarMediaEqSoundProfile(
+            root.targetNodeName,
+            root.eqEnabled,
+            root.preset,
+            root.gains,
+            root.soundMode,
+            root.intensity)
     }
 
     function setEnabled(enabled: bool): void {
@@ -143,7 +187,44 @@ QtObject {
         syncProvider(true)
     }
 
+    function setSoundModeEnabled(enabled: bool): void {
+        if (!enabled) {
+            setSoundMode("off")
+            return
+        }
+        if (!root.soundModeAvailable || !root.profileWritable || root.soundMode !== "off")
+            return
+        const profiles = root.settings.topBarMediaEqProfiles
+        const entry = Object.prototype.hasOwnProperty.call(profiles, root.targetNodeName)
+            ? EqPolicy.normalizeProfileEntry(profiles[root.targetNodeName]) : null
+        setSoundMode(entry && entry.lastSoundMode ? entry.lastSoundMode : "auto")
+    }
+
+    function setSoundMode(mode: string): void {
+        if (!root.profileWritable || !EqPolicy.validSoundMode(mode))
+            return
+        if (root.soundMode === mode)
+            return
+        root.soundMode = mode
+        saveCurrentProfile()
+        syncProvider(true)
+        if (mode !== "off")
+            root.explicitSoundModeActivated(mode)
+    }
+
+    function setIntensity(value: int): void {
+        if (!root.profileWritable)
+            return
+        const clamped = EqPolicy.clampIntensity(value)
+        if (root.intensity === clamped)
+            return
+        root.intensity = clamped
+        saveCurrentProfile()
+        syncProvider(true)
+    }
+
     onTargetNodeNameChanged: syncTargetOutput()
+    onTargetPortNameChanged: syncTargetOutput()
     onTargetChannelsChanged: syncTargetOutput()
     onTargetProfileNameChanged: syncTargetOutput()
     onOptInEnabledChanged: syncProvider(false)

@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
+import QtQuick.Controls as Controls
 import "../../config"
 import "../../services"
 import "../../modules/topbar"
@@ -36,16 +37,28 @@ TestCase {
             property bool enabled: false
             property bool active: false
             property bool headroomVerified: true
+            property bool soundModeAvailable: true
+            property bool limiterVerified: false
+            property string soundMode: "off"
+            property int intensity: 50
+            property string activeSoundMode: "off"
             property string targetNodeName: ""
             property string targetDescription: ""
             property var gains: [0, 0, 0, 0, 0, 0]
+            property real reductionDb: 0
             property real preampDb: 0
             property bool retargetedWhileEnabled: false
             property int setEnabledCalls: 0
             property int setBandCalls: 0
-            function setEnabled(v) { enabled = v; active = v && available; setEnabledCalls += 1 }
+            function setEnabled(v) { enabled = v; active = v && available; if (!active) { limiterVerified = false; activeSoundMode = "off" } setEnabledCalls += 1 }
             function setGains(g, ramp) { gains = g }
             function setBandGain(i, v) { setBandCalls += 1 }
+            function setSoundMode(m, i) {
+                soundMode = m
+                intensity = i
+                activeSoundMode = (enabled && available && m !== "off") ? m : "off"
+                limiterVerified = (enabled && available && m !== "off")
+            }
             function setTargetOutput(node, desc, ch, prof) {
                 if (enabled && targetNodeName !== node) retargetedWhileEnabled = true
                 targetNodeName = node
@@ -61,6 +74,7 @@ TestCase {
             property string description: "WH-1000XM5 (A2DP)"
             property int channelCount: 2
             property string profileName: "a2dp-sink"
+            property string portName: "headset-output"
         }
     }
     Component {
@@ -79,6 +93,16 @@ TestCase {
         PunchiDashboardSettingsCard {
             settings: PunchiShellSettings {}
         }
+    }
+    Component {
+        id: noticesCardFixture
+        PunchiDockNoticesSettings {
+            settings: PunchiShellSettings {}
+        }
+    }
+    Component {
+        id: warningServiceFixture
+        PunchiAudioWarningService {}
     }
 
     function test_servicePerOutputProfilesAndFallbackGates() {
@@ -321,6 +345,146 @@ TestCase {
         compare(svc.preset, "custom")
     }
 
+    function test_modeSwitchRemembersLastEffectWithoutTouchingEq() {
+        const s = createTemporaryObject(settingsFixture, test)
+        const prov = createTemporaryObject(fakeEqProviderFixture, test)
+        const audio = createTemporaryObject(fakeAudioProviderFixture, test)
+        const svc = createTemporaryObject(serviceFixture, test, {
+            provider: prov, audioProvider: audio, settings: s
+        })
+        svc.setEnabled(true)
+        svc.setPreset("jazz")
+        const ui = createTemporaryObject(eqUiFixture, test, { equalizer: svc, width: 680 })
+        const toggle = findChild(ui, "clockMediaEqModeSwitch")
+        const modes = findChild(ui, "clockMediaEqSoundModeCombo")
+        const reset = findChild(ui, "clockMediaEqResetButton")
+        verify(reset.icon.name.length > 0 && reset.Accessible.name.length > 0)
+        verify(toggle.Accessible.name.length > 0)
+        compare(toggle.checked, false)
+        compare(modes.enabled, false)
+        compare(modes.displayText, "Off")
+        compare(modes.count, 6)
+        toggle.forceActiveFocus()
+        keyClick(Qt.Key_Space)
+        compare(svc.soundMode, "auto")
+        compare(modes.enabled, true)
+        modes.activated(ui.soundModeIndex("cinema"))
+        svc.setIntensity(65)
+        keyClick(Qt.Key_Space)
+        compare(svc.soundMode, "off")
+        compare(svc.eqEnabled, true)
+        compare(svc.gains, EqPolicy.presetGains("jazz"))
+        compare(s.topBarMediaEqProfiles[svc.targetNodeName].lastSoundMode, "cinema")
+        svc.setPreset("pop")
+        svc.loadProfileForTarget(false)
+        keyClick(Qt.Key_Space)
+        compare(svc.soundMode, "cinema")
+        compare(modes.displayText, "Cinema")
+        compare(svc.intensity, 65)
+        compare(svc.preset, "pop")
+        compare(prov.soundMode, "cinema")
+    }
+
+    function test_presetDropdownScrollsAndKeepsBandsVisible() {
+        const s = createTemporaryObject(settingsFixture, test)
+        const prov = createTemporaryObject(fakeEqProviderFixture, test)
+        const audio = createTemporaryObject(fakeAudioProviderFixture, test)
+        const svc = createTemporaryObject(serviceFixture, test, {
+            provider: prov, audioProvider: audio, settings: s
+        })
+        svc.setEnabled(true)
+        svc.setPreset("lessTreble")
+        const ui = createTemporaryObject(eqUiFixture, test, { equalizer: svc })
+        const combo = findChild(ui, "clockMediaEqPresetCombo")
+        const bands = findChild(ui, "clockMediaEqBandsRow")
+        const intensity = findChild(ui, "clockMediaEqIntensitySlider")
+        waitForRendering(ui)
+        const before = intensity.mapToItem(ui, 0, 0)
+        const panelHeight = ui.implicitHeight
+        combo.forceActiveFocus()
+        keyClick(Qt.Key_Space)
+        tryCompare(combo.popup, "opened", true)
+        const list = combo.list
+        verify(list instanceof ListView)
+        compare(combo.popup.height, combo.visibleRows * combo.rowHeight + combo.popupVerticalPadding)
+        verify(combo.visibleRows >= 4 && combo.visibleRows <= 5)
+        compare(list.height, combo.visibleRows * combo.rowHeight)
+        verify(list.contentHeight > list.height)
+        verify(list.interactive)
+        if (combo.scroller) {
+            const bar = combo.scroller.Controls.ScrollBar.vertical
+            tryVerify(() => bar.visible && bar.size < 1 && bar.height > 0)
+        }
+        compare(bands.visible, true)
+        compare(ui.implicitHeight, panelHeight)
+        compare(intensity.mapToItem(ui, 0, 0), before)
+        compare(combo.popup.parent, combo)
+        verify(combo.popup.width <= combo.width + 1)
+        verify(combo.popup.height <= ui.Window.height)
+        verify(list.clip)
+        tryVerify(() => list.contentY > 0)
+        const y = list.contentY
+        mouseWheel(list, 30, 20, 0, 120)
+        tryVerify(() => list.contentY < y)
+        keyClick(Qt.Key_Escape)
+        tryCompare(combo.popup, "visible", false)
+        compare(svc.preset, "lessTreble")
+        compare(bands.visible, true)
+        keyClick(Qt.Key_Space)
+        tryCompare(combo.popup, "opened", true)
+        keyClick(Qt.Key_Home)
+        keyClick(Qt.Key_Return)
+        tryCompare(combo.popup, "visible", false)
+        compare(svc.preset, "flat")
+
+        // Reach the final named preset with a pointer at desktop width.
+        ui.width = 580
+        waitForRendering(ui)
+        mouseClick(combo)
+        tryCompare(combo.popup, "opened", true)
+        for (let i = 0; i < combo.visibleRows; ++i) {
+            mouseMove(list, 20, Math.floor((i + 0.5) * combo.rowHeight))
+            const item = list.itemAtIndex(i)
+            verify(item && item.visible && item.opacity > 0)
+            compare(item.text, combo.textAt(i))
+            compare(combo.popup.visible, true)
+        }
+        list.positionViewAtEnd()
+        const lastNamed = ui.presetIndex("lessTreble")
+        tryVerify(() => list.itemAtIndex(lastNamed) !== null)
+        mouseClick(list.itemAtIndex(lastNamed))
+        tryCompare(combo.popup, "visible", false)
+        compare(svc.preset, "lessTreble")
+        compare(bands.visible, true)
+    }
+
+    function test_extendedPresetsStayIndependentOfSoundMode() {
+        const s = createTemporaryObject(settingsFixture, test)
+        const prov = createTemporaryObject(fakeEqProviderFixture, test)
+        const audio = createTemporaryObject(fakeAudioProviderFixture, test)
+        const svc = createTemporaryObject(serviceFixture, test, {
+            provider: prov, audioProvider: audio, settings: s
+        })
+        svc.setEnabled(true)
+        svc.setSoundMode("music")
+        svc.setIntensity(70)
+        const ui = createTemporaryObject(eqUiFixture, test, { equalizer: svc })
+        const combo = findChild(ui, "clockMediaEqPresetCombo")
+        compare(combo.count, 15)
+        for (const id of ["pop", "electronic", "hiphop", "jazz", "classical",
+                          "acoustic", "lessBass", "lessTreble"]) {
+            verify(EqPolicy.validPreset(id))
+            combo.activated(ui.presetIndex(id))
+            compare(svc.preset, id)
+            compare(EqPolicy.detectPreset(svc.gains), id)
+            compare(svc.soundMode, "music")
+            compare(svc.intensity, 70)
+            compare(s.topBarMediaEqProfiles[svc.targetNodeName].preset, id)
+            if (id.startsWith("less"))
+                compare(svc.preampDb, 0)
+        }
+    }
+
     function test_policyBandsPresetsAndPreamp() {
         compare(EqPolicy.bands.length, 6)
         compare(EqPolicy.bands.map(b => b.freq), [60, 170, 400, 1000, 3500, 10000])
@@ -431,5 +595,260 @@ TestCase {
         editor.settings.reset()
         compare(editor.settings.topBarClockMediaEqualizerEnabled, true)
         compare(editor.settings.topBarMediaEqColorMode, "gradient")
+    }
+
+    function test_punchiSoundIndependenceLegacyPortChangeAndUiShield() {
+        const s = createTemporaryObject(settingsFixture, test)
+        const prov = createTemporaryObject(fakeEqProviderFixture, test)
+        const audio = createTemporaryObject(fakeAudioProviderFixture, test)
+        s.topBarClockMediaEqualizerEnabled = true
+
+        // V1: Legacy entry without soundMode/intensity loads cleanly with off + 50.
+        s.topBarMediaEqProfiles = {
+            "bluez_output.AA_BB.a2dp-sink": {
+                enabled: true,
+                preset: "powerful",
+                gains: EqPolicy.presetGains("powerful")
+            }
+        }
+        const svc = createTemporaryObject(serviceFixture, test, {
+            provider: prov, audioProvider: audio, settings: s
+        })
+        compare(svc.eqEnabled, true)
+        compare(svc.preset, "powerful")
+        compare(svc.soundMode, "off")
+        compare(svc.intensity, 50)
+        compare(svc.limiterVerified, false)
+
+        // V2: Selecting Music + 60% leaves EQ gains/preset untouched; resetFlat() leaves Music + 60% untouched.
+        svc.setSoundMode("music")
+        svc.setIntensity(60)
+        compare(svc.preset, "powerful")
+        compare(svc.gains, EqPolicy.presetGains("powerful"))
+        compare(svc.soundMode, "music")
+        compare(svc.intensity, 60)
+        compare(svc.limiterVerified, true)
+
+        svc.resetFlat()
+        compare(svc.preset, "flat")
+        compare(svc.gains, [0, 0, 0, 0, 0, 0])
+        compare(svc.soundMode, "music")
+        compare(svc.intensity, 60)
+
+        // Switching to Off retains saved intensity (60) and hides verified limiter shield.
+        const ui = createTemporaryObject(eqUiFixture, test, { equalizer: svc })
+        const brandLabel = findChild(ui, "clockMediaEqBrandLabel")
+        const shield = findChild(ui, "clockMediaEqLimiterShield")
+        const intSlider = findChild(ui, "clockMediaEqIntensitySlider")
+        const intValue = findChild(ui, "clockMediaEqIntensityValue")
+        verify(brandLabel !== null && shield !== null && intSlider !== null && intValue !== null)
+        compare(brandLabel.text, "PunchiSound")
+        compare(shield.visible, true)
+        prov.headroomVerified = false
+        const reduction = findChild(ui, "clockMediaEqReduction")
+        compare(reduction.text, "Smart anti-clipping")
+        const tip = findChild(ui, "clockMediaEqLimiterTooltip")
+        compare(tip.targetItem, shield)
+        compare(tip.text, "Automatically adjusts audio levels to reduce distortion while preserving clarity.")
+        compare(reduction.Accessible.description, tip.text)
+        const originalWidth = reduction.width
+        prov.reductionDb = 3.5
+        compare(svc.reductionDb, 3.5)
+        verify(reduction.text.startsWith("Anti-clipping · −"))
+        verify(reduction.text.includes("3.5") || reduction.text.includes("3,5"))
+        compare(reduction.width, originalWidth)
+        prov.preampDb = -17.5
+        const preamp = findChild(ui, "clockMediaEqPreampReadout")
+        compare(preamp.visible, true)
+        compare(svc.preampDb, -17.5)
+        verify(preamp.text.includes("17.5"))
+        prov.limiterVerified = false
+        compare(shield.visible, true) // Same live mode while a revision is pending.
+        prov.activeSoundMode = "off"
+        compare(svc.reductionDb, 0)
+        compare(shield.visible, false)
+        compare(preamp.visible, false)
+        prov.activeSoundMode = "music"
+        prov.limiterVerified = true
+        compare(intSlider.enabled, true)
+        compare(intValue.text, "60%")
+
+        svc.setSoundMode("off")
+        compare(svc.intensity, 60)
+        compare(shield.visible, false)
+        compare(intSlider.enabled, false)
+        compare(intValue.text, "\u2014")
+
+        // Returning to Music restores remembered 60%.
+        svc.setSoundMode("music")
+        compare(svc.intensity, 60)
+        compare(intValue.text, "60%")
+
+        // V3: Same-node port change (speakers -> wired jack) resets soundMode to off safely.
+        audio.portName = "analog-output-headphones"
+        compare(svc.soundMode, "off")
+        audio.profileName = "analog-stereo-output"
+        compare(svc.soundMode, "off")
+        compare(svc.limiterVerified, false)
+    }
+
+    function test_audioNoticePrivacy() {
+        const s = createTemporaryObject(settingsFixture, test)
+        const svc = createTemporaryObject(warningServiceFixture, test, { settings: s, screenLocked: true })
+        svc.onExplicitSoundModeActivated("music")
+        compare(svc.warningVisible, false)
+        compare(s.audioPrecautionsShown, false)
+        svc.screenLocked = false
+        svc.onExplicitSoundModeActivated("music")
+        compare(svc.warningVisible, true)
+        svc.screenLocked = true
+        compare(svc.warningVisible, false)
+    }
+
+    function test_warningTracksChangesWithoutRestartAndSurvivesReload() {
+        const s = createTemporaryObject(settingsFixture, test)
+        const audio = createTemporaryQmlObject(
+            'import QtQml; QtObject { property bool ready: true; property int percent: 99; property bool muted: false; property string nodeId: "one" }', test)
+        const svc = createTemporaryObject(warningServiceFixture, test, { audio: audio, settings: s })
+        audio.percent = 101
+        audio.percent = 135
+        compare(svc.warningRevision, 1)
+        compare(svc.warningPercent, 135)
+        audio.percent = 100
+        compare(svc.warningVisible, false)
+        audio.percent = 105
+        compare(svc.warningVisible, true)
+        audio.nodeId = "two"
+        compare(svc.warningVisible, false)
+        audio.percent = 120
+        compare(svc.warningRevision, 2)
+        audio.percent = 100
+        audio.percent = 110
+        audio.muted = true
+        compare(svc.warningVisible, false)
+        svc.onExplicitSoundModeActivated("music")
+        compare(svc.warningKind, "sound-mode")
+        const restored = createTemporaryObject(settingsFixture, test)
+        verify(restored.restore(s.snapshot()))
+        const next = createTemporaryObject(warningServiceFixture, test, { settings: restored })
+        next.onExplicitSoundModeActivated("night")
+        compare(next.warningVisible, false)
+    }
+
+    function test_audioWarningsVolumeThresholdsPersistenceAndAdvancedDisclosure() {
+        const s = createTemporaryObject(settingsFixture, test)
+        compare(s.audioWarningsEnabled, true)
+
+        // Legacy profile without audioWarningsEnabled restores true.
+        s.audioWarningsEnabled = false
+        verify(s.restore({ version: 24 }))
+        compare(s.audioWarningsEnabled, true)
+
+        // ProfileDocument round-trip.
+        s.audioWarningsEnabled = false
+        const parsed = ProfileDocument.parse(ProfileDocument.serialize(s.snapshot()))
+        verify(parsed.ok)
+        compare(parsed.profile.audioWarningsEnabled, false)
+        s.audioWarningsEnabled = true
+
+        // General -> Notices and warnings card switch toggles draft cleanly.
+        const noticesCard = createTemporaryObject(noticesCardFixture, test)
+        const warnSw = findChild(noticesCard, "generalAudioWarningsEnabled")
+        verify(warnSw !== null)
+        compare(warnSw.checked, true)
+        warnSw.checked = false
+        warnSw.toggled()
+        compare(noticesCard.settings.audioWarningsEnabled, false)
+
+        // Volume > 100% hysteresis: 99% -> 100% -> 101% -> 115% -> 150% -> 100% -> 115%.
+        const fakeAudio = createTemporaryQmlObject(
+            'import QtQml; QtObject { property bool ready: true; property int percent: 80; property bool muted: false; property string nodeId: "sink-1" }',
+            test)
+        const prov = createTemporaryObject(fakeEqProviderFixture, test)
+        const audioProv = createTemporaryObject(fakeAudioProviderFixture, test)
+        const eqSvc = createTemporaryObject(serviceFixture, test, {
+            provider: prov, audioProvider: audioProv, settings: s
+        })
+        const warnSvc = createTemporaryObject(warningServiceFixture, test, {
+            audio: fakeAudio, equalizer: eqSvc, settings: s
+        })
+
+        // 99% and 100% must NOT trigger.
+        fakeAudio.percent = 99
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 0)
+        fakeAudio.percent = 100
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 0)
+
+        // Crossing to 101% triggers once.
+        fakeAudio.percent = 101
+        compare(warnSvc.warningVisible, true)
+        compare(warnSvc.warningKind, "volume-boost")
+        compare(warnSvc.warningPercent, 101)
+        compare(warnSvc.warningRevision, 1)
+
+        // Continuing to 115% and 150% does NOT repeat while staying > 100%.
+        warnSvc.dismiss()
+        fakeAudio.percent = 115
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 1)
+        fakeAudio.percent = 150
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 1)
+
+        // Returning to 100% re-arms; raising again to 115% fires cleanly.
+        fakeAudio.percent = 100
+        fakeAudio.percent = 115
+        compare(warnSvc.warningVisible, true)
+        compare(warnSvc.warningPercent, 115)
+        compare(warnSvc.warningRevision, 2)
+
+        // Muted above 100% does not fire; unmuting while > 100% fires once.
+        warnSvc.dismiss()
+        fakeAudio.percent = 80
+        fakeAudio.muted = true
+        fakeAudio.percent = 120
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 2)
+
+        // Unmuting while still at 120% fires once; switching output resets cleanly; Intensity 100% never triggers volume-boost.
+        fakeAudio.muted = false
+        compare(warnSvc.warningVisible, true)
+        compare(warnSvc.warningPercent, 120)
+        compare(warnSvc.warningRevision, 3)
+        warnSvc.dismiss()
+        fakeAudio.nodeId = "sink-2"
+        fakeAudio.percent = 80
+        eqSvc.setEnabled(true)
+        eqSvc.setIntensity(100)
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 3)
+
+        // First explicit non-Off PunchiSound mode triggers listening precautions once.
+        eqSvc.setSoundMode("music")
+        compare(warnSvc.warningVisible, true)
+        compare(warnSvc.warningKind, "sound-mode")
+        compare(warnSvc.warningRevision, 4)
+        warnSvc.dismiss()
+        eqSvc.setSoundMode("cinema")
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 4)
+
+        // Disabling audioWarningsEnabled suppresses popups while visual indicators stay active.
+        s.audioWarningsEnabled = false
+        fakeAudio.percent = 100
+        fakeAudio.percent = 130
+        compare(warnSvc.warningVisible, false)
+        compare(warnSvc.warningRevision, 4)
+
+        // Settings -> Advanced audio disclosure toggles cleanly.
+        const card = createTemporaryObject(dashboardCardFixture, test)
+        const advToggle = findChild(card, "dashboardAdvancedAudioToggle")
+        const advBody = findChild(card, "dashboardAdvancedAudioBody")
+        verify(advToggle !== null && advBody !== null)
+        compare(advBody.visible, false)
+        advToggle.clicked()
+        compare(advBody.visible, true)
     }
 }

@@ -48,6 +48,9 @@ QtObject {
         || root.nodeProperties["device.profile.name"]
         || root.nodeProperties["device.profile.description"]
         || "")
+    readonly property string portName: String(
+        root.nodeProperties["device.route.name"]
+        || "")
     readonly property string formFactor: String(root.nodeProperties["device.form-factor"] || "").toLowerCase()
     readonly property string deviceIconName: String(root.nodeProperties["device.icon-name"] || "")
     signal changed()

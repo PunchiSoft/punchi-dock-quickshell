@@ -130,6 +130,8 @@ Scope {
         function onTopBarMediaEqProfilesChanged() { root.save() }
         function onTopBarMediaEqColorModeChanged() { root.save() }
         function onTopBarMediaEqCustomColorChanged() { root.save() }
+        function onAudioPrecautionsShownChanged() { root.save() }
+        function onAudioWarningsEnabledChanged() { root.save() }
         function onTopBarClockShowWeatherPillChanged() { root.save() }
         function onTopBarPowerProfileColorEnabledChanged() { root.save() }
         function onTopBarPowerSaverColorChanged() { root.save() }

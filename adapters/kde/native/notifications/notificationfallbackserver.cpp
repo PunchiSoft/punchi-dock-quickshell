@@ -219,6 +219,24 @@ QVariantList NotificationFallbackServer::history() const
     return result;
 }
 
+// Audio notices also need lock state, without acquiring Notifications.
+void NotificationFallbackServer::setWatchLock(bool watch)
+{
+    if (m_watchLock == watch) return;
+    m_watchLock = watch;
+    if (!m_enabled) {
+        if (watch) {
+            ensureWatchers();
+            subscribeScreenSaver();
+            queryScreenSaverState();
+        } else {
+            unsubscribeScreenSaver();
+            setScreenLocked(true);
+        }
+    }
+    emit watchLockChanged();
+}
+
 void NotificationFallbackServer::setEnabled(bool enabled)
 {
     if (m_enabled == enabled) return;
@@ -230,8 +248,10 @@ void NotificationFallbackServer::setEnabled(bool enabled)
         queryScreenSaverState();
         maybeAcquire();
     } else {
-        unsubscribeScreenSaver();
-        setScreenLocked(true);
+        if (!m_watchLock) {
+            unsubscribeScreenSaver();
+            setScreenLocked(true);
+        }
         releaseInternal(m_owning);
         m_attemptedThisEpisode = false;
     }
@@ -501,7 +521,7 @@ void NotificationFallbackServer::queryScreenSaverState(const QString &owner)
 {
     // Fail closed immediately while confirming lock state with the current owner.
     setScreenLocked(true);
-    if (!m_enabled || !m_bus.isConnected()) {
+    if ((!m_enabled && !m_watchLock) || !m_bus.isConnected()) {
         ++m_lockGeneration;
         return;
     }
@@ -514,7 +534,7 @@ void NotificationFallbackServer::queryScreenSaverState(const QString &owner)
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
         [this, lockGen, owner](QDBusPendingCallWatcher *call) {
             call->deleteLater();
-            if (!m_enabled || lockGen != m_lockGeneration) return;
+            if ((!m_enabled && !m_watchLock) || lockGen != m_lockGeneration) return;
             if (!owner.isEmpty() && owner != m_screenSaverOwner) return;
             if (call->isError() || call->reply().arguments().isEmpty()) {
                 // Fail closed when lock state cannot be confirmed.
@@ -535,7 +555,7 @@ void NotificationFallbackServer::onScreenSaverOwnerChanged(
 {
     Q_UNUSED(service)
     Q_UNUSED(oldOwner)
-    if (!m_enabled) return;
+    if (!m_enabled && !m_watchLock) return;
     ++m_lockGeneration;
     m_screenSaverOwner = newOwner;
     // Fail closed on both loss and handover until the new owner confirms state.
@@ -546,7 +566,7 @@ void NotificationFallbackServer::onScreenSaverOwnerChanged(
 
 void NotificationFallbackServer::onScreenSaverActiveChanged(bool locked)
 {
-    if (!m_enabled) return;
+    if (!m_enabled && !m_watchLock) return;
     ++m_lockGeneration;
     setScreenLocked(locked);
 }

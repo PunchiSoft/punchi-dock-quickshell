@@ -28,6 +28,15 @@ private slots:
         QVERIFY(!AudioEqualizerControl::isExternalEqNodeName(QStringLiteral("alsa_output.pci-0000.analog-stereo")));
     }
 
+    void analogProfileAloneDoesNotIdentifyThePort()
+    {
+        using Route = PunchiSoundDsp::RouteClass;
+        const auto node = QStringLiteral("alsa_output.analog-stereo");
+        QCOMPARE(AudioEqualizerControl::classifyRouteClass(node, "analog-stereo"), Route::Ambiguous);
+        QCOMPARE(AudioEqualizerControl::classifyRouteClass(node, "analog-output-speaker"), Route::InternalSpeakers);
+        QCOMPARE(AudioEqualizerControl::classifyRouteClass(node, "analog-output-headphones"), Route::WiredHeadphones);
+    }
+
     void unsupportedOutputModes()
     {
         QCOMPARE(AudioEqualizerControl::classifyUnsupportedOutputMode(
