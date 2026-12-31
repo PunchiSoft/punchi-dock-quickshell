@@ -243,6 +243,14 @@ Item {
                                 if (runtime.activeServices && runtime.activeServices.notificationFallback)
                                     runtime.activeServices.notificationFallback.dismissNotification(id)
                             }
+                            onHoverChanged: (id, hovered) => {
+                                if (runtime.activeServices && runtime.activeServices.notificationFallback)
+                                    runtime.activeServices.notificationFallback.setPopupHovered(id, hovered)
+                            }
+                            onClearHoverRequested: () => {
+                                if (runtime.activeServices && runtime.activeServices.notificationFallback)
+                                    runtime.activeServices.notificationFallback.clearPopupHovers()
+                            }
                             onActionRequested: (id, actionKey, sourceWindow) => {
                                 if (runtime.activeServices && runtime.activeServices.notificationFallback)
                                     runtime.activeServices.notificationFallback.invokeAction(id, actionKey, sourceWindow)

@@ -11,6 +11,18 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Refine floating fallback notification balloons (`PunchiNotificationPopupCard`,
+  `PunchiNotificationPopupStack`, `NotificationFallbackServer`) without touching
+  Control Centre history cards: keep `PunchiBalloonSurface` speech balloons,
+  reconcile popups by `notificationId` so surviving delegates keep hover and
+  timeout state, resolve missing app icons through `KService` (never overriding
+  rejected hostile icons), display a `32 px` app icon left of the text, reveal
+  compact trailing-aligned actions on hover with safe backend hover-pause
+  (`setPopupHovered` / `clearPopupHovers`), move `"settings"` to a header
+  configure gear, stop duplicating labeled `"default"` actions as buttons when
+  text is present, guard async activation tokens per notification id (preventing
+  double invocation on `resident` alerts), and add inset `4 px` critical and
+  `2 px` linear timeout bars. Includes `es`/`de`/`pt_BR` translations.
 - Add **Settings → Menu → Session controls** (`menuShowSessionControls`, on by
   default, active in **Compact** mode) so users who already keep session actions
   in the top panel can hide the menu's session capsule while keeping the compact

@@ -560,7 +560,14 @@ the KDE pairing wizard.
   / 512 KiB, no retained images, no disk persistence), honors KDE
   `Inhibit`/`UnInhibit`/`Inhibited` with caller-scoped cookies, fails closed
   on screen lock or unknown lock state, and releases immediately on handover,
-  opt-out, panel disable, or shutdown. When both fallback ownership and
+  opt-out, panel disable, or shutdown. It also resolves missing app icons from
+  `KService` without replacing rejected hostile inputs, keeps floating popups
+  in `PunchiBalloonSurface` balloons with keyed delegate reconciliation, shows
+  a prominent left app icon, reveals compact trailing-aligned action buttons on
+  hover while pausing expiration until exit/lock/DND/unmount, moves `"settings"`
+  to a header configure gear, keeps `"default"` as full-card click when text is
+  present, and renders inset critical (`4 px`) and linear timeout (`2 px`)
+  accent bars. Control Centre history cards stay separate and unchanged. When both fallback ownership and
   **In-memory notification history** are active and unlocked, the existing
   top-panel bell exposes a lazy-loaded `PunchiBalloonSurface` history list
   (`PunchiNotificationHistoryContent`) sized dynamically to `workArea` with

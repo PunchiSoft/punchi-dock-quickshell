@@ -30,6 +30,14 @@ QtObject {
         if (root.provider && typeof root.provider.invokeAction === "function")
             root.provider.invokeAction(id, actionKey, sourceWindow)
     }
+    function setPopupHovered(id: int, hovered: bool): void {
+        if (root.provider && typeof root.provider.setPopupHovered === "function")
+            root.provider.setPopupHovered(id, hovered)
+    }
+    function clearPopupHovers(): void {
+        if (root.provider && typeof root.provider.clearPopupHovers === "function")
+            root.provider.clearPopupHovers()
+    }
     function removeHistoryItem(id: int): void {
         if (root.provider && typeof root.provider.removeHistoryItem === "function")
             root.provider.removeHistoryItem(id)

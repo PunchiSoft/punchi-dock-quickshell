@@ -41,6 +41,10 @@ QtObject {
     function invokeAction(id: int, actionKey: string, sourceWindow = null): void {
         root.server.invokeAction(id, actionKey, sourceWindow)
     }
+    function setPopupHovered(id: int, hovered: bool): void {
+        root.server.setPopupHovered(id, hovered)
+    }
+    function clearPopupHovers(): void { root.server.clearPopupHovers() }
     function removeHistoryItem(id: int): void { root.server.removeHistoryItem(id) }
     function markHistoryRead(): void { root.server.markHistoryRead() }
     function clearHistory(): void { root.server.clearHistory() }
