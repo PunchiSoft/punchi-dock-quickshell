@@ -46,6 +46,7 @@ const referenceInOutQuad = Quick.Easing.InOutQuad
 const referenceInOutCubic = Quick.Easing.InOutCubic
 const referenceOutBack = Quick.Easing.OutBack
 const referenceOutElastic = Quick.Easing.OutElastic
+const referenceLinear = Quick.Easing.Linear
 
 // The session capsule's existing expansion has a different amplitude from the
 // search island. Keep both reference envelopes explicit rather than retuning it.

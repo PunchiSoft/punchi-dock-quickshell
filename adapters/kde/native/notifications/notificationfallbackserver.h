@@ -104,6 +104,8 @@ public:
     Q_INVOKABLE void release();
     Q_INVOKABLE void dismissNotification(uint id);
     Q_INVOKABLE void invokeAction(uint id, const QString &actionKey, QWindow *window = nullptr);
+    Q_INVOKABLE void setPopupHovered(uint id, bool hovered);
+    Q_INVOKABLE void clearPopupHovers();
     Q_INVOKABLE void removeHistoryItem(uint id);
     Q_INVOKABLE void markHistoryRead();
     Q_INVOKABLE void clearHistory();
@@ -159,6 +161,9 @@ private:
         bool appIconIsFile = false;
         QString desktopEntry;
         bool hasDefaultAction = false;
+        QString defaultActionLabel;
+        bool hasConfigureAction = false;
+        QString configureActionLabel;
         bool hasActions = false;
         bool transient = false;
         bool popupExpired = false;
@@ -168,7 +173,9 @@ private:
         int urgency = 1;
         bool resident = false;
         qint64 createdMs = 0;
-        qint64 expiresAtMs = 0; // 0 means never expires.
+        qint64 updatedMs = 0;
+        qint64 timeoutTotalMs = 0; // 0 means persistent.
+        qint64 expiresAtMs = 0; // 0 means never expires (or paused while hovered).
         int byteSize = 0;
     };
     struct HistoryItem {
@@ -210,6 +217,7 @@ private:
     bool hasLiveId(uint id) const;
     bool hasHistoryId(uint id) const;
     static QString clampPlainText(const QString &value, int maxChars);
+    static QString resolveFallbackAppIcon(const QString &desktopEntry, const QString &appName, bool *isFile);
     static int measureLiveBytes(const LiveItem &item);
 
     NotificationServerAdaptor *m_adaptor = nullptr;
@@ -222,7 +230,9 @@ private:
     QList<HistoryItem> m_history;
     QHash<uint, InhibitorEntry> m_inhibitors;
     QSet<QString> m_watchedInhibitors;
-    QSet<QString> m_pendingActionTokens;
+    QSet<uint> m_pendingActionIds;
+    QSet<uint> m_hoveredIds;
+    QHash<uint, qint64> m_pausedRemainingMs;
     quint64 m_ownershipGeneration = 0;
     quint64 m_lockGeneration = 0;
     uint m_nextId = 1;

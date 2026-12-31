@@ -146,6 +146,8 @@ ShellRoot {
         function setManualDnd(active: bool): bool { server.manualDndActive = active; return true }
         function dismiss(id: int): bool { server.dismissNotification(id); return true }
         function action(id: int, key: string): bool { server.invokeAction(id, key); return true }
+        function hover(id: int, hovered: bool): bool { server.setPopupHovered(id, hovered); return true }
+        function clearHovers(): bool { server.clearPopupHovers(); return true }
         function removeHistory(id: int): bool { server.removeHistoryItem(id); return true }
         function markRead(): bool { server.markHistoryRead(); return true }
         function clearHistory(): bool { server.clearHistory(); return true }
@@ -231,6 +233,38 @@ ShellRoot {
             assert [a['key'] for a in dp['actions']] == ['dismiss', 'show'], dp
             assert dp['appIcon'] == 'dialog-warning' and dp['appIconIsFile'] is False, dp
             iface.CloseNotification(did)
+
+            # Lone labeled default action is not duplicated into actions;
+            # settings is extracted (first match wins) and survives expiry.
+            def_id = int(iface.Notify('DefaultOnly', 0, '', 'Title', 'Body',
+                                      ['default', 'Open'], {}, 5000))
+            state = wait_for(shell, lambda s: any(p['id'] == def_id for p in s['popups']))
+            def_p = [p for p in state['popups'] if p['id'] == def_id][0]
+            assert def_p['hasDefaultAction'] is True and def_p['defaultActionLabel'] == 'Open', def_p
+            assert def_p['actions'] == [], def_p
+            assert def_p['timeoutTotalMs'] == 5000 and def_p['expiresAtMs'] > 0, def_p
+            iface.CloseNotification(def_id)
+
+            set_id = int(iface.Notify('SettingsApp', 0, '', 'Prefs', 'Body',
+                                      ['settings', 'Configure', 'settings', 'Dup'], {}, 1000))
+            state = wait_for(shell, lambda s: any(p['id'] == set_id for p in s['popups']))
+            set_p = [p for p in state['popups'] if p['id'] == set_id][0]
+            assert set_p['hasConfigureAction'] is True and set_p['configureActionLabel'] == 'Configure', set_p
+            assert set_p['actions'] == [], set_p
+            # Hover pause survives replacesId and clears cleanly on clearHovers.
+            ipc(shell, 'hover', str(set_id), 'true')
+            state = wait_for(shell, lambda s: any(p['id'] == set_id and p['hoverPaused'] for p in s['popups']))
+            rep_id = int(iface.Notify('SettingsApp', set_id, '', 'Prefs Updated', 'Body',
+                                      ['settings', 'Configure'], {}, 1200))
+            assert rep_id == set_id
+            state = wait_for(shell, lambda s: any(
+                p['id'] == set_id and p['summary'] == 'Prefs Updated' and p['hoverPaused'] for p in s['popups']))
+            rep_p = [p for p in state['popups'] if p['id'] == set_id][0]
+            assert rep_p['expiresAtMs'] == 0 and rep_p['pausedRemainingMs'] == 1200, rep_p
+            ipc(shell, 'clearHovers')
+            state = wait_for(shell, lambda s: any(
+                p['id'] == set_id and not p['hoverPaused'] and p['expiresAtMs'] > 0 for p in s['popups']))
+            iface.CloseNotification(set_id)
 
             for hostile in ['http://evil.example/a.svg', 'data:image/svg+xml,<svg/>', '/etc/passwd', '../secret.png', 'foo/bar']:
                 bid = int(iface.Notify('HostileApp', 0, hostile, 'Bad Icon', 'Body', [], {}, 0))

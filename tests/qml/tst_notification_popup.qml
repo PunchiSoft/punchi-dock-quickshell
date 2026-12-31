@@ -10,18 +10,19 @@ TestCase {
     when: windowShown
     visible: true
     width: 480
-    height: 360
+    height: 420
 
     Component {
         id: cardFixture
         PunchiNotificationPopupCard {
-            width: 336
+            width: 352
         }
     }
 
     function test_actionsAndDefaultBodyClickAndIcons() {
         const card = createTemporaryObject(cardFixture, test, {
             hasTopTail: true,
+            reducedMotion: true,
             entryData: {
                 id: 7,
                 appName: "setroubleshoot",
@@ -38,13 +39,35 @@ TestCase {
             }
         })
         verify(card !== null)
+        // Actions start hidden at rest and reveal on hover.
+        compare(card.actionsRevealed, false)
+        const flick = findChild(card, "fallbackPopupActionsFlick-7")
+        verify(flick !== null)
+        compare(flick.enabled, false)
+
+        card.forceRevealActions = true
+        waitForRendering(card)
+        compare(card.actionsRevealed, true)
+
         const dismissBtn = findChild(card, "fallbackPopupAction-7-dismiss")
         const showBtn = findChild(card, "fallbackPopupAction-7-show")
         const bodyClick = findChild(card, "fallbackPopupBodyClick-7")
         const icon = findChild(card, "fallbackPopupIcon-7")
+        const criticalBar = findChild(card, "fallbackPopupCriticalBar-7")
         verify(dismissBtn !== null && showBtn !== null && bodyClick !== null && icon !== null)
+        verify(criticalBar !== null && criticalBar.visible === true)
+        compare(criticalBar.width, 4)
+        verify(criticalBar.y >= card.topTailHeight + card.balloonMetrics.cornerRadius - 1,
+            "Critical bar overlaps top tail or corner: y=" + criticalBar.y)
         compare(icon.isMask, false)
         compare(bodyClick.enabled, true)
+
+        // Trailing-aligned single-row actions keep [Dismiss] before [Show] in LTR.
+        const dismissOrigin = dismissBtn.mapToItem(card, 0, 0)
+        const showOrigin = showBtn.mapToItem(card, 0, 0)
+        verify(dismissOrigin.x < showOrigin.x, "Expected Dismiss before Show in LTR")
+        verify(showOrigin.x + showBtn.width > card.width * 0.65,
+            "Expected trailing-aligned actions on right edge, got x+w=" + (showOrigin.x + showBtn.width))
 
         const spy = createTemporaryQmlObject(
             'import QtTest; SignalSpy { signalName: "actionRequested" }', test)
@@ -59,6 +82,7 @@ TestCase {
         compare(spy.signalArguments[1][1], "default")
 
         // Empty appIcon falls back to symbolic bell with mask tinting.
+        card.forceRevealActions = false
         card.entryData = {
             id: 8,
             appName: "Plain",
@@ -75,6 +99,88 @@ TestCase {
         verify(bell !== null && noBodyClick !== null)
         compare(bell.isMask, true)
         compare(noBodyClick.enabled, false)
+    }
+
+    function test_configureGearDefaultFallbackAndTimeoutBar() {
+        const now = Date.now()
+        const card = createTemporaryObject(cardFixture, test, {
+            hasTopTail: true,
+            reducedMotion: false,
+            entryData: {
+                id: 51,
+                appName: "Updater",
+                appIcon: "",
+                appIconIsFile: false,
+                hasDefaultAction: true,
+                defaultActionLabel: "Open",
+                hasConfigureAction: true,
+                configureActionLabel: "",
+                summary: "   ",
+                body: "   ",
+                urgency: 1,
+                actions: [],
+                timeoutTotalMs: 5000,
+                updatedMs: now,
+                expiresAtMs: now + 2500,
+                hoverPaused: false,
+                pausedRemainingMs: 0
+            }
+        })
+        verify(card !== null)
+        waitForRendering(card)
+
+        // Whitespace-only summary/body counts as empty, so lone default keeps a fallback button.
+        compare(card.hasTextContent, false)
+        compare(card.displayActions.length, 1)
+        compare(card.displayActions[0].key, "default")
+        compare(card.displayActions[0].label, "Open")
+
+        const gear = findChild(card, "fallbackPopupConfigure-51")
+        const timeoutBar = findChild(card, "fallbackPopupTimeoutBar-51")
+        verify(gear !== null && gear.visible === true)
+        compare(gear.Accessible.name, qsTr("Configure"))
+        verify(timeoutBar !== null && timeoutBar.visible === true)
+        verify(timeoutBar.y >= card.topTailHeight, "Timeout bar overlaps speech tail")
+        verify(card.timeoutProgress > 0 && card.timeoutProgress < 0.75,
+            "Expected accurate remaining timeout fraction, got " + card.timeoutProgress)
+
+        const spy = createTemporaryQmlObject(
+            'import QtTest; SignalSpy { signalName: "actionRequested" }', test)
+        spy.target = card
+        gear.clicked()
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][1], "settings")
+
+        // Hover pause freezes the progress bar at pausedRemainingMs / timeoutTotalMs.
+        card.entryData = {
+            id: 51,
+            appName: "Updater",
+            appIcon: "",
+            appIconIsFile: false,
+            hasDefaultAction: true,
+            defaultActionLabel: "Open",
+            hasConfigureAction: true,
+            configureActionLabel: "Settings",
+            summary: "Update ready",
+            body: "Click to view",
+            urgency: 1,
+            actions: [],
+            timeoutTotalMs: 5000,
+            updatedMs: now + 100,
+            expiresAtMs: 0,
+            hoverPaused: true,
+            pausedRemainingMs: 2500
+        }
+        compare(card.hasTextContent, true)
+        compare(card.displayActions.length, 0)
+        tryVerify(function() {
+            return Math.abs(card.timeoutProgress - 0.5) < 0.01
+        }, 500, "Expected frozen 0.5 progress, got " + card.timeoutProgress)
+        compare(gear.Accessible.name, "Settings")
+
+        // Reduced motion hides the linear timeout bar.
+        card.reducedMotion = true
+        compare(timeoutBar.visible, false)
     }
 
     function test_reusedEmptyAndHiddenCardKeepsBodyClickGeometry() {
@@ -144,7 +250,9 @@ TestCase {
         const card = createTemporaryObject(cardFixture, test, {
             "LayoutMirroring.enabled": rtl,
             "LayoutMirroring.childrenInherit": true,
-            maxActionsHeight: 108,
+            reducedMotion: true,
+            forceRevealActions: true,
+            maxActionsHeight: 72,
             entryData: {
                 id: rtl ? 32 : 31,
                 appName: "ActionsTest",
@@ -168,13 +276,14 @@ TestCase {
         const dismissBtn = findChild(card, "fallbackPopupDismiss-" + cid)
         verify(flick !== null && flow !== null && scrollBar !== null && longBtn !== null && dismissBtn !== null)
 
-        verify(longBtn.width <= flow.width + 1,
-            "Long button overflowed flow: " + longBtn.width + " > " + flow.width)
+        verify(longBtn.width <= flick.availableFlowWidth + 1,
+            "Long button overflowed flow: " + longBtn.width + " > " + flick.availableFlowWidth)
         verify(longBtn.labelTruncated === true, "Expected long button label to elide")
         compare(longBtn.Accessible.name, longLabel)
         verify(flick.height <= card.maxActionsHeight + 1,
             "Actions flick overflowed max height: " + flick.height + " > " + card.maxActionsHeight)
-        compare(scrollBar.needed, true)
+        verify(scrollBar.needed === true,
+            "Expected scrollbar needed: ch=" + flick.contentHeight + " h=" + flick.height + " max=" + card.maxActionsHeight)
 
         const dismissOrigin = dismissBtn.mapToItem(card, 0, 0)
         verify(dismissOrigin.x >= -1 && dismissOrigin.x + dismissBtn.width <= card.width + 1,

@@ -3394,7 +3394,17 @@
     <context>
         <name>PunchiNotificationPopupCard</name>
         <message>
-            <location filename="../modules/topbar/PunchiNotificationPopupCard.qml" line="+128" />
+            <location filename="../modules/topbar/PunchiNotificationPopupCard.qml" line="+67" />
+            <source>Open</source>
+            <translation>Öffnen</translation>
+        </message>
+        <message>
+            <location line="+203" />
+            <source>Configure</source>
+            <translation>Konfigurieren</translation>
+        </message>
+        <message>
+            <location line="+28" />
             <source>Dismiss</source>
             <translation>Ausblenden</translation>
         </message>
