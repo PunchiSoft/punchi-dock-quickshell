@@ -18,4 +18,5 @@ PunchiSettingsScaleControl {
         ? Math.max(0, Math.min(1, (root.recommendedValue - root.from) / (root.to - root.from)))
         : 0.15
     showNearMinimumMarker: Number.isFinite(root.recommendedValue)
+    defaultValue: root.recommendedValue
 }

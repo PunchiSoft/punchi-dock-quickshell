@@ -11,6 +11,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Redesign **Settings → Popups** with a pinned passive 4-variant preview strip
+  (`PunchiPopupVariantStrip`) above the scroll viewport, symbolic section and
+  slider icons (plus pure-QML `PunchiPopupFanGlyph`), `%` readouts for balloon
+  scale/height, approved `(i)` info tooltips via `PunchiBalloonTooltip`,
+  explicit default markers with clickable `Recommended` labels separate from
+  `Straight` (`1.3°` on curve angle, `6` on max items), per-slider reset
+  (double-click, caption click, or inline undo button), and a disabled hint when
+  reduced motion locks animation speed.
 - Use the active Plasma/Aurorae close decoration (`PunchiDecorationButton` via
   `PunchiDecorationButtonProvider`, falling back to `window-close-symbolic`) in
   `PunchiPopupHeader` for **Recent applications** and flat folder popups,

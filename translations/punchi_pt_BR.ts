@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="pt_BR">
     <context>
         <name>PunchiAddDockItemHeader</name>
@@ -2133,11 +2132,6 @@
     <context>
         <name>PunchiDockPopupSettings</name>
         <message>
-            <location filename="../modules/settings/PunchiDockPopupSettings.qml" line="+18" />
-            <source>Popups</source>
-            <translation>Pop-ups</translation>
-        </message>
-        <message>
             <location line="+16" />
             <source>Popup size</source>
             <translation>Tamanho do pop-up</translation>
@@ -2172,11 +2166,6 @@
             <location line="+4" />
             <source>Tall</source>
             <translation>Alto</translation>
-        </message>
-        <message>
-            <location line="+14" />
-            <source>Icon size</source>
-            <translation>Tamanho do ícone</translation>
         </message>
         <message>
             <location line="+8" />
@@ -2243,6 +2232,42 @@
             <location line="+2" />
             <source>Fast</source>
             <translation>Rápido</translation>
+        </message>
+        <message>
+            <source>Balloon size</source>
+            <translation>Tamanho do balão</translation>
+        </message>
+        <message>
+            <source>About balloon size</source>
+            <translation>Sobre o tamanho do balão</translation>
+        </message>
+        <message>
+            <source>Applies to folders and Recent applications in Grid, List, or Detail. Does not affect Fan or Control Center.</source>
+            <translation>Aplica-se a pastas e Aplicativos recentes em Grade, Lista ou Detalhes. Não afeta o leque nem a Central de controle.</translation>
+        </message>
+        <message>
+            <source>Icon sizes</source>
+            <translation>Tamanho dos ícones</translation>
+        </message>
+        <message>
+            <source>About icon sizes</source>
+            <translation>Sobre o tamanho dos ícones</translation>
+        </message>
+        <message>
+            <source>Changes icon size in each view. List and Detail share the same value. Appearance depends on your system icon theme.</source>
+            <translation>Altera o tamanho dos ícones em cada visualização. Lista e Detalhes compartilham o mesmo valor. A aparência depende do tema de ícones do sistema.</translation>
+        </message>
+        <message>
+            <source>About fan layout</source>
+            <translation>Sobre o layout em leque</translation>
+        </message>
+        <message>
+            <source>Items fan out directly from the folder icon along a curve, without opening a balloon.</source>
+            <translation>Os itens se abrem em curva diretamente a partir do ícone da pasta, sem abrir um balão.</translation>
+        </message>
+        <message>
+            <source>Disabled by reduced motion.</source>
+            <translation>Desativado pelo movimento reduzido.</translation>
         </message>
     </context>
     <context>
@@ -3640,6 +3665,29 @@
         </message>
     </context>
     <context>
+        <name>PunchiPopupVariantStrip</name>
+        <message>
+            <source>Popup view styles</source>
+            <translation>Estilos de visualização dos balões</translation>
+        </message>
+        <message>
+            <source>Grid</source>
+            <translation>Grade</translation>
+        </message>
+        <message>
+            <source>List</source>
+            <translation>Lista</translation>
+        </message>
+        <message>
+            <source>Detail</source>
+            <translation>Detalhes</translation>
+        </message>
+        <message>
+            <source>Fan</source>
+            <translation>Leque</translation>
+        </message>
+    </context>
+    <context>
         <name>PunchiProfileExchangeService</name>
         <message>
             <location filename="../services/PunchiProfileExchangeService.qml" line="+25" />
@@ -3958,6 +4006,10 @@
             <location line="+13" />
             <source>%1%</source>
             <translation>%1%</translation>
+        </message>
+        <message>
+            <source>Reset to default (%1)</source>
+            <translation>Restaurar padrão (%1)</translation>
         </message>
     </context>
     <context>
