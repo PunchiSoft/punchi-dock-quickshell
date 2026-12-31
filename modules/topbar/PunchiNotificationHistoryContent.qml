@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../config/PunchiMotion.js" as PunchiMotion
 
 // In-memory notification history content rendered inside PunchiTopBarPopup
 // under the existing top-panel bell. Kept free of Quickshell imports so Qt
@@ -83,6 +84,8 @@ ColumnLayout {
                     || (!!entry.desktopEntry && String(entry.desktopEntry).length > 0),
                 summary: String(entry.summary || ""),
                 body: String(entry.body || ""),
+                urgency: Math.max(0, Math.min(2, Number(
+                    entry.urgency !== undefined ? entry.urgency : 1))),
                 createdMs: Number(entry.createdMs || 0)
             })
         }
@@ -127,6 +130,8 @@ ColumnLayout {
             historyModel.setProperty(index, "summary", nextRow.summary)
         if (current.body !== nextRow.body)
             historyModel.setProperty(index, "body", nextRow.body)
+        if (current.urgency !== nextRow.urgency)
+            historyModel.setProperty(index, "urgency", nextRow.urgency)
         if (current.createdMs !== nextRow.createdMs)
             historyModel.setProperty(index, "createdMs", nextRow.createdMs)
     }
@@ -438,8 +443,10 @@ ColumnLayout {
             required property bool canActivate
             required property string summary
             required property string body
+            required property int urgency
             required property double createdMs
             required property int index
+            readonly property bool isCritical: rowCard.urgency === 2
             readonly property bool keyboardFocusVisible: rowCard.activeFocus
             readonly property string rawIcon: rowCard.appIcon
             readonly property bool hasAppIcon: rowCard.rawIcon.length > 0
@@ -450,6 +457,10 @@ ColumnLayout {
                 rowCard.createdMs, root.nowMs)
             readonly property bool invokeDefaultOnActivate: rowCard.isLive && rowCard.hasDefaultAction
             readonly property bool pointerActive: cardClickArea.enabled && cardClickArea.containsMouse
+            readonly property bool dismissRevealed: rowHover.hovered
+                || rowCard.keyboardFocusVisible
+                || dismissButton.hovered
+                || dismissButton.activeFocus
 
             function triggerActivate(): void {
                 if (!rowCard.canActivate) return
@@ -466,7 +477,7 @@ ColumnLayout {
             objectName: "notificationHistoryRow-" + rowCard.notificationId
             width: Math.max(0, historyList.width - historyScrollBar.clearance)
             implicitHeight: Math.ceil(rowLayout.implicitHeight) + Kirigami.Units.mediumSpacing * 2
-            radius: Kirigami.Units.cornerRadius
+            radius: Math.round(Kirigami.Units.cornerRadius * 1.5)
             activeFocusOnTab: rowCard.canActivate
             Keys.onReturnPressed: function(event) {
                 if (!rowCard.canActivate) {
@@ -500,17 +511,27 @@ ColumnLayout {
                         Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.08)
                     : Kirigami.ColorUtils.linearInterpolation(
                         Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.04))
-            border.width: rowCard.keyboardFocusVisible ? 2 : 1
-            border.color: rowCard.keyboardFocusVisible
-                ? Kirigami.Theme.focusColor
-                : Kirigami.ColorUtils.linearInterpolation(
-                    Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor,
-                    Math.max(0.06, Kirigami.Theme.frameContrast * 0.35))
+            Behavior on color {
+                enabled: !root.reducedMotion
+                ColorAnimation {
+                    duration: Kirigami.Units.shortDuration
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: PunchiMotion.ease
+                }
+            }
+            border.width: rowCard.keyboardFocusVisible ? 2 : 0
+            border.color: Kirigami.Theme.focusColor
             Accessible.role: Accessible.ListItem
-            Accessible.name: [rowCard.appNameText, rowCard.summaryText, rowCard.timeText]
+            Accessible.name: [rowCard.isCritical ? qsTr("Critical") : "",
+                rowCard.appNameText, rowCard.summaryText, rowCard.timeText]
                 .filter(part => part.length > 0).join(", ")
             Accessible.description: rowCard.canActivate ? qsTr("Open notification") : ""
             Accessible.onPressAction: if (rowCard.canActivate) rowCard.triggerActivate()
+
+            // Tracks hover even on inert rows so macOS-style close X stays reachable.
+            HoverHandler {
+                id: rowHover
+            }
 
             MouseArea {
                 id: cardClickArea
@@ -522,27 +543,37 @@ ColumnLayout {
                 onClicked: rowCard.triggerActivate()
             }
 
+            // Inset 4 px critical urgency bar on the leading edge (mirrors in RTL).
+            Rectangle {
+                id: criticalBar
+                objectName: "notificationHistoryCriticalBar-" + rowCard.notificationId
+                visible: rowCard.isCritical
+                width: 4
+                radius: 2
+                color: Kirigami.Theme.negativeTextColor
+                anchors.left: parent.left
+                anchors.leftMargin: 2
+                anchors.top: parent.top
+                anchors.topMargin: rowCard.radius
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: rowCard.radius
+                z: 1
+                Accessible.ignored: true
+            }
+
             ColumnLayout {
                 id: rowLayout
                 anchors.fill: parent
-                anchors.margins: Kirigami.Units.mediumSpacing
-                spacing: Kirigami.Units.smallSpacing / 2
+                anchors.topMargin: Kirigami.Units.mediumSpacing
+                anchors.bottomMargin: Kirigami.Units.mediumSpacing
+                anchors.rightMargin: Kirigami.Units.mediumSpacing
+                anchors.leftMargin: Kirigami.Units.mediumSpacing + (rowCard.isCritical ? 6 : 0)
+                spacing: Kirigami.Units.smallSpacing
+                z: 1
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
-
-                    Kirigami.Icon {
-                        objectName: "notificationHistoryIcon-" + rowCard.notificationId
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                        source: rowCard.hasAppIcon ? rowCard.rawIcon : "notifications-symbolic"
-                        fallback: "notifications-symbolic"
-                        isMask: !rowCard.hasAppIcon
-                            || (!rowCard.appIconIsFile && rowCard.rawIcon.endsWith("-symbolic"))
-                        color: Kirigami.Theme.textColor
-                        Accessible.ignored: true
-                    }
 
                     Label {
                         Layout.fillWidth: true
@@ -561,42 +592,97 @@ ColumnLayout {
                         textFormat: Text.PlainText
                     }
 
-                    PunchiDecorationButton {
+                    ToolButton {
+                        id: dismissButton
                         objectName: "notificationHistoryDismiss-" + rowCard.notificationId
-                        role: "close"
-                        fallbackIconName: "window-close-symbolic"
-                        fallbackIconSize: Kirigami.Units.iconSizes.small
+                        Layout.preferredWidth: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
+                        Layout.preferredHeight: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
+                        display: AbstractButton.IconOnly
+                        flat: true
+                        focusPolicy: Qt.ClickFocus
+                        enabled: rowCard.dismissRevealed
+                        opacity: rowCard.dismissRevealed ? 1 : 0
+                        Behavior on opacity {
+                            enabled: !root.reducedMotion
+                            NumberAnimation { duration: 120; easing.type: PunchiMotion.referenceOutCubic }
+                        }
+                        PunchiPointerCursor {}
                         Accessible.name: qsTr("Dismiss")
                         onClicked: root.removeRequested(rowCard.notificationId)
+
+                        background: Rectangle {
+                            radius: width / 2
+                            color: dismissButton.down
+                                ? Kirigami.ColorUtils.linearInterpolation(
+                                    Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.16)
+                                : (dismissButton.hovered
+                                    ? Kirigami.ColorUtils.linearInterpolation(
+                                        Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.10)
+                                    : "transparent")
+                        }
+
+                        contentItem: Kirigami.Icon {
+                            implicitWidth: Kirigami.Units.iconSizes.small
+                            implicitHeight: Kirigami.Units.iconSizes.small
+                            source: "window-close-symbolic"
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                            Accessible.ignored: true
+                        }
                     }
                 }
 
-                Label {
-                    objectName: "notificationHistorySummary-" + rowCard.notificationId
+                // Two-column body matching the floating notification balloon:
+                // 32 px app icon/monogram left, title + softened body right.
+                RowLayout {
                     Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: rowCard.summaryText
-                    font.family: Kirigami.Theme.defaultFont.family
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize
-                    font.weight: Font.DemiBold
-                    color: Kirigami.Theme.textColor
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    textFormat: Text.PlainText
-                }
+                    spacing: Kirigami.Units.mediumSpacing
 
-                Label {
-                    objectName: "notificationHistoryBody-" + rowCard.notificationId
-                    Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: rowCard.bodyText
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.textColor
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
-                    textFormat: Text.PlainText
+                    PunchiNotificationIcon {
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                        Layout.alignment: Qt.AlignTop
+                        iconObjectName: "notificationHistoryIcon-" + rowCard.notificationId
+                        iconSize: Kirigami.Units.iconSizes.medium
+                        appIcon: rowCard.rawIcon
+                        appIconIsFile: rowCard.appIconIsFile
+                        appName: rowCard.appNameText
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: rowCard.bodyText.trim().length > 0 ? Qt.AlignTop : Qt.AlignVCenter
+                        spacing: Kirigami.Units.smallSpacing / 2
+
+                        Label {
+                            objectName: "notificationHistorySummary-" + rowCard.notificationId
+                            Layout.fillWidth: true
+                            visible: text.length > 0
+                            text: rowCard.summaryText
+                            font.family: Kirigami.Theme.defaultFont.family
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize
+                            font.weight: Font.DemiBold
+                            color: Kirigami.Theme.textColor
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+
+                        Label {
+                            objectName: "notificationHistoryBody-" + rowCard.notificationId
+                            Layout.fillWidth: true
+                            visible: text.length > 0
+                            text: rowCard.bodyText
+                            font: Kirigami.Theme.smallFont
+                            color: Kirigami.ColorUtils.linearInterpolation(
+                                Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.80)
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 4
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+                    }
                 }
             }
         }

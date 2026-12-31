@@ -11,6 +11,15 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Unify Control Centre and bell-popup notification history cards
+  (`PunchiNotificationHistoryContent`) with the floating balloon layout and
+  introduce shared `components/PunchiNotificationIcon.qml` (real `32 px` icon
+  or deterministic theme-tinted initial monogram fallback when an app sends no
+  icon): borderless soft-tinted cards (`2 px` `focusColor` ring on keyboard
+  focus only), hover/focus-revealed flat `window-close-symbolic` `×`, softened
+  body copy up to 4 lines, persisted `urgency` in `history()` with an inset
+  `4 px` critical urgency bar (plus screen-reader `Critical` label), and
+  `reducedMotion`-gated transitions.
 - Refine floating fallback notification balloons (`PunchiNotificationPopupCard`,
   `PunchiNotificationPopupStack`, `NotificationFallbackServer`) without touching
   Control Centre history cards: keep `PunchiBalloonSurface` speech balloons,

@@ -427,6 +427,16 @@ ShellRoot {
             assert h_entry['desktopEntry'] == 'org.mozilla.firefox', h_entry
             assert h_entry['hasDefaultAction'] is True, h_entry
             assert h_entry['isLive'] is True and h_entry['canActivate'] is True, h_entry
+            assert h_entry['urgency'] == 1, h_entry
+            # Critical urgency is preserved in history and updated on replacesId.
+            crit_id = int(iface.Notify(
+                'Firefox', valid_de_id, 'firefox', 'Urgent alert', 'Now critical',
+                ['default', 'Open'], {'desktop-entry': 'org.mozilla.firefox.desktop', 'urgency': 2}, 0))
+            assert crit_id == valid_de_id
+            state = wait_for(shell, lambda s: any(
+                h['id'] == valid_de_id and h['urgency'] == 2 for h in s['history']))
+            h_crit = [h for h in state['history'] if h['id'] == valid_de_id][0]
+            assert h_crit['urgency'] == 2, h_crit
             p_entry = [p for p in state['popups'] if p['id'] == valid_de_id][0]
             assert p_entry['desktopEntry'] == 'org.mozilla.firefox', p_entry
             assert p_entry['canActivate'] is True and p_entry['resident'] is False, p_entry

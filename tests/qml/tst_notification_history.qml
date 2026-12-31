@@ -350,4 +350,97 @@ TestCase {
         view.active = false
         compare(view.timerRunning, false)
     }
+
+    function test_borderlessCardsMonogramFallbackAndHoverDismiss() {
+        const now = 1700000000000
+        const view = createTemporaryObject(historyFixture, test, {
+            active: true,
+            reducedMotion: true,
+            nowMs: now,
+            maxListHeight: 360,
+            entries: [
+                {
+                    id: 70,
+                    appName: "ChatGPT",
+                    appIcon: "",
+                    appIconIsFile: false,
+                    desktopEntry: "chatgpt",
+                    hasDefaultAction: true,
+                    isLive: true,
+                    summary: "Dotty",
+                    body: "Line 1\nLine 2\nLine 3\nLine 4\nLine 5",
+                    createdMs: now - 5000
+                },
+                {
+                    id: 71,
+                    appName: "🚀 Launch",
+                    appIcon: "",
+                    appIconIsFile: false,
+                    desktopEntry: "",
+                    hasDefaultAction: false,
+                    isLive: false,
+                    summary: "Emoji app",
+                    body: "Falls back to bell",
+                    createdMs: now - 60000
+                }
+            ]
+        })
+        verify(view !== null)
+        waitForRendering(view)
+
+        const chatRow = findChild(view, "notificationHistoryRow-70")
+        const chatIcon = findChild(view, "notificationHistoryIcon-70")
+        const chatMono = findChild(view, "notificationHistoryIcon-70-monogram")
+        const chatBody = findChild(view, "notificationHistoryBody-70")
+        const chatDismiss = findChild(view, "notificationHistoryDismiss-70")
+        const emojiIcon = findChild(view, "notificationHistoryIcon-71")
+        const emojiMono = findChild(view, "notificationHistoryIcon-71-monogram")
+        verify(chatRow !== null && chatIcon !== null && chatMono !== null
+            && chatBody !== null && chatDismiss !== null
+            && emojiIcon !== null && emojiMono !== null)
+
+        // Borderless resting card, 32 px monogram for ChatGPT, bell for emoji app.
+        compare(chatRow.border.width, 0)
+        compare(chatMono.visible, true)
+        compare(chatIcon.visible, false)
+        compare(chatIcon.isMask, true)
+        compare(emojiMono.visible, false)
+        compare(emojiIcon.visible, true)
+        compare(chatBody.maximumLineCount, 4)
+
+        // Close X stays hidden and disabled at rest, then reveals on keyboard focus.
+        compare(chatDismiss.opacity, 0)
+        compare(chatDismiss.enabled, false)
+        chatRow.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(chatRow, "activeFocus", true)
+        compare(chatRow.border.width, 2)
+        compare(chatDismiss.opacity, 1)
+        compare(chatDismiss.enabled, true)
+
+        // Critical urgency shows an inset 4 px leading-edge bar; normal rows stay clean.
+        const normalBar = findChild(view, "notificationHistoryCriticalBar-70")
+        verify(normalBar !== null)
+        compare(normalBar.visible, false)
+        view.entries = [
+            {
+                id: 70,
+                appName: "ChatGPT",
+                appIcon: "",
+                appIconIsFile: false,
+                desktopEntry: "chatgpt",
+                hasDefaultAction: true,
+                isLive: true,
+                summary: "Dotty",
+                body: "Critical alert",
+                urgency: 2,
+                createdMs: now - 5000
+            },
+            view.entries[1]
+        ]
+        waitForRendering(view)
+        compare(normalBar.visible, true)
+        compare(normalBar.width, 4)
+        verify(normalBar.y >= chatRow.radius - 1, "Critical bar overlaps rounded corner")
+        verify(chatRow.Accessible.name.indexOf("Critical") >= 0)
+    }
 }

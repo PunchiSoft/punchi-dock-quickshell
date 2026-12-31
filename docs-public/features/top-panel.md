@@ -567,7 +567,13 @@ the KDE pairing wizard.
   hover while pausing expiration until exit/lock/DND/unmount, moves `"settings"`
   to a header configure gear, keeps `"default"` as full-card click when text is
   present, and renders inset critical (`4 px`) and linear timeout (`2 px`)
-  accent bars. Control Centre history cards stay separate and unchanged. When both fallback ownership and
+  accent bars. Both floating popups and history cards share
+  `PunchiNotificationIcon` (real `32 px` app icon or deterministic initial
+  monogram badge when an app sends no icon). History cards in Control Centre
+  and the bell popup use borderless soft-tinted rows with a `32 px` left icon,
+  softened body copy (up to 4 lines), an inset `4 px` critical urgency bar
+  matching the floating balloon, and a hover/focus-revealed flat close button
+  (`×`). When both fallback ownership and
   **In-memory notification history** are active and unlocked, the existing
   top-panel bell exposes a lazy-loaded `PunchiBalloonSurface` history list
   (`PunchiNotificationHistoryContent`) sized dynamically to `workArea` with
