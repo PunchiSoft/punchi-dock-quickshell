@@ -3303,7 +3303,7 @@
     <context>
         <name>PunchiNotificationHistoryContent</name>
         <message>
-            <location filename="../modules/topbar/PunchiNotificationHistoryContent.qml" line="+44" />
+            <location filename="../modules/topbar/PunchiNotificationHistoryContent.qml" line="+45" />
             <location line="+2" />
             <source>Just now</source>
             <translation>Ahora mismo</translation>
@@ -3325,7 +3325,7 @@
             </translation>
         </message>
         <message>
-            <location line="+196" />
+            <location line="+200" />
             <source>Notifications (%1)</source>
             <translation>Notificaciones (%1)</translation>
         </message>
@@ -3376,17 +3376,22 @@
             <translation>Todo al día en esta sesión.</translation>
         </message>
         <message>
-            <location line="+110" />
+            <location line="+118" />
+            <source>Critical</source>
+            <translation>Crítica</translation>
+        </message>
+        <message>
+            <location line="+3" />
             <source>Open notification</source>
             <translation>Abrir notificación</translation>
         </message>
         <message>
-            <location line="+57" />
+            <location line="+82" />
             <source>Dismiss</source>
             <translation>Descartar</translation>
         </message>
         <message>
-            <location line="+40" />
+            <location line="+85" />
             <source>Session memory (max 50)</source>
             <translation>Memoria de sesión (máx. 50)</translation>
         </message>
@@ -3394,12 +3399,12 @@
     <context>
         <name>PunchiNotificationPopupCard</name>
         <message>
-            <location filename="../modules/topbar/PunchiNotificationPopupCard.qml" line="+67" />
+            <location filename="../modules/topbar/PunchiNotificationPopupCard.qml" line="+68" />
             <source>Open</source>
             <translation>Abrir</translation>
         </message>
         <message>
-            <location line="+203" />
+            <location line="+201" />
             <source>Configure</source>
             <translation>Configurar</translation>
         </message>

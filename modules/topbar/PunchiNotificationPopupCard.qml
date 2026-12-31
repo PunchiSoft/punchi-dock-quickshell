@@ -305,17 +305,15 @@ Item {
             Layout.fillWidth: true
             spacing: Kirigami.Units.mediumSpacing
 
-            Kirigami.Icon {
-                objectName: "fallbackPopupIcon-" + card.notificationId
+            PunchiNotificationIcon {
                 Layout.preferredWidth: Kirigami.Units.iconSizes.medium
                 Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                 Layout.alignment: Qt.AlignTop
-                source: card.hasAppIcon ? String(card.entryData.appIcon) : "notifications-symbolic"
-                fallback: "notifications-symbolic"
-                isMask: !card.hasAppIcon
-                    || (!card.appIconIsFile && String(card.entryData.appIcon).endsWith("-symbolic"))
-                color: Kirigami.Theme.textColor
-                Accessible.ignored: true
+                iconObjectName: "fallbackPopupIcon-" + card.notificationId
+                iconSize: Kirigami.Units.iconSizes.medium
+                appIcon: card.hasAppIcon ? String(card.entryData.appIcon) : ""
+                appIconIsFile: card.appIconIsFile
+                appName: card.appNameText
             }
 
             ColumnLayout {
@@ -347,7 +345,9 @@ Item {
                     Layout.fillWidth: true
                     visible: card.hasBody
                     text: card.bodyText
-                    color: Kirigami.Theme.textColor
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.ColorUtils.linearInterpolation(
+                        Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.80)
                     wrapMode: Text.WordWrap
                     maximumLineCount: 4
                     elide: Text.ElideRight

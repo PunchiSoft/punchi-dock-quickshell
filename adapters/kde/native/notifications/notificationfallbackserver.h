@@ -187,6 +187,7 @@ private:
         bool hasDefaultAction = false;
         QString summary;
         QString body;
+        int urgency = 1;
         qint64 createdMs = 0;
         int byteSize = 0;
         bool unread = true;

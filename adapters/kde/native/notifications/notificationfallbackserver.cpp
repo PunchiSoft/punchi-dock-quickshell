@@ -224,6 +224,7 @@ QVariantList NotificationFallbackServer::history() const
             {QStringLiteral("canActivate"), (isLive && item.hasDefaultAction) || !item.desktopEntry.isEmpty()},
             {QStringLiteral("summary"), item.summary},
             {QStringLiteral("body"), item.body},
+            {QStringLiteral("urgency"), item.urgency},
             {QStringLiteral("createdMs"), item.createdMs}
         });
     }
@@ -1182,6 +1183,7 @@ void NotificationFallbackServer::appendHistory(const LiveItem &item, bool isRepl
             target.hasDefaultAction = item.hasDefaultAction;
             target.summary = item.summary;
             target.body = item.body;
+            target.urgency = item.urgency;
             target.createdMs = item.createdMs;
             target.byteSize = entryBytes;
             m_historyBytes = std::max(0, m_historyBytes + delta);
@@ -1210,7 +1212,7 @@ void NotificationFallbackServer::appendHistory(const LiveItem &item, bool isRepl
     m_history.append(HistoryItem{
         item.id, item.appName, item.appIcon, item.appIconIsFile,
         item.desktopEntry, item.hasDefaultAction,
-        item.summary, item.body, item.createdMs, entryBytes, entryUnread
+        item.summary, item.body, item.urgency, item.createdMs, entryBytes, entryUnread
     });
     m_historyBytes += entryBytes;
     if (entryUnread)
