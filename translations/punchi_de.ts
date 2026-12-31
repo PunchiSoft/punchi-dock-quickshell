@@ -3629,12 +3629,12 @@
     <context>
         <name>PunchiPopupHeader</name>
         <message>
-            <location filename="../components/PunchiPopupHeader.qml" line="+27" />
+            <location filename="../components/PunchiPopupHeader.qml" line="+33" />
             <source>Back</source>
             <translation>Zurück</translation>
         </message>
         <message>
-            <location line="+33" />
+            <location line="+35" />
             <source>Close</source>
             <translation>Schließen</translation>
         </message>

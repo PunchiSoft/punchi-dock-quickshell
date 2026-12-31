@@ -11,6 +11,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Use the active Plasma/Aurorae close decoration (`PunchiDecorationButton` via
+  `PunchiDecorationButtonProvider`, falling back to `window-close-symbolic`) in
+  `PunchiPopupHeader` for **Recent applications** and flat folder popups,
+  replacing the bare red dot with proper hover/pressed/focus states, and center
+  the header title symmetrically.
 - Unify Control Centre and bell-popup notification history cards
   (`PunchiNotificationHistoryContent`) with the floating balloon layout and
   introduce shared `components/PunchiNotificationIcon.qml` (real `32 px` icon

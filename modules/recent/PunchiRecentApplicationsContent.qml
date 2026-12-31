@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config"
+import "../../adapters/kde"
 import "../../components/PunchiEntryLayout.js" as PunchiEntryLayout
 
 // The recent-applications container. It draws the selection the dock already
@@ -223,8 +224,11 @@ Item {
             title: root.title
             canGoBack: false
             textShadow: root.textShadow
+            decorationImagePath: decorationButtons.pathFor("close")
+            decorationButtonSize: decorationButtons.buttonSize
             onCloseRequested: root.closeRequested()
         }
+        PunchiDecorationButtonProvider { id: decorationButtons }
         Item {
             id: rows
             objectName: "recentApplicationsViewport"
