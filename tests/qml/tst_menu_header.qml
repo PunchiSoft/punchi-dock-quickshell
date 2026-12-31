@@ -482,4 +482,42 @@ TestCase {
         compare(searchIsland.border.width, 1)
         compare(searchOutline.visible, false)
     }
+
+    function test_compactSessionControlsCanBeHiddenKeepingSearchCentered() {
+        const header = createTemporaryObject(compactFixture, test)
+        verify(header !== null)
+        const searchIsland = findChild(header, "menuCompactSearchIsland")
+        const sessionIsland = findChild(header, "menuSessionIsland")
+        verify(searchIsland !== null && sessionIsland !== null)
+        compare(header.showSessionControls, true)
+        compare(sessionIsland.visible, true)
+        compare(sessionIsland.enabled, true)
+        verify(header.splitIslandsWidth > header.controlSize)
+
+        header.showSessionControls = false
+        compare(sessionIsland.visible, false)
+        compare(sessionIsland.enabled, false)
+        compare(header.sessionCapsuleWidth, 0)
+        compare(header.splitIslandsWidth, header.controlSize)
+        tryVerify(function() {
+            const searchCenter = searchIsland.mapToItem(header, searchIsland.width / 2, 0).x
+            return Math.abs(searchCenter - header.width / 2) <= 1
+        }, 1000, "search circle stays centered")
+
+        // Hover and elastic merge/collapse keep working with session controls hidden.
+        header.compactSearchPointerHovered = true
+        verify(header.hoverScale !== undefined)
+        header.focusSearch()
+        compare(header.searchMerged, true)
+        compare(sessionIsland.visible, false)
+        compare(sessionIsland.enabled, false)
+        header.collapseCompactSearch(true)
+        compare(header.searchMerged, false)
+
+        // Turning the toggle back on restores the session capsule.
+        header.showSessionControls = true
+        tryCompare(sessionIsland, "opacity", 1)
+        compare(sessionIsland.visible, true)
+        compare(sessionIsland.enabled, true)
+    }
 }

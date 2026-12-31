@@ -426,6 +426,7 @@ QtObject {
     property real menuBackgroundOpacity: defaultProfile.menuBackgroundOpacity
     property bool menuBackgroundBlurEnabled: defaultProfile.menuBackgroundBlurEnabled
     property bool menuShowDistributionName: defaultProfile.menuShowDistributionName
+    property bool menuShowSessionControls: defaultProfile.menuShowSessionControls
     // Two header presentations: the reference one and the compact two-island
     // stage. An imported value outside the pair falls back to the default, so the
     // menu always renders a known presentation.
@@ -744,7 +745,7 @@ QtObject {
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
             popupFanRowLimit, popupFanRowAngle, popupFanSpeedPercent,
             popupHeightPercent, menuBackgroundOpacity, menuBackgroundBlurEnabled,
-            menuShowDistributionName, menuPresentation, menuApplicationOrder, menuShowScrollBar,
+            menuShowDistributionName, menuShowSessionControls, menuPresentation, menuApplicationOrder, menuShowScrollBar,
             menuShowLabels, menuShowDock, menuShowDockButton, menuIconScale,
             menuCloseButtonPosition, menuShortcut, menuIgnoreShortcutInFullscreen, menuHoverAnimation, menuTextShadow}
     }
@@ -992,6 +993,7 @@ QtObject {
             for (const key of ["magnificationEnabled", "reducedMotion", "bounceEnabled",
                     "recentApplicationsEnabled", "updateBadgeEnabled",
                     "menuBackgroundBlurEnabled", "menuShowDistributionName",
+                    "menuShowSessionControls",
                     "menuShowLabels", "menuShowDock", "menuShowDockButton", "menuTextShadow",
                     "menuIgnoreShortcutInFullscreen"])
                 if (typeof data[key] === "boolean") this[key] = data[key]

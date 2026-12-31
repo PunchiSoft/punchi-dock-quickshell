@@ -16,7 +16,7 @@ hover the dock to check the pending zoom. The preview is not saved:
 | **Dock** | Dock edge, distance from edge, visibility mode, icon size, magnification, window previews, recent applications and placement |
 | **Windows** | Minimize effect selection (`owned-settings.json` recovery), Punchi Radial window switcher, and KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations, and the Fan shape |
-| **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
+| **Menu** | Search button and session controls (Normal or Compact), session controls toggle (Compact mode), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
 | **Panel** | Four tabs organizing top-panel chrome and placement (**Top panel**), built-in indicators and third-party tray apps (**System tray**), control-centre layout/size and quick launch apps (**Control centre**), and clock formats, standby pills, weather, power-profile colors, media layout, spectrum and PunchiSound (**Clock & Dashboard**) |
 | **Profile** | Portable profile export and import with preview |
 | **About** | Application version, website and issue links, license, authors and the **Made with love** dedication |
@@ -146,7 +146,7 @@ catalogue and the values restored by **Reset defaults**:
 | Visibility | Always visible (`reserve`), so an existing Plasma panel does not cover the dock |
 | Reduced motion | Local override off; KDE animation preferences still apply |
 | Icons | The user's icon theme, including live KDE theme-change notifications |
-| Fullscreen menu | Search button and session controls: Normal, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, menu over the dock, dock menu button shown, close button on the right, no global shortcut |
+| Fullscreen menu | Search button and session controls: Normal, session controls shown in Compact mode, blur on, 60% background opacity, application labels on, distribution name on, alphabetical order, scroll bar off, menu over the dock, dock menu button shown, close button on the right, no global shortcut |
 | Top panel | Off; when enabled, it uses the dock's screen selection and appears on every desktop and activity of those screens. Clock Well is centered with the 4-tab Balloon, CPU/Media standby pills on, Audio spectrum in Media tab and multicolor audio spectrum bars on, regional time/date formats, and the passive third-party SNI tray strip on |
 
 These are prototype defaults, not a guarantee that every preset application is

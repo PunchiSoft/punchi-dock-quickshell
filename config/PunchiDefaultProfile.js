@@ -237,6 +237,10 @@ const profile = {
     // two-island stage (search circle plus the session capsule); a profile that
     // predates the field stays on `normal`.
     menuPresentation: "normal",
+    // Show the Suspend/Restart/Shut Down/Log Out capsule in the compact menu
+    // header by default. Users who already have the top panel can hide it so
+    // the compact search circle sits centered on screen.
+    menuShowSessionControls: true,
     menuApplicationOrder: "alphabetical",
     menuShowScrollBar: false,
     menuShowLabels: true,

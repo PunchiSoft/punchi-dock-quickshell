@@ -133,7 +133,10 @@ dock does not own a Plasma containment.
 between **Normal**, the reference presentation described above, and **Compact**.
 In the compact presentation the header becomes two islands: a search circle on the
 left and a session capsule on the right with Suspend, Restart, Shut Down and Log
-Out. Both islands use the Plasma theme surface and a single theme outline: it is
+Out. **Settings → Menu → Session controls** is enabled by default in **Compact**
+mode; turning it off hides the session capsule (useful when the top panel already
+provides those actions) and keeps the search circle centered with its hover and
+elastic merge animations. Both islands use the Plasma theme surface and a single theme outline: it is
 subtle while separated and takes the focus colour while merged or holding keyboard
 focus. A pointer over either island changes to the hand cursor and uses the same
 small hover animation as the application cells, configured in
@@ -170,7 +173,8 @@ click launches and returns to the desktop.
 ## Settings
 
 The **Menu** category holds the **Search button and session controls** choice
-(Normal or Compact), the background blur and opacity, icon size, application labels, distribution name, application
+(Normal or Compact), the **Session controls** toggle (active in Compact mode, on
+by default), the background blur and opacity, icon size, application labels, distribution name, application
 order, scroll bar, close-button corner (Right, Left or Hidden), hover animation,
 the dock-over-menu switch and the dock menu button. Every one applies to the open
 menu without a restart.

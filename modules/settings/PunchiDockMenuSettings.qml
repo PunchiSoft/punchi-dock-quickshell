@@ -118,6 +118,21 @@ ColumnLayout {
             }
             PunchiSettingsRow {
                 Layout.fillWidth: true
+                text: qsTr("Session controls")
+                showSeparator: true
+                Switch {
+                    objectName: "menuShowSessionControls"
+                    Accessible.name: qsTr("Session controls")
+                    enabled: root.settings.menuPresentation === "compact"
+                    checked: root.settings.menuShowSessionControls
+                    onToggled: {
+                        root.settings.menuShowSessionControls = checked
+                        checked = Qt.binding(() => root.settings.menuShowSessionControls)
+                    }
+                }
+            }
+            PunchiSettingsRow {
+                Layout.fillWidth: true
                 text: qsTr("Background blur")
                 showSeparator: true
                 Switch {

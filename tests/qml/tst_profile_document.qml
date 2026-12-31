@@ -88,6 +88,7 @@ TestCase {
         compare(parsed.profile.containers.length, defaults.containers.length)
         compare(parsed.profile.topBarEnabled, false)
         compare(parsed.profile.menuPresentation, "normal")
+        compare(parsed.profile.menuShowSessionControls, true)
         compare(parsed.profile.controlCenterMode, "auto")
         compare(parsed.profile.controlCenterCustom, false)
         compare(parsed.profile.controlCenterScale, 100)
@@ -275,6 +276,14 @@ TestCase {
             menuPresentation: "unknown"})).reason, "invalid-field")
         compare(PunchiProfileDocument.parse(JSON.stringify({version: 18,
             menuPresentation: 1})).reason, "invalid-field")
+    }
+
+    function test_accepts_menu_show_session_controls() {
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            menuShowSessionControls: false})).ok, true)
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 17})).ok, true)
+        compare(PunchiProfileDocument.parse(JSON.stringify({version: 24,
+            menuShowSessionControls: "no"})).reason, "invalid-field")
     }
 
     function test_accepts_menu_hover_hop() {
