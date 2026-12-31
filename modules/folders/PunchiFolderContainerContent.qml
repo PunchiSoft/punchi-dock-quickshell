@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import Punchi.Kde as Native
 import "../../components"
 import "../../config"
+import "../../adapters/kde"
 import "../../components/PunchiEntryLayout.js" as PunchiEntryLayout
 
 Item {
@@ -348,9 +349,12 @@ Item {
             title: root.controller.title
             canGoBack: root.controller.canGoBack
             textShadow: root.textShadow
+            decorationImagePath: decorationButtons.pathFor("close")
+            decorationButtonSize: decorationButtons.buttonSize
             onBackRequested: root.controller.back()
             onCloseRequested: root.closeRequested()
         }
+        PunchiDecorationButtonProvider { id: decorationButtons }
         Item {
             id: rows
             objectName: "folderEntriesViewport"

@@ -4,16 +4,22 @@ import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 
-// Title row of a container popup: the way back to the parent folder, the title
-// and the close control. The arc has no card to carry this chrome, so the
-// container only shows it for the flat presentations.
+// Title row of a container popup: optional back button, symmetrically centred
+// title, and the user's Plasma/Aurorae close control (falling back to a
+// monochrome window-close-symbolic glyph when no decoration is available).
+// The arc has no card to carry this chrome, so containers hide it in fan mode.
 Item {
     id: root
     property string title: ""
     property bool canGoBack: false
     property bool textShadow: false
+    // Resolved by the caller in modules/ (components/ cannot import adapters/kde).
+    property string decorationImagePath: ""
+    property size decorationButtonSize: Qt.size(16, 16)
     signal backRequested()
     signal closeRequested()
+    readonly property real sideReserve: Math.max(
+        back.visible ? back.width : 0, closeButton.width)
     implicitHeight: Math.max(back.implicitHeight, closeButton.implicitHeight)
     function focusFirst(): void {
         if (back.visible) back.forceActiveFocus(Qt.PopupFocusReason)
@@ -40,31 +46,27 @@ Item {
         anchors.centerIn: parent
         objectName: "folderPopupTitle"
         shadowEnabled: root.textShadow
-        width: Math.max(0, root.width - (back.visible ? back.width : 0)
-            - closeButton.width - Kirigami.Units.largeSpacing * 2)
+        width: Math.max(0, root.width - root.sideReserve * 2
+            - Kirigami.Units.largeSpacing)
         text: root.title
         textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideMiddle
         font.weight: Font.DemiBold
-        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2
+        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1
     }
-    ToolButton {
+    PunchiDecorationButton {
         id: closeButton
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         objectName: "folderClose"
-        width: Kirigami.Units.gridUnit * 1.5
-        height: width
-        padding: 0
-        Accessible.name: qsTr("Close")
-        background: Rectangle {
-            anchors.centerIn: parent
-            width: Kirigami.Units.gridUnit * 0.75
-            height: width
-            radius: width / 2
-            color: Kirigami.Theme.negativeTextColor
-        }
+        role: "close"
+        decorationImagePath: root.decorationImagePath
+        decorationButtonSize: root.decorationButtonSize
+        activePointerStates: true
+        fallbackIconName: "window-close-symbolic"
+        text: qsTr("Close")
+        Accessible.name: text
         HoverHandler {
             objectName: "folderCloseCursor"
             cursorShape: Qt.PointingHandCursor
