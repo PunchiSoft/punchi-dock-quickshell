@@ -183,6 +183,7 @@ QtObject {
         function onMenuBackgroundOpacityChanged() { root.synchronize() }
         function onMenuBackgroundBlurEnabledChanged() { root.synchronize() }
         function onMenuShowDistributionNameChanged() { root.synchronize() }
+        function onMenuShowSessionControlsChanged() { root.synchronize() }
         function onMenuPresentationChanged() { root.synchronize() }
         function onMenuApplicationOrderChanged() { root.synchronize() }
         function onMenuShowScrollBarChanged() { root.synchronize() }

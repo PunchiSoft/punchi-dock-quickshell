@@ -34,6 +34,10 @@ Item {
     // Compact stage: false = islands apart, true = the search pill is merged and
     // the session capsule is absorbed.
     property bool searchMerged: false
+    // Compact stage: show the Suspend/Restart/Shut Down/Log Out capsule beside
+    // the search circle. When hidden, the search circle sits centered on screen
+    // and keeps its hover and elastic merge animations.
+    property bool showSessionControls: true
     // The pointer hover animation configured for the menu (none, individual,
     // pulse or bounce), shared with the application cells through one motion
     // component per island.
@@ -76,9 +80,11 @@ Item {
     readonly property int controlSize: Kirigami.Units.gridUnit * 2
     // 10 px at the reference 40 px island, expressed through the theme metrics.
     readonly property int islandGap: Math.round(Kirigami.Units.smallSpacing * 2.5)
-    readonly property int sessionCapsuleWidth: sessionIsland.capsuleWidth
-    readonly property int splitIslandsWidth: root.controlSize + root.islandGap
-        + root.sessionCapsuleWidth
+    readonly property int sessionCapsuleWidth: root.showSessionControls
+        ? sessionIsland.capsuleWidth : 0
+    readonly property int splitIslandsWidth: root.showSessionControls
+        ? root.controlSize + root.islandGap + root.sessionCapsuleWidth
+        : root.controlSize
     // The stage always reserves the merged width, so a presentation change or the
     // morph never reflows the column or moves the title row.
     readonly property int islandStageWidth: Math.max(
@@ -263,7 +269,7 @@ Item {
                 anchors.centerIn: parent
                 height: root.controlSize
                 // Reference spacing: the islands pack together while merging.
-                spacing: root.searchMerged ? 0 : root.islandGap
+                spacing: root.searchMerged || !root.showSessionControls ? 0 : root.islandGap
                 Behavior on spacing {
                     enabled: root.motionEnabled
                     NumberAnimation {
@@ -476,7 +482,7 @@ Item {
                     objectName: "menuSessionIsland"
                     readonly property int splitWidth: root.sessionCapsuleWidth
                     height: root.controlSize
-                    width: root.searchMerged ? 0 : sessionIsland.splitWidth
+                    width: root.searchMerged || !root.showSessionControls ? 0 : sessionIsland.splitWidth
                     // The capsule collapses to a sliver and fades while the search
                     // pill grows, as in the reference.
                     clip: true
@@ -490,12 +496,12 @@ Item {
                         },
                         Translate { y: sessionHoverMotion.hopOffset }
                     ]
-                    opacity: root.searchMerged ? 0 : 1
-                    visible: opacity > 0.001
+                    opacity: root.searchMerged || !root.showSessionControls ? 0 : 1
+                    visible: root.showSessionControls && opacity > 0.001
                     controlSize: root.controlSize
                     motionEnabled: root.motionEnabled
                     sessionActions: root.sessionActions
-                    enabled: !root.searchMerged
+                    enabled: root.showSessionControls && !root.searchMerged
                     onActionRequested: function(action) { root.sessionActionRequested(action) }
 
                     Behavior on width {

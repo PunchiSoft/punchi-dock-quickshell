@@ -376,21 +376,33 @@ TestCase {
         const view = createTemporaryObject(fixture, test)
         verify(view !== null)
         const combo = findChild(view, "menuPresentation")
+        const sessionToggle = findChild(view, "menuShowSessionControls")
         verify(combo !== null)
+        verify(sessionToggle !== null)
         compare(combo.currentIndex, 0)
+        compare(sessionToggle.enabled, false)
+        compare(sessionToggle.checked, true)
         combo.currentIndex = 1
         combo.activated(1)
         compare(view.settings.menuPresentation, "compact")
+        compare(sessionToggle.enabled, true)
         compare(JSON.parse(JSON.stringify(view.settings.snapshot())).menuPresentation, "compact")
+        sessionToggle.checked = false
+        sessionToggle.toggled()
+        compare(view.settings.menuShowSessionControls, false)
+        compare(JSON.parse(JSON.stringify(view.settings.snapshot())).menuShowSessionControls, false)
         // An older profile keeps the reference presentation; a known value is
         // restored and an unknown one falls back instead of reaching the menu.
         const restored = createTemporaryObject(settingsFixture, test)
         verify(restored.restore({version: 17}))
         compare(restored.menuPresentation, "normal")
-        verify(restored.restore({version: 18, menuPresentation: "compact"}))
+        compare(restored.menuShowSessionControls, true)
+        verify(restored.restore({version: 18, menuPresentation: "compact", menuShowSessionControls: false}))
         compare(restored.menuPresentation, "compact")
-        verify(restored.restore({version: 18, menuPresentation: "unknown"}))
+        compare(restored.menuShowSessionControls, false)
+        verify(restored.restore({version: 18, menuPresentation: "unknown", menuShowSessionControls: "no"}))
         compare(restored.menuPresentation, "compact")
+        compare(restored.menuShowSessionControls, false)
         restored.menuPresentation = "bogus"
         compare(restored.menuPresentation, "normal")
     }

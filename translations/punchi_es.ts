@@ -1871,6 +1871,12 @@
         </message>
         <message>
             <location line="+11" />
+            <location line="+4" />
+            <source>Session controls</source>
+            <translation>Controles de sesión</translation>
+        </message>
+        <message>
+            <location line="+11" />
             <source>Background blur</source>
             <translation>Desenfoque de fondo</translation>
         </message>

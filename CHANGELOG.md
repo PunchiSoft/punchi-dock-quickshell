@@ -11,6 +11,11 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add **Settings → Menu → Session controls** (`menuShowSessionControls`, on by
+  default, active in **Compact** mode) so users who already keep session actions
+  in the top panel can hide the menu's session capsule while keeping the compact
+  search circle centered with its hover and elastic merge animations. Includes
+  `es`/`de`/`pt_BR` translations.
 - Add an independent sound mode switch with per-output recall. Label the
   automatic gain adjustment beside the mode hint, use a reset icon, and
   show a fixed volume gradient with a 100% marker.

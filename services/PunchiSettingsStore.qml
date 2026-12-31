@@ -200,6 +200,7 @@ Scope {
         function onMenuBackgroundOpacityChanged() { root.save() }
         function onMenuBackgroundBlurEnabledChanged() { root.save() }
         function onMenuShowDistributionNameChanged() { root.save() }
+        function onMenuShowSessionControlsChanged() { root.save() }
         function onMenuPresentationChanged() { root.save() }
         function onMenuApplicationOrderChanged() { root.save() }
         function onMenuShowScrollBarChanged() { root.save() }

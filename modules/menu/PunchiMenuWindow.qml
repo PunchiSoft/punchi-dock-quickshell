@@ -290,6 +290,9 @@ PanelWindow {
                     : root.profileDefaults.menuCloseButtonPosition
                 motionEnabled: root.motionEnabled
                 compactPresentation: root.compactPresentation
+                showSessionControls: root.settings
+                    ? root.settings.menuShowSessionControls
+                    : root.profileDefaults.menuShowSessionControls
                 hoverAnimation: root.settings
                     ? root.settings.menuHoverAnimation
                     : root.profileDefaults.menuHoverAnimation
