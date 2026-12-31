@@ -2,8 +2,8 @@
 
 The settings window is composed of a bounded category sidebar and a page per
 category. **Apply** saves pending changes, **Accept** saves and closes, and
-**Close** discards them. **General -> Size**, **General -> Magnification**,
-and **General -> Edge distance** preview on the dock while the window is open;
+**Close** discards them. **Dock → Size**, **Dock → Magnification**,
+and **Dock → Edge distance** preview on the dock while the window is open;
 hover the dock to check the pending zoom. The preview is not saved:
 **Apply/Accept** commits it and **Close/Escape** restores the saved appearance.
 
@@ -12,12 +12,12 @@ hover the dock to check the pending zoom. The preview is not saved:
 | Category | Holds |
 | --- | --- |
 | **Items** | The pinned item list, Add Item, ordering, item configuration and removal |
-| **General** | Startup, interface language, shared system updates, and animations |
-| **Dock** | Dock edge, distance from edge, visibility mode, icon size, magnification, and placement |
-| **Windows** | Window previews, minimize effect selection (`owned-settings.json` recovery), Punchi Radial window switcher, and KWin's native tiling editor |
+| **General** | Startup, interface language, shared system updates, audio popup warnings and animations |
+| **Dock** | Dock edge, distance from edge, visibility mode, icon size, magnification, window previews, recent applications and placement |
+| **Windows** | Minimize effect selection (`owned-settings.json` recovery), Punchi Radial window switcher, and KWin's native tiling editor |
 | **Popups** | Popup size, height and icon size for the folder presentations, and the Fan shape |
 | **Menu** | Search button and session controls (Normal or Compact), blur, opacity, icon size, labels, distribution name, order, scroll bar, close-button corner or hidden, hover animation, dock-over-menu, dock menu button, the right-click menu text shadow and the global menu shortcut |
-| **Panel** | Four tabs organizing top-panel chrome and placement (**Top panel**), built-in indicators and third-party tray apps (**System tray**), control-centre layout/size and quick launch apps (**Control centre**), and clock formats, standby pills, weather, power-profile colors, and media spectrum (**Clock & Dashboard**) |
+| **Panel** | Four tabs organizing top-panel chrome and placement (**Top panel**), built-in indicators and third-party tray apps (**System tray**), control-centre layout/size and quick launch apps (**Control centre**), and clock formats, standby pills, weather, power-profile colors, media layout, spectrum and PunchiSound (**Clock & Dashboard**) |
 | **Profile** | Portable profile export and import with preview |
 | **About** | Application version, website and issue links, license, authors and the **Made with love** dedication |
 
@@ -28,7 +28,7 @@ Removing a user folder removes its descriptor, never the directory or its
 contents. Up/down keyboard navigation selects list entries, and action activation
 changes the pending draft.
 
-**General -> Language** selects the interface language (`Automatic` by default,
+**General → Language** selects the interface language (`Automatic` by default,
 `English`, or any discovered catalog such as `Español (Latam)`, `Português (Brasil)`,
 or `Deutsch`). In `Automatic` mode, regional variants such as `es_CL`, `es_AR`,
 `es_MX`, `es_ES`, and `es_419` resolve to the single universal Spanish catalog
@@ -36,7 +36,7 @@ or `Deutsch`). In `Automatic` mode, regional variants such as `es_CL`, `es_AR`,
 `pt_BR` resolves to `punchi_pt_BR.qm`, falling back to English when no catalog
 matches. Changes apply live without a restart.
 
-**General -> Window previews** chooses *Expand width and height* (default),
+**Dock → Window previews** chooses *Expand width and height* (default),
 *Expand width only*, or *Off* to disable in-dock window previews. The choice
 applies live and is saved with the profile; see
 [Applications and windows](../features/applications-and-windows.md#window-previews).
@@ -109,6 +109,14 @@ recent applications included.
   auto-detected or manually selected), and the **Audio spectrum in Media tab** and **Multicolor audio
   spectrum** switches (with the explanatory note that the PipeWire audio monitor
   is capture-only and does not activate any microphone).
+
+In **Panel → Clock & Dashboard → Media**, choose the player layout and artwork
+style, show or hide the equalizer, and select its color style. Expand **Advanced
+audio** for listening precautions and processing details. To adjust the six
+bands, sound mode and intensity, open the clock’s **Media** tab.
+**General → Notices and warnings → Show audio popup warnings** controls
+first-use and above-100% notices independently of the audio effect.
+See [PunchiSound and the media player](../features/top-panel.md#clock-well--telemetry-balloon).
 
 **Profile** exports the pending values and previews an import before it replaces
 the draft. See [Profiles](profiles.md).

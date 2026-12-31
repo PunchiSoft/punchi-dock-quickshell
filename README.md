@@ -4,28 +4,20 @@
 
 <p align="center"><strong>An animated dock, app menu, and optional top panel for KDE Plasma.</strong></p>
 
-[English](README.md) · [Español](README.es.md)
+[English](README.md) · [Español](README.es.md) · [Português (Brasil)](README.pt_BR.md) · [Deutsch](README.de.md)
+
+[Quick start](#quick-start) · [Features](#what-it-does) · [PunchiSound](#punchisound) · [Screenshots](#screenshots) · [Compatibility](#compatibility)
+
+Punchi runs alongside **KDE Plasma 6 and KWin on Wayland**. Start with the
+dock, then choose whether to add the top panel, audio controls or a radial
+window switcher. Plasma keeps its panels and session services.
 
 > [!WARNING]
-> **Under construction.**
+> **In development.** There is no stable release yet. We recommend trying
+> Punchi without installing it. A Plasma Wayland session is required.
+> X11 and other desktops are outside the project's scope.
 >
-> Punchi Dock Quickshell is still in development, and installing it is not
-> recommended yet. Run `./scripts-user/setup.sh`, confirm **Check runtime and
-> build dependencies** reports nothing missing, then choose
-> **[3] Try it without installing**: it builds this checkout and installs
-> nothing, so you can confirm the dock works on your system first.
->
-> Fedora 45 (CI headless validation graph plus owner daily Wayland session on
-> KDE Plasma 6.8.4, KWin 6.8.4, Qt 6.11.2 and Quickshell 0.2.1, checked
-> 2026-12-14) and Fedora 44 (checked 2026-10-20) are the primary validated
-> environments. Arch Linux, CachyOS and Debian 13.7 KDE have partial build and
-> initial-start validation; prolonged-use and full visual validation remain
-> pending. X11 is out of scope and no support work is planned. Other distributions
-> and compositors are unvalidated. There is no stable release, package, support
-> commitment or compatibility guarantee yet.
->
-> [Validated environments](docs-public/getting-started/compatibility.md) ·
-> [Known limitations](docs-public/troubleshooting.md#known-limitations)
+> [Validated environments](docs-public/getting-started/compatibility.md) · [Known limitations](docs-public/troubleshooting.md#known-limitations)
 
 <p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="The Punchi Dock Quickshell dock magnifying icons around the pointer and showing live in-dock window previews with a close button"></p>
 
@@ -34,82 +26,83 @@ single-window launchers into live in-dock previews on Fedora 45 with KDE Plasma
 6.8.4, KWin 6.8.4 and Quickshell 0.2.1 on Wayland. The launcher set is the
 maintainer's, not the first-run default.</em></p>
 
-Punchi Dock Quickshell combines animated magnification, configurable application
-launchers, a fullscreen application menu, KDE context actions and media
-transport, an optional top panel with system quick controls, a settings window and
-persistent preferences. It runs alongside
-Plasma through reversible start and stop scripts.
+## Quick start
 
-It was born from the limits of
-[Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
-the original project and the Plasma applet that is its base. An applet lives
-inside a Plasma panel and inherits the host's surface, edge and window behavior,
-so the dock cannot have its own Wayland surface, choose its edge behavior in the
-compositor, or keep a lifespan and input model independent from Plasma. This
-project keeps that dock's visual language, magnification and launch feedback,
-and rebuilds its launching, activation and compositor behavior as a standalone
-Quickshell application with native KDE adapters.
+You need Git to download the project and a Quickshell build that matches
+your distribution's Qt version. Run these commands as your regular user.
 
-**KDE Plasma/KWin is required.** Punchi Dock Quickshell is not a GNOME, XFCE,
-Hyprland or generic Wayland dock. It will not run on another desktop: the setup
-assistant refuses to install outside KDE Plasma on Wayland, and starting an
-installed copy elsewhere names the session it found and shows a system dialog
-instead of running.
+```bash
+git clone https://github.com/PunchiSoft/punchi-dock-quickshell.git
+cd punchi-dock-quickshell
+./scripts-user/setup.sh
+```
 
-**First beta, not published.** The tree declares version
-**0.2.0-beta.1** for the first public release; no tag or GitHub Release exists
-yet. The [changelog](CHANGELOG.md) records the prepared release and keeps new
-pending work under `Unreleased`.
+1. Choose **[5] Check runtime and build dependencies**. If anything is
+   missing, see the [installation guide](docs-public/getting-started/install.md).
+2. Choose **[3] Try it without installing**. The assistant builds Punchi and
+   opens a separate trial profile, leaving your saved preferences untouched.
+3. If you decide to install, reopen the assistant and choose **[1] Install or update**.
+   This installs Punchi for your account. Choose **[4] Start the dock** to launch it.
 
-[Attribution](NOTICE.md) · [License](LICENSE) · [Changelog](CHANGELOG.md) ·
-[Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md)
+To update the source, choose **[6] Check for updates** before running **[1]**
+again. **[7] Uninstall** lets you keep your preferences. See
+[how to stop Punchi and restore KDE](docs-public/features/desktop-integration.md#restoring-the-kde-interface).
 
-> [!NOTE]
-> **Made with love, for the community.** A native port of the [Punchi Dock
-> Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) plasmoid,
-> built to go past what a plasmoid can do in KDE Plasma. Some say docks went out
-> of fashion, like the punchi punchi; only Windows forgot about them, and Linux
-> never will.
->
-> **Linux for everyone!**
+**Languages.** The interface detects your system language. Switch between
+English, Latin American Spanish, Brazilian Portuguese and German in
+**Settings → General**. The setup menu supports English and Spanish.
+Detailed help and technical guides are in English.
 
 ## What it does
 
-- **Applications and windows:** pin and reorder launchers discovered through
-  KDE, launch through KService and KIO with Wayland activation, bring an existing
-  window forward or minimize an eligible active one, hover a single-window
-  launcher into an in-dock preview, and reach KDE desktop actions, recent
-  documents and Places from a launcher's context menu.
-  [Read more](docs-public/features/applications-and-windows.md)
-- **Containers:** show any local folder as Grid, List, Detail or Fan, with the
-  built-in Home and Downloads containers, per-container sorting, subfolder
-  browsing and an optional recent-applications container driven by KDE history.
-  [Read more](docs-public/features/containers.md)
-- **PunchiMenu:** a fullscreen application menu per screen with search,
-  alphabetical/manual/category order, continuous scrolling, a configurable
-  global shortcut, a theme-washed backdrop, an optional dock that stays over it,
-  and a right-click balloon with the installed applications and dock actions.
-  [Read more](docs-public/features/punchimenu.md)
-- **Media and status:** MPRIS transport for the matching player, a native Trash
-  item, and a Discover badge counting PackageKit, fwupd and Flatpak updates.
-  [Read more](docs-public/features/media-and-updates.md)
-- **Top panel:** an optional bar at the top edge with a Punchi menu, KRunner,
-  a passive StatusNotifier tray strip (third-party apps plus KDE's Discover
-  updates notifier), a Control Centre (Wi-Fi, Hotspot, Airplane Mode, Bluetooth,
-  quick apps, dark mode, brightness, volume and MPRIS), and a Clock Balloon
-  (Dashboard with weather and monthly calendar, Performance gauges, Media with a
-  live PipeWire audio spectrum, and horizontal Virtual Desktops). It can reserve
-  space, hide automatically, or unload completely when turned off, while Plasma
-  continues to own its panels, watcher and session services.
-  [Read more](docs-public/features/top-panel.md)
-- **Appearance and motion:** continuous magnification, themed tooltips,
-  two-hop launch feedback, bottom/left/right placement, per-screen docks and
-  reduced-motion support.
-  [Read more](docs-public/features/appearance-and-motion.md)
-- **Desktop integration:** a settings window with pending edits, portable
-  profiles, a Punchi-owned autostart switch and a KWin minimize effect whose
-  original values are restored.
-  [Read more](docs-public/features/desktop-integration.md)
+To open **Settings**, right-click the PunchiMenu icon on the dock and
+choose **Configure PunchiDock**. Click **Apply** to save changes without
+closing the window.
+
+| I want to… | Where to start |
+| --- | --- |
+| Launch apps and manage windows | Pin and reorder launchers on the [dock](docs-public/features/applications-and-windows.md), see live previews and right-click for recent documents. Drop files on compatible apps to open them. |
+| Browse folders from the dock | Add a folder in **Settings → Items**. Choose [Grid, List, Detail or Fan](docs-public/features/containers.md) and browse subfolders. You can also add recent applications. |
+| Find an app | Open [PunchiMenu](docs-public/features/punchimenu.md) fullscreen, type to search and arrange apps by name, category or manual order. You can assign a global shortcut. |
+| Fit the dock to my screens | In **Settings → Dock**, choose screens, bottom or side placement, size, magnification and visibility. You can also [reduce motion](docs-public/features/appearance-and-motion.md). |
+| Switch windows with Alt+Tab | Enable [Punchi Radial](docs-public/features/desktop-integration.md#punchi-radial-window-switcher) in **Settings → Windows → Window switcher** and click **Apply**. KWin keeps the switcher when Punchi closes. Turn it off there to restore the previous style. |
+| Check updates or control playback | The [dock](docs-public/features/media-and-updates.md) shows a Discover update count, includes Trash and offers playback controls for compatible players. |
+| Save my setup | Export and import [profiles with a preview](docs-public/configuration/profiles.md). In **General**, you can start Punchi automatically with Plasma. |
+
+### Top panel and Control Centre
+
+The panel is off by default. In **Settings → Panel**, enable **Show top panel** and
+click **Apply** to access these controls.
+
+- **Clock.** Check the weather, calendar with holidays, system performance and power profiles. Switch virtual desktops from their previews.
+- **Control Centre.** Manage Wi-Fi, hotspot, airplane mode, Bluetooth, brightness and volume. Pin quick actions and choose which controls appear on the panel.
+- **Notifications.** Toggle **Do Not Disturb** from the panel. Plasma keeps notification history. If no notification server is running, you can enable Punchi’s fallback server.
+- **Sound.** Open the volume indicator to [choose devices or adjust individual apps](docs-public/features/top-panel.md#sound-detail-and-volume-indicator).
+- **Tray.** Choose which icons stay visible, which stay hidden and which appear when you [expand the accordion](docs-public/features/top-panel.md#third-party-tray-strip).
+
+### PunchiSound
+
+<p align="center"><img src="assets/demo/punchisound-presets.webp" width="688" alt="Scrolling through the five visible rows of the PunchiSound preset list in the Spanish interface"></p>
+
+[Watch the preset demo · WebM · 7 s · no audio](assets/demo/punchisound-presets.webm)
+
+Open **Clock → Media**. Choose a player, control playback and watch the live
+audio spectrum. Choose the classic or side artwork layout in
+**Settings → Panel → Clock & Dashboard**.
+
+1. Enable **PunchiSound** to adjust the current audio output. Processing starts off. Switching players leaves the output unchanged.
+2. Pick one of **14 presets** or adjust the **six bands** to create a custom curve.
+3. For an additional effect, enable **Sound mode**. Choose **Auto, Music, Cinema, Games, Voice or Night** and adjust **Intensity**. Turn the mode off to keep the equalizer alone.
+
+The equalizer requires PipeWire and is unavailable in virtual machines.
+Processing pauses if Punchi detects a conflicting equalizer.
+
+Punchi remembers settings per output. While the equalizer is active, mode
+changes blend over 40 ms without reconnecting the PipeWire output.
+**Smart anti-clipping** limits digital peaks in sound modes. The indicator
+cannot measure the volume reaching your ears. Use **Settings → General → Notices and warnings** to turn audio popups on or off. They appear on first use of a sound mode and when volume crosses 100%.
+
+[More about the panel, player and audio](docs-public/features/top-panel.md#clock-well--telemetry-balloon)
 
 ## Screenshots
 
@@ -174,34 +167,19 @@ validation or planned.
 | Check current scope | [Roadmap](docs-public/roadmap.md) |
 | Prepare a release | [Versioning](docs-public/versioning.md) |
 
-## Quick start
+**First beta, not published.** The tree declares version
+**0.2.0-beta.1** for the first public release. No tag or GitHub Release exists
+yet. The [changelog](CHANGELOG.md) records the prepared release and keeps new
+pending work under `Unreleased`.
 
-```bash
-git clone https://github.com/PunchiSoft/punchi-dock-quickshell.git
-cd punchi-dock-quickshell
-./scripts-user/setup.sh
-```
-
-The assistant checks dependencies, builds the native components and offers to
-install the runtime for the current user. Choose **Try it without installing** to
-run from the checkout without installing anything. Plasma keeps running
-throughout; the project never replaces panels or session services.
-
-The dock interface ships Latin American Spanish (`es`), Brazilian Portuguese
-(`pt_BR`) and German (`de`) catalogs alongside English source strings, with
-automatic locale detection and live language switching. The setup menu and branch
-picker share a Spanish translation.
-
-Start the dock in the foreground with `./scripts-user/start.sh` and return to a
-plain KDE interface with `./scripts-user/restore-kde.sh`. Full instructions,
-including CMake installation and uninstall, are in
-[Install and run](docs-public/getting-started/install.md).
+[Attribution](NOTICE.md) · [License](LICENSE) · [Changelog](CHANGELOG.md) ·
+[Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md)
 
 ## Requirements, RAM and GPU
 
-- **Memory requirements:** **4 GiB minimum** (matching the 1-job build cap below `4.6 GiB` in `scripts-user/lib/setup-resources.sh` and budgeting up to `~400–450 MiB` peak PSS with popups open alongside Plasma Wayland); **8 GiB+ recommended** for multi-monitor setups, window previews, PipeWire spectrum and parallel native builds.
-- **Observed runtime footprint** (measured via `/proc/<pid>/smaps_rollup` across `qs`, `punchi-window-state` and lock helper on Fedora Wayland): `~232 MiB` total PSS on cold start and `~282–296 MiB` (`0.29 GiB`) total PSS after ~11 hours of desktop use. Top-panel windows, policies and providers stay unloaded while **Show top panel** (`topBarEnabled`) is off, the KDE session adapter loads on demand only while the top panel is active or PunchiMenu is open, popups load on demand and release after closing, Desktops preview/wallpaper subscriptions activate only while the **Desktops** tab is open, and `RuntimeMemoryControl` defers a glibc `malloc_trim(0)` pass once PunchiMenu and all top-panel popups have closed or the top panel is disabled.
-- **GPU vs CPU split:** Qt Quick renders via RHI (`OpenGL`/`Vulkan` over Wayland EGL, never software fallback), using hardware transforms (`Scale`/`Translate`/`opacity`) and single-pass `Kirigami.ShadowedRectangle` / `ShadowedTexture` shaders; QML wave math and KDE/Wayland providers (`D-Bus`, `KService`, `PipeWire`, `sysfs`, `punchi-window-state`) run on the CPU. NVIDIA GPU telemetry (`libnvidia-ml.so.1`) skips suspended `D3cold` discrete GPUs without waking them.
+- **System memory.** 4 GiB minimum. We recommend 8 GiB or more for multiple displays, live previews, the audio spectrum or parallel builds.
+- **Observed usage.** In one Fedora Wayland session, Punchi and its helpers used about 232 MiB of proportional memory (PSS) at startup and 282–296 MiB after 11 hours. Usage varies with hardware and enabled features.
+- **Graphics and audio.** Qt Quick uses the GPU to render and animate the interface. PunchiSound processes audio on the CPU.
 
 ## Compatibility
 
@@ -255,6 +233,15 @@ The complete map and the dependency direction are in
 English is the source language. Shipped Qt translation catalogs (`es`, `pt_BR`
 and `de`) cover runtime QML, JavaScript and native C++ strings, and settings
 update existing surfaces through reactive state.
+
+> [!NOTE]
+> **Made with love, for the community.** A native port of the [Punchi Dock
+> Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) plasmoid,
+> built to go past what a plasmoid can do in KDE Plasma. Some say docks went out
+> of fashion, like the punchi punchi; only Windows forgot about them, and Linux
+> never will.
+>
+> **Linux for everyone!**
 
 ## Author and development assistance
 

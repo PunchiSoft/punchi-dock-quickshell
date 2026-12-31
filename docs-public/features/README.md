@@ -18,10 +18,10 @@ Status vocabulary:
 | [Applications and windows](applications-and-windows.md) | Pinned launchers, launching, activation, window previews with Aurorae close button, context menus and running markers | Implemented; headless checks pass, broader physical KDE checks pending |
 | [Containers](containers.md) | Folder containers, Home and Downloads, recent applications and item icons | Implemented; desktop/theme visual validation pending |
 | [PunchiMenu](punchimenu.md) | The fullscreen application menu | Implemented |
-| [Top panel](top-panel.md) | Optional top bar with the Punchi menu, KRunner, quick controls and clock/calendar | Implemented; physical USB, Bluetooth pairing and audio-device checks pending |
+| [Top panel](top-panel.md) | Control Centre, tray visibility, notifications, calendar, performance, virtual desktops and [PunchiSound](top-panel.md#clock-well--telemetry-balloon) | Implemented; physical USB, Bluetooth pairing and audio-device checks pending |
 | [Media and updates](media-and-updates.md) | Media transport, Trash and the Discover update badge | Implemented; broader real-session media validation pending |
 | [Appearance and motion](appearance-and-motion.md) | Magnification, bounce, tooltips, placement and keyboard navigation | Implemented; final visual review pending |
-| [Desktop integration](desktop-integration.md) | Autostart, the owned KWin minimize effect and coexistence with Plasma | Implemented; physical KWin checks pending |
+| [Desktop integration](desktop-integration.md) | Autostart, KWin minimize effects, [Punchi Radial](desktop-integration.md#punchi-radial-window-switcher) and coexistence with Plasma | Implemented; physical KWin checks pending |
 
 Configuration is documented separately: the settings window, dock modes and
 portable profiles live under [Configuration](../configuration/README.md).

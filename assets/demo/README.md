@@ -4,6 +4,17 @@ Recorded dock and top-panel behavior used by the public README. The recordings
 show this repository running in a real KDE Plasma Wayland session; they are a
 record of the recorded environment, not a compatibility claim for another one.
 
+## PunchiSound presets
+
+The [seven-second WebM](punchisound-presets.webm) shows the preset dropdown
+opening, scrolling and closing in the Spanish interface. The list shows up
+to five rows at a time. The [animated WebP](punchisound-presets.webp) is the
+inline preview used by all four READMEs.
+
+Both files show only the 688 × 246 equalizer area. The VP9 clip runs at
+24 fps and the preview at 12 fps. Neither contains audio. The volume shown
+is the setting during the recording, not a recommended listening level.
+
 ## 2026-12-15 recordings
 
 Two 1920x1080, 60 fps VP9 captures recorded on 2026-12-15 with Spectacle on
