@@ -8,6 +8,7 @@ import Punchi.Kde as Native
 // panel disable, or shutdown.
 QtObject {
     id: root
+    property bool watchLock: false
     property bool enabled: false
     property bool historyEnabled: false
     property string ownerState: "unknown"
@@ -15,6 +16,7 @@ QtObject {
     property bool manualDndActive: false
 
     readonly property Native.NotificationFallbackServer server: Native.NotificationFallbackServer {
+        watchLock: root.watchLock
         enabled: root.enabled
         historyEnabled: root.historyEnabled
         ownerState: root.ownerState

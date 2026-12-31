@@ -387,4 +387,109 @@ PunchiSettingsCard {
             }
         }
     }
+
+    PunchiSettingsSeparator { Layout.fillWidth: true }
+
+    // Collapsible Advanced audio disclosure (precautions, DSP limits, research & credits).
+    ColumnLayout {
+        id: advancedAudioSection
+        objectName: "dashboardAdvancedAudioSection"
+        property bool expanded: false
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        spacing: Kirigami.Units.smallSpacing
+
+        AbstractButton {
+            id: advancedAudioToggle
+            objectName: "dashboardAdvancedAudioToggle"
+            Layout.fillWidth: true
+            hoverEnabled: true
+            focusPolicy: Qt.StrongFocus
+            Accessible.name: qsTr("Advanced audio")
+            Accessible.role: Accessible.Button
+            Accessible.checked: advancedAudioSection.expanded
+            PunchiPointerCursor {}
+            onClicked: advancedAudioSection.expanded = !advancedAudioSection.expanded
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+                Kirigami.Icon {
+                    source: advancedAudioSection.expanded ? "go-down-symbolic" : "go-next-symbolic"
+                    fallback: advancedAudioSection.expanded ? "arrow-down-symbolic" : "arrow-right-symbolic"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    isMask: true
+                    color: Kirigami.Theme.textColor
+                    Accessible.ignored: true
+                }
+                Label {
+                    text: qsTr("Advanced audio")
+                    font.weight: Font.DemiBold
+                    color: Kirigami.Theme.textColor
+                    textFormat: Text.PlainText
+                }
+                Item { Layout.fillWidth: true }
+            }
+        }
+
+        ColumnLayout {
+            id: advancedAudioBody
+            objectName: "dashboardAdvancedAudioBody"
+            visible: advancedAudioSection.expanded
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Icon {
+                    source: "dialog-warning-symbolic"
+                    fallback: "emblem-warning"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    Layout.alignment: Qt.AlignTop
+                    isMask: true
+                    color: Kirigami.Theme.neutralTextColor
+                    Accessible.ignored: true
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Label {
+                        text: qsTr("Listening precautions")
+                        font.weight: Font.DemiBold
+                        color: Kirigami.Theme.textColor
+                        textFormat: Text.PlainText
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("Lower the volume before switching outputs. Excessive volume can damage your hearing or speakers. Digital peak control cannot guarantee safe listening levels.")
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.disabledTextColor
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                    }
+                }
+            }
+
+            Label {
+                text: qsTr("Research and credits")
+                font.weight: Font.DemiBold
+                color: Kirigami.Theme.textColor
+                textFormat: Text.PlainText
+            }
+
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("PunchiSound uses an in-process PipeWire 6-band equalizer and a 4x oversampled stereo-linked true-peak limiter without writing persistent PipeWire configuration or distributing proprietary OEM coefficients. Research and engineering by PunchiSoft / Cristian Munoz with technical assistance from OpenAI Codex.")
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+            }
+        }
+    }
 }

@@ -313,29 +313,67 @@ edits:
    enabled, using a multicolor Plasma-theme frequency gradient by default (or
    monochrome accent in **Settings → Panel → Clock & Dashboard**). **Settings → Panel →
    Clock & Dashboard** notes alongside the spectrum toggles that the PipeWire monitor is
-   read-only and does not activate any physical microphone. An optional
-   6-band playback **Audio equalizer** (`topBarClockMediaEqualizerEnabled`,
-   shown by default in **Settings → Panel → Clock & Dashboard → Media** as a
-   collapsed section below the player with audio processing off until switched
-   on in one click) processes the active stereo
-   PipeWire playback output in-process via `libpipewire-module-filter-chain`
-   (`filter.smart = true`, `node.passive = true`) without replacing the user's
-   default sink or writing files to `~/.config/pipewire/`. It provides 6
-   cleanly spaced bands (`60 Hz`, `170 Hz`, `400 Hz`, `1 kHz`, `3.5 kHz`,
-   `10 kHz`, `-12.0` to `+12.0 dB` in `0.5 dB` steps), 7 presets (**Flat**,
-   **Powerful**, **Bass Boost**, **Vocal**, **Rock**, **Soft**, **Custom**),
-   automatic negative preamp headroom (`SPA_PROP_channelVolumes` on the EQ
-   input node, with a cut-only safety clamp if unverified), 4 configurable
-   slider color styles (`topBarMediaEqColorMode`: **Continuous gradient**
-   default, **Plasma theme**, **Solid by level**, and **Custom color** via
-   `topBarMediaEqCustomColor`), wheel (`±0.5 dB`) and double-click/middle-click
-   single-band reset, and per-output saved profiles (`topBarMediaEqProfiles`,
-   bounded to 32 entries keyed by PipeWire `node.name` and preserved on
-   uninstall) that restore automatically only when the exact matching stereo
-   output is active without conflicts while unseen outputs start off and flat.
+   read-only and does not activate any physical microphone. Below the player sits
+   **PunchiSound** (`topBarClockMediaEqualizerEnabled`, shown by default in
+   **Settings → Panel → Clock & Dashboard → Media**, with audio processing off
+   until switched on in one click). It pairs two independent selectors —
+   **Equalizer** and **Sound mode**. Choose **Flat**, **Powerful**, **Bass Boost**,
+   **Vocal**, **Rock**, **Soft**, **Pop**, **Electronic**, **Hip-hop**, **Jazz**,
+   **Classical**, **Acoustic**, **Less bass** or **Less treble**. The native preset dropdown
+   shows up to five rows and leaves the EQ plot in place. Scroll or use the arrow
+   keys to browse, press Enter to select or Escape to cancel. For a **Custom**
+   curve, adjust any of the six bands (`60 Hz`, `170 Hz`, `400 Hz`, `1 kHz`,
+   `3.5 kHz`, `10 kHz`) from `-12.0` to `+12.0 dB` in `0.5 dB` steps.
+   **Reset** restores the flat curve and keeps your sound mode and intensity.
+   Use the **Sound mode** switch to enable **Auto**, **Music**, **Cinema**,
+   **Games**, **Voice** or **Night**. The first activation selects **Auto**.
+   Switching it off leaves EQ active and remembers the last mode for that
+   output. The vertical **Intensity** slider (`0–100%`) stays to the left
+   of system **Volume** and displays `—` when disabled. While EQ is enabled,
+   a virtual stereo sink and passive playback stream stay linked through
+   WirePlumber. Switching modes or turning **Sound mode** on or off blends
+   the two signals over 40 ms without reconnecting the player. EQ alone
+   retains the six bands and automatic preamp attenuation. Its 64-sample
+   delay matches the active limiter so both signals stay aligned during
+   the blend. Turning off the main EQ or changing output rebuilds the route. Capture retains each buffer
+   until playback processes it (PipeWire asynchronous capture, available in
+   headers since 0.3.73). Older builds fall back to the PipeWire EQ-only filter chain. Punchi processes both
+   channels in memory at 48 kHz. PipeWire converts other device rates.
+   The limiter uses 4× interpolation and a 64-sample lookahead (1.33 ms at
+   48 kHz). This is the lookahead alone, excluding graph and device latency.
+   The internal design targets are −1 dBTP for wired and HDMI PCM and −2 dBTP
+   for Bluetooth and internal speakers. An additional 1 dB reserve reduces
+   interpolation error. The budget includes positive gain estimated from the
+   reported cubic volume scale. With a sound mode enabled, half the gain
+   above 100% (in dB) is reserved in the preamp. Quiet passages can use the
+   remaining gain. A stereo-linked soft knee progressively reduces louder
+   peaks, accounting for the full output boost. **Anti-clipping** displays a negative dB value for
+   the largest limiter reduction in the most recently sampled audio block,
+   refreshed every 100 ms. It excludes static EQ attenuation and mode
+   compression. **Smart anti-clipping** indicates that the
+   limiter is processing audio buffers for the selected mode. While adjusting
+   the same mode, the header shows the last confirmed preamp in dB. It cannot certify the
+   acoustic level, receiver gain or signal after Bluetooth encoding.
+   Until playback starts the indicator stays hidden. On a stream error Punchi
+   attempts to return to EQ-only processing. Settings exposes 4 slider color styles
+   (`topBarMediaEqColorMode`), per-output saved profiles (`topBarMediaEqProfiles`,
+   bounded to 32 entries keyed by PipeWire `node.name` with optional additive
+   `soundMode`, `lastSoundMode` and `intensity` fields, switching the mode off on detected shared-node port changes), a collapsible **Advanced audio**
+   section (listening precautions, methodology, limits, and credits), and
+   **Settings → General → Notices and warnings → Show audio popup warnings**
+   (`audioWarningsEnabled`, on by default), which shows non-focus-stealing 5-second
+   native Punchi overlays at the bottom right, independently of notification
+   ownership and only while the screen is confirmed unlocked, on first explicit
+   PunchiSound mode activation per saved
+   profile and when
+   system volume crosses above `100%` (with hysteresis re-arming at `<= 100%`,
+   leaving visual boost indicators intact when disabled and never modifying
+   system volume). Research and engineering by PunchiSoft / Cristian Munoz with
+   technical assistance from OpenAI Codex; no proprietary OEM coefficients or
+   persistent `~/.config/pipewire/` files are distributed or written.
    At 32 saved outputs, new devices cannot enable the EQ. Existing profiles
    remain editable. Switching outputs stops the old filter before loading the
-   next profile. Boosts require matching volume feedback on both channels.
+   next profile. In the fallback filter chain, boosts require matching volume feedback on both channels.
    Removing the last conflicting EQ node restores the selected profile.
 4. **Desktops**: interactive horizontal workspace strip backed by KWin's
    `org.kde.KWin.VirtualDesktopManager` D-Bus interface (`VirtualDesktopControl`)

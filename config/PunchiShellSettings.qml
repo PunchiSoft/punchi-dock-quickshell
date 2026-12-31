@@ -177,7 +177,24 @@ QtObject {
         if (!PunchiAudioEqualizerPolicy.validHexColor(topBarMediaEqCustomColor))
             topBarMediaEqCustomColor = defaultProfile.topBarMediaEqCustomColor
     }
+    property bool audioPrecautionsShown: defaultProfile.audioPrecautionsShown
+    property bool audioWarningsEnabled: defaultProfile.audioWarningsEnabled
     function setTopBarMediaEqProfile(nodeName: string, enabled: bool, preset: string, gains: var): bool {
+        const key = String(nodeName || "").trim()
+        if (!PunchiAudioEqualizerPolicy.validNodeName(key))
+            return false
+        const existing = Object.prototype.hasOwnProperty.call(topBarMediaEqProfiles, key)
+            ? PunchiAudioEqualizerPolicy.normalizeProfileEntry(topBarMediaEqProfiles[key])
+            : null
+        return setTopBarMediaEqSoundProfile(
+            key,
+            enabled,
+            preset,
+            gains,
+            existing ? existing.soundMode : PunchiAudioEqualizerPolicy.defaultSoundMode,
+            existing ? existing.intensity : PunchiAudioEqualizerPolicy.defaultIntensity)
+    }
+    function setTopBarMediaEqSoundProfile(nodeName: string, enabled: bool, preset: string, gains: var, soundMode: string, intensity: int): bool {
         const key = String(nodeName || "").trim()
         if (!PunchiAudioEqualizerPolicy.validNodeName(key))
             return false
@@ -188,7 +205,21 @@ QtObject {
         const normGains = PunchiAudioEqualizerPolicy.normalizeGains(gains)
         const normPreset = PunchiAudioEqualizerPolicy.validPreset(preset)
             ? preset : PunchiAudioEqualizerPolicy.detectPreset(normGains)
-        next[key] = { enabled: enabled === true, preset: normPreset, gains: normGains }
+        const prior = Object.prototype.hasOwnProperty.call(next, key) ? next[key] : null
+        const normMode = PunchiAudioEqualizerPolicy.normalizeSoundMode(soundMode)
+        const normIntensity = PunchiAudioEqualizerPolicy.clampIntensity(intensity)
+        next[key] = {
+            enabled: enabled === true,
+            preset: normPreset,
+            gains: normGains,
+            soundMode: normMode,
+            intensity: normIntensity
+        }
+        if (normMode === "off" && prior) {
+            const remembered = prior.soundMode === "off" ? prior.lastSoundMode : prior.soundMode
+            if (remembered)
+                next[key].lastSoundMode = remembered
+        }
         if (JSON.stringify(next) === JSON.stringify(topBarMediaEqProfiles))
             return false
         topBarMediaEqProfiles = next
@@ -696,6 +727,7 @@ QtObject {
             topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor,
             topBarClockMediaArtworkStyle, topBarClockMediaLayout, topBarClockMediaEqualizerEnabled,
             topBarMediaEqProfiles, topBarMediaEqColorMode, topBarMediaEqCustomColor,
+            audioWarningsEnabled, audioPrecautionsShown,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
             topBarThirdPartyTrayEnabled, topBarTrayItemModes, topBarTrayAutoHideEnabled,
@@ -828,6 +860,9 @@ QtObject {
                 ? data.topBarMediaEqColorMode : defaultProfile.topBarMediaEqColorMode
             topBarMediaEqCustomColor = PunchiAudioEqualizerPolicy.validHexColor(data.topBarMediaEqCustomColor)
                 ? data.topBarMediaEqCustomColor.toLowerCase() : defaultProfile.topBarMediaEqCustomColor
+            audioPrecautionsShown = data.audioPrecautionsShown === true
+            audioWarningsEnabled = typeof data.audioWarningsEnabled === "boolean"
+                ? data.audioWarningsEnabled : defaultProfile.audioWarningsEnabled
             topBarClockShowWeatherPill = typeof data.topBarClockShowWeatherPill === "boolean"
                 ? data.topBarClockShowWeatherPill : defaultProfile.topBarClockShowWeatherPill
             topBarWeatherUnit = PunchiWeatherLocation.validUnit(data.topBarWeatherUnit)

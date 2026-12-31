@@ -11,6 +11,24 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add an independent sound mode switch with per-output recall. Label the
+  automatic gain adjustment beside the mode hint, use a reset icon, and
+  show a fixed volume gradient with a 100% marker.
+- Let quieter passages benefit from volume above 100% in PunchiSound modes.
+  Apply progressive stereo peak reduction and show its current value in dB.
+- Add **PunchiSound** audio modes, vertical **Intensity** control (`0–100%`),
+  in-process 4× oversampled stereo-linked lookahead true-peak limiter
+  (`PunchiSoundDsp` via paired PipeWire streams, buffer-confirmed
+  **Smart anti-clipping** badge), collapsible **Advanced audio** disclosure
+  (listening precautions, research methodology, and credits for PunchiSoft /
+  Cristian Munoz with technical assistance from OpenAI Codex), and
+  **Settings → General → Notices and warnings → Show audio popup warnings**
+  (`audioWarningsEnabled`, on by default) showing 5-second click-through native
+  Punchi overlays (`PunchiAudioWarningService`, `PunchiTopBarAudioWarningOsd`)
+  on first explicit mode activation per profile and when volume crosses above `100%`
+  with hysteresis, plus additive `soundMode`/`intensity` persistence, shared-node
+  port safety reset, `punchisound_dsp` C++ qualification tests, and
+  `es`/`de`/`pt_BR` translations.
 - Add a selectable **Media player layout** (`topBarClockMediaLayout`: **Classic**
   default or **Side artwork**) in **Settings → Panel → Clock & Dashboard →
   Media** with a compact preview of the selected cover, spectrum and controls
@@ -22,15 +40,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 - Add a 6-band **Audio equalizer** to the Clock Balloon **Media** tab
   (`topBarClockMediaEqualizerEnabled`, shown collapsed by default and hideable
   from **Settings → Panel → Clock & Dashboard → Media**, with audio processing
-  off until switched on in one click): runs in-process via PipeWire's
-  `libpipewire-module-filter-chain` (`filter.smart = true`,
+  off until switched on in one click): uses a pair of PipeWire streams with
+  `libpipewire-module-filter-chain` as a fallback (`filter.smart = true`,
   `node.passive = true`, `AudioEqualizerControl` in `Punchi.Kde`) with zero
   persistent files under `~/.config/pipewire/` and without replacing the user's
   default sink. Includes 6 spaced bands (`60 Hz`, `170 Hz`, `400 Hz`, `1 kHz`,
-  `3.5 kHz`, `10 kHz`, `-12..+12 dB`, `0.5 dB` steps), 7 presets (**Flat**,
-  **Powerful**, **Bass Boost**, **Vocal**, **Rock**, **Soft**, **Custom**),
-  automatic negative preamp headroom (`SPA_PROP_channelVolumes` with cut-only
-  fallback clamp), 40 ms anti-click gain ramping, 4 configurable slider color
+  `3.5 kHz`, `10 kHz`, `-12..+12 dB`, `0.5 dB` steps), 14 EQ curves plus **Custom** (**Flat**,
+  **Powerful**, **Bass Boost**, **Vocal**, **Rock**, **Soft**, **Pop**,
+  **Electronic**, **Hip-hop**, **Jazz**, **Classical**, **Acoustic**,
+  **Less bass**, **Less treble**),
+  automatic preamp attenuation (the fallback uses `SPA_PROP_channelVolumes`
+  with a cut-only clamp), 40 ms anti-click gain ramping, 4 configurable slider color
   styles (`topBarMediaEqColorMode`: **Continuous gradient**, **Plasma theme**,
   **Solid by level**, **Custom color** via `topBarMediaEqCustomColor`),
   bounded per-output saved profiles (`topBarMediaEqProfiles`, `<= 32` entries
@@ -1018,6 +1038,18 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   as the popup entries.
 
 ### Fixed
+
+- Keep the PipeWire route connected when switching PunchiSound modes or
+  toggling Sound mode. Align EQ and enhanced audio and blend over 40 ms.
+
+- Limit the native EQ preset dropdown to five visible rows and enable
+  scrolling while keeping the bands visible, including on KDE Union.
+
+- Prevent periodic audio dropouts in PunchiSound by retaining captured PipeWire
+  buffers until playback consumes them. Check stereo continuity at the final
+  virtual sink. Show confirmed preamp attenuation during playback, keep the
+  peak indicator stable during same-mode adjustments, and move audio warnings
+  to the lower right with independent screen-lock monitoring.
 
 - Center the four Clock Balloon tab labels (`Dashboard`, `Performance`, `Media`,
   `Desktops`) geometrically with equal-width segments in

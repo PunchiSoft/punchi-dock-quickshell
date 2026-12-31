@@ -987,6 +987,26 @@
             <translation>O espectro de Mídia monitora a saída de reprodução do sistema apenas enquanto a aba Mídia estiver aberta e reproduzindo; ele nunca ativa nem grava o microfone, embora o indicador da bandeja do Plasma possa rotular o processo como uso de entrada de áudio.</translation>
         </message>
         <message>
+            <source>Advanced audio</source>
+            <translation>Áudio avançado</translation>
+        </message>
+        <message>
+            <source>Listening precautions</source>
+            <translation>Precauções de audição</translation>
+        </message>
+        <message>
+            <source>Lower the volume before switching outputs. Excessive volume can damage your hearing or speakers. Digital peak control cannot guarantee safe listening levels.</source>
+            <translation>Abaixe o volume antes de trocar de saída. Volume excessivo pode prejudicar sua audição ou os alto-falantes. O controle digital de picos não garante níveis seguros de audição.</translation>
+        </message>
+        <message>
+            <source>Research and credits</source>
+            <translation>Pesquisa e créditos</translation>
+        </message>
+        <message>
+            <source>PunchiSound uses an in-process PipeWire 6-band equalizer and a 4x oversampled stereo-linked true-peak limiter without writing persistent PipeWire configuration or distributing proprietary OEM coefficients. Research and engineering by PunchiSoft / Cristian Munoz with technical assistance from OpenAI Codex.</source>
+            <translation>O PunchiSound usa um equalizador PipeWire de 6 bandas no próprio processo e um limitador true-peak em estéreo com sobreamostragem 4×, sem gravar configurações persistentes do PipeWire nem distribuir coeficientes proprietários de fabricantes. Pesquisa e engenharia por PunchiSoft / Cristian Munoz com assistência técnica da OpenAI Codex.</translation>
+        </message>
+        <message>
             <source>Show equalizer in Media tab</source>
             <translation>Mostrar equalizador na aba Mídia</translation>
         </message>
@@ -8177,6 +8197,10 @@
             <translation>%1 dB</translation>
         </message>
         <message>
+            <source>Auto adjustment %1 dB</source>
+            <translation>Ajuste automático %1 dB</translation>
+        </message>
+        <message>
             <source>Equalizer</source>
             <translation>Equalizador</translation>
         </message>
@@ -8185,12 +8209,120 @@
             <translation>Ativar equalizador</translation>
         </message>
         <message>
-            <source>Preset</source>
-            <translation>Predefinição</translation>
+            <source>Presets</source>
+            <translation>Predefinições</translation>
         </message>
         <message>
             <source>Reset</source>
             <translation>Redefinir</translation>
+        </message>
+        <message>
+            <source>Sound mode</source>
+            <translation>Modo de som</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Desativado</translation>
+        </message>
+        <message>
+            <source>Auto</source>
+            <translation>Auto</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>Música</translation>
+        </message>
+        <message>
+            <source>Cinema</source>
+            <translation>Cinema</translation>
+        </message>
+        <message>
+            <source>Games</source>
+            <translation>Jogos</translation>
+        </message>
+        <message>
+            <source>Voice</source>
+            <translation>Voz</translation>
+        </message>
+        <message>
+            <source>Night</source>
+            <translation>Noite</translation>
+        </message>
+        <message>
+            <source>Only the equalizer is applied.</source>
+            <translation>Apenas o equalizador é aplicado.</translation>
+        </message>
+        <message>
+            <source>Adapts the effect to your audio output.</source>
+            <translation>Adapta o efeito à sua saída de áudio.</translation>
+        </message>
+        <message>
+            <source>Adds presence to the rhythm while keeping vocals clear.</source>
+            <translation>Dá mais presença ao ritmo mantendo os vocais claros.</translation>
+        </message>
+        <message>
+            <source>Brings dialogue forward during sound effects.</source>
+            <translation>Destaca os diálogos entre os efeitos sonoros.</translation>
+        </message>
+        <message>
+            <source>Emphasizes footsteps and environmental sounds.</source>
+            <translation>Realça passos e sons do ambiente.</translation>
+        </message>
+        <message>
+            <source>Makes conversations clearer.</source>
+            <translation>Torna as conversas mais nítidas.</translation>
+        </message>
+        <message>
+            <source>Softens sudden changes in volume.</source>
+            <translation>Suaviza mudanças bruscas de volume.</translation>
+        </message>
+        <message>
+            <source>Sound mode is unavailable. Only the equalizer is active.</source>
+            <translation>O modo de som não está disponível. Apenas o equalizador está ativo.</translation>
+        </message>
+        <message>
+            <source>Pop</source>
+            <translation>Pop</translation>
+        </message>
+        <message>
+            <source>Electronic</source>
+            <translation>Eletrônica</translation>
+        </message>
+        <message>
+            <source>Hip-hop</source>
+            <translation>Hip-hop</translation>
+        </message>
+        <message>
+            <source>Jazz</source>
+            <translation>Jazz</translation>
+        </message>
+        <message>
+            <source>Classical</source>
+            <translation>Clássica</translation>
+        </message>
+        <message>
+            <source>Acoustic</source>
+            <translation>Acústica</translation>
+        </message>
+        <message>
+            <source>Less bass</source>
+            <translation>Menos graves</translation>
+        </message>
+        <message>
+            <source>Less treble</source>
+            <translation>Menos agudos</translation>
+        </message>
+        <message>
+            <source>Anti-clipping · −%1 dB</source>
+            <translation>Antissaturação · −%1 dB</translation>
+        </message>
+        <message>
+            <source>Smart anti-clipping</source>
+            <translation>Antissaturação inteligente</translation>
+        </message>
+        <message>
+            <source>Automatically adjusts audio levels to reduce distortion while preserving clarity.</source>
+            <translation>Ajusta automaticamente os níveis de áudio para reduzir a distorção sem perder a clareza.</translation>
         </message>
         <message>
             <source>Reset equalizer to flat</source>
@@ -8266,6 +8398,43 @@
         <message>
             <source>Preview</source>
             <translation>Pré-visualização</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarEqIntensity</name>
+        <message>
+            <source>Intensity</source>
+            <translation>Intensidade</translation>
+        </message>
+        <message>
+            <source>No effect</source>
+            <translation>Sem efeito</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiDockNoticesSettings</name>
+        <message>
+            <source>Notices and warnings</source>
+            <translation>Avisos e alertas</translation>
+        </message>
+        <message>
+            <source>Show audio popup warnings</source>
+            <translation>Mostrar avisos pop-up de áudio</translation>
+        </message>
+        <message>
+            <source>Shown when activating a PunchiSound mode for the first time or raising volume above 100%.</source>
+            <translation>Exibido ao ativar um modo do PunchiSound pela primeira vez ou ao elevar o volume acima de 100%.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarAudioWarningOsd</name>
+        <message>
+            <source>Volume above 100% (%1%). Prolonged high volume can damage your hearing or speakers.</source>
+            <translation>Volume acima de 100% (%1%). Volume alto prolongado pode prejudicar sua audição ou os alto-falantes.</translation>
+        </message>
+        <message>
+            <source>Listening precautions: Lower the volume before switching outputs. Excessive volume can damage your hearing or speakers. Digital peak control cannot guarantee safe listening levels.</source>
+            <translation>Precauções de audição: abaixe o volume antes de trocar de saída. Volume excessivo pode prejudicar sua audição ou os alto-falantes. O controle digital de picos não garante níveis seguros de audição.</translation>
         </message>
     </context>
 </TS>

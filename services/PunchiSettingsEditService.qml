@@ -118,6 +118,8 @@ QtObject {
         function onTopBarMediaEqProfilesChanged() { root.synchronize() }
         function onTopBarMediaEqColorModeChanged() { root.synchronize() }
         function onTopBarMediaEqCustomColorChanged() { root.synchronize() }
+        function onAudioPrecautionsShownChanged() { root.synchronize() }
+        function onAudioWarningsEnabledChanged() { root.synchronize() }
         function onTopBarClockShowWeatherPillChanged() { root.synchronize() }
         function onTopBarWeatherUnitChanged() { root.synchronize() }
         function onTopBarWeatherLocationChanged() { root.synchronize() }

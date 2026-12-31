@@ -127,6 +127,10 @@ const profile = {
     topBarMediaEqProfiles: {},
     topBarMediaEqColorMode: "gradient",
     topBarMediaEqCustomColor: "#3daee9",
+    // Native Punchi audio popup warnings (first PunchiSound mode activation and
+    // system volume > 100%). On by default for new and legacy profiles.
+    audioWarningsEnabled: true,
+    audioPrecautionsShown: false,
     topBarClockShowWeatherPill: false,
     topBarWeatherUnit: "system",
     topBarPowerProfileColorEnabled: true,

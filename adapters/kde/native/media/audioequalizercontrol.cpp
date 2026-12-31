@@ -17,8 +17,10 @@
 #include <cstring>
 
 #ifdef PUNCHI_HAS_PIPEWIRE
+#include "punchisoundstream.h"
 #include <pipewire/pipewire.h>
 #include <pipewire/impl-module.h>
+#include <spa/param/latency-utils.h>
 #include <spa/param/props.h>
 #include <spa/pod/builder.h>
 #include <spa/pod/iter.h>
@@ -90,6 +92,8 @@ struct AudioEqualizerControl::PipeWireState
     uint32_t eqCaptureNodeId = SPA_ID_INVALID;
     QByteArray captureName;
     quint64 generation = 0;
+
+    std::unique_ptr<PunchiSoundStream> sound;
 #endif
 };
 
@@ -117,6 +121,17 @@ AudioEqualizerControl::AudioEqualizerControl(QObject *parent)
     m_rampTimer.setInterval(10);
     connect(&m_rampTimer, &QTimer::timeout, this, &AudioEqualizerControl::advanceRampStep);
 
+#ifdef PUNCHI_HAS_PIPEWIRE
+    m_soundMonitor.setInterval(100);
+    connect(&m_soundMonitor, &QTimer::timeout, this, [this] {
+        if (m_usingSoundFilter && m_pw->sound) {
+            bool running = false;
+            const bool verified = m_pw->sound->verified(running);
+            setReductionDb(running ? m_pw->sound->reductionDb() : 0.0);
+            onSoundFilterStateChanged(verified, m_pw->sound->failed(), running);
+        }
+    });
+#endif
     m_bindDeadline.setSingleShot(true);
     m_bindDeadline.setInterval(3000);
     connect(&m_bindDeadline, &QTimer::timeout, this, &AudioEqualizerControl::failFilterChain);
@@ -142,9 +157,17 @@ QString AudioEqualizerControl::unsupportedModeLabel() const { return m_unsupport
 bool AudioEqualizerControl::enabled() const { return m_enabled; }
 bool AudioEqualizerControl::active() const { return m_active; }
 bool AudioEqualizerControl::headroomVerified() const { return m_headroomVerified; }
+QString AudioEqualizerControl::soundMode() const { return m_soundMode; }
+int AudioEqualizerControl::intensity() const { return m_intensity; }
+bool AudioEqualizerControl::soundModeAvailable() const { return m_compiledWithPipeWire && available() && !m_soundFailed; }
+bool AudioEqualizerControl::limiterVerified() const { return m_limiterVerified; }
+QString AudioEqualizerControl::activeSoundMode() const { return m_activeSoundMode; }
 QString AudioEqualizerControl::targetNodeName() const { return m_targetNodeName; }
 QString AudioEqualizerControl::targetDescription() const { return m_targetDescription; }
-double AudioEqualizerControl::preampDb() const { return m_preampDb; }
+double AudioEqualizerControl::preampDb() const
+{
+    return m_usingSoundFilter ? m_confirmedPreampDb : m_preampDb;
+}
 
 QVariantList AudioEqualizerControl::gains() const
 {
@@ -390,7 +413,8 @@ void AudioEqualizerControl::setTargetOutput(const QString &nodeName,
     const QString cleanNode = sanitizePipeWireString(nodeName);
     const QString cleanDesc = description.trimmed();
     const QString modeIssue = classifyUnsupportedOutputMode(cleanNode, channels, profileName);
-    const bool targetChanged = (cleanNode != m_targetNodeName);
+    const bool targetChanged = cleanNode != m_targetNodeName || channels != m_targetChannels
+        || profileName != m_targetProfileName;
 
     m_targetNodeName = cleanNode;
     m_targetDescription = cleanDesc.isEmpty() ? cleanNode : cleanDesc;
@@ -398,7 +422,7 @@ void AudioEqualizerControl::setTargetOutput(const QString &nodeName,
     m_targetProfileName = profileName;
     m_unsupportedModeLabel = (modeIssue == QLatin1String("dummy")) ? QString() : modeIssue;
 
-    if (targetChanged) m_filterFailed = false;
+    if (targetChanged) m_filterFailed = m_soundFailed = false;
     if (targetChanged && m_active)
         stopFilterChain();
 
@@ -410,6 +434,8 @@ void AudioEqualizerControl::setEnabled(bool enabled)
 {
     if (m_enabled == enabled)
         return;
+    if (enabled)
+        m_soundFailed = false;
     m_enabled = enabled;
     updateComputedState();
     reconcileFilterChain();
@@ -428,6 +454,8 @@ void AudioEqualizerControl::setGains(const QVariantList &gains, bool ramp)
     m_targetGains = next;
     m_preampDb = computePreampDb(m_targetGains);
     emit gainsChanged();
+    if (!m_usingSoundFilter)
+        emit preampChanged();
 
     if (!m_active)
         return;
@@ -452,6 +480,8 @@ void AudioEqualizerControl::setBandGain(int bandIndex, double gainDb)
     m_targetGains[bandIndex] = clamped;
     m_preampDb = computePreampDb(m_targetGains);
     emit gainsChanged();
+    if (!m_usingSoundFilter)
+        emit preampChanged();
 
     if (m_active) {
         m_rampTimer.stop();
@@ -521,12 +551,164 @@ void AudioEqualizerControl::reconcileFilterChain()
             stopFilterChain();
         return;
     }
+    // Keep one pair of ports for the lifetime of the enabled EQ. The
+    // filter-chain module is a compatibility fallback on stream failure.
+    const bool wantSoundFilter = !m_soundFailed;
+    if (m_active && m_usingSoundFilter != wantSoundFilter) {
+        stopFilterChain();
+    }
     if (!m_active) {
-        startFilterChain();
+        if (wantSoundFilter) {
+            startSoundModeFilter();
+            if (!m_active)
+                m_soundFailed = true;
+        }
+        if (!m_active)
+            startFilterChain();
         if (!m_active) failFilterChain();
+    } else if (m_usingSoundFilter) {
+        prepareSoundDsp(m_appliedGains);
     } else {
         scheduleRampToTarget();
     }
+}
+
+PunchiSoundDsp::RouteClass AudioEqualizerControl::classifyRouteClass(
+    const QString &nodeName, const QString &profileName)
+{
+    const QString lower = (nodeName + QLatin1Char(' ') + profileName).toLower();
+    if (lower.contains(QLatin1String("bluez")) || lower.contains(QLatin1String("a2dp")))
+        return PunchiSoundDsp::RouteClass::BluetoothA2dp;
+    if (lower.contains(QLatin1String("hdmi")) || lower.contains(QLatin1String("displayport")))
+        return PunchiSoundDsp::RouteClass::HdmiPcm;
+    if (lower.contains(QLatin1String("headphone")) || lower.contains(QLatin1String("headset")))
+        return PunchiSoundDsp::RouteClass::WiredHeadphones;
+    if (lower.contains(QLatin1String("speaker")))
+        return PunchiSoundDsp::RouteClass::InternalSpeakers;
+    return PunchiSoundDsp::RouteClass::Ambiguous;
+}
+
+void AudioEqualizerControl::setSoundMode(const QString &mode, int intensity)
+{
+    const QString normMode = QString::fromLatin1(
+        PunchiSoundDsp::soundModeId(PunchiSoundDsp::soundModeFromId(mode.toUtf8().constData())));
+    const int normIntensity = std::clamp(intensity, 0, 100);
+    if (m_soundMode == normMode && m_intensity == normIntensity)
+        return;
+
+    m_soundFailed = false;
+    m_soundMode = normMode;
+    m_intensity = normIntensity;
+    m_filterFailed = false;
+    updateComputedState();
+    reconcileFilterChain();
+}
+
+void AudioEqualizerControl::setOutputVolume(double volume)
+{
+    // Quickshell exposes the user-facing cubic scale, not linear amplitude.
+    const double boost = std::isfinite(volume) && volume > 0.0
+        ? std::max(0.0, 60.0 * std::log10(volume)) : 0.0;
+    if (std::abs(boost - m_outputBoostDb) < 0.001)
+        return;
+    m_outputBoostDb = boost;
+    if (m_usingSoundFilter)
+        prepareSoundDsp(m_appliedGains);
+}
+
+void AudioEqualizerControl::setReductionDb(double db)
+{
+    if (m_reductionDb == db)
+        return;
+    m_reductionDb = db;
+    emit reductionChanged();
+}
+
+void AudioEqualizerControl::prepareSoundDsp(const std::array<double, BandCount> &gains)
+{
+#ifdef PUNCHI_HAS_PIPEWIRE
+    const auto mode = PunchiSoundDsp::soundModeFromId(m_soundMode.toUtf8().constData());
+    const auto route = classifyRouteClass(m_targetNodeName, m_targetProfileName);
+    m_pendingPreampDb = m_pw->sound->prepare(gains, mode, m_intensity, route, m_outputBoostDb);
+    // A pending revision does not stop the limiter on the preceding block.
+    // Never carry confirmation across modes or a stopped graph.
+    if (m_limiterVerified || m_headroomVerified || m_activeSoundMode != m_soundMode)
+        onSoundFilterStateChanged(false, false, m_activeSoundMode == m_soundMode);
+#else
+    Q_UNUSED(gains)
+#endif
+}
+
+void AudioEqualizerControl::onSoundFilterStateChanged(bool verified, bool errorState, bool running)
+{
+    if (errorState) {
+        m_soundFailed = true;
+        stopFilterChain();
+        reconcileFilterChain();
+        return;
+    }
+    if (verified && m_confirmedPreampDb != m_pendingPreampDb) {
+        m_confirmedPreampDb = m_pendingPreampDb;
+        emit preampChanged();
+    }
+    const QString activeMode = verified || (running && m_activeSoundMode == m_soundMode)
+        ? m_soundMode : QStringLiteral("off");
+    const bool eqOnly = m_soundMode == QLatin1String("off");
+    const bool limiter = verified && !eqOnly;
+    const bool headroom = verified && eqOnly;
+    if (m_limiterVerified != limiter || m_headroomVerified != headroom || m_activeSoundMode != activeMode) {
+        m_limiterVerified = limiter;
+        m_headroomVerified = headroom;
+        m_activeSoundMode = activeMode;
+        emit stateChanged();
+    }
+}
+
+void AudioEqualizerControl::startSoundModeFilter()
+{
+#ifdef PUNCHI_HAS_PIPEWIRE
+    stopFilterChain();
+    if (m_targetNodeName.isEmpty())
+        return;
+
+    pw_init(nullptr, nullptr);
+    m_pw->loop = pw_thread_loop_new("punchi-sound", nullptr);
+    if (!m_pw->loop)
+        return;
+
+    m_pw->context = pw_context_new(pw_thread_loop_get_loop(m_pw->loop), nullptr, 0);
+    if (!m_pw->context) {
+        stopFilterChain();
+        return;
+    }
+
+    m_pw->core = pw_context_connect(m_pw->context, nullptr, 0);
+    if (!m_pw->core) {
+        stopFilterChain();
+        return;
+    }
+
+    m_pw->generation = m_generation;
+    const QString safeTarget = sanitizePipeWireString(m_targetNodeName);
+    const QByteArray smartTarget = QStringLiteral("{ node.name = \"%1\" }").arg(safeTarget).toUtf8();
+    const QByteArray uniqueName = "punchi.sound.dsp." + QUuid::createUuid().toByteArray(QUuid::Id128);
+
+    m_pw->sound = std::make_unique<PunchiSoundStream>();
+    prepareSoundDsp(m_targetGains);
+    if (!m_pw->sound->connectPair(m_pw->core, uniqueName.constData(), smartTarget.constData())
+        || pw_thread_loop_start(m_pw->loop) != 0) {
+        stopFilterChain();
+        return;
+    }
+
+    // A valid, linked sink may remain idle indefinitely before playback.
+    m_soundMonitor.start();
+    m_usingSoundFilter = true;
+    emit preampChanged();
+    m_appliedGains = m_targetGains;
+    m_active = true;
+    emit stateChanged();
+#endif
 }
 
 void AudioEqualizerControl::setRegistryNames(const QStringList &names)
@@ -658,14 +840,21 @@ void AudioEqualizerControl::startFilterChain()
 
 void AudioEqualizerControl::stopFilterChain()
 {
+    m_soundMonitor.stop();
+    setReductionDb(0.0);
     ++m_generation;
     m_bindDeadline.stop();
+    m_preampDb = computePreampDb(m_targetGains);
     m_requestedVolume = -1;
     m_coalesceTimer.stop();
     m_rampTimer.stop();
 #ifdef PUNCHI_HAS_PIPEWIRE
     if (m_pw && m_pw->loop) {
         pw_thread_loop_stop(m_pw->loop);
+        if (m_pw->sound) {
+            m_pw->sound->disconnect();
+            m_pw->sound.reset();
+        }
         {
             if (m_pw->eqCaptureNode) {
                 pw_proxy_destroy(reinterpret_cast<pw_proxy *>(m_pw->eqCaptureNode));
@@ -692,9 +881,13 @@ void AudioEqualizerControl::stopFilterChain()
         m_pw->captureName.clear();
     }
 #endif
-    const bool wasActive = m_active || m_headroomVerified;
+    const bool wasActive = m_active || m_headroomVerified || m_limiterVerified || m_usingSoundFilter;
     m_active = false;
     m_headroomVerified = false;
+    m_limiterVerified = false;
+    m_usingSoundFilter = false;
+    emit preampChanged();
+    m_activeSoundMode = QStringLiteral("off");
     if (wasActive)
         emit stateChanged();
 }
@@ -702,6 +895,10 @@ void AudioEqualizerControl::stopFilterChain()
 void AudioEqualizerControl::applyParamsToPipeWire(const std::array<double, BandCount> &gains,
                                                   double preampLin)
 {
+    if (m_usingSoundFilter) {
+        prepareSoundDsp(gains);
+        return;
+    }
     m_pendingGains = gains;
     if (m_requestedVolume != preampLin) {
         m_requestedVolume = preampLin;

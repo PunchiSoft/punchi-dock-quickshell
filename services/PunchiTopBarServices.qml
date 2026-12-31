@@ -63,7 +63,9 @@ QtObject {
     }
     readonly property var notificationHistory: notificationHistoryLoader.item
     readonly property var notificationProvider: notificationLoader.item
-    readonly property var notificationFallbackProvider: notificationFallbackLoader.item
+    readonly property var lockProvider: notificationFallbackLoader.item
+    readonly property var notificationFallbackProvider: root.settings.notificationFallbackEnabled
+        ? root.lockProvider : null
     readonly property var mediaProvider: mediaLoader.item
     readonly property var brightnessProvider: brightnessLoader.item
     readonly property var audioProvider: audioLoader.item
@@ -134,6 +136,12 @@ QtObject {
     readonly property PunchiAudioEqualizerService audioEqualizer: PunchiAudioEqualizerService {
         provider: root.equalizerLoader.item
         audioProvider: root.audioProvider
+        settings: root.settings
+    }
+    readonly property PunchiAudioWarningService audioWarnings: PunchiAudioWarningService {
+        screenLocked: !root.lockProvider || root.lockProvider.screenLocked !== false
+        audio: root.audio
+        equalizer: root.audioEqualizer
         settings: root.settings
     }
     readonly property PunchiNetworkControlService network: PunchiNetworkControlService {
@@ -386,9 +394,10 @@ QtObject {
         }
     }
     readonly property LazyLoader notificationFallbackLoader: LazyLoader {
-        active: root.active && root.settings.notificationFallbackEnabled
+        active: root.active && (root.settings.notificationFallbackEnabled || root.settings.audioWarningsEnabled)
         component: Component {
             PunchiNotificationFallbackAdapter {
+                watchLock: root.active && root.settings.audioWarningsEnabled
                 enabled: root.active && root.settings.notificationFallbackEnabled
                 historyEnabled: root.settings.notificationFallbackHistoryEnabled
                 ownerState: root.dnd.ownerState

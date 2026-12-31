@@ -19,10 +19,13 @@ PanelWindow {
     signal finished()
 
     readonly property bool hasAppIcon: root.appIcon.length > 0
-    readonly property string labelText: root.appName.trim().length > 0
+    property string labelText: root.appName.trim().length > 0
         ? qsTr("No open window found for %1.").arg(root.appName.trim())
         : qsTr("No open window found.")
-    readonly property real cardMaxWidth: Math.round(Kirigami.Units.gridUnit * 16)
+    property int holdDuration: 1800
+    property int maximumLines: 2
+    property color tint: Kirigami.Theme.textColor
+    property real cardMaxWidth: Math.round(Kirigami.Units.gridUnit * 16)
     readonly property real cardMinSize: Math.round(Kirigami.Units.gridUnit * 7.5)
 
     WlrLayershell.namespace: "punchi-dock-quickshell:notification-osd"
@@ -41,14 +44,15 @@ PanelWindow {
         anchors.centerIn: parent
         minSize: root.cardMinSize
         maxWidth: root.cardMaxWidth
-        holdDuration: 1800
+        holdDuration: root.holdDuration
+        maximumLineCount: root.maximumLines
         triggerRevision: root.triggerRevision
         reducedMotion: root.reducedMotion
         iconSource: root.hasAppIcon ? root.appIcon : "notifications-symbolic"
         iconFallback: "notifications-symbolic"
         iconIsMask: !root.hasAppIcon
             || (!root.appIconIsFile && root.appIcon.endsWith("-symbolic"))
-        iconColor: Kirigami.Theme.textColor
+        iconColor: root.tint
         labelText: root.labelText
         labelColor: Kirigami.Theme.textColor
         onFinished: root.finished()
