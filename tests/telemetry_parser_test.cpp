@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QtTest>
+#include "adapters/kde/native/telemetry/telemetryhistory.h"
 #include <QTemporaryDir>
 #include <QFile>
 #include "adapters/kde/native/telemetry/telemetryparser.h"
@@ -8,6 +9,24 @@ class TelemetryParserTest : public QObject
 {
     Q_OBJECT
 private slots:
+    void boundedHistoryPreservesTimeOrderAndMissingSensors()
+    {
+        TelemetryHistory history;
+        QVERIFY(history.snapshot(0).isEmpty());
+        for (int i = 0; i < 100; ++i)
+            history.append(i * 500, i, 20, -1, 52, -1, 84);
+        const auto samples = history.snapshot(49500);
+        QCOMPARE(samples.size(), 64);
+        QCOMPARE(samples.last().toMap()["cpuTemp"].toInt(), 52);
+        QCOMPARE(samples.last().toMap()["gpuTemp"].toInt(), -1);
+        QCOMPARE(samples.last().toMap()["disk"].toInt(), 84);
+        QCOMPARE(samples.first().toMap()["cpu"].toInt(), 36);
+        QCOMPARE(samples.last().toMap()["age"].toInt(), 0);
+        QCOMPARE(samples.last().toMap()["gpu"].toInt(), -1);
+        QCOMPARE(history.snapshot(109500).size(), 1);
+        QVERIFY(history.snapshot(109501).isEmpty());
+    }
+
     void computesCpuUsageFromProcStatDeltas()
     {
         const TelemetryCpuSample s1 = TelemetryParser::parseProcStatSample(

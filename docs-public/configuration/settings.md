@@ -110,6 +110,29 @@ recent applications included.
   spectrum** switches (with the explanatory note that the PipeWire audio monitor
   is capture-only and does not activate any microphone).
 
+In **Panel → Clock & Dashboard → Dashboard & Media → Performance alerts**,
+choose a sensor and use **Default**, **Custom** or **Off**. In **Custom**,
+drag the sliders or use the arrow keys. The three levels share one scale
+and stay in ascending order. The short ticks mark the ends and the other
+thresholds. The taller tick marks the recommended value. Select its label
+or use the undo button to restore it when it fits between its neighbours.
+The three display
+thresholds in ascending order are Attention, Warning and Critical.
+
+| Sensor | Attention | Warning | Critical |
+|---|---:|---:|---:|
+| CPU temperature | 75 °C | 85 °C | 95 °C |
+| GPU temperature | 70 °C | 80 °C | 90 °C |
+| RAM usage | 75% | 85% | 95% |
+| Root filesystem space used | 80% | 90% | 95% |
+
+These are visual preferences. Hardware thermal limits vary by model. The
+settings leave cooling, power profiles and hardware protection unchanged.
+Ordinary alerts require two seconds of sustained readings. A critical
+reading is shown immediately. Recovery uses a margin of two degrees or two
+percentage points. Missing readings clear the corresponding alert.
+**Animate critical alerts** controls the pulse independently of the tint.
+
 In **Panel → Clock & Dashboard → Media**, choose the player layout and artwork
 style, show or hide the equalizer, and select its color style. Expand **Advanced
 audio** for listening precautions and processing details. To adjust the six

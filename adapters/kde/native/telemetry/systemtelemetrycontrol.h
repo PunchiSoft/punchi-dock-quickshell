@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "telemetryparser.h"
+#include "telemetryhistory.h"
+#include <QElapsedTimer>
 #include <QLibrary>
 #include <QObject>
 #include <QString>
@@ -17,6 +19,7 @@ class SystemTelemetryControl : public QObject
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(bool fastSampling READ fastSampling WRITE setFastSampling NOTIFY fastSamplingChanged)
     Q_PROPERTY(bool available READ available NOTIFY updated)
+    Q_PROPERTY(QVariantList history READ history NOTIFY updated)
     Q_PROPERTY(double cpuPercent READ cpuPercent NOTIFY updated)
     Q_PROPERTY(double cpuTemperatureC READ cpuTemperatureC NOTIFY updated)
     Q_PROPERTY(double memoryPercent READ memoryPercent NOTIFY updated)
@@ -41,6 +44,7 @@ public:
     void setFastSampling(bool fast);
 
     bool available() const { return m_available; }
+    QVariantList history() const { return m_clock.isValid() ? m_history.snapshot(m_clock.elapsed()) : QVariantList{}; }
     double cpuPercent() const { return m_cpuPercent; }
     double cpuTemperatureC() const { return m_cpuTemperatureC; }
     double memoryPercent() const { return m_memoryPercent; }
@@ -88,6 +92,8 @@ private:
     QString m_loadAverageText;
     TelemetryCpuSample m_previousCpu;
     QTimer m_timer;
+    QElapsedTimer m_clock;
+    TelemetryHistory m_history;
 
     // Lazy NVML FFI state (loaded only when an active NVIDIA DRM device is present).
     QLibrary m_nvmlLibrary;

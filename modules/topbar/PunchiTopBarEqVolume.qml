@@ -12,6 +12,7 @@ RowLayout {
     id: root
     required property var audio
     required property var volumeAccentColor
+    property int trackHeight: 84
     readonly property bool audioReady: !!(root.audio && root.audio.ready)
     readonly property int audioPercent: root.audioReady ? Math.max(0, Number(root.audio.percent || 0)) : 0
     readonly property int audioMaxPercent: root.audioReady
@@ -48,7 +49,7 @@ RowLayout {
             Layout.alignment: Qt.AlignHCenter
             orientation: Qt.Vertical
             implicitWidth: 28
-            implicitHeight: 108
+            implicitHeight: root.trackHeight
             from: 0
             to: root.audioMaxPercent
             stepSize: 1
@@ -95,7 +96,7 @@ RowLayout {
             background: Item {
                 id: volumeTrack
                 implicitWidth: 28
-                implicitHeight: 108
+                implicitHeight: root.trackHeight
 
                 readonly property real ratio100: 100 / root.audioMaxPercent
                 readonly property real startY: volumeSlider.topPadding + volumeSlider.handle.height / 2
@@ -227,7 +228,7 @@ RowLayout {
         Item {
             id: volScaleTrack
             implicitWidth: 24
-            implicitHeight: 108
+            implicitHeight: root.trackHeight
 
             readonly property var scaleMarks: root.audioBoosted
                 ? [

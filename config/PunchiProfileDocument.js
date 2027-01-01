@@ -6,6 +6,7 @@
 .import "PunchiPanelItems.js" as PunchiPanelItems
 .import "PunchiTrayItems.js" as PunchiTrayItems
 .import "PunchiTrayAutoHidePolicy.js" as PunchiTrayAutoHidePolicy
+.import "PunchiPerformanceAlerts.js" as PerformanceAlerts
 .import "PunchiAudioEqualizerPolicy.js" as PunchiAudioEqualizerPolicy
 .import "PunchiClockPresets.js" as PunchiClockPresets
 .import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
@@ -221,6 +222,8 @@ function validate(profile) {
         return "invalid-field"
     if (own(profile, "topBarClockMediaLayout")
             && ["classic", "sideArtwork"].indexOf(profile.topBarClockMediaLayout) < 0)
+        return "invalid-field"
+    if (own(profile, "topBarPerformanceAlerts") && !PerformanceAlerts.valid(profile.topBarPerformanceAlerts))
         return "invalid-field"
     if (own(profile, "topBarMediaEqProfiles")
             && !PunchiAudioEqualizerPolicy.validProfilesMap(profile.topBarMediaEqProfiles))

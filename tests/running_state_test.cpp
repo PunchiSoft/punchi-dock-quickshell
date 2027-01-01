@@ -409,7 +409,7 @@ private slots:
             {Qt::UserRole + 3, "VirtualDesktops"}, {Qt::UserRole + 4, "IsOnAllVirtualDesktops"},
             {Qt::UserRole + 5, "StackingOrder"}, {Qt::UserRole + 6, "Activities"},
             {Qt::UserRole + 7, "IsMinimized"}, {Qt::UserRole + 8, "SkipTaskbar"},
-            {Qt::UserRole + 9, "IsExcludedFromCapture"}});
+            {Qt::UserRole + 9, "IsExcludedFromCapture"}, {Qt::UserRole + 10, "IsActive"}});
         auto append = [&](bool window, QRect rect, const QStringList &desktops, bool pinned,
                           int stacking, const QStringList &activities = {},
                           bool minimized = false, bool skip = false, bool excluded = false) {
@@ -437,6 +437,9 @@ private slots:
         append(true, QRect(200000, 0, 10, 10), {QStringLiteral("d1")}, false, 90);
         append(true, QRect(), {QStringLiteral("d1")}, false, 100);
 
+        model.item(0)->setData(true, Qt::UserRole + 10);
+        // Inconsistent state from a minimized task must not mark it active.
+        model.item(3)->setData(true, Qt::UserRole + 10);
         const auto previews = desktopPreviewWindows(model, QStringLiteral("a1"));
         QCOMPARE(int(previews.size()), 4);
         const auto first = previews.at(0).toObject();
@@ -448,6 +451,7 @@ private slots:
         QVERIFY(!first.value(QStringLiteral("pinned")).toBool());
         QVERIFY(!first.value(QStringLiteral("minimized")).toBool());
         const auto second = previews.at(1).toObject();
+        QVERIFY(second.value(QStringLiteral("active")).toBool());
         QCOMPARE(second.value(QStringLiteral("x")).toInt(), 100);
         QCOMPARE(second.value(QStringLiteral("height")).toInt(), 200);
         const auto pinned = previews.at(2).toObject();
@@ -455,6 +459,7 @@ private slots:
         QVERIFY(pinned.value(QStringLiteral("desktops")).toArray().isEmpty());
         const auto minimized = previews.at(3).toObject();
         QVERIFY(minimized.value(QStringLiteral("minimized")).toBool());
+        QVERIFY(!minimized.value(QStringLiteral("active")).toBool());
 
         // Without activity metadata the activity filter stays inactive.
         const auto unfiltered = desktopPreviewWindows(model, {});

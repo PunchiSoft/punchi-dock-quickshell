@@ -33,6 +33,7 @@ ColumnLayout {
         && root.spectrum && root.spectrum.available
         && root.spectrum.levels && root.spectrum.levels.length > 0)
 
+    readonly property bool expandable: equalizerLoader.active && !!root.equalizer?.available
     objectName: "clockMediaTab"
     spacing: Kirigami.Units.smallSpacing * 1.5
 
@@ -137,15 +138,15 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignTop
-                spacing: 4
+                spacing: 2
 
                 RowLayout {
                     id: mediaChipRow
                     objectName: "clockMediaChipRow"
                     Layout.fillWidth: true
-                    Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 1.45)
+                    Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 1.3)
                     Layout.preferredHeight: Math.max(
-                        Math.round(Kirigami.Units.gridUnit * 1.45),
+                        Math.round(Kirigami.Units.gridUnit * 1.3),
                         playerChip.implicitHeight,
                         openAppButton.implicitHeight)
                     spacing: Kirigami.Units.smallSpacing
@@ -394,8 +395,8 @@ ColumnLayout {
             id: spectrumSlot
             objectName: "clockMediaSpectrumSlot"
             Layout.fillWidth: true
-            Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
-            Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
+            Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 1.55)
+            Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 1.55)
 
             RowLayout {
                 anchors.fill: parent
@@ -615,8 +616,8 @@ ColumnLayout {
                 id: playPause
                 objectName: "clockMediaPlayPause"
                 PunchiPointerCursor {}
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 3
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 2.5
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 2.8
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 2.0
                 icon.name: root.control && root.control.playing ? "media-playback-pause" : "media-playback-start"
                 Accessible.name: root.control && root.control.playing ? qsTr("Pause") : qsTr("Play")
                 enabled: !!(root.control && root.control.canPlayPause)
@@ -695,6 +696,7 @@ ColumnLayout {
 
     Loader {
         id: equalizerLoader
+        Layout.fillHeight: root.expandable
         objectName: "clockMediaEqualizerLoader"
         Layout.fillWidth: true
         active: !!(root.equalizer && root.equalizer.optInEnabled && !root.equalizer.virtualMachine)

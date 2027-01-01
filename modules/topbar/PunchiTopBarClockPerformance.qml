@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../config/PunchiMotion.js" as PunchiMotion
 import "PunchiTelemetryStyle.js" as TelemetryStyle
 
 // Performance tab inside the Clock Balloon displaying gated CPU, memory,
@@ -12,6 +13,7 @@ import "PunchiTelemetryStyle.js" as TelemetryStyle
 ColumnLayout {
     id: root
     property var telemetry: null
+    property var alertPreferences: ({})
     property var energy: null
     property string powerProfileShortcut: ""
     property bool powerProfileColorEnabled: true
@@ -19,6 +21,13 @@ ColumnLayout {
     property string balancedColor: "normal"
     property string performanceColor: "red"
     property bool reducedMotion: false
+
+    readonly property bool expandable: historyLoader.active
+    property string selectedMetric: ""
+    function toggleMetric(key: string): void {
+        selectedMetric = selectedMetric === key ? "" : key
+    }
+    onVisibleChanged: if (!visible) selectedMetric = ""
 
     signal systemMonitorRequested()
     signal powerSettingsRequested()
@@ -34,7 +43,19 @@ ColumnLayout {
     readonly property color gpuAccentColor: TelemetryStyle.gpuVendorAccent(
         root.gpuVendor, Kirigami.Theme.highlightColor)
 
+    readonly property PunchiPerformanceAlertState alertState: PunchiPerformanceAlertState {
+        id: alerts
+        objectName: "clockPerfAlerts"
+        // Keep the nonvisual state out of the column spacing.
+        parent: gauges
+        visible: root.visible
+        samples: root.visible && root.hasTelemetry ? (root.telemetry.history ?? []) : []
+        preferences: root.alertPreferences
+        reducedMotion: root.reducedMotion
+    }
+
     PunchiTopBarSection {
+        id: gauges
         Layout.fillWidth: true
         padding: Kirigami.Units.mediumSpacing
         spacing: Kirigami.Units.smallSpacing
@@ -44,9 +65,18 @@ ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
 
             PunchiTopBarTelemetryGauge {
+                id: cpuGauge
+                selectable: historyLoader.active && value >= 0
+                selected: root.selectedMetric === "cpu"
+                onSelectableChanged: if (!selectable && selected) root.selectedMetric = ""
+                onActivated: root.toggleMetric("cpu")
                 objectName: "clockPerfCpuGauge"
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                severity: alerts.cpu
+                alertDescription: alerts.description("cpuTemp", severity, title, -1)
+                alertColor: alerts.tint(severity)
+                alertPulse: severity === 3 ? alerts.pulse : 0
                 title: qsTr("CPU")
                 value: root.hasTelemetry ? root.telemetry.cpuPercent : -1
                 subtitle: root.hasTelemetry && root.telemetry.cpuTemperatureC >= 0
@@ -57,9 +87,18 @@ ColumnLayout {
             }
 
             PunchiTopBarTelemetryGauge {
+                id: memoryGauge
+                selectable: historyLoader.active && value >= 0
+                selected: root.selectedMetric === "memory"
+                onSelectableChanged: if (!selectable && selected) root.selectedMetric = ""
+                onActivated: root.toggleMetric("memory")
                 objectName: "clockPerfMemoryGauge"
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                severity: alerts.memory
+                alertDescription: alerts.description("memory", severity, title, -1)
+                alertColor: alerts.tint(severity)
+                alertPulse: severity === 3 ? alerts.pulse : 0
                 title: qsTr("RAM")
                 value: root.hasTelemetry ? root.telemetry.memoryPercent : -1
                 subtitle: root.hasTelemetry && root.telemetry.memoryTotalGiB > 0
@@ -72,10 +111,19 @@ ColumnLayout {
             }
 
             PunchiTopBarTelemetryGauge {
+                id: gpuGauge
+                selectable: historyLoader.active && value >= 0
+                selected: root.selectedMetric === "gpu"
+                onSelectableChanged: if (!selectable && selected) root.selectedMetric = ""
+                onActivated: root.toggleMetric("gpu")
                 objectName: "clockPerfGpuGauge"
                 visible: root.hasGpu
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                severity: alerts.gpu
+                alertDescription: alerts.description("gpuTemp", severity, title, -1)
+                alertColor: alerts.tint(severity)
+                alertPulse: severity === 3 ? alerts.pulse : 0
                 title: root.gpuVendorLabel.length > 0
                     ? qsTr("GPU · %1").arg(root.gpuVendorLabel) : qsTr("GPU")
                 value: root.hasGpu && root.telemetry ? root.telemetry.gpuPercent : -1
@@ -90,6 +138,13 @@ ColumnLayout {
                 objectName: "clockPerfDiskGauge"
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                severity: alerts.disk
+                readonly property real freeGiB: root.hasTelemetry && root.telemetry.rootDiskTotalGiB > 0
+                    && root.telemetry.rootDiskUsedGiB >= 0
+                    ? root.telemetry.rootDiskTotalGiB - root.telemetry.rootDiskUsedGiB : -1
+                alertDescription: alerts.description("disk", severity, title, freeGiB)
+                alertColor: alerts.tint(severity)
+                alertPulse: severity === 3 ? alerts.pulse : 0
                 title: qsTr("Disk /")
                 value: root.hasTelemetry && root.telemetry ? root.telemetry.rootDiskPercent : -1
                 subtitle: root.hasTelemetry && root.telemetry && root.telemetry.rootDiskTotalGiB > 0
@@ -100,6 +155,19 @@ ColumnLayout {
                 accentColor: Kirigami.Theme.neutralTextColor
                 reducedMotion: root.reducedMotion
             }
+        }
+    }
+
+    Loader {
+        id: historyLoader
+        Layout.fillHeight: active
+        Layout.fillWidth: true
+        active: root.visible && root.hasTelemetry && !!root.telemetry.history?.length
+        visible: active
+        sourceComponent: PunchiTopBarTelemetryHistory {
+            samples: root.telemetry?.history ?? []
+            gauges: [cpuGauge, memoryGauge, gpuGauge]
+            selectedMetric: root.selectedMetric
         }
     }
 
@@ -116,16 +184,29 @@ ColumnLayout {
     }
 
     PunchiTopBarSection {
+        objectName: "clockPerfDetails"
         Layout.fillWidth: true
         padding: Kirigami.Units.mediumSpacing
         spacing: Kirigami.Units.smallSpacing * 0.75
+        color: alerts.highest ? Qt.alpha(alerts.tint(alerts.highest), 0.12 + alerts.pulse * 0.09)
+                             : Qt.alpha(Kirigami.Theme.alternateBackgroundColor, 0.55)
+        border.color: alerts.highest ? Qt.alpha(alerts.tint(alerts.highest), 0.35)
+                                    : Qt.alpha(Kirigami.Theme.textColor, 0.07)
+        Behavior on color {
+            enabled: alerts.motion && !alerts.shouldPulse
+            ColorAnimation {
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: PunchiMotion.ease
+            }
+        }
 
         RowLayout {
             Layout.fillWidth: true
             Label {
                 text: qsTr("Load average (1m · 5m · 15m)")
                 font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
+                color: alerts.highest ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
             }
@@ -145,7 +226,7 @@ ColumnLayout {
             Label {
                 text: qsTr("Root filesystem (/)")
                 font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
+                color: alerts.highest ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
             }
@@ -169,7 +250,7 @@ ColumnLayout {
             Label {
                 text: qsTr("Graphics sensor")
                 font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
+                color: alerts.highest ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
             }
@@ -197,7 +278,14 @@ ColumnLayout {
 
         RowLayout {
             Layout.fillWidth: true
-            Item { Layout.fillWidth: true }
+            Label {
+                objectName: "clockPerfSeverity"
+                Layout.fillWidth: true
+                text: alerts.summary
+                textFormat: Text.PlainText
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
             Button {
                 objectName: "clockPerfSystemMonitor"
                 PunchiPointerCursor {}

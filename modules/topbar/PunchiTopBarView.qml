@@ -70,6 +70,7 @@ Item {
     property string clockDateFormat: "system"
     property string clockAlignment: "center"
     property string clockPopupMode: "balloon"
+    property var performanceAlerts: ({})
     property bool clockShowCpuPill: true
     property bool clockShowMediaPill: true
     property bool clockShowWeatherPill: false
@@ -1499,6 +1500,7 @@ Item {
                 audio: root.controls ? root.controls.audio : null
                 mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
                 mediaArtworkStyle: root.clockMediaArtworkStyle
+                performanceAlerts: root.performanceAlerts
                 mediaLayout: root.clockMediaLayout
                 telemetry: root.controls && root.controls.telemetry ? root.controls.telemetry : null
                 desktops: root.controls && root.controls.desktops ? root.controls.desktops : null

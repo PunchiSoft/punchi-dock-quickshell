@@ -18,6 +18,7 @@ ColumnLayout {
     property var audio: null
     property bool mediaSpectrumMulticolor: true
     property string mediaArtworkStyle: "rounded"
+    property var performanceAlerts: ({})
     property string mediaLayout: "classic"
     property var telemetry: null
     property var desktops: null
@@ -267,19 +268,32 @@ ColumnLayout {
     Item {
         id: tabViewport
         Layout.fillWidth: true
-        implicitHeight: Math.max(
-            dashboardTab.visible ? dashboardTab.implicitHeight : 0,
-            performanceTab.visible ? performanceTab.implicitHeight : 0,
-            mediaTab.visible ? mediaTab.implicitHeight : 0,
-            desktopsTab.visible ? desktopsTab.implicitHeight : 0)
-
-        Behavior on implicitHeight {
-            enabled: !root.reducedMotion && Kirigami.Units.longDuration > 0
-            NumberAnimation {
-                duration: Kirigami.Units.shortDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: PunchiMotion.drawer
-            }
+        // Dashboard (dashboardTab) is the single source of truth for balloon height
+        // so switching across all four tabs never shifts the bottom edge.
+        // Latch the active Dashboard height while hidden so child visibility
+        // toggles inside Dashboard never drift the frame by a few pixels.
+        property real latchedDashboardHeight: 0
+        implicitHeight: root.currentTab === 0
+            ? dashboardTab.implicitHeight
+            : (tabViewport.latchedDashboardHeight > 0
+                ? tabViewport.latchedDashboardHeight
+                : dashboardTab.implicitHeight)
+        function syncDashboardHeight(): void {
+            if (root.currentTab === 0 && dashboardTab.implicitHeight > 0)
+                tabViewport.latchedDashboardHeight = dashboardTab.implicitHeight
+        }
+        onWidthChanged: {
+            tabViewport.latchedDashboardHeight = 0
+            tabViewport.syncDashboardHeight()
+        }
+        Component.onCompleted: tabViewport.syncDashboardHeight()
+        Connections {
+            target: dashboardTab
+            function onImplicitHeightChanged(): void { tabViewport.syncDashboardHeight() }
+        }
+        Connections {
+            target: root
+            function onCurrentTabChanged(): void { tabViewport.syncDashboardHeight() }
         }
 
         PunchiTopBarClockDashboard {
@@ -312,52 +326,92 @@ ColumnLayout {
             onWeatherUnitChanged: unit => root.weatherUnitChanged(unit)
         }
 
-        PunchiTopBarClockPerformance {
-            id: performanceTab
-            width: tabViewport.width
+        Flickable {
+            id: performanceScroll
+            objectName: "clockPerformanceScroll"
+            anchors.fill: parent
             visible: root.currentTab === 1
-            telemetry: root.telemetry
-            energy: root.energy
-            powerProfileShortcut: root.powerProfileShortcut
-            powerProfileColorEnabled: root.powerProfileColorEnabled
-            powerSaverColor: root.powerSaverColor
-            balancedColor: root.balancedColor
-            performanceColor: root.performanceColor
-            reducedMotion: root.reducedMotion
-            onSystemMonitorRequested: root.systemMonitorRequested()
-            onPowerSettingsRequested: root.powerSettingsRequested()
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: width
+            contentHeight: performanceTab.height
+            interactive: contentHeight > height + 1
+            onVisibleChanged: if (!visible) contentY = 0
+            PunchiTopBarClockPerformance {
+                id: performanceTab
+                alertPreferences: root.performanceAlerts
+                width: performanceScroll.width
+                height: expandable ? Math.max(implicitHeight, performanceScroll.height) : implicitHeight
+                visible: performanceScroll.visible
+                telemetry: root.telemetry
+                energy: root.energy
+                powerProfileShortcut: root.powerProfileShortcut
+                powerProfileColorEnabled: root.powerProfileColorEnabled
+                powerSaverColor: root.powerSaverColor
+                balancedColor: root.balancedColor
+                performanceColor: root.performanceColor
+                reducedMotion: root.reducedMotion
+                onSystemMonitorRequested: root.systemMonitorRequested()
+                onPowerSettingsRequested: root.powerSettingsRequested()
+            }
         }
 
-        PunchiTopBarClockMedia {
-            id: mediaTab
-            width: tabViewport.width
+        Flickable {
+            id: mediaScroll
+            objectName: "clockMediaScroll"
+            anchors.fill: parent
             visible: root.currentTab === 2
-            control: root.media
-            spectrum: root.spectrum
-            equalizer: root.equalizer
-            audio: root.audio
-            multicolorSpectrum: root.mediaSpectrumMulticolor
-            artworkStyle: root.mediaArtworkStyle
-            mediaLayout: root.mediaLayout
-            reducedMotion: root.reducedMotion
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: width
+            contentHeight: mediaTab.height
+            interactive: contentHeight > height + 1
+            onVisibleChanged: if (!visible) contentY = 0
+            PunchiTopBarClockMedia {
+                id: mediaTab
+                width: mediaScroll.width
+                height: expandable ? Math.max(implicitHeight, mediaScroll.height) : implicitHeight
+                visible: mediaScroll.visible
+                control: root.media
+                spectrum: root.spectrum
+                equalizer: root.equalizer
+                audio: root.audio
+                multicolorSpectrum: root.mediaSpectrumMulticolor
+                artworkStyle: root.mediaArtworkStyle
+                mediaLayout: root.mediaLayout
+                reducedMotion: root.reducedMotion
+            }
         }
 
-        PunchiTopBarClockDesktops {
-            id: desktopsTab
-            width: tabViewport.width
+        Flickable {
+            id: desktopsScroll
+            objectName: "clockDesktopsScroll"
+            anchors.fill: parent
             visible: root.currentTab === 3
-            desktops: root.desktops
-            previewWindows: root.previewWindows
-            previewScreen: root.previewScreen
-            desktopCubeAvailable: root.desktopCubeAvailable
-            applicationCatalog: root.applicationCatalog
-            wallpaperSource: root.wallpaperSource
-            reducedMotion: root.reducedMotion
-            onOverviewRequested: root.desktopOverviewRequested()
-            onCubeRequested: root.desktopCubeRequested()
-            onSettingsRequested: root.desktopSettingsRequested()
-            onWindowActivateRequested: function(winId, desktopId) {
-                root.desktopWindowActivateRequested(winId, desktopId)
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: width
+            contentHeight: desktopsTab.height
+            interactive: contentHeight > height + 1
+            onVisibleChanged: if (!visible) contentY = 0
+            PunchiTopBarClockDesktops {
+                id: desktopsTab
+                width: desktopsScroll.width
+                height: selectedDesktopWindows.length ? Math.max(implicitHeight, desktopsScroll.height) : implicitHeight
+                visible: desktopsScroll.visible
+                desktops: root.desktops
+                previewWindows: root.previewWindows
+                previewScreen: root.previewScreen
+                desktopCubeAvailable: root.desktopCubeAvailable
+                applicationCatalog: root.applicationCatalog
+                wallpaperSource: root.wallpaperSource
+                reducedMotion: root.reducedMotion
+                onOverviewRequested: root.desktopOverviewRequested()
+                onCubeRequested: root.desktopCubeRequested()
+                onSettingsRequested: root.desktopSettingsRequested()
+                onWindowActivateRequested: function(winId, desktopId) {
+                    root.desktopWindowActivateRequested(winId, desktopId)
+                }
             }
         }
 

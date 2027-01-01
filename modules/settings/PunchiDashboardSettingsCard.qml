@@ -214,6 +214,11 @@ PunchiSettingsCard {
         }
     }
 
+    PunchiPerformanceAlertSettings {
+        Layout.fillWidth: true
+        settings: root.settings
+    }
+
     Label {
         id: mediaSectionHeading
         text: qsTr("Media")

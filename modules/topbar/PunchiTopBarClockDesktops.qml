@@ -143,6 +143,7 @@ Item {
                 appId: String(entry.appId || ""),
                 title: String(entry.title || ""),
                 minimized: isMin,
+                active: !isMin && entry.active === true,
             }
             for (let j = 0; j < targetDesktops.length; ++j) {
                 const key = String(targetDesktops[j])
@@ -731,11 +732,14 @@ Item {
         Rectangle {
             visible: root.isAvailable
             Layout.fillWidth: true
-            readonly property int rowStep: Math.round(Kirigami.Units.gridUnit * 2.15)
+            id: windowFrame
+            readonly property int rowHeight: Math.round(Kirigami.Units.gridUnit * 2.05)
+            readonly property int rowStep: rowHeight + windowListView.spacing
+            readonly property int inset: Math.round(Kirigami.Units.smallSpacing / 2)
+            Layout.fillHeight: true
             implicitHeight: root.selectedDesktopWindows.length === 0
                 ? Math.round(Kirigami.Units.gridUnit * 2.6)
-                : Math.min(Kirigami.Units.gridUnit * 9.5,
-                    root.selectedDesktopWindows.length * rowStep + Kirigami.Units.smallSpacing)
+                : rowHeight + 2 * inset
             radius: Kirigami.Units.cornerRadius
             color: Qt.alpha(Kirigami.Theme.textColor, 0.03)
             border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
@@ -754,8 +758,15 @@ Item {
             ListView {
                 id: windowListView
                 objectName: "clockDesktopsWindowList"
-                anchors.fill: parent
-                anchors.margins: Kirigami.Units.smallSpacing * 0.5
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: windowFrame.inset
+                readonly property int rowCount: Math.max(1, Math.floor(
+                    (windowFrame.height - 2 * windowFrame.inset + spacing) / windowFrame.rowStep))
+                height: rowCount * windowFrame.rowStep - spacing
+                interactive: contentHeight > height
+                snapMode: ListView.SnapToItem
                 visible: root.selectedDesktopWindows.length > 0
                 clip: true
                 spacing: 2
@@ -772,7 +783,7 @@ Item {
                     required property int index
                     objectName: "clockDesktopsWindowRow-" + windowRow.index
                     width: Math.max(0, windowListView.width - windowListScrollBar.clearance)
-                    height: Math.round(Kirigami.Units.gridUnit * 2.05)
+                    height: windowFrame.rowHeight
                     hoverEnabled: true
                     padding: 0
                     leftPadding: Kirigami.Units.smallSpacing
@@ -788,6 +799,14 @@ Item {
                     }
 
                     onVisualFocusChanged: if (visualFocus) root.pointerEmphasis = false
+
+                    Accessible.selected: windowRow.modelData.active === true
+                    PunchiBalloonTooltip {
+                        targetItem: windowRow
+                        textFormat: Text.PlainText
+                        text: windowTitle.text
+                        visible: windowTitle.truncated && (windowRow.hovered || windowRow.visualFocus)
+                    }
 
                     onClicked: root.windowActivateRequested(
                         windowRow.modelData.winId,
@@ -812,6 +831,9 @@ Item {
                         }
 
                         Label {
+                            id: windowTitle
+                            font.weight: windowRow.modelData.active ? Font.DemiBold : Font.Normal
+                            color: windowRow.modelData.active ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                             text: windowRow.modelData.title || windowRow.modelData.appId || qsTr("Window")
                             elide: Text.ElideRight
                             Layout.fillWidth: true
