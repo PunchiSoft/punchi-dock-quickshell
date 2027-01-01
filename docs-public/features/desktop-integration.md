@@ -72,15 +72,23 @@ Punchi Radial is an optional standalone `KWin/WindowSwitcher` QML package
 - The pointer changes to a hand over a window sector, its close button or
   a row in the fallback list. The center and the space outside the ring keep
   the arrow. A stationary pointer leaves the keyboard selection in place.
-- **Punchi mode** chooses the ring motion. **Punchi Radial** is the default:
-  sectors stay where they are. **Punchi Orbit** rotates the selected sector to the
-  top when you use the keyboard or mouse wheel. Move the pointer over a
-  sector to hold the ring in place. The highlight follows the pointer and
-  the close button appears after a short hover. Keyboard or wheel navigation
-  resumes rotation. A click is cancelled if the target changes during the press. Icons and the close
-  glyph stay upright. The center, page dots and page transition do not spin.
-  A stationary pointer never changes the selection. The next switcher open reads
-  the choice; KWin and Plasma are not restarted.
+- **Ring behavior** chooses the motion. **Punchi Radial** is the default:
+  windows stay in place while the selection changes. **Punchi Orbit** rotates
+  the ring with the keyboard or the mouse wheel, and the pointer holds the ring
+  still. Both use the same KWin package. The next switcher open reads the
+  choice; KWin and Plasma are not restarted. A permanent inline notice below
+  the ring-behavior description explains what to do if the switcher still
+  shows the previous design, and stays visible with Punchi disabled or when
+  the optional cards are absent.
+- **Settings → Windows → Window switcher → Keyboard shortcuts** reads the active
+  KDE main and alternative shortcut profiles without editing them. The compact
+  header shows the forward binding summary and the KDE gear; expanding reveals
+  the four main actions as capsules around every complete combination, a helper
+  when several combinations are visible, nested **Alternative switcher
+  shortcuts**, and the independent **KDE switcher behavior** disclosure.
+  Explicitly unassigned actions read **Not assigned**, while missing, malformed
+  or contradictory readings read **Unavailable**. **Configure in KDE** opens
+  KWin's native Task Switcher module without changing the Settings draft.
 - If windows change order while the switcher is open, Radial refreshes the
   visible page after the move. Repeat a pending close gesture if the target
   moved during the click.

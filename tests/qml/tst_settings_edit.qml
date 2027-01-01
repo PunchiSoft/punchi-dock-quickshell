@@ -2120,12 +2120,18 @@ TestCase {
         ]
         property int refreshCalls: 0
         function refresh(): void { refreshCalls += 1 }
+        onActiveChanged: if (active) refreshCalls += 1
     }
     component RadialKdeToolsStub: QtObject {
         property bool moduleAvailable: true
         property string lastOpenedModule: ""
+        property int openCalls: 0
         function settingsModuleAvailable(module: string): bool { return moduleAvailable && module === "taskswitcher" }
-        function openSettingsModule(module: string): bool { lastOpenedModule = module; return true }
+        function openSettingsModule(module: string): bool {
+            openCalls += 1
+            lastOpenedModule = module
+            return true
+        }
     }
     Component {
         id: radialWindowFixture
@@ -2151,8 +2157,10 @@ TestCase {
 
         const toggle = control(window, "windowsRadialSwitcherToggle")
         const diagramLoader = control(window, "windowsRadialDiagramLoader")
+        const sessionNotice = control(window, "windowsRadialSessionNotice")
         compare(toggle.checked, false)
         compare(diagramLoader.active, false)
+        verify(sessionNotice.visible)
         compare(control(window, "windowsRadialThirdPartyNotice").visible, false)
 
         // Staging toggle marks dirty and loads static diagram preview without writing KWin.
@@ -2162,6 +2170,7 @@ TestCase {
         compare(ctrl.setEnabledCalls, 0)
         tryCompare(diagramLoader, "active", true)
         verify(diagramLoader.item !== null)
+        verify(sessionNotice.visible)
 
         // Cancel reverts draft without touching KWin.
         window.close()
@@ -2174,11 +2183,24 @@ TestCase {
         tryCompare(window, "visible", true)
         const view2 = control(window, "dockSettingsView")
         view2.currentPage = 7
+        verify(control(window, "windowsRadialSessionNotice").visible)
         const toggle2 = control(window, "windowsRadialSwitcherToggle")
         toggle2.checked = true
         toggle2.toggled()
         view2.settings.radialSwitcherCapacity = 10
-        view2.settings.radialSwitcherRingMode = "rotating"
+        const orbitTile = control(window, "radialModeOrbit")
+        tryVerify(function() { return orbitTile.width > 40 && orbitTile.height > 40 })
+        // Pointer and keyboard selection are covered by RadialModeChooser. This
+        // window's offscreen scroll viewport has no height, so the draft path
+        // is activated through the tile's own clicked signal.
+        orbitTile.clicked()
+        compare(view2.settings.radialSwitcherRingMode, "rotating")
+        const reserved = control(window, "radialModeReserved")
+        compare(reserved.activeFocusOnTab, false)
+        compare(view2.settings.radialSwitcherRingMode, "rotating")
+        compare(orbitTile.selected, true)
+        const description = control(window, "radialModeDescription")
+        compare(description.text, "The ring rotates with the keyboard or the mouse wheel. The pointer holds the ring still.")
         control(window, "applyDockSettings").clicked()
         tryCompare(ctrl, "setEnabledCalls", 1)
         compare(ctrl.lastRequestedEnabled, true)
@@ -2205,6 +2227,7 @@ TestCase {
         tryCompare(ctrl, "lastNoticeCode", "conflict")
         compare(window.visible, true)
         compare(control(window, "windowsRadialConflictNotice").visible, true)
+        verify(control(window, "windowsRadialSessionNotice").visible)
         window.close()
     }
     function test_radialProvenanceExternalUnownedPackageWarningAndShortcuts(): void {
@@ -2257,13 +2280,81 @@ TestCase {
         control(window, "openKdeTaskSwitcher").clicked()
         compare(window.kdeTools.lastOpenedModule, "taskswitcher")
 
-        // Advanced section starts collapsed and expands on click.
+        // Shortcut disclosures start collapsed; expand explicitly before checking
+        // the nested alternative section and independent behavior section.
+        const refreshBefore = window.radialShortcutHints.refreshCalls
+        const shortcutsToggle = control(window, "windowsRadialShortcutsToggle")
+        const shortcutsContent = control(window, "windowsRadialShortcutsContent")
+        compare(shortcutsContent.visible, false)
+        shortcutsToggle.checked = true
+        shortcutsToggle.toggled()
+        tryVerify(function() { return shortcutsContent.visible })
         const advToggle = control(window, "windowsRadialAdvancedToggle")
         const advSection = control(window, "windowsRadialAdvancedSection")
         compare(advSection.visible, false)
         advToggle.checked = true
         advToggle.toggled()
-        compare(advSection.visible, true)
+        tryVerify(function() { return advSection.visible })
+        const behaviorToggle = control(window, "windowsRadialBehaviorToggle")
+        const behaviorSection = control(window, "windowsRadialBehaviorSection")
+        compare(behaviorSection.visible, false)
+        behaviorToggle.checked = true
+        behaviorToggle.toggled()
+        tryVerify(function() { return behaviorSection.visible })
+        compare(window.radialShortcutHints.refreshCalls, refreshBefore)
+        compare(window.hasPendingChanges, false)
+        window.close()
+    }
+    function test_radialShortcutHintsRefreshAndKdeLauncher(): void {
+        const window = createTemporaryObject(radialWindowFixture, test)
+        window.kdeTools.moduleAvailable = false
+        window.open()
+        tryCompare(window, "visible", true)
+        const view = control(window, "dockSettingsView")
+        view.currentPage = 7
+        const hints = window.radialShortcutHints
+        tryCompare(hints, "active", true)
+        compare(hints.refreshCalls, 1)
+        const notice = control(window, "windowsRadialSessionNotice")
+        verify(notice.visible)
+        compare(control(window, "windowsRadialSessionNoticeText").text,
+            "If the changes don’t appear when you reopen the window switcher, save your work. You may need to sign out and sign back in.")
+        verify(findChild(window.contentItem, "windowsRadialSessionHint") === null)
+        verify(findChild(window.contentItem, "windowsRadialSessionHintTooltip") === null)
+        const button = control(window, "openKdeTaskSwitcher")
+        verify(button.visible)
+        compare(button.enabled, false)
+        const shortcutsToggle = control(window, "windowsRadialShortcutsToggle")
+        compare(shortcutsToggle.checked, false)
+        shortcutsToggle.checked = true
+        shortcutsToggle.toggled()
+        tryVerify(function() { return control(window, "windowsRadialShortcutsContent").visible })
+        const forward = control(window, "radialMainShortcut-forward")
+        verify(forward !== null)
+        compare(control(window, "radialMainShortcut-forward-binding-0").text, "Alt+Tab")
+        compare(control(window, "radialMainShortcut-forward-binding-1").text, "Meta+Tab")
+        compare(control(window, "radialMainShortcut-currentAppForward-status").text, "Unavailable")
+
+        window.kdeTools.moduleAvailable = true
+        tryCompare(button, "enabled", true)
+        view.settings.radialSwitcherCapacity = 10
+        verify(window.hasPendingChanges)
+        button.clicked()
+        compare(window.kdeTools.openCalls, 1)
+        compare(window.kdeTools.lastOpenedModule, "taskswitcher")
+        compare(window.hasPendingChanges, true)
+        compare(view.settings.radialSwitcherCapacity, 10)
+        compare(shortcutsToggle.checked, true)
+        verify(notice.visible)
+
+        view.currentPage = 1
+        tryCompare(hints, "active", false)
+        compare(hints.refreshCalls, 1)
+        view.currentPage = 7
+        tryCompare(hints, "active", true)
+        compare(hints.refreshCalls, 2)
+        control(window, "settingsDockWindows").syncProviders()
+        compare(hints.refreshCalls, 3)
         window.close()
     }
 }

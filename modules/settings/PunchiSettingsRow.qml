@@ -12,6 +12,8 @@ ItemDelegate {
     id: root
     objectName: "settingsRow"
     property bool showSeparator: true
+    property string iconName: ""
+    property string iconFallback: ""
     default property alias control: controlRow.data
     readonly property color hairlineColor: Qt.rgba(Kirigami.Theme.textColor.r,
         Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16)
@@ -24,6 +26,16 @@ ItemDelegate {
         implicitContentHeight + topPadding + bottomPadding)
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
+        Kirigami.Icon {
+            visible: root.iconName.length > 0
+            source: root.iconName
+            fallback: root.iconFallback
+            isMask: true
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            Layout.alignment: Qt.AlignVCenter
+            Accessible.ignored: true
+        }
         Label {
             objectName: "settingsRowLabel"
             Layout.fillWidth: true

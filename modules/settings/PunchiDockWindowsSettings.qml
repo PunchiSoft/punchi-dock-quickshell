@@ -18,6 +18,7 @@ ColumnLayout {
     property var radialShortcutHints: null
     property var kdeTools: null
     property bool pageActive: false
+    property bool windowSeenActive: false
 
     readonly property var minimizeEffectOptions: {
         const controller = root.minimizeEffectController
@@ -47,11 +48,6 @@ ColumnLayout {
         {value: "large", label: qsTr("Large")}
     ]
     readonly property var radialCapacityOptions: [6, 8, 10]
-    // Product names stay untranslated literals. The row label is the only prose.
-    readonly property var radialModeOptions: [
-        {value: "fixed", label: "Punchi Radial"},
-        {value: "rotating", label: "Punchi Orbit"}
-    ]
     readonly property var radialHoverOptions: [
         {value: "none", label: qsTr("None"), tip: ""},
         {value: "individual", label: qsTr("Individual"), tip: ""},
@@ -97,9 +93,11 @@ ColumnLayout {
     function syncProviders(): void {
         if (root.radialShortcutHints !== null) {
             const want = root.visible && root.pageActive
+            // The native setActive(true) already refreshes once; only an
+            // already-active provider needs an explicit read on reactivation.
             if (root.radialShortcutHints.active !== want)
                 root.radialShortcutHints.active = want
-            if (want && typeof root.radialShortcutHints.refresh === "function")
+            else if (want && typeof root.radialShortcutHints.refresh === "function")
                 root.radialShortcutHints.refresh()
         }
         if (root.visible && root.pageActive && root.radialSwitcher !== null
@@ -113,11 +111,25 @@ ColumnLayout {
     onPageActiveChanged: root.syncProviders()
     onVisibleChanged: {
         if (visible) root.refreshEditor()
+        else root.windowSeenActive = false
         root.syncProviders()
     }
     Component.onCompleted: {
         root.refreshEditor()
         root.syncProviders()
+    }
+    Connections {
+        target: root.Window.window
+        function onActiveChanged() {
+            if (!root.Window.active)
+                return
+            if (root.windowSeenActive && root.visible && root.pageActive
+                && root.radialShortcutHints !== null
+                && root.radialShortcutHints.active === true
+                && typeof root.radialShortcutHints.refresh === "function")
+                root.radialShortcutHints.refresh()
+            root.windowSeenActive = true
+        }
     }
 
     PunchiSettingsCard {
@@ -260,15 +272,6 @@ ColumnLayout {
                 Accessible.name: text
                 onClicked: if (root.radialSwitcher !== null) root.radialSwitcher.restoreKdeDefault()
             }
-            Button {
-                objectName: "openKdeTaskSwitcher"
-                text: qsTr("Configure in KDE")
-                Accessible.name: text
-                enabled: root.kdeTaskSwitcherAvailable
-                ToolTip.visible: hovered || activeFocus
-                ToolTip.text: qsTr("Configure window switcher keyboard shortcuts and behavior in KDE.")
-                onClicked: if (root.kdeTools !== null) root.kdeTools.openSettingsModule("taskswitcher")
-            }
         }
 
         // Discreet, informative notice for verified third-party styles only.
@@ -396,7 +399,77 @@ ColumnLayout {
             color: Kirigami.Theme.neutralTextColor
         }
 
-        // Expandable customization & static schematic diagram (unloaded when off).
+        // Ring-behavior previews. Unloaded while Punchi is off.
+        Loader {
+            id: diagramLoader
+            objectName: "windowsRadialDiagramLoader"
+            visible: root.showRadialCustomization
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+            active: root.showRadialCustomization
+            sourceComponent: Component {
+                PunchiRadialModeChooser {
+                    ringMode: root.settings !== null
+                        ? String(root.settings.radialSwitcherRingMode || "fixed") : "fixed"
+                    capacity: root.settings !== null ? Number(root.settings.radialSwitcherCapacity || 8) : 8
+                    sizeMode: root.settings !== null ? String(root.settings.radialSwitcherSize || "normal") : "normal"
+                    hoverAnimation: root.settings !== null
+                        ? String(root.settings.radialSwitcherHoverAnimation || "radialHop") : "radialHop"
+                    showTitle: root.settings === null || root.settings.radialSwitcherShowTitle !== false
+                    showDots: root.settings === null || root.settings.radialSwitcherShowDots !== false
+                    motionEnabled: root.settings === null || root.settings.reducedMotion !== true
+                    onRingModeRequested: function(mode) {
+                        if (root.settings !== null)
+                            root.settings.radialSwitcherRingMode = mode
+                    }
+                }
+            }
+        }
+
+        // Persistent session guidance, outside all conditional customization.
+        Rectangle {
+            id: sessionNotice
+            objectName: "windowsRadialSessionNotice"
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.mediumSpacing
+            implicitHeight: sessionNoticeRow.implicitHeight + Kirigami.Units.smallSpacing * 4
+            radius: Kirigami.Units.cornerRadius
+            color: Qt.alpha(Kirigami.Theme.neutralTextColor, 0.10)
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.neutralTextColor, 0.36)
+            RowLayout {
+                id: sessionNoticeRow
+                x: Kirigami.Units.smallSpacing * 2
+                y: Kirigami.Units.smallSpacing * 2
+                width: parent.width - Kirigami.Units.smallSpacing * 4
+                spacing: Kirigami.Units.smallSpacing * 2
+                Kirigami.Icon {
+                    source: "dialog-warning-symbolic"
+                    fallback: "emblem-warning"
+                    isMask: true
+                    color: Kirigami.Theme.neutralTextColor
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    Layout.alignment: Qt.AlignTop
+                    Accessible.ignored: true
+                }
+                Label {
+                    objectName: "windowsRadialSessionNoticeText"
+                    Layout.fillWidth: true
+                    text: qsTr("If the changes don’t appear when you reopen the window switcher, save your work. You may need to sign out and sign back in.")
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    font: Kirigami.Theme.defaultFont
+                    color: Kirigami.Theme.textColor
+                }
+            }
+        }
+
+        // Visual controls stay conditional; the notice above is always present.
         ColumnLayout {
             id: customizationArea
             objectName: "windowsRadialCustomization"
@@ -404,30 +477,11 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
 
-            Loader {
-                id: diagramLoader
-                objectName: "windowsRadialDiagramLoader"
-                Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.largeSpacing
-                Layout.rightMargin: Kirigami.Units.largeSpacing
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                Layout.bottomMargin: Kirigami.Units.smallSpacing
-                active: root.showRadialCustomization
-                sourceComponent: Component {
-                    PunchiRadialDiagramPreview {
-                        sizeMode: root.settings !== null ? String(root.settings.radialSwitcherSize || "normal") : "normal"
-                        capacity: root.settings !== null ? Number(root.settings.radialSwitcherCapacity || 8) : 8
-                        hoverAnimation: root.settings !== null ? String(root.settings.radialSwitcherHoverAnimation || "radialHop") : "radialHop"
-                        showAppName: false
-                        showTitle: root.settings === null || root.settings.radialSwitcherShowTitle !== false
-                        showDots: root.settings === null || root.settings.radialSwitcherShowDots !== false
-                    }
-                }
-            }
-
             PunchiSettingsRow {
                 Layout.fillWidth: true
-                text: qsTr("Circle size")
+                text: qsTr("Ring size")
+                iconName: "transform-scale"
+                iconFallback: "zoom-fit-best"
                 ComboBox {
                     id: sizeCombo
                     objectName: "radialSizeCombo"
@@ -438,7 +492,7 @@ ColumnLayout {
                         const idx = root.radialSizeOptions.findIndex(item => item.value === val)
                         return idx >= 0 ? idx : 1
                     }
-                    Accessible.name: qsTr("Circle size")
+                    Accessible.name: qsTr("Ring size")
                     ToolTip.visible: hovered || activeFocus
                     ToolTip.text: qsTr("Adjust the size of the circle on your screen.")
                     onActivated: function(index) {
@@ -451,6 +505,8 @@ ColumnLayout {
             PunchiSettingsRow {
                 Layout.fillWidth: true
                 text: qsTr("Windows per page")
+                iconName: "view-grid"
+                iconFallback: "view-list-icons"
                 ComboBox {
                     id: capacityCombo
                     objectName: "radialCapacityCombo"
@@ -473,29 +529,9 @@ ColumnLayout {
 
             PunchiSettingsRow {
                 Layout.fillWidth: true
-                text: qsTr("Punchi mode")
-                ComboBox {
-                    id: ringModeCombo
-                    objectName: "radialRingModeCombo"
-                    Layout.preferredWidth: Math.max(implicitWidth, Kirigami.Units.gridUnit * 10)
-                    model: root.radialModeOptions.map(item => item.label)
-                    currentIndex: {
-                        const val = root.settings !== null
-                            ? String(root.settings.radialSwitcherRingMode || "fixed") : "fixed"
-                        const idx = root.radialModeOptions.findIndex(item => item.value === val)
-                        return idx >= 0 ? idx : 0
-                    }
-                    Accessible.name: qsTr("Punchi mode")
-                    onActivated: function(index) {
-                        if (root.settings !== null && root.radialModeOptions[index])
-                            root.settings.radialSwitcherRingMode = root.radialModeOptions[index].value
-                    }
-                }
-            }
-
-            PunchiSettingsRow {
-                Layout.fillWidth: true
-                text: qsTr("Selection animation")
+                text: qsTr("Icon animation")
+                iconName: "tool-animator"
+                iconFallback: "media-playlist-repeat"
                 ComboBox {
                     id: hoverAnimCombo
                     objectName: "radialHoverAnimCombo"
@@ -506,7 +542,7 @@ ColumnLayout {
                         const idx = root.radialHoverOptions.findIndex(item => item.value === val)
                         return idx >= 0 ? idx : 4
                     }
-                    Accessible.name: qsTr("Selection animation")
+                    Accessible.name: qsTr("Icon animation")
                     ToolTip.visible: (hovered || activeFocus) && currentIndex === 4
                     ToolTip.text: qsTr("The selected icon jumps outward.")
                     onActivated: function(index) {
@@ -519,6 +555,8 @@ ColumnLayout {
             PunchiSettingsRow {
                 Layout.fillWidth: true
                 text: qsTr("Show window title")
+                iconName: "draw-text"
+                iconFallback: "format-text-bold"
                 Switch {
                     objectName: "radialShowTitleToggle"
                     checked: root.settings === null || root.settings.radialSwitcherShowTitle !== false
@@ -530,6 +568,8 @@ ColumnLayout {
             PunchiSettingsRow {
                 Layout.fillWidth: true
                 text: qsTr("Show page dots")
+                iconName: "distribute-horizontal-page"
+                iconFallback: "view-list-details"
                 Switch {
                     objectName: "radialShowDotsToggle"
                     checked: root.settings === null || root.settings.radialSwitcherShowDots !== false
@@ -543,6 +583,8 @@ ColumnLayout {
             PunchiSettingsRow {
                 Layout.fillWidth: true
                 text: qsTr("Animate page transitions")
+                iconName: "transform-move"
+                iconFallback: "media-seek-forward"
                 Switch {
                     objectName: "radialAnimatePageToggle"
                     checked: root.settings === null || root.settings.radialSwitcherAnimatePage !== false
@@ -554,6 +596,8 @@ ColumnLayout {
             PunchiSettingsRow {
                 Layout.fillWidth: true
                 text: qsTr("Animate center transitions")
+                iconName: "align-horizontal-center"
+                iconFallback: "draw-rectangle"
                 showSeparator: true
                 Switch {
                     objectName: "radialAnimateCenterToggle"
@@ -568,6 +612,9 @@ ColumnLayout {
             Layout.fillWidth: true
             shortcutHints: root.radialShortcutHints
             tabBoxBehavior: root.radialSwitcher !== null ? root.radialSwitcher.tabBoxBehavior : ({})
+            configureAvailable: root.kdeTaskSwitcherAvailable
+            onConfigureRequested: if (root.kdeTools !== null)
+                root.kdeTools.openSettingsModule("taskswitcher")
         }
     }
 

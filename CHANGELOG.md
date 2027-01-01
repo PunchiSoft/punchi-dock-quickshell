@@ -11,10 +11,21 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Show every assigned KDE window-switcher shortcut combination as passive
+  capsules in a compact **Settings → Windows → Window switcher → Keyboard
+  shortcuts** disclosure, with the forward binding summary, a single
+  **Configure in KDE** gear, nested **Alternative switcher shortcuts**, an
+  independent **KDE switcher behavior** disclosure, and a helper when several
+  combinations are available. Fix the Qt sequence handling that rendered every
+  action as unavailable and keep missing or malformed readings distinct from
+  explicitly unassigned actions.
 - Add **Punchi Orbit**, an optional Punchi Radial mode. Keyboard and wheel
   navigation rotate the selected window to the top. Pointer navigation holds
   the ring in place for selection and closing. **Punchi Radial** remains the default
-  and does not rotate. Choose it in **Settings → Windows → Punchi mode**.
+  and does not rotate. Choose the ring behavior from the two previews in
+  **Settings → Windows → Window switcher**. A permanent inline notice explains
+  what to do if the switcher still shows the previous design and remains
+  visible even with Punchi disabled.
 - Show up to 60 seconds of CPU, memory and GPU activity in **Performance**.
   Select a gauge to isolate a shaded, smoothed trace or hover to inspect a sample.
   Tooltips follow samples, explain gaps and identify selectable gauges.
