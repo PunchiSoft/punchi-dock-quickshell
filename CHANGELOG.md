@@ -1086,6 +1086,12 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Reserve a fixed metadata block height in **Dashboard → Media** (one line each
+  for track title, artist, and album, with a hover tooltip when a long title
+  truncates, plus a fixed chip row height) so card height and transport button
+  positions never shift between short and long MPRIS metadata and the player
+  chip never clips at the top.
+
 - Keep **Dashboard → Media** stable across idle, paused, and playing states:
   preserve `sideArtwork` geometry when no MPRIS player is open, center
   transport controls cleanly with full-width spacers, reserve flat baseline
