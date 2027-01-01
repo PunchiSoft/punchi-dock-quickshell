@@ -303,35 +303,64 @@ Pane {
                         }
                     }
                 }
-                ScrollView {
-                    id: popupScroll
-                    objectName: "settingsPopupScroll"
+                ColumnLayout {
+                    id: popupPageContainer
                     Layout.minimumHeight: 0
-                    clip: true
-                    contentWidth: availableWidth
-                    rightPadding: ScrollBar.vertical.width + Kirigami.Units.smallSpacing * 2
-                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                    ScrollBar.vertical: PunchiPopupScrollBar {
-                        objectName: "settingsPopupScrollBar"
-                        orientation: Qt.Vertical
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        width: implicitWidth
-                        alwaysVisible: true
-                        motionEnabled: !root.settings.reducedMotion
+                    spacing: Kirigami.Units.smallSpacing
+                    PunchiPopupVariantStrip {
+                        Layout.fillWidth: true
+                        Layout.rightMargin: popupScroll.rightPadding
+                        activeModes: popupsPage.activeVariantModes
+                        popupScale: root.settings.popupScale
+                        gridIconSize: root.settings.popupIconSize > 0
+                            ? root.settings.popupIconSize : Kirigami.Units.iconSizes.large
+                        listIconSize: root.settings.popupListIconSize > 0
+                            ? root.settings.popupListIconSize : Kirigami.Units.iconSizes.medium
+                        fanIconSize: root.settings.popupFanIconSize > 0
+                            ? root.settings.popupFanIconSize : Kirigami.Units.iconSizes.large
+                        fanRowLimit: root.settings.popupFanRowLimit
+                        fanRowAngle: root.settings.popupFanRowAngle
+                        motionEnabled: !root.settings.effectiveReducedMotion
                     }
-                    Flickable {
-                        id: popupViewport
-                        objectName: "settingsPopupViewport"
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.rightMargin: popupScroll.rightPadding
+                        implicitHeight: 1
+                        color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                        opacity: popupViewport.contentY > 0 ? 1 : 0
+                    }
+                    ScrollView {
+                        id: popupScroll
+                        objectName: "settingsPopupScroll"
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 0
                         clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        contentWidth: width
-                        contentHeight: popupsPage.implicitHeight
-                        PunchiDockPopupSettings {
-                            id: popupsPage
-                            settings: root.settings
-                            width: popupViewport.width
+                        contentWidth: availableWidth
+                        rightPadding: ScrollBar.vertical.width + Kirigami.Units.smallSpacing * 2
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        ScrollBar.vertical: PunchiPopupScrollBar {
+                            objectName: "settingsPopupScrollBar"
+                            orientation: Qt.Vertical
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: implicitWidth
+                            alwaysVisible: true
+                            motionEnabled: !root.settings.reducedMotion
+                        }
+                        Flickable {
+                            id: popupViewport
+                            objectName: "settingsPopupViewport"
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            contentWidth: width
+                            contentHeight: popupsPage.implicitHeight
+                            PunchiDockPopupSettings {
+                                id: popupsPage
+                                settings: root.settings
+                                width: popupViewport.width
+                            }
                         }
                     }
                 }

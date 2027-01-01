@@ -1808,6 +1808,68 @@ TestCase {
         compare(window.settings.popupFanRowAngle, 1.3)
         window.close()
     }
+    function test_popupSettingsVariantStripDefaultsAndHints(): void {
+        const window = openWindow()
+        const view = control(window, "dockSettingsView")
+        mouseClick(control(window, "popupSettingsPage"))
+        const strip = control(window, "popupVariantStrip")
+        compare(strip.activeModes, "")
+        for (const mode of ["grid", "list", "detail", "fan"]) {
+            const tile = control(window, "popupVariant_" + mode)
+            compare(tile.activeState, "neutral", mode)
+            compare(tile.activeFocusOnTab, false, mode)
+        }
+        // Popup size and height now expose percentage readouts.
+        compare(control(window, "popupScaleValue").text, "100 %")
+        compare(control(window, "popupHeightValue").text, "80 %")
+        // Curve angle distinguishes its 1.3° default marker and Recommended label
+        // from Straight (0°), and Maximum items exposes its own default marker at 6.
+        verify(control(window, "popupFanRowAngleDefaultMarker").visible)
+        compare(control(window, "popupFanRowAngleDefaultLabel").text, "Recommended")
+        verify(control(window, "popupFanRowLimitDefaultMarker").visible)
+        compare(control(window, "popupFanRowLimitDefaultLabel").text, "Recommended")
+        const angle = control(window, "popupFanRowAngle")
+        angle.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(strip, "activeModes", "fan")
+        const straightLabel = control(window, "popupFanRowAngleNearMinimumLabel")
+        ensureVisible(window, straightLabel)
+        mouseClick(straightLabel)
+        compare(view.settings.popupFanRowAngle, 0)
+        verify(Object.is(view.settings.popupFanRowAngle, 0))
+        const undoAngle = control(window, "popupFanRowAngleResetButton")
+        tryCompare(undoAngle, "visible", true)
+        ensureVisible(window, undoAngle)
+        mouseClick(undoAngle)
+        compare(view.settings.popupFanRowAngle, 1.3)
+        // Focusing popupScale highlights the three balloon presentations only.
+        control(window, "popupScale").forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(strip, "activeModes", "grid,list,detail")
+        // Focusing popupIconSize highlights grid; popupListIconSize highlights list & detail.
+        control(window, "popupIconSize").forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(strip, "activeModes", "grid")
+        control(window, "popupListIconSize").forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(strip, "activeModes", "list,detail")
+        // Disabled animation speed explains why when reduced motion is enabled.
+        view.settings.reducedMotion = true
+        const speedHint = control(window, "popupFanSpeedPercentDisabledHint")
+        tryCompare(speedHint, "visible", true)
+        compare(speedHint.text, "Disabled by reduced motion.")
+        // Card info button carries an accessible name and reveals the approved tooltip on focus.
+        const iconInfo = control(window, "dockPopupIconsCardInfoButton")
+        compare(iconInfo.Accessible.name, "About icon sizes")
+        ensureVisible(window, iconInfo)
+        iconInfo.forceActiveFocus(Qt.TabFocusReason)
+        let iconTooltip = null
+        for (let i = 0; i < iconInfo.data.length; ++i) {
+            if (iconInfo.data[i].objectName === "dockPopupIconsCardInfoTooltip")
+                iconTooltip = iconInfo.data[i]
+        }
+        verify(iconTooltip !== null, "dockPopupIconsCardInfoTooltip")
+        tryCompare(iconTooltip, "visible", true)
+        compare(iconTooltip.text,
+            "Changes icon size in each view. List and Detail share the same value. Appearance depends on your system icon theme.")
+        window.close()
+    }
     function collect(item: var, name: string, found: var): void {
         if (item.objectName === name) found.push(item)
         const children = item.data || item.children

@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="es">
     <context>
         <name>PunchiAddDockItemHeader</name>
@@ -2133,14 +2132,9 @@
     <context>
         <name>PunchiDockPopupSettings</name>
         <message>
-            <location filename="../modules/settings/PunchiDockPopupSettings.qml" line="+18" />
-            <source>Popups</source>
-            <translation>Emergentes</translation>
-        </message>
-        <message>
             <location line="+16" />
             <source>Popup size</source>
-            <translation>Tamaño emergente</translation>
+            <translation>Tamaño general</translation>
         </message>
         <message>
             <location line="+1" />
@@ -2161,7 +2155,7 @@
         <message>
             <location line="+10" />
             <source>Popup height</source>
-            <translation>Altura emergente</translation>
+            <translation>Altura máxima</translation>
         </message>
         <message>
             <location line="+1" />
@@ -2172,11 +2166,6 @@
             <location line="+4" />
             <source>Tall</source>
             <translation>Alto</translation>
-        </message>
-        <message>
-            <location line="+14" />
-            <source>Icon size</source>
-            <translation>Tamaño de icono</translation>
         </message>
         <message>
             <location line="+8" />
@@ -2243,6 +2232,42 @@
             <location line="+2" />
             <source>Fast</source>
             <translation>Rápido</translation>
+        </message>
+        <message>
+            <source>Balloon size</source>
+            <translation>Tamaño del globo</translation>
+        </message>
+        <message>
+            <source>About balloon size</source>
+            <translation>Acerca de tamaño del globo</translation>
+        </message>
+        <message>
+            <source>Applies to folders and Recent applications in Grid, List, or Detail. Does not affect Fan or Control Center.</source>
+            <translation>Aplica a carpetas y Aplicaciones recientes en Cuadrícula, Lista o Detalle. No afecta al abanico ni al Centro de control.</translation>
+        </message>
+        <message>
+            <source>Icon sizes</source>
+            <translation>Tamaño de los iconos</translation>
+        </message>
+        <message>
+            <source>About icon sizes</source>
+            <translation>Acerca de tamaño de los iconos</translation>
+        </message>
+        <message>
+            <source>Changes icon size in each view. List and Detail share the same value. Appearance depends on your system icon theme.</source>
+            <translation>Cambia el tamaño de los iconos en cada vista. Lista y Detalle comparten el mismo valor. El aspecto depende del tema de iconos de tu sistema.</translation>
+        </message>
+        <message>
+            <source>About fan layout</source>
+            <translation>Acerca del abanico</translation>
+        </message>
+        <message>
+            <source>Items fan out directly from the folder icon along a curve, without opening a balloon.</source>
+            <translation>Los archivos salen en fila curva directo desde la carpeta, sin abrir un globo.</translation>
+        </message>
+        <message>
+            <source>Disabled by reduced motion.</source>
+            <translation>Desactivado por movimiento reducido.</translation>
         </message>
     </context>
     <context>
@@ -3640,6 +3665,29 @@
         </message>
     </context>
     <context>
+        <name>PunchiPopupVariantStrip</name>
+        <message>
+            <source>Popup view styles</source>
+            <translation>Estilos de vista de los globos</translation>
+        </message>
+        <message>
+            <source>Grid</source>
+            <translation>Cuadrícula</translation>
+        </message>
+        <message>
+            <source>List</source>
+            <translation>Lista</translation>
+        </message>
+        <message>
+            <source>Detail</source>
+            <translation>Detalle</translation>
+        </message>
+        <message>
+            <source>Fan</source>
+            <translation>Abanico</translation>
+        </message>
+    </context>
+    <context>
         <name>PunchiProfileExchangeService</name>
         <message>
             <location filename="../services/PunchiProfileExchangeService.qml" line="+25" />
@@ -3958,6 +4006,10 @@
             <location line="+13" />
             <source>%1%</source>
             <translation>%1%</translation>
+        </message>
+        <message>
+            <source>Reset to default (%1)</source>
+            <translation>Restablecer valor predeterminado (%1)</translation>
         </message>
     </context>
     <context>
