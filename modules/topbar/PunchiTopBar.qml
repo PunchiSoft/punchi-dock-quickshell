@@ -228,6 +228,7 @@ PanelWindow {
         clockDateFormat: root.settings ? root.settings.topBarClockDateFormat : "system"
         clockAlignment: root.settings ? root.settings.topBarClockAlignment : "center"
         clockPopupMode: root.settings ? root.settings.topBarClockPopupMode : "balloon"
+        performanceAlerts: root.settings?.topBarPerformanceAlerts ?? ({})
         clockShowCpuPill: root.settings ? root.settings.topBarClockShowCpuPill : true
         clockShowMediaPill: root.settings ? root.settings.topBarClockShowMediaPill : true
         clockShowWeatherPill: root.settings ? root.settings.topBarClockShowWeatherPill : false

@@ -30,6 +30,7 @@ TestCase {
         id: telemetryComponent
         QtObject {
             property bool available: true
+            property var history: []
             property real cpuPercent: 34.0
             property real cpuTemperatureC: 58.0
             property real memoryPercent: 62.0
@@ -541,6 +542,122 @@ TestCase {
         verify(dashTab.visible)
     }
 
+    function test_performanceTooltipsFollowSamplesAndExplainSelection(): void {
+        const telemetry = createTemporaryObject(telemetryComponent, test, { history: [
+            { age: 30000, cpu: 20, memory: 50, gpu: -1 },
+            { age: 0, cpu: 35, memory: 60, gpu: -1 }
+        ] })
+        const balloon = createTemporaryObject(balloonComponent, test, { telemetry: telemetry })
+        verify(waitForRendering(balloon))
+        balloon.currentTab = 1
+        const cpu = findChild(balloon, "clockPerfCpuGauge")
+        const gaugeTip = findChild(cpu, "clockPerfCpuGaugeTooltip")
+        const plot = findChild(balloon, "clockPerfPlot")
+        const tip = findChild(plot, "clockPerfHistoryTooltip")
+        verify(waitForRendering(plot))
+        mouseMove(cpu, cpu.width / 2, cpu.height / 2)
+        tryCompare(gaugeTip, "opened", true)
+        compare(gaugeTip.text, "Click to show only this curve.")
+        mouseClick(cpu)
+        tryCompare(gaugeTip, "text", "Click to show all curves again.")
+        mouseMove(plot, 1, plot.height / 2)
+        tryCompare(gaugeTip, "visible", false)
+        tryCompare(tip, "opened", true)
+        compare(tip.text, "No data for this time. Hover over the curves to see the readings.")
+        mouseMove(plot, plot.width / 2, plot.height / 2)
+        tryVerify(() => tip.text.includes("CPU: 20%") && tip.text.includes("30 s ago"))
+        verify(!tip.text.includes("RAM"))
+        const oldX = tip.targetItem.x
+        mouseMove(plot, plot.width - 1, plot.height / 2)
+        tryVerify(() => tip.text.includes("CPU: 35%") && tip.targetItem.x > oldX)
+        verify(tip.opened && tip.width > 0 && tip.height > 0)
+        // Check the rendered popup after Qt has applied edge constraints.
+        tryVerify(() => Math.abs(tip.contentItem.mapToItem(plot, 0, 0).x
+            - tip.leftPadding + tip.pointerX - plot.width) <= 3)
+        mouseMove(plot, plot.width / 2, plot.height / 2)
+        tryVerify(() => Math.abs(tip.contentItem.mapToItem(plot, 0, 0).x
+            - tip.leftPadding + tip.pointerX - plot.width / 2) <= 3)
+        mouseMove(balloon, 1, 1)
+        tryCompare(tip, "visible", false)
+        mouseMove(findChild(balloon, "clockPerfDiskGauge"), 10, 10)
+        verify(!findChild(balloon, "clockPerfDiskGaugeSelector").visible)
+    }
+
+    function test_historySelectionGapsAndLifetime(): void {
+        const telemetry = createTemporaryObject(telemetryComponent, test, { history: [
+            { age: 7000, cpu: 30, memory: 60, gpu: -1 },
+            { age: 1200, cpu: 40, memory: 61, gpu: -1 },
+            { age: 0, cpu: 35, memory: 60, gpu: -1 }
+        ] })
+        const balloon = createTemporaryObject(balloonComponent, test, { telemetry: telemetry })
+        verify(waitForRendering(balloon))
+        const frame = balloon.height
+        balloon.currentTab = 1
+        let history = null
+        tryVerify(() => {
+            history = findChild(balloon, "clockPerfHistory")
+            return history !== null
+        })
+        const cpu = findChild(balloon, "clockPerfCpuGauge")
+        const ram = findChild(balloon, "clockPerfMemoryGauge")
+        verify(waitForRendering(history))
+        const scroll = findChild(balloon, "clockPerformanceScroll")
+        const lastCard = findChild(balloon, "clockPerfDetails")
+        tryVerify(() => scroll.contentHeight >= scroll.height - 1
+            && Math.abs(lastCard.mapToItem(scroll, 0, lastCard.height).y - scroll.contentHeight) <= 1)
+        compare(history.pathFor("cpu").split("M").length, 3)
+        verify(history.pathFor("cpu").includes("L"))
+        compare(history.pathFor("gpu"), "")
+        compare(balloon.height, frame)
+        mouseClick(cpu)
+        compare(history.selectedMetric, "cpu")
+        mouseClick(ram)
+        compare(history.selectedMetric, "memory")
+        verify(!cpu.selected)
+        mouseClick(ram)
+        compare(history.selectedMetric, "")
+        const selector = findChild(cpu, "clockPerfCpuGaugeSelector")
+        selector.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        compare(history.selectedMetric, "cpu")
+        const plot = findChild(history, "clockPerfPlot")
+        mouseMove(plot, plot.width - 1, plot.height / 2)
+        tryVerify(() => history.inspected !== null)
+        compare(history.inspected.cpu, 35)
+        mouseMove(plot, 1, plot.height / 2)
+        tryCompare(history, "inspected", null)
+        balloon.currentTab = 2
+        tryCompare(findChild(balloon, "clockPerformanceScroll"), "visible", false)
+        tryVerify(() => findChild(balloon, "clockPerfHistory") === null)
+    }
+
+    function test_desktopWindowRowsUseAvailableHeight(): void {
+        const desktops = createTemporaryObject(desktopsComponent, test)
+        desktops.createDesktop("Third")
+        desktops.desktops = desktops.desktops.concat([{ id: "d4", position: 3, name: "Fourth", current: false }])
+        const balloon = createTemporaryObject(balloonComponent, test, { desktops: desktops, width: 700 })
+        verify(waitForRendering(balloon))
+        const frame = balloon.height
+        const windows = []
+        for (let i = 0; i < 20; ++i)
+            windows.push({ title: "Window " + i, active: i === 0, minimized: i === 19,
+                winId: String(i), desktops: ["d1"], width: 100, height: 100 })
+        balloon.previewWindows = windows.slice(0, 5)
+        balloon.currentTab = 3
+        const list = findChild(balloon, "clockDesktopsWindowList")
+        tryVerify(() => list.count === 5 && list.rowCount >= 5)
+        tryVerify(() => !list.interactive)
+        compare(balloon.height, frame)
+        tryVerify(() => list.itemAtIndex(0) !== null)
+        verify(list.itemAtIndex(0).Accessible.selected)
+        compare(list.height, list.rowCount * (list.itemAtIndex(0).height + list.spacing) - list.spacing)
+        balloon.previewWindows = windows
+        tryCompare(list, "interactive", true)
+        compare(balloon.height, frame)
+        balloon.previewWindows = []
+        tryCompare(list, "visible", false)
+    }
+
     function test_performanceTabGaugesAndUnavailableGpuFallback(): void {
         const telemetry = createTemporaryObject(telemetryComponent, test)
         const balloon = createTemporaryObject(balloonComponent, test, { telemetry: telemetry })
@@ -648,8 +765,16 @@ TestCase {
         mouseClick(fast)
         compare(energy.requestedProfiles, ["performance"])
         compare(card.activeColorId, "red")
+        // Switching across all 4 tabs keeps the Clock Balloon height anchored
+        // to Dashboard (Resumen) with zero vertical resize.
         balloon.currentTab = 0
         verify(waitForRendering(balloon))
+        const uniformHeight = balloon.implicitHeight
+        for (const tabIdx of [1, 2, 3, 0]) {
+            balloon.currentTab = tabIdx
+            verify(waitForRendering(balloon))
+            compare(balloon.implicitHeight, uniformHeight)
+        }
         verify(findChild(dashboard, "clockDashboardPowerProfile-performance").checked)
 
         energy.activeProfile = "power-saver"

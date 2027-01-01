@@ -115,6 +115,7 @@ QtObject {
         function onTopBarClockMediaArtworkStyleChanged() { root.synchronize() }
         function onTopBarClockMediaLayoutChanged() { root.synchronize() }
         function onTopBarClockMediaEqualizerEnabledChanged() { root.synchronize() }
+        function onTopBarPerformanceAlertsChanged() { root.synchronize() }
         function onTopBarMediaEqProfilesChanged() { root.synchronize() }
         function onTopBarMediaEqColorModeChanged() { root.synchronize() }
         function onTopBarMediaEqCustomColorChanged() { root.synchronize() }

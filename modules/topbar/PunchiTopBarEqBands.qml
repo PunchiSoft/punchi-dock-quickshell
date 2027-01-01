@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../../components"
+import "../../config/PunchiMotion.js" as PunchiMotion
 import "../../config/PunchiAudioEqualizerPolicy.js" as EqPolicy
 
 GridLayout {
@@ -15,6 +16,8 @@ GridLayout {
     required property bool eqAvailable
     required property bool eqEnabled
     required property var bandTipColor
+    property bool reducedMotion: false
+    property int trackHeight: 84
     objectName: "clockMediaEqBandsRow"
     anchors.left: parent.left
     anchors.right: parent.right
@@ -33,6 +36,7 @@ GridLayout {
 
             readonly property real gainValue: root.activeGains && index < root.activeGains.length
                 ? Number(root.activeGains[index]) : 0.0
+            readonly property bool emphasized: bandSlider.hovered || bandSlider.pressed || bandSlider.visualFocus
             readonly property bool interactive: root.eqAvailable && root.eqEnabled
             readonly property color tipColor: root.bandTipColor(gainValue, interactive)
 
@@ -45,8 +49,11 @@ GridLayout {
                 objectName: "clockMediaEqBandValue-" + bandCol.index
                 Layout.alignment: Qt.AlignHCenter
                 text: EqPolicy.formatDb(bandCol.gainValue)
-                font: Kirigami.Theme.smallFont
-                color: bandCol.tipColor
+                font.family: Kirigami.Theme.smallFont.family
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                font.weight: bandCol.emphasized ? Font.Bold : Font.Medium
+                font.features: ({ "tnum": 1 })
+                color: bandCol.interactive ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                 textFormat: Text.PlainText
             }
 
@@ -56,12 +63,14 @@ GridLayout {
                 Layout.alignment: Qt.AlignHCenter
                 orientation: Qt.Vertical
                 implicitWidth: 28
-                implicitHeight: 108
+                implicitHeight: root.trackHeight
                 from: EqPolicy.minGainDb
                 to: EqPolicy.maxGainDb
                 stepSize: EqPolicy.stepDb
                 snapMode: Slider.SnapAlways
                 enabled: bandCol.interactive
+                wheelEnabled: false
+                hoverEnabled: true
                 value: bandCol.gainValue
                 Accessible.name: bandCol.modelData.unitLabel
                 Accessible.description: qsTranslate("PunchiTopBarMediaEqualizer", "%1 dB").arg(EqPolicy.formatDb(bandCol.gainValue))
@@ -74,7 +83,12 @@ GridLayout {
                     text: bandCol.modelData.unitLabel + " · "
                         + qsTranslate("PunchiTopBarMediaEqualizer", "%1 dB").arg(EqPolicy.formatDb(bandCol.gainValue))
                     textFormat: Text.PlainText
-                    visible: (bandSlider.hovered || bandSlider.pressed) && bandCol.interactive
+                    visible: bandCol.emphasized && bandCol.interactive
+                }
+
+                function resetBand(): void {
+                    if (visible && enabled && root.equalizer)
+                        root.equalizer.setBandGain(bandCol.index, 0.0)
                 }
 
                 onMoved: {
@@ -83,30 +97,33 @@ GridLayout {
                 }
 
                 WheelHandler {
-                    enabled: bandCol.interactive
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    enabled: bandCol.interactive && bandSlider.activeFocus
+                    acceptedDevices: PointerDevice.Mouse
                     onWheel: function(event) {
-                        if (!root.equalizer) return
+                        if (!root.equalizer || event.angleDelta.y === 0) return
                         const delta = event.angleDelta.y > 0 ? EqPolicy.stepDb : -EqPolicy.stepDb
                         root.equalizer.setBandGain(bandCol.index, bandCol.gainValue + delta)
                     }
                 }
 
-                TapHandler {
+                MouseArea {
+                    anchors.fill: parent
                     enabled: bandCol.interactive
                     acceptedButtons: Qt.MiddleButton
-                    onTapped: if (root.equalizer) root.equalizer.setBandGain(bandCol.index, 0.0)
+                    onClicked: bandSlider.resetBand()
                 }
 
                 TapHandler {
                     enabled: bandCol.interactive
                     acceptedButtons: Qt.LeftButton
-                    onDoubleTapped: if (root.equalizer) root.equalizer.setBandGain(bandCol.index, 0.0)
+                    // The slider commits its final pointer position on release.
+                    // Apply the reset after that event has finished.
+                    onDoubleTapped: Qt.callLater(bandSlider.resetBand)
                 }
 
                 background: Item {
                     implicitWidth: 28
-                    implicitHeight: 108
+                    implicitHeight: root.trackHeight
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -121,7 +138,7 @@ GridLayout {
                         anchors.centerIn: parent
                         width: 14
                         height: 1
-                        color: Qt.alpha(Kirigami.Theme.textColor, 0.35)
+                        color: Qt.alpha(Kirigami.Theme.textColor, bandCol.emphasized ? 0.85 : 0.5)
                     }
 
                     // Bipolar fill clipped from center 0 dB upward (+dB) or downward (-dB)
@@ -142,8 +159,8 @@ GridLayout {
                             y: -fillClip.y
                             radius: 3
                             opacity: bandCol.interactive ? 1.0 : 0.32
-                            color: root.colorMode === "gradient" ? "transparent" : bandCol.tipColor
-                            gradient: root.colorMode === "gradient" ? continuousGradient : null
+                            color: bandCol.tipColor
+                            gradient: bandCol.interactive && root.colorMode === "gradient" ? continuousGradient : null
 
                             Gradient {
                                 id: continuousGradient
@@ -167,6 +184,15 @@ GridLayout {
                     implicitHeight: implicitWidth
                     radius: width / 2
                     color: bandCol.tipColor
+                    Behavior on color {
+                        enabled: root.visible && !root.reducedMotion && !bandSlider.pressed
+                            && Kirigami.Units.shortDuration > 0
+                        ColorAnimation {
+                            duration: Kirigami.Units.shortDuration
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: PunchiMotion.ease
+                        }
+                    }
                     border.width: bandSlider.activeFocus || bandSlider.hovered || bandSlider.pressed ? 2 : 1
                     border.color: bandSlider.activeFocus || bandSlider.hovered || bandSlider.pressed
                         ? Kirigami.Theme.textColor : Kirigami.Theme.backgroundColor
@@ -176,8 +202,11 @@ GridLayout {
             Label {
                 Layout.alignment: Qt.AlignHCenter
                 text: bandCol.modelData.label
-                font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
+                font.family: Kirigami.Theme.smallFont.family
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                font.weight: bandCol.emphasized ? Font.Bold : Font.Medium
+                color: bandCol.interactive ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                opacity: bandCol.emphasized ? 1 : 0.82
                 textFormat: Text.PlainText
             }
         }

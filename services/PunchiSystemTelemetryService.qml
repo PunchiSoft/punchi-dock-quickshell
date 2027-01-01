@@ -6,6 +6,7 @@ QtObject {
     id: root
     property var provider: null
     readonly property bool available: !!(root.provider && root.provider.available)
+    readonly property var history: root.provider ? (root.provider.history ?? []) : []
     readonly property real cpuPercent: root.provider && root.provider.cpuPercent !== undefined
         ? Number(root.provider.cpuPercent) : -1
     readonly property real cpuTemperatureC: root.provider && root.provider.cpuTemperatureC !== undefined

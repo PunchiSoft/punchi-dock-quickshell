@@ -244,7 +244,9 @@ when enabled in **Settings → Panel → Clock & Dashboard**:
 - **Media equalizer pill**: three theme-colored animated bars shown while an
   MPRIS player is actively playing (static under reduced motion).
 
-The **Clock Balloon** organizes four tabs using KDE theme surfaces, paired with
+The **Clock Balloon** uses the Dashboard height for all four tabs.
+The history chart and equalizer sliders expand to use spare space. Taller
+content scrolls within its tab. The balloon organizes four tabs using KDE theme surfaces, paired with
 a separate framed **Dashboard settings** gear button (`settings-configure`) to
 the right of the tab bar capsule. From any tab it closes the popup normally and
 opens **Settings → Panel → Clock & Dashboard** at the start of the **Dashboard &
@@ -281,7 +283,20 @@ edits:
    (`kcm_regionandlang`).
 2. **Performance**: native CPU, Memory, optional vendor-colored GPU (AMD red,
    Intel blue, NVIDIA green), and Root Disk `/` ring gauges (four rings when a
-   GPU sensor is present, keeping Disk `/` visible), followed by the same
+   GPU sensor is present, keeping Disk `/` visible). **Recent activity** shows
+   up to 60 seconds of CPU, memory and available GPU usage. Hover to inspect a
+   reading. The tooltip follows the sample and identifies gaps in the history.
+   Hover over a selectable gauge for help. Select it to isolate its line and
+   select it again to show all curves.
+   The chart reuses existing samples in memory and leaves gaps when readings
+   are missing. Smooth curves pass through actual readings without adding peaks.
+   Disk capacity stays separate. An alert tints the affected gauge and the
+   details card names the most severe condition. Hover over a highlighted
+   gauge to see its severity, reading and configured threshold. The root
+   disk also shows available space when known. Thermal alerts use sensor
+   temperatures, independently of processor load. The details card pulses
+   three times on entering a critical state and stays tinted until recovery.
+   Reduced motion suppresses the pulse. Below the graph is the same
    Power profile selector used in Dashboard and a details card with CPU/GPU
    temperatures and load averages (`1m · 5m · 15m`). Telemetry is powered by
    `SystemTelemetryControl`
@@ -316,7 +331,10 @@ edits:
    read-only and does not activate any physical microphone. Below the player sits
    **PunchiSound** (`topBarClockMediaEqualizerEnabled`, shown by default in
    **Settings → Panel → Clock & Dashboard → Media**, with audio processing off
-   until switched on in one click). It pairs two independent selectors —
+   until switched on in one click). With PunchiSound off, the saved preset
+   and curve stay visible in muted colors. Use the main switch to enable
+   editing and processing. Output volume and mute remain independent.
+   PunchiSound pairs two independent selectors —
    **Equalizer** and **Sound mode**. Choose **Flat**, **Powerful**, **Bass Boost**,
    **Vocal**, **Rock**, **Soft**, **Pop**, **Electronic**, **Hip-hop**, **Jazz**,
    **Classical**, **Acoustic**, **Less bass** or **Less treble**. The native preset dropdown
@@ -324,6 +342,8 @@ edits:
    keys to browse, press Enter to select or Escape to cancel. For a **Custom**
    curve, adjust any of the six bands (`60 Hz`, `170 Hz`, `400 Hz`, `1 kHz`,
    `3.5 kHz`, `10 kHz`) from `-12.0` to `+12.0 dB` in `0.5 dB` steps.
+   Focus a band before using the mouse wheel or use the arrow keys.
+   Middle-click or double-tap a band to return it to 0 dB.
    **Reset** restores the flat curve and keeps your sound mode and intensity.
    Use the **Sound mode** switch to enable **Auto**, **Music**, **Cinema**,
    **Games**, **Voice** or **Night**. The first activation selects **Auto**.
@@ -382,7 +402,9 @@ edits:
    window tooltips, KWin **Overview** and **Cube** effect triggers
    (`org.kde.kglobalaccel` `/component/kwin`), a direct Virtual Desktops KCM
    settings button (`kcm_kwin_virtualdesktops`), and a per-desktop interactive
-   window list with direct window activation.
+   window list with direct window activation. The list uses the remaining
+   height for complete rows. The active window appears in bold when reported
+   by KDE. Hover or focus a truncated title to read the available name.
 
 ### Control centre size
 

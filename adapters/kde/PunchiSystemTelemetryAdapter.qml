@@ -7,6 +7,7 @@ Item {
     property bool active: false
     property bool fastSampling: false
     readonly property bool available: control.available
+    readonly property var history: root.fastSampling ? control.history : []
     readonly property real cpuPercent: control.cpuPercent
     readonly property real cpuTemperatureC: control.cpuTemperatureC
     readonly property real memoryPercent: control.memoryPercent

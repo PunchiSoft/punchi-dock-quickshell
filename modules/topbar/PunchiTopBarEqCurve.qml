@@ -106,7 +106,7 @@ Canvas {
             }
         }
 
-        const accent = modeSnapshot === "custom"
+        const accent = !activeSnapshot ? root.themeTextColor : modeSnapshot === "custom"
             ? customSnapshot
             : (modeSnapshot === "level"
                 ? root.bandTipColor(maxAbs, activeSnapshot)
@@ -122,7 +122,7 @@ Canvas {
             ctx.lineTo(0, zeroY)
             ctx.closePath()
             const fillGrad = ctx.createLinearGradient(0, padY, 0, height - padY)
-            if (modeSnapshot === "gradient") {
+            if (activeSnapshot && modeSnapshot === "gradient") {
                 const neg = root.themeNegativeColor
                 const neu = root.themeNeutralColor
                 const pos = root.themePositiveColor
@@ -150,7 +150,7 @@ Canvas {
         ctx.lineWidth = activeSnapshot ? 1.8 : 1.2
         ctx.lineCap = "round"
         ctx.lineJoin = "round"
-        if (modeSnapshot === "gradient") {
+        if (activeSnapshot && modeSnapshot === "gradient") {
             const strokeGrad = ctx.createLinearGradient(0, padY, 0, height - padY)
             const neg = root.themeNegativeColor
             const neu = root.themeNeutralColor
@@ -165,7 +165,7 @@ Canvas {
             strokeGrad.addColorStop(1.00, Qt.rgba(neg.r, neg.g, neg.b, 0.85 * alphaScale))
             ctx.strokeStyle = strokeGrad
         } else {
-            ctx.strokeStyle = Qt.rgba(accent.r, accent.g, accent.b, 0.80 * alphaScale)
+            ctx.strokeStyle = Qt.rgba(accent.r, accent.g, accent.b, activeSnapshot ? 0.80 : 0.45)
         }
         ctx.stroke()
     }

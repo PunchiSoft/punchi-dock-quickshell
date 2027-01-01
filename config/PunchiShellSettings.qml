@@ -5,6 +5,7 @@ import "PunchiControlCenterItems.js" as PunchiControlCenterItems
 import "PunchiPanelItems.js" as PunchiPanelItems
 import "PunchiTrayItems.js" as PunchiTrayItems
 import "PunchiTrayAutoHidePolicy.js" as PunchiTrayAutoHidePolicy
+import "PunchiPerformanceAlerts.js" as PerformanceAlerts
 import "PunchiAudioEqualizerPolicy.js" as PunchiAudioEqualizerPolicy
 import "PunchiClockPresets.js" as PunchiClockPresets
 import "PunchiControlCenterGeometry.js" as PunchiControlCenterGeometry
@@ -162,6 +163,11 @@ QtObject {
             topBarClockMediaLayout = defaultProfile.topBarClockMediaLayout
     }
     property bool topBarClockMediaEqualizerEnabled: defaultProfile.topBarClockMediaEqualizerEnabled
+    property var topBarPerformanceAlerts: ({})
+    onTopBarPerformanceAlertsChanged: {
+        if (!PerformanceAlerts.valid(topBarPerformanceAlerts))
+            topBarPerformanceAlerts = ({})
+    }
     property var topBarMediaEqProfiles: ({})
     onTopBarMediaEqProfilesChanged: {
         if (!PunchiAudioEqualizerPolicy.validProfilesMap(topBarMediaEqProfiles))
@@ -727,7 +733,7 @@ QtObject {
             topBarClockAlignment, topBarClockPopupMode, topBarClockShowCpuPill, topBarClockShowMediaPill,
             topBarClockMediaSpectrumEnabled, topBarClockMediaSpectrumMulticolor,
             topBarClockMediaArtworkStyle, topBarClockMediaLayout, topBarClockMediaEqualizerEnabled,
-            topBarMediaEqProfiles, topBarMediaEqColorMode, topBarMediaEqCustomColor,
+            topBarPerformanceAlerts, topBarMediaEqProfiles, topBarMediaEqColorMode, topBarMediaEqCustomColor,
             audioWarningsEnabled, audioPrecautionsShown,
             topBarClockShowWeatherPill, topBarWeatherUnit, topBarWeatherLocation,
             topBarPowerProfileColorEnabled, topBarPowerSaverColor, topBarBalancedColor, topBarPerformanceColor,
@@ -855,6 +861,8 @@ QtObject {
                 ? data.topBarClockMediaLayout : defaultProfile.topBarClockMediaLayout
             topBarClockMediaEqualizerEnabled = typeof data.topBarClockMediaEqualizerEnabled === "boolean"
                 ? data.topBarClockMediaEqualizerEnabled : defaultProfile.topBarClockMediaEqualizerEnabled
+            topBarPerformanceAlerts = PerformanceAlerts.valid(data.topBarPerformanceAlerts)
+                ? data.topBarPerformanceAlerts : ({})
             topBarMediaEqProfiles = PunchiAudioEqualizerPolicy.validProfilesMap(data.topBarMediaEqProfiles)
                 ? PunchiAudioEqualizerPolicy.normalizeProfilesMap(data.topBarMediaEqProfiles) : ({})
             topBarMediaEqColorMode = PunchiAudioEqualizerPolicy.validColorMode(data.topBarMediaEqColorMode)

@@ -11,6 +11,17 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Show up to 60 seconds of CPU, memory and GPU activity in **Performance**.
+  Select a gauge to isolate a shaded, smoothed trace or hover to inspect a sample.
+  Tooltips follow samples, explain gaps and identify selectable gauges.
+  Configurable temperature, RAM and storage alerts tint individual gauges and
+  the details card, with three optional soft pulses for critical readings.
+  Hover over a highlighted gauge to see the reading, configured threshold
+  and, for disk alerts, available space.
+- Fit whole window rows into **Desktops**, mark the active window and expose
+  clipped titles on hover or focus. Improve PunchiSound band contrast, focus,
+  single-band reset and protection against unintended wheel changes.
+
 - Align the PunchiSound preset dropdown popup width (`PunchiTopBarEqPresetCombo`)
   exactly to its trigger button so the open list matches both edges cleanly.
 - Unify PunchiSound's **Smart anti-clipping** shield and **Auto adjustment**
@@ -85,7 +96,7 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   progress track, and transport controls on the right (with narrow-balloon
   `< 420 px` fallback and `es`/`de`/`pt_BR` translations).
 - Add a 6-band **Audio equalizer** to the Clock Balloon **Media** tab
-  (`topBarClockMediaEqualizerEnabled`, shown collapsed by default and hideable
+  (`topBarClockMediaEqualizerEnabled`, shown by default and hideable
   from **Settings → Panel → Clock & Dashboard → Media**, with audio processing
   off until switched on in one click): uses a pair of PipeWire streams with
   `libpipewire-module-filter-chain` as a fallback (`filter.smart = true`,
@@ -593,6 +604,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
   `PunchiSettingsEditService` (103/103 keys, closing 17 missing persistence
   handlers and 77 missing live-sync handlers), backed by the new
   `settings_persistence_contract` check.
+- Keep the **Clock Balloon** height uniform across all four tabs by anchoring
+  `tabViewport.implicitHeight` to `dashboardTab` (**Resumen**) with quiet
+  per-tab overflow `Flickable` fallbacks, and compact **Media** / **PunchiSound**
+  vertically (`minimumTrackHeight: 84`, `playPause` `gridUnit * 2.0`, spectrum slot
+  `gridUnit * 1.55`, tighter metadata spacing) with shared slider heights.
+  The history graph and equalizer use spare vertical space. Switching
+  PunchiSound off keeps the saved curve and controls visible in muted colors.
+  The system volume and mute controls remain available.
 - Schedule the existing idle heap trim after the Settings view unloads so
   closing Settings releases freed pages on the same lifecycle as the menu and
   top panel.

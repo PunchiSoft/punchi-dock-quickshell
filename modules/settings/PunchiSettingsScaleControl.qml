@@ -16,6 +16,7 @@ ColumnLayout {
     // A descriptive low-range label, independent of the numeric input step.
     property real nearMinimumPosition: 0.15
     property bool showNearMinimumMarker: false
+    property var guideValues: []
     property string maximumText: ""
     property string controlName: ""
     property bool showValue: false
@@ -190,6 +191,26 @@ ColumnLayout {
             color: markerRow.mutedTickColor
             visible: root.minimumText.length > 0
             Accessible.ignored: true
+        }
+
+        Repeater {
+            model: root.guideValues
+            delegate: Rectangle {
+                required property real modelData
+                required property int index
+                objectName: root.controlName + "GuideMarker-" + index
+                readonly property real fraction: root.to > root.from
+                    ? (modelData - root.from) / (root.to - root.from) : 0
+                x: Math.round(root.startMarkerCenterX + root.trackSpan
+                    * (slider.mirrored ? 1 - fraction : fraction) - width / 2)
+                visible: fraction > 0 && fraction < 1
+                    && (root.nearMinimumText.length === 0 || Math.abs(x - root.nearMinimumCenterX) > 3)
+                width: 1
+                height: 5
+                y: 1
+                color: markerRow.mutedTickColor
+                Accessible.ignored: true
+            }
         }
 
         Rectangle {

@@ -608,6 +608,7 @@ void RunningApplications::consume()
                         {QStringLiteral("title"), obj.value(QStringLiteral("title")).toString().trimmed().left(160)},
                         {QStringLiteral("active"), obj.value(QStringLiteral("active")).toBool()},
                         {QStringLiteral("minimized"), obj.value(QStringLiteral("minimized")).toBool()},
+                        {QStringLiteral("active"), obj.value(QStringLiteral("active")).toBool()},
                         {QStringLiteral("closable"), obj.value(QStringLiteral("closable")).toBool()},
                         {QStringLiteral("onAllDesktops"), obj.value(QStringLiteral("onAllDesktops")).toBool()},
                         {QStringLiteral("virtualDesktops"), obj.value(QStringLiteral("virtualDesktops")).toArray().toVariantList()},

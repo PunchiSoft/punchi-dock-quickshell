@@ -22,6 +22,7 @@ inline QJsonArray desktopPreviewWindows(const QAbstractItemModel &model, const Q
         || (activities < 0 && !activity.isEmpty()))
         return {};
 
+    const int active = roles.key("IsActive", -1);
     const int minimized = roles.key("IsMinimized", -1);
     const int skipTaskbar = roles.key("SkipTaskbar", -1);
     const int protectedWindow = roles.key("IsExcludedFromCapture", -1);
@@ -70,6 +71,7 @@ inline QJsonArray desktopPreviewWindows(const QAbstractItemModel &model, const Q
         ordered.append({index.data(z).toInt(), {
             {QStringLiteral("desktops"), ids}, {QStringLiteral("pinned"), onAll},
             {QStringLiteral("minimized"), isMinimized},
+            {QStringLiteral("active"), !isMinimized && active >= 0 && index.data(active).toBool()},
             {QStringLiteral("title"), title},
             {QStringLiteral("appId"), appId},
             {QStringLiteral("winId"), winId},

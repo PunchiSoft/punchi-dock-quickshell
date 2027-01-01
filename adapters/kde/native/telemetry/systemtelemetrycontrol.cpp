@@ -178,12 +178,17 @@ bool SystemTelemetryControl::sampleNvidiaNvml(double &percentOut, double &tempCO
 
 void SystemTelemetryControl::sample()
 {
+    if (!m_clock.isValid())
+        m_clock.start();
+    double cpuReading = -1.0;
     const TelemetryCpuSample cpuSample = TelemetryParser::parseProcStatSample(
         readProcBounded(QStringLiteral("/proc/stat")));
     if (m_previousCpu.valid && cpuSample.valid) {
         const double pct = TelemetryParser::computeCpuPercent(m_previousCpu, cpuSample);
-        if (pct >= 0.0)
+        if (pct >= 0.0) {
+            cpuReading = pct;
             m_cpuPercent = pct;
+        }
     }
     if (cpuSample.valid)
         m_previousCpu = cpuSample;
@@ -197,6 +202,7 @@ void SystemTelemetryControl::sample()
     }
 
     const QStorageInfo rootFs = QStorageInfo::root();
+    double diskReading = -1.0;
     if (rootFs.isValid() && rootFs.isReady() && rootFs.bytesTotal() > 0) {
         const qint64 total = rootFs.bytesTotal();
         const qint64 avail = std::clamp<qint64>(rootFs.bytesAvailable(), 0, total);
@@ -205,6 +211,7 @@ void SystemTelemetryControl::sample()
         m_rootDiskUsedGiB = static_cast<double>(used) / kGiB;
         m_rootDiskPercent = std::clamp((static_cast<double>(used) / static_cast<double>(total)) * 100.0,
                                        0.0, 100.0);
+        diskReading = m_rootDiskPercent;
     }
 
     const TelemetryHwmonTemps temps = TelemetryParser::readHwmonTemperatures();
@@ -229,6 +236,8 @@ void SystemTelemetryControl::sample()
     m_gpuAvailable = m_gpuPercent >= 0.0 || m_gpuTemperatureC >= 0.0;
     m_loadAverageText = TelemetryParser::formatLoadAverage(
         readProcBounded(QStringLiteral("/proc/loadavg")));
+    m_history.append(m_clock.elapsed(), cpuReading, mem.valid ? m_memoryPercent : -1.0, m_gpuPercent,
+                     m_cpuTemperatureC, m_gpuTemperatureC, diskReading);
     m_available = mem.valid || m_rootDiskPercent >= 0.0 || m_cpuPercent >= 0.0;
     emit updated();
 }

@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../config/PunchiAudioEqualizerPolicy.js" as EqPolicy
 
-// Compact collapsible 6-band playback equalizer for Clock Balloon -> Media.
+// Compact 6-band playback equalizer for Clock Balloon -> Media.
 // Supports 4 configurable slider color styles (plasma, gradient, level, custom),
 // center-zero bipolar tracks, wheel +/-0.5 dB steps, double/middle-click reset,
 // and honest auto-bypass status banners for unsupported output modes.
@@ -18,6 +18,11 @@ PunchiTopBarSection {
     property var equalizer: null
     property var audio: null
     property bool reducedMotion: false
+    // Keep the compact height independent of the allocated height. Only the
+    // tracks share spare space, so playback and preset controls stay put.
+    readonly property int minimumTrackHeight: 84
+    readonly property int eqTrackHeight: Math.max(minimumTrackHeight,
+        Math.floor(tracks.height - tracks.captionSpace))
 
     readonly property bool audioReady: !!(root.audio && root.audio.ready)
     readonly property int audioMaxPercent: root.audioReady
@@ -34,8 +39,8 @@ PunchiTopBarSection {
 
     readonly property bool eqAvailable: !!(root.equalizer && root.equalizer.available)
     readonly property bool eqEnabled: !!(root.equalizer && root.equalizer.eqEnabled)
-    readonly property bool eqActive: !!(root.equalizer && root.equalizer.active)
-    readonly property bool bodyVisible: (root.eqEnabled && root.eqAvailable) || root.statusNoticeText.length > 0
+    readonly property bool eqActive: root.eqEnabled && root.eqAvailable && !!root.equalizer.active
+    readonly property bool bodyVisible: root.eqAvailable || root.statusNoticeText.length > 0
     readonly property string unavailableReason: root.equalizer ? String(root.equalizer.unavailableReason || "") : ""
     readonly property string unsupportedModeLabel: root.equalizer ? String(root.equalizer.unsupportedModeLabel || "") : ""
     readonly property string activePreset: root.equalizer ? String(root.equalizer.preset || "flat") : "flat"
@@ -342,6 +347,7 @@ PunchiTopBarSection {
 
         Switch {
             id: powerSwitch
+            Layout.leftMargin: Kirigami.Units.smallSpacing
             objectName: "clockMediaEqPowerSwitch"
             enabled: root.eqAvailable
             checked: root.eqEnabled && root.eqAvailable
@@ -358,9 +364,10 @@ PunchiTopBarSection {
         }
     }
 
-    // Body: visible directly while EQ is ON (or when an inline status notice needs attention).
+    // Keep the saved curve in place while bypassed. Output volume remains independent.
     ColumnLayout {
         id: eqBody
+        Layout.fillHeight: root.eqAvailable
         objectName: "clockMediaEqBody"
         visible: root.bodyVisible
         Layout.fillWidth: true
@@ -484,10 +491,10 @@ PunchiTopBarSection {
         Label {
             id: modeHintLabel
             objectName: "clockMediaEqModeHint"
-            visible: root.eqAvailable && root.eqEnabled && (!root.hasActiveSoundMode
+            visible: root.eqAvailable && (!root.eqEnabled || !root.hasActiveSoundMode
                 || (root.modeApplied && root.intensity > 0))
             Layout.fillWidth: true
-            text: root.modeHintText
+            text: root.eqEnabled ? root.modeHintText : "PunchiSound · " + qsTr("Off")
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
             wrapMode: Text.WordWrap
@@ -530,7 +537,15 @@ PunchiTopBarSection {
         // Left dB scale (+12, +6, 0, -6, -12) paired with full-width horizontal guide lines
         // and 6 evenly distributed vertical bipolar sliders.
         RowLayout {
+            id: tracks
+            objectName: "clockMediaEqTracks"
+            // Reserve the value and unit rows, including the larger mute
+            // button and the two gaps shared by all the vertical controls.
+            readonly property int captionSpace: Math.ceil(valueLabel.implicitHeight)
+                + Math.ceil(Math.max(unitLabel.implicitHeight, 18, Kirigami.Units.iconSizes.small)) + 8
             Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredHeight: root.minimumTrackHeight + captionSpace
             spacing: Kirigami.Units.smallSpacing
 
             ColumnLayout {
@@ -538,6 +553,7 @@ PunchiTopBarSection {
                 spacing: 4
 
                 Label {
+                    id: valueLabel
                     text: "dB"
                     font: Kirigami.Theme.smallFont
                     color: Qt.alpha(Kirigami.Theme.disabledTextColor, 0.75)
@@ -548,7 +564,7 @@ PunchiTopBarSection {
                 Item {
                     id: dbScaleTrack
                     implicitWidth: 28
-                    implicitHeight: 108
+                    implicitHeight: root.eqTrackHeight
 
                     Repeater {
                         model: [
@@ -574,6 +590,7 @@ PunchiTopBarSection {
                 }
 
                 Label {
+                    id: unitLabel
                     text: "Hz"
                     font: Kirigami.Theme.smallFont
                     color: Qt.alpha(Kirigami.Theme.disabledTextColor, 0.65)
@@ -585,6 +602,7 @@ PunchiTopBarSection {
             // Full-width 6-band grid with pro-audio response curve & reference grid behind sliders
             Item {
                 id: bandsPlotArea
+                Layout.alignment: Qt.AlignTop
                 Layout.fillWidth: true
                 implicitHeight: bandsRow.implicitHeight
 
@@ -605,6 +623,8 @@ PunchiTopBarSection {
 
                 PunchiTopBarEqBands {
                     id: bandsRow
+                    reducedMotion: root.reducedMotion
+                    trackHeight: root.eqTrackHeight
                     activeGains: root.activeGains
                     equalizer: root.equalizer
                     colorMode: root.colorMode
@@ -624,6 +644,7 @@ PunchiTopBarSection {
             }
 
             PunchiTopBarEqIntensity {
+                trackHeight: root.eqTrackHeight
                 equalizer: root.equalizer
                 activeMode: root.hasActiveSoundMode
                 controlsEnabled: root.eqAvailable && root.eqEnabled && root.soundModeAvailable
@@ -641,6 +662,7 @@ PunchiTopBarSection {
             }
 
             PunchiTopBarEqVolume {
+                trackHeight: root.eqTrackHeight
                 audio: root.audio
                 volumeAccentColor: root.volumeAccentColor
             }
@@ -665,7 +687,8 @@ PunchiTopBarSection {
             Label {
                 objectName: "clockMediaEqOutputLabel"
                 Layout.fillWidth: true
-                text: qsTr("Applies to %1. Switching the media player does not change the audio output.")
+                text: !root.eqEnabled || !root.eqAvailable ? root.outputName
+                    : qsTr("Applies to %1. Switching the media player does not change the audio output.")
                     .arg(root.outputName)
                 font: Kirigami.Theme.smallFont
                 color: Kirigami.Theme.disabledTextColor

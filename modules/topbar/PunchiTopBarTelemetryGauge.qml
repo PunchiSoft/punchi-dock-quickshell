@@ -4,12 +4,24 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Shapes
+import "../../components"
+import "../../config/PunchiMotion.js" as PunchiMotion
 import org.kde.kirigami as Kirigami
 
 // 270-degree radial telemetry gauge built with QtQuick.Shapes PathAngleArc
 // and SpringAnimation (instant settle when reducedMotion is enabled).
 Item {
     id: root
+    property string alertDescription: ""
+    Accessible.role: Accessible.Indicator
+    Accessible.ignored: selectable || !alertDescription.length
+    Accessible.name: alertDescription
+    property int severity: 0
+    property color alertColor: "transparent"
+    property real alertPulse: 0
+    property bool selectable: false
+    property bool selected: false
+    signal activated()
     property string title: ""
     property real value: -1
     property string subtitle: ""
@@ -50,6 +62,21 @@ Item {
         epsilon: 0.25
     }
 
+    Rectangle {
+        anchors.fill: parent
+        radius: Kirigami.Units.cornerRadius
+        color: Qt.alpha(root.alertColor, root.severity ? 0.12 + root.alertPulse * 0.09 : 0)
+        border.color: Qt.alpha(root.alertColor, root.severity ? 0.35 : 0)
+        Behavior on color {
+            enabled: root.visible && root.severity !== 3 && !root.reducedMotion && Kirigami.Units.longDuration > 0
+            ColorAnimation {
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: PunchiMotion.ease
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: Math.round(Kirigami.Units.smallSpacing * 0.6)
@@ -86,7 +113,7 @@ Item {
                 ShapePath {
                     fillColor: "transparent"
                     strokeColor: root.hasReading
-                        ? root.accentColor
+                        ? (root.severity ? root.alertColor : root.accentColor)
                         : Qt.alpha(Kirigami.Theme.disabledTextColor, 0.3)
                     strokeWidth: gaugeShape.strokeWidth
                     capStyle: ShapePath.RoundCap
@@ -125,12 +152,52 @@ Item {
         Label {
             visible: root.subtitle.length > 0
             text: root.subtitle
-            font: Kirigami.Theme.smallFont
-            color: Kirigami.Theme.disabledTextColor
+            font.weight: root.severity ? Font.DemiBold : Font.Normal
+            font.family: Kirigami.Theme.smallFont.family
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+            color: root.severity ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             Layout.fillWidth: true
             textFormat: Text.PlainText
+        }
+    }
+
+    HoverHandler {
+        id: alertHover
+        enabled: !root.selectable && root.alertDescription.length > 0
+        blocking: false
+    }
+    PunchiBalloonTooltip {
+        id: gaugeTip
+        objectName: root.objectName + "Tooltip"
+        targetItem: root
+        preferredEdge: "bottom"
+        visible: root.visible && (root.selectable ? selector.hovered : alertHover.enabled && alertHover.hovered)
+        textFormat: Text.PlainText
+        text: {
+            if (!root.selectable) return root.alertDescription
+            const action = root.selected ? qsTr("Click to show all curves again.") : qsTr("Click to show only this curve.")
+            return root.alertDescription.length ? root.alertDescription + "\n" + action : action
+        }
+    }
+    ToolButton {
+        id: selector
+        objectName: root.objectName + "Selector"
+        anchors.fill: parent
+        visible: root.selectable
+        checkable: true
+        checked: root.selected
+        Accessible.name: root.title + " " + Math.round(root.clampedValue) + "%"
+        hoverEnabled: true
+        Accessible.description: gaugeTip.text
+        onClicked: root.activated()
+        PunchiPointerCursor {}
+        background: Rectangle {
+            radius: Kirigami.Units.cornerRadius
+            color: Qt.alpha(root.accentColor, selector.down ? 0.18 : selector.hovered || root.selected ? 0.09 : 0)
+            border.width: selector.visualFocus || root.selected ? 2 : 0
+            border.color: selector.visualFocus ? Kirigami.Theme.highlightColor : root.accentColor
         }
     }
 }

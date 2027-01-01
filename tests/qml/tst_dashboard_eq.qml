@@ -169,6 +169,53 @@ TestCase {
         compare(s.topBarMediaEqProfiles["output.0"].gains[2], 4)
     }
 
+    Component {
+        id: balloonFixture
+        PunchiTopBarClockBalloon {
+            width: 700
+            height: implicitHeight
+            reducedMotion: true
+            mediaLayout: "sideArtwork"
+        }
+    }
+
+    function test_equalizerSwitchKeepsDashboardFrame() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.topBarClockMediaEqualizerEnabled = true
+        const service = createTemporaryObject(serviceFixture, test, {
+            provider: createTemporaryObject(fakeEqProviderFixture, test),
+            audioProvider: createTemporaryObject(fakeAudioProviderFixture, test),
+            settings: settings
+        })
+        const balloon = createTemporaryObject(balloonFixture, test, { equalizer: service })
+        verify(waitForRendering(balloon))
+        const frame = balloon.height
+        balloon.currentTab = 2
+        const scroll = findChild(balloon, "clockMediaScroll")
+        verify(waitForRendering(scroll))
+        const bypassHeight = scroll.contentHeight
+        const tracks = findChild(balloon, "clockMediaEqTracks")
+        const position = tracks.mapToItem(balloon, 0, 0)
+        verify(tracks.visible && tracks.height > 0)
+        service.setEnabled(true)
+        verify(waitForRendering(scroll))
+        compare(scroll.contentHeight, bypassHeight)
+        compare(tracks.mapToItem(balloon, 0, 0), position)
+        const lastCard = findChild(balloon, "clockMediaEqualizerSection")
+        tryVerify(() => scroll.contentHeight >= scroll.height - 1
+            && Math.abs(lastCard.mapToItem(scroll, 0, lastCard.height).y - scroll.contentHeight) <= 1)
+        const band = findChild(balloon, "clockMediaEqBandSlider-0")
+        const intensity = findChild(balloon, "clockMediaEqIntensitySlider")
+        tryVerify(() => band.height > 0 && band.height === intensity.height)
+        compare(balloon.height, frame)
+        compare(scroll.interactive, scroll.contentHeight > scroll.height + 1)
+        service.setEnabled(false)
+        verify(waitForRendering(scroll))
+        compare(scroll.contentHeight, bypassHeight)
+        compare(tracks.mapToItem(balloon, 0, 0), position)
+        compare(balloon.height, frame)
+    }
+
     function test_mediaEqUiControlsAndFourColorModes() {
         const s = createTemporaryObject(settingsFixture, test)
         const prov = createTemporaryObject(fakeEqProviderFixture, test)
@@ -183,8 +230,10 @@ TestCase {
         const body = findChild(ui, "clockMediaEqBody")
         verify(powerSw !== null && body !== null)
 
-        // Starts compact while OFF; toggling power switch ON shows body directly in 1 click, OFF hides it.
-        compare(body.visible, false)
+        // The saved profile remains readable before the first activation.
+        compare(body.visible, true)
+        verify(!findChild(ui, "clockMediaEqBandSlider-0").enabled)
+        verify(!findChild(ui, "clockMediaEqPresetCombo").enabled)
         powerSw.checked = true
         powerSw.toggled()
         compare(svc.eqEnabled, true)
@@ -196,6 +245,26 @@ TestCase {
         verify(s0 !== null && s5 !== null)
         wait(20)
         verify(s5.mapToItem(ui, 0, 0).x > ui.width * 0.65)
+
+        // Page scrolling must not change a band until it has explicit focus.
+        verify(!s0.activeFocus)
+        mouseWheel(s0, 10, 20, 0, 120)
+        compare(svc.gains[0], 0)
+        s0.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Up)
+        compare(svc.gains[0], 0.5)
+        mouseWheel(s0, 10, 20, 0, 120)
+        compare(svc.gains[0], 1)
+        mouseClick(s0, 10, 20, Qt.MiddleButton)
+        compare(svc.gains[0], 0)
+
+        svc.setBandGain(0, 3)
+        const taps = touchEvent(s0)
+        taps.press(0, s0, 10, 20).commit()
+        taps.release(0, s0, 10, 20).commit()
+        taps.press(0, s0, 10, 20).commit()
+        taps.release(0, s0, 10, 20).commit()
+        tryVerify(() => svc.gains[0] === 0)
 
         // Output volume column (with 150% KDE boost color shift + mute toggle).
         const fakeAudioCtrl = createTemporaryQmlObject(
@@ -238,11 +307,27 @@ TestCase {
         compare(svc.preset, "flat")
         compare(svc.gains, [0, 0, 0, 0, 0, 0])
 
-        // Toggling power switch OFF disables and collapses cleanly.
+        // Bypass locks only the EQ and keeps the output controls usable.
+        svc.setPreset("powerful")
         powerSw.checked = false
         powerSw.toggled()
         compare(svc.eqEnabled, false)
-        compare(body.visible, false)
+        verify(body.visible && s0.visible && !s0.enabled && !s5.enabled)
+        verify(!resetBtn.enabled && !findChild(ui, "clockMediaEqModeSwitch").enabled)
+        verify(!findChild(ui, "clockMediaEqCurveCanvas").activeSnapshot)
+        verify(!preamp.visible && !prov.enabled)
+        verify(volSlider.enabled && muteBtn.enabled)
+        mouseClick(s0, 10, 20)
+        mouseClick(s0, 10, 20, Qt.MiddleButton)
+        mouseWheel(s0, 10, 20, 0, 120)
+        compare(s0.value, 5)
+        compare(svc.preset, "powerful")
+        verify(!svc.eqEnabled && !prov.enabled)
+        mouseClick(muteBtn)
+        verify(!fakeAudioCtrl.muted)
+        mouseClick(powerSw)
+        verify(svc.eqEnabled && prov.enabled && s0.enabled)
+        compare(svc.gains[0], 5)
     }
 
     function test_settingsCardOptInColorModesAndVmDisabled() {
@@ -303,6 +388,9 @@ TestCase {
         const preampTip = findChild(ui, "clockMediaEqPreampTooltip")
         verify(statusLabel !== null && outputLabel !== null && preampTip !== null)
 
+        // With processing off only identify the output.
+        compare(outputLabel.text, "WH-1000XM5 (A2DP)")
+        svc.setEnabled(true)
         // Approved output scope caption and preamp tooltip.
         compare(outputLabel.text,
             "Applies to WH-1000XM5 (A2DP). Switching the media player does not change the audio output.")

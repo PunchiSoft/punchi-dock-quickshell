@@ -17,6 +17,7 @@ ColumnLayout {
     property bool activeMode: false
     property bool controlsEnabled: false
     property int intensity: 50
+    property int trackHeight: 84
 
     readonly property bool interactive: root.controlsEnabled && root.activeMode
     readonly property color accentColor: root.interactive
@@ -42,7 +43,7 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         orientation: Qt.Vertical
         implicitWidth: 28
-        implicitHeight: 108
+        implicitHeight: root.trackHeight
         from: 0
         to: 100
         stepSize: 1
@@ -81,7 +82,7 @@ ColumnLayout {
 
         background: Item {
             implicitWidth: 28
-            implicitHeight: 108
+            implicitHeight: root.trackHeight
 
             readonly property real fillRatio: root.activeMode
                 ? Math.max(0.0, Math.min(1.0, intensitySlider.value / 100.0)) : 0.0
@@ -129,6 +130,12 @@ ColumnLayout {
         implicitHeight: Kirigami.Units.iconSizes.small
         isMask: true
         color: root.accentColor
+        HoverHandler { id: intensityIconHover }
+        PunchiBalloonTooltip {
+            targetItem: parent
+            text: intensitySlider.Accessible.name + " · " + intensitySlider.Accessible.description
+            visible: intensityIconHover.hovered
+        }
         Accessible.ignored: true
     }
 }

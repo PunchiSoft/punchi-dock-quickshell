@@ -7060,6 +7060,14 @@
             <source>—</source>
             <translation>—</translation>
         </message>
+        <message>
+            <source>Click to show only this curve.</source>
+            <translation>Klicken Sie, um nur diese Kurve anzuzeigen.</translation>
+        </message>
+        <message>
+            <source>Click to show all curves again.</source>
+            <translation>Klicken Sie, um wieder alle Kurven anzuzeigen.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarThemeControl</name>
@@ -8508,6 +8516,139 @@
         <message>
             <source>Listening precautions: Lower the volume before switching outputs. Excessive volume can damage your hearing or speakers. Digital peak control cannot guarantee safe listening levels.</source>
             <translation>Hörschutzhinweise: Verringere die Lautstärke vor dem Wechseln des Ausgabegeräts. Zu hohe Lautstärke kann Gehör oder Lautsprecher schädigen. Digitale Spitzenbegrenzung garantiert keinen sicheren Hörpegel.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarTelemetryHistory</name>
+        <message>
+            <source>Recent activity</source>
+            <translation>Letzte Aktivität</translation>
+        </message>
+        <message>
+            <source>Last 60 seconds</source>
+            <translation>Letzte 60 Sekunden</translation>
+        </message>
+        <message>
+            <source>%1 s ago</source>
+            <translation>Vor %1 s</translation>
+        </message>
+        <message>
+            <source>%1: %2%</source>
+            <translation>%1: %2 %</translation>
+        </message>
+        <message>
+            <source>No data for this time. Hover over the curves to see the readings.</source>
+            <translation>Keine Daten für diesen Zeitpunkt. Bewegen Sie den Mauszeiger über die Kurven, um die Werte zu sehen.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiPerformanceAlertSettings</name>
+        <message>
+            <source>Recommended (%1)</source>
+            <translation>Empfohlen (%1)</translation>
+        </message>
+        <message>
+            <source>Performance alerts</source>
+            <translation>Leistungswarnungen</translation>
+        </message>
+        <message>
+            <source>Animate critical alerts</source>
+            <translation>Kritische Warnungen animieren</translation>
+        </message>
+        <message>
+            <source>Alert thresholds</source>
+            <translation>Warngrenzen</translation>
+        </message>
+        <message>
+            <source>CPU temperature</source>
+            <translation>CPU-Temperatur</translation>
+        </message>
+        <message>
+            <source>GPU temperature</source>
+            <translation>GPU-Temperatur</translation>
+        </message>
+        <message>
+            <source>RAM usage</source>
+            <translation>RAM-Belegung</translation>
+        </message>
+        <message>
+            <source>Disk usage (/)</source>
+            <translation>Speicherplatzbelegung (/)</translation>
+        </message>
+        <message>
+            <source>Default</source>
+            <translation>Standard</translation>
+        </message>
+        <message>
+            <source>Custom</source>
+            <translation>Benutzerdefiniert</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Aus</translation>
+        </message>
+        <message>
+            <source>Attention</source>
+            <translation>Hinweis</translation>
+        </message>
+        <message>
+            <source>Warning</source>
+            <translation>Warnung</translation>
+        </message>
+        <message>
+            <source>Critical</source>
+            <translation>Kritisch</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiPerformanceAlertState</name>
+        <message>
+            <source>CPU temperature</source>
+            <translation>CPU-Temperatur</translation>
+        </message>
+        <message>
+            <source>GPU temperature</source>
+            <translation>GPU-Temperatur</translation>
+        </message>
+        <message>
+            <source>Attention</source>
+            <translation>Hinweis</translation>
+        </message>
+        <message>
+            <source>Warning</source>
+            <translation>Warnung</translation>
+        </message>
+        <message>
+            <source>Critical</source>
+            <translation>Kritisch</translation>
+        </message>
+        <message>
+            <source>RAM</source>
+            <translation>RAM</translation>
+        </message>
+        <message>
+            <source>Disk /</source>
+            <translation>Laufwerk /</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>%1% of space used. Alert threshold: %2%.</source>
+            <translation>%1 % des Speicherplatzes belegt. Warnschwelle: %2 %.</translation>
+        </message>
+        <message>
+            <source>%1 GiB available.</source>
+            <translation>%1 GiB verfügbar.</translation>
+        </message>
+        <message>
+            <source>%1% of memory in use. Alert threshold: %2%.</source>
+            <translation>%1 % des Arbeitsspeichers belegt. Warnschwelle: %2 %.</translation>
+        </message>
+        <message>
+            <source>Temperature: %1 °C. Alert threshold: %2 °C.</source>
+            <translation>Temperatur: %1 °C. Warnschwelle: %2 °C.</translation>
         </message>
     </context>
 </TS>
