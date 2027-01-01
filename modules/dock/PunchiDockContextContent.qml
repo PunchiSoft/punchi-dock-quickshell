@@ -361,9 +361,16 @@ Item {
             objectName: "backToItemMenuAction"
             Layout.fillWidth: true
             visible: root.openItemSubmenu.length > 0
-            text: qsTr("Back to menu")
+            text: root.openItemSubmenu === "sort" ? qsTr("Sort by")
+                : root.openItemSubmenu === "view"
+                    ? (root.recentContainer ? qsTr("Container view") : qsTr("Folder view"))
+                : qsTr("Back to menu")
             icon.name: "go-previous"
             onClicked: root.hideItemSubmenu()
+        }
+        MenuSeparator {
+            Layout.fillWidth: true
+            visible: root.openItemSubmenu.length > 0
         }
         Repeater {
             model: [
@@ -371,7 +378,7 @@ Item {
                 {mode: "size", label: qsTr("Size"), icon: "view-sort-descending"},
                 {mode: "modified", label: qsTr("Date Modified"), icon: "document-open-recent"},
                 {mode: "created", label: qsTr("Date Created"), icon: "document-new"},
-                {mode: "kind", label: qsTr("Type"), icon: "application-x-executable"}
+                {mode: "kind", label: qsTr("Type"), icon: "view-group-symbolic"}
             ]
             delegate: PunchiDockContextAction {
                 pointerEmphasis: root.pointerEmphasis

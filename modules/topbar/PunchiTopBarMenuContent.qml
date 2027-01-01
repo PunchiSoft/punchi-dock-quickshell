@@ -49,9 +49,18 @@ ColumnLayout {
         : root.updateSecurityCount > 0
             ? qsTr("%1 updates, including security updates").arg(root.updateCount > 99 ? "99+" : root.updateCount)
             : qsTr("%1 updates").arg(root.updateCount > 99 ? "99+" : root.updateCount)
+    function focusRecentEntry(): void {
+        if (!root.lateralRecent) {
+            if (recentBack) recentBack.forceActiveFocus(Qt.PopupFocusReason)
+            return
+        }
+        const firstEntry = recentEntries.count > 0 ? recentEntries.itemAt(0) : null
+        if (firstEntry) firstEntry.forceActiveFocus(Qt.PopupFocusReason)
+        else recentFlick.forceActiveFocus(Qt.PopupFocusReason)
+    }
     function focusFirst(): void {
         if (root.recentOpen) {
-            if (recentBack) recentBack.forceActiveFocus(Qt.PopupFocusReason)
+            root.focusRecentEntry()
         } else {
             aboutRow.forceActiveFocus(Qt.PopupFocusReason)
         }
@@ -60,7 +69,7 @@ ColumnLayout {
         if (root.recent && typeof root.recent.refreshAvailability === "function")
             root.recent.refreshAvailability()
         root.recentOpen = true
-        Qt.callLater(function() { if (root.visible && root.recentOpen) recentBack.forceActiveFocus(Qt.PopupFocusReason) })
+        Qt.callLater(function() { if (root.visible && root.recentOpen) root.focusRecentEntry() })
     }
     function closeRecent(): void {
         root.recentOpen = false
@@ -282,8 +291,9 @@ ColumnLayout {
             readonly property real visibleFileHeight: recentEntries.firstRowHeight * 8
             height: Math.min(contentHeight,
                 root.maximumHeight > 0 ? root.maximumHeight : contentHeight,
-                visibleFileHeight > 0 ? visibleFileHeight + recentBack.height
-                    + recentSeparator.height + root.menuInset * 2 : contentHeight)
+                visibleFileHeight > 0 ? visibleFileHeight
+                    + (!root.lateralRecent ? recentBack.height + recentSeparator.height : 0)
+                    + root.menuInset * 2 : contentHeight)
             contentWidth: width
             contentHeight: recentRows.implicitHeight + root.menuInset * 2
             visible: root.recentOpen
@@ -308,13 +318,14 @@ ColumnLayout {
         ItemDelegate {
             id: recentBack
             objectName: "topBarRecentBack"
+            visible: !root.lateralRecent
             Layout.fillWidth: true
             text: qsTr("Back to menu")
             icon.name: "go-previous"
             Accessible.name: text
             onClicked: root.closeRecent()
         }
-        MenuSeparator { id: recentSeparator; Layout.fillWidth: true }
+        MenuSeparator { id: recentSeparator; visible: !root.lateralRecent; Layout.fillWidth: true }
         Repeater {
             id: recentEntries
             readonly property real firstRowHeight: count > 0 && itemAt(0) ? itemAt(0).height : 0
