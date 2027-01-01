@@ -7,6 +7,18 @@ This is a manual procedure with a fixed query set. It is not wired into CTest:
 activation depends on the agent client, its model, and the session, so a
 deterministic assertion would be a false guarantee.
 
+## Code editing scope
+
+Check the behavior required by AGENTS.md independently of skill loading.
+Use a fresh session for each case and record the observed behavior.
+
+| Request | Expected behavior |
+| --- | --- |
+| Fix the volume label clipping in QML. | Inspect the relevant layout, fix and verify it without a new prototype. |
+| Fix the C++ audio adapter after a port change. | Trace the audio route and verify the native change without a UI prototype. |
+| Redesign the output selector for first-time users. | Use qml-ui-creation and review a standalone interactive preview before integration. |
+| Explain why this shortcut is unavailable. | Explain the evidence without starting implementation. |
+
 ## Procedure
 
 1. Start a fresh chat in the repository with the skill set enabled.
@@ -44,6 +56,8 @@ Should trigger:
 | 29 | "hacé que la fila se transforme en la tarjeta al abrirla" | `animations` | describes a transformation, not a technique |
 
 | 31 | "que el hover tenga un rebote suave" | `animations` | hover bounce now belongs to the consolidated implementation owner |
+| 33 | "Make a working mockup so I can compare both window switchers before we plan the change." | `qml-ui-creation` | interactive comparison before implementation |
+| 34 | "Redesign the settings page so I can choose a window layout visually." | `qml-ui-creation` | major UI change without naming a prototype |
 
 Should not trigger, near misses:
 
@@ -64,6 +78,7 @@ Should not trigger, near misses:
 | 27 | "renombrá `gridUnit` a `spacing` en todo el repo" | `screen-geometry` | mechanical refactor, no layout calculation |
 | 30 | "¿cómo funciona un morph target en Qt Quick 3D?" | `animations` | 3D blend shapes, not a 2D surface transition |
 | 32 | "revisa solo la ortografía del README" | `animations` | prose does not trigger motion implementation |
+| 35 | "Explain what a QML prototype is." | `qml-ui-creation` | asks for a definition only |
 
 ## Recording
 

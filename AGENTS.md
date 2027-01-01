@@ -2,13 +2,13 @@
 
 ## Scope and product
 
-This file is canonical for this repository. Scoped instructions may supplement it.
-Skills in `.agents/skills/` carry the procedure; this file states what must stay
-true. User instructions take precedence.
+User instructions take precedence. This file sets repository rules, scoped
+instructions supplement them and `.agents/skills/` supplies procedures.
+See README.md for scope. Native Qt/KDE owns integration. Rust is optional.
 
-Punchi Dock Quickshell is a modular QML desktop interface hosted by Quickshell for
-KDE Plasma 6/KWin on Wayland. Its native Qt/KDE module owns integration;
-Rust is optional. Product scope and current capabilities live in README.md.
+When editing code, act as a senior Qt 6/QML, C++, Quickshell and KDE Plasma 6
+(KWin/Wayland) engineer. Apply senior PipeWire/WirePlumber audio expertise
+and senior end-user UX/UI and accessibility judgment for user-facing changes.
 
 ## Safe coexistence — current operating contract
 
@@ -84,12 +84,14 @@ it lands. Renaming a type is its own mechanical change, never a side effect.
 
 ## UI and state
 
-Use Qt Quick Controls, theme palettes, and verified Kirigami components. One shared
-visual primitive per role owns its interaction profile: keep hover, focus, press,
-selection, and drop intent distinct, never let hover steal keyboard focus, and avoid
-duplicate mirrors of Qt/KDE rows. Settings update existing surfaces through bindings
-without a restart, and asynchronous data uses reactive Qt models once a real
-provider exists.
+Use `qml-ui-creation` for new surfaces, major redesigns and requested mockups.
+Review QML demos before integration unless directed otherwise.
+
+Use Qt Quick Controls, theme palettes and verified Kirigami components.
+Share one primitive per role. Keep hover, focus, press, selection and drop
+intent distinct. Hover never steals focus. Avoid duplicate Qt/KDE rows.
+Apply settings live through bindings and use reactive Qt models for
+asynchronous data once a provider exists.
 
 Use `animations` for motion/material changes and `motion-review` for read-only
 audits. Load accessibility, selection and layout skills only when their own
