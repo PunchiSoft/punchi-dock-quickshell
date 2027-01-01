@@ -61,7 +61,15 @@ PunchiTopBarSection {
     readonly property var activeGains: root.equalizer && Array.isArray(root.equalizer.gains)
         ? root.equalizer.gains : EqPolicy.flatGains()
     readonly property real preampDb: root.equalizer ? Number(root.equalizer.preampDb || 0) : 0
+    readonly property bool compactHeaderStatus: root.width > 0 && root.width < 460
+    readonly property bool showPreampStatus: root.eqActive && root.equalizer
+        && (root.equalizer.headroomVerified || root.modeApplied)
     readonly property string outputName: root.equalizer ? String(root.equalizer.targetDescription || "") : ""
+    function formatSignedDb(value: real): string {
+        const rounded = Math.round(Number(value) * 10) / 10
+        const absText = Math.abs(rounded).toLocaleString(Qt.locale(), "f", 1)
+        return rounded < 0 ? "\u2212" + absText : absText
+    }
     readonly property string colorMode: root.equalizer ? String(root.equalizer.colorMode || "gradient") : "gradient"
     readonly property color customColor: root.equalizer && EqPolicy.validHexColor(root.equalizer.customColor)
         ? root.equalizer.customColor : Kirigami.Theme.highlightColor
@@ -218,6 +226,120 @@ PunchiTopBarSection {
 
         Item { Layout.fillWidth: true }
 
+        // Unified DSP protection pill: pairs live-verified limiter shield with
+        // static preamp headroom compensation in one calm green header status
+        // chip. Keeps the live limiter label/row strictly for verified sound
+        // modes, while EQ-only headroom keeps its own honest label + shield.
+        Rectangle {
+            id: headerDspPill
+            objectName: "clockMediaEqHeaderStatusPill"
+            visible: root.modeApplied || root.showPreampStatus
+            radius: height / 2
+            color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.12)
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.28)
+            implicitWidth: headerDspRow.implicitWidth + Kirigami.Units.smallSpacing * 2.5
+            implicitHeight: Math.max(22, headerDspRow.implicitHeight + 4)
+
+            RowLayout {
+                id: headerDspRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                RowLayout {
+                    id: limiterShield
+                    objectName: "clockMediaEqLimiterShield"
+                    visible: root.modeApplied
+                    spacing: 4
+                    HoverHandler { id: shieldHover; blocking: false }
+                    PunchiBalloonTooltip {
+                        id: shieldTip
+                        objectName: "clockMediaEqLimiterTooltip"
+                        targetItem: limiterShield
+                        preferredEdge: "top"
+                        text: qsTr("Automatically adjusts audio levels to reduce distortion while preserving clarity.")
+                        visible: limiterShield.visible && shieldHover.hovered
+                    }
+
+                    Kirigami.Icon {
+                        source: "security-high-symbolic"
+                        fallback: "emblem-checked"
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        isMask: true
+                        color: Kirigami.Theme.positiveTextColor
+                        Accessible.ignored: true
+                    }
+
+                    Label {
+                        id: reductionLabel
+                        objectName: "clockMediaEqReduction"
+                        visible: !root.compactHeaderStatus
+                        Accessible.description: shieldTip.text
+                        readonly property real reduction: root.modeApplied ? Number(root.equalizer.reductionDb || 0) : 0
+                        readonly property string idleText: qsTr("Smart anti-clipping")
+                        readonly property string reductionText: qsTr("Anti-clipping · −%1 dB")
+                        readonly property real reservedWidth: Math.ceil(Math.max(
+                            idleMetrics.advanceWidth, activeMetrics.advanceWidth))
+                        Layout.preferredWidth: reductionLabel.reservedWidth
+                        Layout.minimumWidth: reductionLabel.reservedWidth
+                        Layout.maximumWidth: reductionLabel.reservedWidth
+                        horizontalAlignment: Text.AlignRight
+                        text: reduction > 0 ? reductionText.arg(reduction.toLocaleString(Qt.locale(), "f", 1)) : idleText
+                        TextMetrics { id: idleMetrics; font: reductionLabel.font; text: reductionLabel.idleText }
+                        TextMetrics { id: activeMetrics; font: reductionLabel.font; text: reductionLabel.reductionText.arg("88.8") }
+                        font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.positiveTextColor
+                        textFormat: Text.PlainText
+                    }
+                }
+
+                Rectangle {
+                    visible: limiterShield.visible && preampReadout.visible
+                    implicitWidth: 3
+                    implicitHeight: 3
+                    radius: 1.5
+                    color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.55)
+                    Accessible.ignored: true
+                }
+
+                Kirigami.Icon {
+                    objectName: "clockMediaEqPreampShieldIcon"
+                    visible: !root.modeApplied && root.showPreampStatus
+                    source: "security-high-symbolic"
+                    fallback: "emblem-checked"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    isMask: true
+                    color: Kirigami.Theme.positiveTextColor
+                    Accessible.ignored: true
+                }
+
+                Label {
+                    id: preampReadout
+                    objectName: "clockMediaEqPreampReadout"
+                    visible: root.showPreampStatus
+                    readonly property string formattedDb: root.formatSignedDb(root.preampDb)
+                    text: root.modeApplied
+                        ? qsTr("%1 dB").arg(formattedDb)
+                        : qsTr("Auto adjustment %1 dB").arg(formattedDb)
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    font.features: ({ "tnum": 1 })
+                    color: Kirigami.Theme.positiveTextColor
+                    textFormat: Text.PlainText
+                    HoverHandler { id: preampHover; blocking: false }
+                    PunchiBalloonTooltip {
+                        objectName: "clockMediaEqPreampTooltip"
+                        targetItem: preampReadout
+                        preferredEdge: "top"
+                        text: qsTr("Automatically lowers the overall level slightly to prevent distortion when boosting frequencies.")
+                        visible: preampReadout.visible && preampHover.hovered
+                    }
+                }
+            }
+        }
+
         Switch {
             id: powerSwitch
             objectName: "clockMediaEqPowerSwitch"
@@ -359,42 +481,21 @@ PunchiTopBarSection {
             }
         }
 
-        RowLayout {
+        Label {
+            id: modeHintLabel
+            objectName: "clockMediaEqModeHint"
+            visible: root.eqAvailable && root.eqEnabled && (!root.hasActiveSoundMode
+                || (root.modeApplied && root.intensity > 0))
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            Label {
-                id: modeHintLabel
-                objectName: "clockMediaEqModeHint"
-                visible: root.eqAvailable && root.eqEnabled && (!root.hasActiveSoundMode
-                    || (root.modeApplied && root.intensity > 0))
-                Layout.fillWidth: true
-                text: root.modeHintText
-                font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                Accessible.role: Accessible.StaticText
-                Accessible.name: text
-            }
-
-            Label {
-                id: preampReadout
-                objectName: "clockMediaEqPreampReadout"
-                visible: root.eqActive && (root.equalizer.headroomVerified || root.modeApplied)
-                text: qsTr("Auto adjustment %1 dB").arg(root.preampDb.toFixed(1))
-                font: Kirigami.Theme.smallFont
-                color: Kirigami.Theme.disabledTextColor
-                textFormat: Text.PlainText
-                HoverHandler { id: preampHover; blocking: false }
-                PunchiBalloonTooltip {
-                    objectName: "clockMediaEqPreampTooltip"
-                    targetItem: preampReadout
-                    text: qsTr("Automatically lowers the overall level slightly to prevent distortion when boosting frequencies.")
-                    visible: preampReadout.visible && preampHover.hovered
-                }
-            }
+            text: root.modeHintText
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
         }
 
         // Honest inline fallback notice when a requested mode is unavailable while EQ runs.
@@ -570,50 +671,6 @@ PunchiTopBarSection {
                 color: Kirigami.Theme.disabledTextColor
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
-            }
-
-            // Live-verified limiter indicator: shown ONLY when the true-peak
-            // limiter is actively verified on the running graph (never for EQ-only).
-            RowLayout {
-                id: limiterShield
-                HoverHandler { id: shieldHover; blocking: false }
-                PunchiBalloonTooltip {
-                    id: shieldTip
-                    objectName: "clockMediaEqLimiterTooltip"
-                    targetItem: limiterShield
-                    text: qsTr("Automatically adjusts audio levels to reduce distortion while preserving clarity.")
-                    visible: limiterShield.visible && shieldHover.hovered
-                }
-                objectName: "clockMediaEqLimiterShield"
-                visible: root.modeApplied
-                spacing: 4
-
-                Kirigami.Icon {
-                    source: "security-high-symbolic"
-                    fallback: "emblem-checked"
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    isMask: true
-                    color: Kirigami.Theme.positiveTextColor
-                    Accessible.ignored: true
-                }
-
-                Label {
-                    id: reductionLabel
-                    objectName: "clockMediaEqReduction"
-                    Accessible.description: shieldTip.text
-                    readonly property real reduction: root.modeApplied ? Number(root.equalizer.reductionDb || 0) : 0
-                    readonly property string idleText: qsTr("Smart anti-clipping")
-                    readonly property string reductionText: qsTr("Anti-clipping · −%1 dB")
-                    Layout.preferredWidth: Math.ceil(Math.max(idleMetrics.advanceWidth, activeMetrics.advanceWidth))
-                    horizontalAlignment: Text.AlignRight
-                    text: reduction > 0 ? reductionText.arg(reduction.toLocaleString(Qt.locale(), "f", 1)) : idleText
-                    TextMetrics { id: idleMetrics; font: reductionLabel.font; text: reductionLabel.idleText }
-                    TextMetrics { id: activeMetrics; font: reductionLabel.font; text: reductionLabel.reductionText.arg("88.8") }
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.positiveTextColor
-                    textFormat: Text.PlainText
-                }
             }
         }
     }

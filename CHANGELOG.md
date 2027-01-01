@@ -11,6 +11,14 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Align the PunchiSound preset dropdown popup width (`PunchiTopBarEqPresetCombo`)
+  exactly to its trigger button so the open list matches both edges cleanly.
+- Unify PunchiSound's **Smart anti-clipping** shield and **Auto adjustment**
+  headroom readout into a single compact green protection pill in the equalizer
+  header beside the master switch (keeping the live limiter label strictly for
+  verified sound modes while giving EQ-only headroom its own honest shield icon
+  and locale-formatted `−dB` with tabular digits), freeing full width for the
+  mode description and output device rows.
 - Redesign **Settings → Popups** with a pinned passive 4-variant preview strip
   (`PunchiPopupVariantStrip`) above the scroll viewport, symbolic section and
   slider icons (plus pure-QML `PunchiPopupFanGlyph`), `%` readouts for balloon
