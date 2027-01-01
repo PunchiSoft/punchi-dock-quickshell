@@ -152,9 +152,15 @@ TestCase {
         media.width = 520
         compare(media.sideArtworkActive, true)
 
-        // Empty state (no player) falls back cleanly to stacked layout.
+        // Empty state (no player) preserves sideArtwork geometry so PunchiSound
+        // and transport controls never jump or collapse when playback stops.
         ctrl.available = false
-        compare(media.sideArtworkActive, false)
+        compare(media.sideArtworkActive, true)
+        verify(waitForRendering(media))
+        const idleControls = findChild(media, "clockMediaControlsColumn")
+        const idleTransport = findChild(media, "clockMediaTransportRow")
+        verify(idleControls.x > art.x + art.width * 0.5)
+        verify(idleTransport.width >= idleControls.width - 1)
     }
 
     function test_settingsCardSelectorAndStaticPreview() {

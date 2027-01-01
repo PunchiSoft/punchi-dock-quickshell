@@ -15,24 +15,42 @@ Canvas {
     antialiasing: true
     renderStrategy: Canvas.Cooperative
 
-    onGainsSnapshotChanged: requestPaint()
-    onModeSnapshotChanged: requestPaint()
-    onCustomSnapshotChanged: requestPaint()
-    onActiveSnapshotChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    Component.onCompleted: requestPaint()
+    readonly property color themeTextColor: Kirigami.Theme.textColor
+    readonly property color themeHighlightColor: Kirigami.Theme.highlightColor
+    readonly property color themePositiveColor: Kirigami.Theme.positiveTextColor
+    readonly property color themeNeutralColor: Kirigami.Theme.neutralTextColor
+    readonly property color themeNegativeColor: Kirigami.Theme.negativeTextColor
+
+    function schedulePaint(): void {
+        if (root.visible && root.width > 0 && root.height > 0)
+            Qt.callLater(root.requestPaint)
+    }
+
+    onGainsSnapshotChanged: root.schedulePaint()
+    onModeSnapshotChanged: root.schedulePaint()
+    onCustomSnapshotChanged: root.schedulePaint()
+    onActiveSnapshotChanged: root.schedulePaint()
+    onThemeTextColorChanged: root.schedulePaint()
+    onThemeHighlightColorChanged: root.schedulePaint()
+    onThemePositiveColorChanged: root.schedulePaint()
+    onThemeNeutralColorChanged: root.schedulePaint()
+    onThemeNegativeColorChanged: root.schedulePaint()
+    onVisibleChanged: if (root.visible) root.schedulePaint()
+    onWidthChanged: root.schedulePaint()
+    onHeightChanged: root.schedulePaint()
+    Component.onCompleted: root.schedulePaint()
 
     onPaint: {
         const ctx = getContext("2d")
         if (!ctx || width <= 0 || height <= 0)
             return
+        ctx.reset()
         ctx.clearRect(0, 0, width, height)
 
         const padY = 7
         const usableH = height - padY * 2
         const zeroY = padY + usableH * 0.5
-        const txt = Kirigami.Theme.textColor
+        const txt = root.themeTextColor
 
         // 1. Subtle horizontal dB grid lines (+12, +6, 0, -6, -12)
         const gridStops = [
@@ -105,10 +123,10 @@ Canvas {
             ctx.closePath()
             const fillGrad = ctx.createLinearGradient(0, padY, 0, height - padY)
             if (modeSnapshot === "gradient") {
-                const neg = Kirigami.Theme.negativeTextColor
-                const neu = Kirigami.Theme.neutralTextColor
-                const pos = Kirigami.Theme.positiveTextColor
-                const hi = Kirigami.Theme.highlightColor
+                const neg = root.themeNegativeColor
+                const neu = root.themeNeutralColor
+                const pos = root.themePositiveColor
+                const hi = root.themeHighlightColor
                 fillGrad.addColorStop(0.00, Qt.rgba(neg.r, neg.g, neg.b, 0.28 * alphaScale))
                 fillGrad.addColorStop(0.24, Qt.rgba(neu.r, neu.g, neu.b, 0.22 * alphaScale))
                 fillGrad.addColorStop(0.40, Qt.rgba(pos.r, pos.g, pos.b, 0.16 * alphaScale))
@@ -134,10 +152,10 @@ Canvas {
         ctx.lineJoin = "round"
         if (modeSnapshot === "gradient") {
             const strokeGrad = ctx.createLinearGradient(0, padY, 0, height - padY)
-            const neg = Kirigami.Theme.negativeTextColor
-            const neu = Kirigami.Theme.neutralTextColor
-            const pos = Kirigami.Theme.positiveTextColor
-            const hi = Kirigami.Theme.highlightColor
+            const neg = root.themeNegativeColor
+            const neu = root.themeNeutralColor
+            const pos = root.themePositiveColor
+            const hi = root.themeHighlightColor
             strokeGrad.addColorStop(0.00, Qt.rgba(neg.r, neg.g, neg.b, 0.85 * alphaScale))
             strokeGrad.addColorStop(0.24, Qt.rgba(neu.r, neu.g, neu.b, 0.82 * alphaScale))
             strokeGrad.addColorStop(0.40, Qt.rgba(pos.r, pos.g, pos.b, 0.78 * alphaScale))

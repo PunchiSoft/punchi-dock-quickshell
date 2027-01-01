@@ -1086,6 +1086,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Keep **Dashboard → Media** stable across idle, paused, and playing states:
+  preserve `sideArtwork` geometry when no MPRIS player is open, center
+  transport controls cleanly with full-width spacers, reserve flat baseline
+  spectrum and disabled `0:00` scrubber height so PunchiSound never jumps
+  vertically, improve disabled Play button contrast, and repaint
+  `PunchiTopBarEqCurve` gradients reliably on theme/visibility changes.
+
 - Keep the PipeWire route connected when switching PunchiSound modes or
   toggling Sound mode. Align EQ and enhanced audio and blend over 40 ms.
 

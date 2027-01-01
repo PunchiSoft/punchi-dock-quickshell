@@ -25,8 +25,9 @@ ColumnLayout {
     readonly property var currentPlayer: root.control ? root.control.player : null
     readonly property var currentTrack: root.control ? root.control.trackKey : null
     readonly property bool hasPlayer: !!(root.control && root.control.available)
+    readonly property bool hasPosition: !!(root.control && root.control.positionSupported
+        && root.control.length > 0)
     readonly property bool sideArtworkActive: root.mediaLayout === "sideArtwork"
-        && root.hasPlayer
         && (root.width <= 0 || root.width >= 420)
     readonly property bool spectrumActive: !!(root.control && root.control.playing
         && root.spectrum && root.spectrum.available
@@ -137,6 +138,7 @@ ColumnLayout {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 1.25)
                     spacing: Kirigami.Units.smallSpacing
 
                     AbstractButton {
@@ -340,69 +342,105 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 spacing: Kirigami.Units.smallSpacing
 
-        RowLayout {
+        // Fixed-height visualizer slot so PunchiSound never jumps vertically
+        // between idle, paused, and playing states. Never fabricates motion.
+        Item {
+            id: spectrumSlot
+            objectName: "clockMediaSpectrumSlot"
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            visible: root.spectrumActive
+            Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
+            Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
 
             RowLayout {
-                id: spectrumRow
-                objectName: "clockMediaSpectrumBars"
-                Layout.fillWidth: true
-                Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
-                Layout.preferredHeight: Math.round(Kirigami.Units.gridUnit * 2.0)
-                spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
+                anchors.fill: parent
+                spacing: Kirigami.Units.smallSpacing
+                visible: root.spectrumActive
 
-                Repeater {
-                    model: root.spectrumActive ? root.spectrum.levels : []
-                    delegate: Item {
-                        id: bandSlot
-                        required property int index
-                        required property real modelData
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 2
-                        Layout.fillHeight: true
+                RowLayout {
+                    id: spectrumRow
+                    objectName: "clockMediaSpectrumBars"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
 
-                        Rectangle {
-                            objectName: "clockMediaSpectrumBar-" + bandSlot.index
-                            anchors.bottom: parent.bottom
-                            width: parent.width
-                            height: Math.max(3, Math.round(parent.height * Math.max(0.08, Math.min(1.0, bandSlot.modelData))))
-                            radius: Math.min(width / 2, 2)
-                            color: root.bandColor(bandSlot.index,
-                                root.spectrum && root.spectrum.levels ? root.spectrum.levels.length : 1)
+                    Repeater {
+                        model: root.spectrumActive ? root.spectrum.levels : []
+                        delegate: Item {
+                            id: bandSlot
+                            required property int index
+                            required property real modelData
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 2
+                            Layout.fillHeight: true
+
+                            Rectangle {
+                                objectName: "clockMediaSpectrumBar-" + bandSlot.index
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: Math.max(3, Math.round(parent.height * Math.max(0.08, Math.min(1.0, bandSlot.modelData))))
+                                radius: Math.min(width / 2, 2)
+                                color: root.bandColor(bandSlot.index,
+                                    root.spectrum && root.spectrum.levels ? root.spectrum.levels.length : 1)
+                            }
                         }
+                    }
+                }
+
+                ToolButton {
+                    id: spectrumInfoBtn
+                    objectName: "clockMediaSpectrumInfo"
+                    PunchiPointerCursor {}
+                    visible: root.spectrumActive
+                    icon.name: "help-about-symbolic"
+                    icon.width: Kirigami.Units.iconSizes.small
+                    icon.height: Kirigami.Units.iconSizes.small
+                    icon.color: Kirigami.Theme.disabledTextColor
+                    Layout.alignment: Qt.AlignBottom
+                    Accessible.name: qsTr("Audio visualizer information")
+                    PunchiBalloonTooltip {
+                        objectName: "clockMediaSpectrumInfoTooltip"
+                        targetItem: spectrumInfoBtn
+                        text: qsTr("Monitors playback output only while Media is open; does not use your microphone.")
+                        visible: spectrumInfoBtn.hovered || spectrumInfoBtn.activeFocus
                     }
                 }
             }
 
-            ToolButton {
-                id: spectrumInfoBtn
-                objectName: "clockMediaSpectrumInfo"
-                PunchiPointerCursor {}
-                visible: root.spectrumActive
-                icon.name: "help-about-symbolic"
-                icon.width: Kirigami.Units.iconSizes.small
-                icon.height: Kirigami.Units.iconSizes.small
-                icon.color: Kirigami.Theme.disabledTextColor
-                Layout.alignment: Qt.AlignBottom
-                Accessible.name: qsTr("Audio visualizer information")
-                PunchiBalloonTooltip {
-                    objectName: "clockMediaSpectrumInfoTooltip"
-                    targetItem: spectrumInfoBtn
-                    text: qsTr("Monitors playback output only while Media is open; does not use your microphone.")
-                    visible: spectrumInfoBtn.hovered || spectrumInfoBtn.activeFocus
+            RowLayout {
+                id: idleSpectrumBaseline
+                objectName: "clockMediaSpectrumIdleBaseline"
+                anchors.fill: parent
+                visible: !root.spectrumActive
+                spacing: Math.max(2, Math.round(Kirigami.Units.smallSpacing * 0.6))
+                Accessible.ignored: true
+
+                Repeater {
+                    model: 24
+                    delegate: Item {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 2
+                        Layout.fillHeight: true
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: 3
+                            radius: Math.min(width / 2, 1.5)
+                            color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
+                        }
+                    }
                 }
             }
         }
 
         RowLayout {
-            visible: !!(root.control && root.control.positionSupported && root.control.length > 0)
+            objectName: "clockMediaProgressRow"
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
+            opacity: root.hasPosition ? 1.0 : 0.45
 
             Label {
-                text: root.timeText(progress.pressed ? progress.value : (root.control ? root.control.position : 0))
+                text: root.timeText(root.hasPosition
+                    ? (progress.pressed ? progress.value : root.control.position) : 0)
                 font: Kirigami.Theme.smallFont
                 textFormat: Text.PlainText
             }
@@ -415,8 +453,8 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 from: 0
                 stepSize: 1
-                to: root.control ? Math.max(1, root.control.length) : 1
-                enabled: !!(root.control && root.control.canSeek)
+                to: root.hasPosition ? Math.max(1, root.control.length) : 1
+                enabled: !!(root.hasPosition && root.control && root.control.canSeek)
                 Kirigami.StyleHints.tickMarkStepSize: -1
                 Accessible.name: qsTr("Track position")
                 background: PunchiTopBarMediaProgressTrack {
@@ -477,15 +515,18 @@ ColumnLayout {
             }
 
             Label {
-                text: root.timeText(root.control ? root.control.length : 0)
+                text: root.timeText(root.hasPosition ? root.control.length : 0)
                 font: Kirigami.Theme.smallFont
                 textFormat: Text.PlainText
             }
         }
 
         RowLayout {
-            Layout.alignment: Qt.AlignHCenter
+            objectName: "clockMediaTransportRow"
+            Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
+
+            Item { Layout.fillWidth: true }
 
             ToolButton {
                 id: shuffleButton
@@ -546,11 +587,15 @@ ColumnLayout {
                     objectName: "clockMediaPrimarySurface"
                     readonly property real targetRadius: root.control && root.control.playing
                         ? Kirigami.Units.cornerRadius * 2 : height / 2
-                    color: playPause.enabled ? Kirigami.Theme.highlightColor : Kirigami.Theme.alternateBackgroundColor
+                    color: playPause.enabled
+                        ? Kirigami.Theme.highlightColor
+                        : Qt.alpha(Kirigami.Theme.textColor, 0.06)
                     radius: Kirigami.Units.cornerRadius * 2
                     onTargetRadiusChanged: root.synchronizePrimary()
-                    border.width: playPause.activeFocus ? 1 : 0
-                    border.color: Kirigami.Theme.highlightedTextColor
+                    border.width: playPause.activeFocus ? 1 : (playPause.enabled ? 0 : 1)
+                    border.color: playPause.activeFocus
+                        ? Kirigami.Theme.highlightedTextColor
+                        : Qt.alpha(Kirigami.Theme.textColor, 0.14)
                 }
             }
 
@@ -595,6 +640,8 @@ ColumnLayout {
                     border.color: Kirigami.Theme.highlightColor
                 }
             }
+
+            Item { Layout.fillWidth: true }
         }
             }
         }
