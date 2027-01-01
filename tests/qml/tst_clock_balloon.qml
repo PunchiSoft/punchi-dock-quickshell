@@ -867,9 +867,17 @@ TestCase {
         verify(Qt.colorEqual(bar0.color, bar3.color))
         mediaTab.multicolorSpectrum = true
 
-        // When playback stops, the spectrum visualizer hides cleanly.
+        // When playback stops, the live spectrum visualizer hides and the flat
+        // resting baseline holds the exact same slot height without motion.
+        const slot = findChild(mediaTab, "clockMediaSpectrumSlot")
+        const baseline = findChild(mediaTab, "clockMediaSpectrumIdleBaseline")
+        const playingSlotHeight = slot.height
         media.playing = false
         verify(!bars.visible)
+        verify(baseline !== null && baseline.visible)
+        compare(slot.height, playingSlotHeight)
+        const progressRow = findChild(mediaTab, "clockMediaProgressRow")
+        verify(progressRow !== null && progressRow.visible)
 
         mouseClick(findChild(mediaTab, "clockMediaNext"))
         verify(media.dispatched.indexOf("next") >= 0)
