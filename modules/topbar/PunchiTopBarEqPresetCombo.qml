@@ -22,6 +22,13 @@ ComboBox {
 
     Binding {
         target: root.popup
+        property: "width"
+        value: root.width
+        when: root.popup.visible
+    }
+
+    Binding {
+        target: root.popup
         property: "height"
         value: root.visibleRows * root.rowHeight + root.popupVerticalPadding
         when: root.popup.visible && root.list !== null

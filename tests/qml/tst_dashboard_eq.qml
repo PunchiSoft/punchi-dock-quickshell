@@ -419,7 +419,7 @@ TestCase {
         compare(ui.implicitHeight, panelHeight)
         compare(intensity.mapToItem(ui, 0, 0), before)
         compare(combo.popup.parent, combo)
-        verify(combo.popup.width <= combo.width + 1)
+        compare(combo.popup.width, combo.width)
         verify(combo.popup.height <= ui.Window.height)
         verify(list.clip)
         tryVerify(() => list.contentY > 0)
@@ -639,10 +639,13 @@ TestCase {
         const ui = createTemporaryObject(eqUiFixture, test, { equalizer: svc })
         const brandLabel = findChild(ui, "clockMediaEqBrandLabel")
         const shield = findChild(ui, "clockMediaEqLimiterShield")
+        const headerPill = findChild(ui, "clockMediaEqHeaderStatusPill")
         const intSlider = findChild(ui, "clockMediaEqIntensitySlider")
         const intValue = findChild(ui, "clockMediaEqIntensityValue")
-        verify(brandLabel !== null && shield !== null && intSlider !== null && intValue !== null)
+        verify(brandLabel !== null && shield !== null && headerPill !== null
+            && intSlider !== null && intValue !== null)
         compare(brandLabel.text, "PunchiSound")
+        compare(headerPill.visible, true)
         compare(shield.visible, true)
         prov.headroomVerified = false
         const reduction = findChild(ui, "clockMediaEqReduction")
@@ -661,13 +664,14 @@ TestCase {
         const preamp = findChild(ui, "clockMediaEqPreampReadout")
         compare(preamp.visible, true)
         compare(svc.preampDb, -17.5)
-        verify(preamp.text.includes("17.5"))
+        verify(preamp.text.includes("17.5") || preamp.text.includes("17,5"))
         prov.limiterVerified = false
         compare(shield.visible, true) // Same live mode while a revision is pending.
         prov.activeSoundMode = "off"
         compare(svc.reductionDb, 0)
         compare(shield.visible, false)
         compare(preamp.visible, false)
+        compare(headerPill.visible, false)
         prov.activeSoundMode = "music"
         prov.limiterVerified = true
         compare(intSlider.enabled, true)
