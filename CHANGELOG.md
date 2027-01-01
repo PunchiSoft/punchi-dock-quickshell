@@ -1086,6 +1086,13 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Fixed
 
+- Hide the redundant **Back to menu** row and separator in the top-bar
+  **Punchi** menu's side-by-side **Recent files** submenu (keeping keyboard
+  `Left`/`Right`/`Esc` and narrow single-panel drill-down), use
+  `view-group-symbolic` for folder **Sort by → Type** instead of the
+  full-color `application-x-executable` MIME icon, and title the dock context
+  submenu header with the active submenu name above a separator.
+
 - Reserve a fixed metadata block height in **Dashboard → Media** (one line each
   for track title, artist, and album, with a hover tooltip when a long title
   truncates, plus a fixed chip row height) so card height and transport button

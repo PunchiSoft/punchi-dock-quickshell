@@ -312,7 +312,7 @@ TestCase {
         compare(name.icon.name, "format-text-direction-ltr")
         compare(size.icon.name, "view-sort-descending")
         compare(created.icon.name, "document-new")
-        compare(type.icon.name, "application-x-executable")
+        compare(type.icon.name, "view-group-symbolic")
         compare(size.text, "Size")
         compare(type.text, "Type")
         tryCompare(name, "activeFocus", true)
