@@ -12,12 +12,14 @@ Punchi runs alongside **KDE Plasma 6 and KWin on Wayland**. Start with the
 dock, then choose whether to add the top panel, audio controls or a radial
 window switcher. Plasma keeps its panels and session services.
 
-> [!WARNING]
-> **In development.** There is no stable release yet. We recommend trying
-> Punchi without installing it. A Plasma Wayland session is required.
-> X11 and other desktops are outside the project's scope.
+> [!NOTE]
+> **Made with love, for the community.** A native port of the [Punchi Dock
+> Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) plasmoid,
+> built to go past what a plasmoid can do in KDE Plasma. Some say docks went out
+> of fashion, like the punchi punchi; only Windows forgot about them, and Linux
+> never will.
 >
-> [Validated environments](docs-public/getting-started/compatibility.md) · [Known limitations](docs-public/troubleshooting.md#known-limitations)
+> **Linux for everyone!**
 
 <p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="The Punchi Dock Quickshell dock magnifying icons around the pointer and showing live in-dock window previews with a close button"></p>
 
@@ -25,6 +27,13 @@ window switcher. Plasma keeps its panels and session services.
 single-window launchers into live in-dock previews on Fedora 45 with KDE Plasma
 6.8.4, KWin 6.8.4 and Quickshell 0.2.1 on Wayland. The launcher set is the
 maintainer's, not the first-run default.</em></p>
+
+> [!WARNING]
+> **In development.** There is no stable release yet. We recommend trying
+> Punchi without installing it. A Plasma Wayland session is required.
+> X11 and other desktops are outside the project's scope.
+>
+> [Validated environments](docs-public/getting-started/compatibility.md) · [Known limitations](docs-public/troubleshooting.md#known-limitations)
 
 ## Quick start
 
@@ -233,15 +242,6 @@ The complete map and the dependency direction are in
 English is the source language. Shipped Qt translation catalogs (`es`, `pt_BR`
 and `de`) cover runtime QML, JavaScript and native C++ strings, and settings
 update existing surfaces through reactive state.
-
-> [!NOTE]
-> **Made with love, for the community.** A native port of the [Punchi Dock
-> Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) plasmoid,
-> built to go past what a plasmoid can do in KDE Plasma. Some say docks went out
-> of fashion, like the punchi punchi; only Windows forgot about them, and Linux
-> never will.
->
-> **Linux for everyone!**
 
 ## Author and development assistance
 

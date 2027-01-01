@@ -12,12 +12,14 @@ Punchi funciona junto a **KDE Plasma 6 y KWin en Wayland**. Puedes empezar
 solo con el dock y activar después el panel superior, los controles de audio
 o el selector circular de ventanas. Plasma conserva sus paneles y servicios.
 
-> [!WARNING]
-> **En desarrollo.** Todavía no hay una versión estable. Recomendamos probar
-> Punchi sin instalarlo. Requiere una sesión de Plasma en Wayland. X11 y
-> otros escritorios quedan fuera del alcance del proyecto.
+> [!NOTE]
+> **Hecho con cariño, para la comunidad.** Un port nativo del plasmoid [Punchi
+> Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
+> construido para ir más allá de lo que un plasmoid puede hacer en KDE Plasma.
+> Algunos dicen que los docks pasaron de moda, como el punchi punchi; solo
+> Windows los olvidó, y Linux nunca lo hará.
 >
-> [Entornos probados](docs-public/getting-started/compatibility.md) · [Limitaciones conocidas](docs-public/troubleshooting.md#known-limitations)
+> **¡Linux para todos!**
 
 <p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="El dock de Punchi Dock Quickshell ampliando los iconos alrededor del puntero y mostrando vistas previas de ventana en vivo dentro del dock con botón de cierre"></p>
 
@@ -25,6 +27,13 @@ o el selector circular de ventanas. Plasma conserva sus paneles y servicios.
 vistas previas en vivo dentro del dock para lanzadores de una sola ventana en Fedora 45
 con KDE Plasma 6.8.4, KWin 6.8.4 y Quickshell 0.2.1 en Wayland. El conjunto de
 lanzadores es el del mantenedor, no el predeterminado del primer arranque.</em></p>
+
+> [!WARNING]
+> **En desarrollo.** Todavía no hay una versión estable. Recomendamos probar
+> Punchi sin instalarlo. Requiere una sesión de Plasma en Wayland. X11 y
+> otros escritorios quedan fuera del alcance del proyecto.
+>
+> [Entornos probados](docs-public/getting-started/compatibility.md) · [Limitaciones conocidas](docs-public/troubleshooting.md#known-limitations)
 
 ## Inicio rápido
 
@@ -233,15 +242,6 @@ El mapa completo y la dirección de dependencias están en
 El inglés es el idioma fuente. Los catálogos Qt incluidos (`es`, `pt_BR` y `de`)
 cubren las cadenas en tiempo de ejecución de QML, JavaScript y C++ nativo, y los
 ajustes actualizan las superficies existentes mediante estado reactivo.
-
-> [!NOTE]
-> **Hecho con cariño, para la comunidad.** Un port nativo del plasmoid [Punchi
-> Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered),
-> construido para ir más allá de lo que un plasmoid puede hacer en KDE Plasma.
-> Algunos dicen que los docks pasaron de moda, como el punchi punchi; solo
-> Windows los olvidó, y Linux nunca lo hará.
->
-> **¡Linux para todos!**
 
 ## Autoría y asistencia de desarrollo
 

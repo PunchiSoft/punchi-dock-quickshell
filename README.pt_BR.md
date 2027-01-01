@@ -10,14 +10,19 @@
 
 O Punchi funciona junto com o **KDE Plasma 6 e o KWin no Wayland**. Comece pelo dock e ative o painel superior, os controles de áudio ou o alternador circular de janelas quando quiser. O Plasma mantém seus painéis e serviços de sessão.
 
-> [!WARNING]
-> **Em desenvolvimento.** Ainda não há uma versão estável. Recomendamos experimentar o Punchi antes de instalar. É preciso usar uma sessão do Plasma no Wayland. O projeto não oferece suporte ao X11 nem a outros ambientes de trabalho.
+> [!NOTE]
+> **Feito com carinho para a comunidade.** O Punchi leva o plasmoide [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) além das possibilidades de um widget do Plasma. Dizem que os docks saíram de moda, assim como o punchi punchi. Só o Windows se esqueceu deles. O Linux jamais esquecerá.
 >
-> [Ambientes testados](docs-public/getting-started/compatibility.md) · [Limitações conhecidas](docs-public/troubleshooting.md#known-limitations)
+> **Linux para todos!**
 
 <p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="Ícones ampliados e prévia de janela ao vivo com botão de fechar"></p>
 
 <p align="center"><em>O dock amplia os ícones sob o ponteiro e mostra uma prévia ao vivo dos aplicativos com uma única janela. Gravação no Fedora 45 com Plasma e KWin 6.8.4 e Quickshell 0.2.1 no Wayland. Os aplicativos fixados foram personalizados.</em></p>
+
+> [!WARNING]
+> **Em desenvolvimento.** Ainda não há uma versão estável. Recomendamos experimentar o Punchi antes de instalar. É preciso usar uma sessão do Plasma no Wayland. O projeto não oferece suporte ao X11 nem a outros ambientes de trabalho.
+>
+> [Ambientes testados](docs-public/getting-started/compatibility.md) · [Limitações conhecidas](docs-public/troubleshooting.md#known-limitations)
 
 ## Início rápido
 
@@ -176,11 +181,6 @@ flowchart TD
 [Arquitetura e dependências](docs-public/architecture/overview.md)
 
 O idioma de origem é o inglês. Os catálogos do Qt para `es`, `pt_BR` e `de` traduzem os textos de QML, JavaScript e C++. As alterações nas configurações atualizam as interfaces abertas.
-
-> [!NOTE]
-> **Feito com carinho para a comunidade.** O Punchi leva o plasmoide [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) além das possibilidades de um widget do Plasma. Dizem que os docks saíram de moda, assim como o punchi punchi. Só o Windows se esqueceu deles. O Linux jamais esquecerá.
->
-> **Linux para todos!**
 
 ## Autoria e apoio ao desenvolvimento
 
