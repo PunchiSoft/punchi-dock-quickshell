@@ -36,7 +36,7 @@ not an instruction to recursively load another skill or all its references.
 | [pr-delivery](pr-delivery/SKILL.md) | Deliver an approved pull request. Use when asked to open, update or check a PR. |
 | [preflight-security-review](preflight-security-review/SKILL.md) | Review input, side effects and secrets. Use when launching processes, writing state or publishing. |
 | [publication-review](publication-review/SKILL.md) | Audit public exposure and history. Use when changing visibility or creating a public mirror. |
-| [qml-ui-creation](qml-ui-creation/SKILL.md) | Build modular Qt-only views and thin hosts. Use when adding QML surfaces or interactive controls. |
+| [qml-ui-creation](qml-ui-creation/SKILL.md) | Build QML views. Use when prototyping, adding controls or redesigning UI. |
 | [qt-kde-reference](qt-kde-reference/SKILL.md) | Verify installed Qt/KDE APIs and versions. Use when a symbol is unfamiliar or version-sensitive. |
 | [quickshell-development](quickshell-development/SKILL.md) | Check Quickshell APIs and reload behavior. Use when changing shell types or diagnosing editor/runtime gaps. |
 | [requirements-capture](requirements-capture/SKILL.md) | Define scope and acceptance. Use when the request leaves behavior or important constraints unclear. |

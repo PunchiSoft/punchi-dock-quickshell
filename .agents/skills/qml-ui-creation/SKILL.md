@@ -1,6 +1,6 @@
 ---
 name: qml-ui-creation
-description: Build modular Qt-only views and thin hosts. Use when adding QML surfaces or interactive controls.
+description: Build QML views. Use when prototyping, adding controls or redesigning UI.
 license: GPL-3.0-or-later
 ---
 
@@ -9,7 +9,38 @@ license: GPL-3.0-or-later
 Inspect the owning module and installed Quickshell type metadata before writing a
 surface. A view that cannot be loaded without the shell runtime cannot be tested.
 
-## Flow
+## Interactive prototype
+
+Use this stage for new surfaces, major layout or interaction redesigns and
+requested mockups. Skip it for minor fixes or explicit direct implementation.
+Respect requests limited to advice or planning.
+
+1. Inspect the existing surface and nearby patterns. Identify the user task,
+   the confusing interaction and the visible result to compare. Reuse an
+   existing prototype when available.
+2. Build a standalone Qt 6 window under ignored
+   `docs-private/reference/<feature>-demo/`. Reuse safe project visuals,
+   theme icons with fallbacks, spacing and motion. Use sample data and
+   in-memory controls. Keep the demo independent of the live shell, KWin,
+   global shortcuts, user settings and installation. Label simulated actions.
+3. Make the main interaction usable with pointer and keyboard. Show alternatives
+   side by side when comparison helps. For motion, offer a short replay and
+   a reduced-motion state. Treat proposed notices as draft copy.
+4. Launch the demo locally and inspect the first-use experience, focus,
+   disabled, empty and error states where applicable. Check the primary action,
+   narrow layouts, scaling and light/dark themes. Provide a screenshot or preview,
+   a repeatable launch command and a short list of simulated or untested states.
+   Report any display limitation. A mockup cannot establish compositor behavior.
+5. Refine the demo with the owner. Use the approved design to define the final
+   plan, including affected modules, interactions, fallbacks, accessibility,
+   performance and acceptance tests. Carry forward prior approvals. When the
+   request ends at the mockup, leave production files and installation untouched.
+6. For authorized implementation, port reviewed pieces into their owning modules,
+   follow the flow below and compare the result against the approved demo.
+   Keep fixtures and launchers private. Follow notice-copy-approval for product
+   notices and the normal installation and PR authorization rules.
+
+## Implementation flow
 
 ```mermaid
 flowchart TD

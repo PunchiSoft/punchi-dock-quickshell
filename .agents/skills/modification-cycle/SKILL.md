@@ -11,7 +11,9 @@ license: GPL-3.0-or-later
    do not load `requirements-capture` to restate it.
 2. Apply `branch-baseline` before editing. Explicitly set aside unrelated work;
    start from updated main and name the branch in the eventual commit/PR.
-3. Identify the smallest observable stage and implement it. Load a domain skill
+3. For major UI work, start with the prototype stage in
+   [qml-ui-creation](../qml-ui-creation/SKILL.md) as defined in AGENTS.md.
+   Identify the smallest observable stage and implement it. Load a domain skill
    only at the stage that triggers it: new boundary → `architecture`; changed
    layout → `screen-geometry`; motion → `animations`; changed input path →
    `accessibility`; new runtime text → `localization`. Existing Qt code does not
