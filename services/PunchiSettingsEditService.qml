@@ -165,6 +165,7 @@ QtObject {
         function onRadialSwitcherShowDotsChanged() { root.synchronize() }
         function onRadialSwitcherAnimatePageChanged() { root.synchronize() }
         function onRadialSwitcherAnimateCenterChanged() { root.synchronize() }
+        function onRadialSwitcherRingModeChanged() { root.synchronize() }
         function onMaximumIconScaleChanged() { root.synchronize() }
         function onPinnedIdsChanged() { root.synchronize() }
         function onIconOverridesChanged() { root.synchronize() }

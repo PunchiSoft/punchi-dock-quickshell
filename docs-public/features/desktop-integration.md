@@ -72,6 +72,15 @@ Punchi Radial is an optional standalone `KWin/WindowSwitcher` QML package
 - The pointer changes to a hand over a window sector, its close button or
   a row in the fallback list. The center and the space outside the ring keep
   the arrow. A stationary pointer leaves the keyboard selection in place.
+- **Punchi mode** chooses the ring motion. **Punchi Radial** is the default:
+  sectors stay where they are. **Punchi Orbit** rotates the selected sector to the
+  top when you use the keyboard or mouse wheel. Move the pointer over a
+  sector to hold the ring in place. The highlight follows the pointer and
+  the close button appears after a short hover. Keyboard or wheel navigation
+  resumes rotation. A click is cancelled if the target changes during the press. Icons and the close
+  glyph stay upright. The center, page dots and page transition do not spin.
+  A stationary pointer never changes the selection. The next switcher open reads
+  the choice; KWin and Plasma are not restarted.
 - If windows change order while the switcher is open, Radial refreshes the
   visible page after the move. Repeat a pending close gesture if the target
   moved during the click.

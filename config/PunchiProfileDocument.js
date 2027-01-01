@@ -327,6 +327,9 @@ function validate(profile) {
     if (own(profile, "radialSwitcherHoverAnimation")
             && ["none", "individual", "pulse", "bounce", "radialHop"].indexOf(profile.radialSwitcherHoverAnimation) < 0)
         return "invalid-field"
+    if (own(profile, "radialSwitcherRingMode")
+            && ["fixed", "rotating"].indexOf(profile.radialSwitcherRingMode) < 0)
+        return "invalid-field"
     if (own(profile, "menuApplicationOrder")
             && ["categories", "alphabetical", "manual"].indexOf(profile.menuApplicationOrder) < 0)
         return "invalid-field"
