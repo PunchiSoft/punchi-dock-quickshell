@@ -55,18 +55,29 @@ back to **Follow KDE**, and via `scripts-user/restore-kde.sh`.
 
 The **Window switcher** card exposes the opt-in **Use Punchi Radial** toggle,
 staged in the Settings draft until **Apply** or **Accept** (reverted on
-**Cancel**). It shows the active KWin switcher style, opens KWin's native Task
-Switcher module (`kcm_kwintabbox`) via **Configure in KDE**, and provides
-**Restore KDE default** when Punchi Radial was selected outside Punchi without
-a recovery snapshot. When Punchi Radial is active or staged, the card loads a
-static schematic diagram preview and visual controls (Punchi mode, circle size, 6/8/10
-windows per page, selection animation, center label/dots visibility, and
-page/center transition toggles) synced to KWin via the standalone
-`radial-switcher.conf` INI projection. Main and alternative window-switcher
-shortcuts (including multiple bindings, unassigned actions, and unavailable
-providers) and observable KWin `[TabBox]` behavior are shown read-only.
-Resetting defaults restores only Punchi's visual preferences and never changes
-the active KWin switcher.
+**Cancel**). It shows the active KWin switcher style and provides **Restore KDE
+default** when Punchi Radial was selected outside Punchi without a recovery
+snapshot. When Punchi Radial is active or staged, the card loads ring-behavior
+previews and visual controls (ring size, 6/8/10 windows per page, icon
+animation, center label/dots visibility, and page/center transition toggles)
+synced to KWin via the standalone `radial-switcher.conf` INI projection. A
+permanent inline notice below the ring-behavior description explains that if
+the changes do not appear when reopening the switcher, the user should save
+work and may need to sign out and back in; it remains visible with Punchi
+disabled and when the optional cards are absent. The compact **Keyboard
+shortcuts** row summarises the first valid forward binding, keeps the gear to
+open KWin's native Task Switcher module (`kcm_kwintabbox`) via **Configure in
+KDE**, and expands the four main actions on demand. Each complete combination
+is enclosed in a passive theme capsule with a localized **or** between groups;
+when a visible row has several combinations, a short helper explains that any
+one of them works. **Alternative switcher shortcuts** is nested and preserves
+its own state while the parent folds, and **KDE switcher behavior** is an
+independent sibling showing observed `[TabBox]` settings as label/value pairs.
+Explicitly unassigned actions read **Not assigned**; missing, unavailable,
+malformed or contradictory readings read **Unavailable**. KDE owns editing and
+conflict resolution; Punchi only reads and refreshes them, leaving the Settings
+draft unchanged. Resetting defaults restores only Punchi's visual preferences
+and never changes the active KWin switcher.
 
 **Popups** applies size, height and icon size to the folder containers. The grid,
 the list/detail rows and the fan keep independent glyph sizes. The **Fan** card

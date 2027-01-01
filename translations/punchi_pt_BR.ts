@@ -2738,6 +2738,10 @@
             <source>Your previous window switcher is unavailable. KDE's default switcher is now active.</source>
             <translation>Seu alternador anterior não está disponível. O alternador padrão do KDE está ativo agora.</translation>
         </message>
+            <message>
+            <source>If the changes don’t appear when you reopen the window switcher, save your work. You may need to sign out and sign back in.</source>
+            <translation>Se as mudanças não aparecerem ao reabrir o alternador de janelas, salve seu trabalho. Talvez seja necessário encerrar a sessão e entrar novamente.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiEnergyService</name>
@@ -8232,6 +8236,102 @@
             <source>Unavailable</source>
             <translation>Indisponível</translation>
         </message>
+            <message>
+            <source>Alternative shortcuts</source>
+            <translation>Atalhos alternativos</translation>
+        </message>
+        <message>
+            <source>Configure in KDE</source>
+            <translation>Configurar no KDE</translation>
+        </message>
+        <message>
+            <source>Configure window switcher keyboard shortcuts and behavior in KDE.</source>
+            <translation>Configure os atalhos de teclado e o comportamento do alternador de janelas no KDE.</translation>
+        </message>
+        <message>
+            <source>Keyboard shortcuts</source>
+            <translation>Atalhos de teclado</translation>
+        </message>
+            <message>
+            <source>Could not read the KDE keyboard shortcuts. Try again later.</source>
+            <translation>Não foi possível obter os atalhos de teclado do KDE. Tente novamente mais tarde.</translation>
+        </message>
+        <message>
+            <source>KDE lets you configure a second window switcher with its own shortcuts.</source>
+            <translation>O KDE permite configurar um segundo alternador de janelas com seus próprios atalhos.</translation>
+        </message>
+        <message>
+            <source>Switch between open windows.</source>
+            <translation>Alterna entre as janelas abertas.</translation>
+        </message>
+        <message>
+            <source>Switch between windows of the same application.</source>
+            <translation>Alterna entre as janelas do mesmo aplicativo.</translation>
+        </message>
+            <message>
+            <source>%1 ms</source>
+            <translation>%1 ms</translation>
+        </message>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <source>Activities</source>
+            <translation>Atividades</translation>
+        </message>
+        <message>
+            <source>Alternative switcher shortcuts</source>
+            <translation>Atalhos do alternador alternativo</translation>
+        </message>
+        <message>
+            <source>Delay</source>
+            <translation>Atraso</translation>
+        </message>
+        <message>
+            <source>Desktops</source>
+            <translation>Áreas de trabalho</translation>
+        </message>
+        <message>
+            <source>Display</source>
+            <translation>Exibição</translation>
+        </message>
+        <message>
+            <source>Grouping</source>
+            <translation>Agrupamento</translation>
+        </message>
+        <message>
+            <source>Highlight</source>
+            <translation>Destaque</translation>
+        </message>
+        <message>
+            <source>KDE switcher behavior</source>
+            <translation>Comportamento do alternador de janelas do KDE</translation>
+        </message>
+        <message>
+            <source>Minimized windows</source>
+            <translation>Janelas minimizadas</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Desativado</translation>
+        </message>
+        <message>
+            <source>On</source>
+            <translation>Ativado</translation>
+        </message>
+        <message>
+            <source>Order</source>
+            <translation>Ordem</translation>
+        </message>
+        <message>
+            <source>Screens</source>
+            <translation>Telas</translation>
+        </message>
+        <message>
+            <source>You can use any of the combinations in each row.</source>
+            <translation>Você pode usar qualquer uma das combinações em cada linha.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarTrayAutoHidePreview</name>
@@ -8653,6 +8753,93 @@
         <message>
             <source>Temperature: %1 °C. Alert threshold: %2 °C.</source>
             <translation>Temperatura: %1 °C. Limite de alerta: %2 °C.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiDockWindowsSettings</name>
+        <message>
+            <source>If the changes do not appear when you open the window switcher again, save your work, sign out and sign back in.</source>
+            <translation>Se as mudanças não aparecerem ao abrir o seletor de janelas de novo, salve seu trabalho, encerre a sessão e entre novamente.</translation>
+        </message>
+        <message>
+            <source>Ring size</source>
+            <translation>Tamanho do círculo</translation>
+        </message>
+        <message>
+            <source>Icon animation</source>
+            <translation>Animação dos ícones</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialModeChooser</name>
+        <message>
+            <source>Windows stay in place while the selection changes.</source>
+            <translation>As janelas permanecem no lugar enquanto a seleção muda.</translation>
+        </message>
+        <message>
+            <source>The ring rotates with the keyboard or the mouse wheel. The pointer holds the ring still.</source>
+            <translation>O círculo gira com o teclado ou a roda do mouse. O ponteiro interrompe o giro.</translation>
+        </message>
+        <message>
+            <source>Ring behavior</source>
+            <translation>Comportamento do círculo</translation>
+        </message>
+        <message>
+            <source>Replay</source>
+            <translation>Repetir</translation>
+        </message>
+        <message>
+            <source>Next design</source>
+            <translation>Próximo design</translation>
+        </message>
+        <message>
+            <source>Reserved space</source>
+            <translation>Espaço reservado</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialModeTile</name>
+        <message>
+            <source>Rotating ring</source>
+            <translation>Círculo giratório</translation>
+        </message>
+        <message>
+            <source>Fixed ring</source>
+            <translation>Círculo fixo</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialShortcutRow</name>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <source>Not assigned</source>
+            <translation>Não atribuído</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Indisponível</translation>
+        </message>
+        <message>
+            <source>or</source>
+            <translation>ou</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialShortcutHeader</name>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <source>Configure in KDE</source>
+            <translation>Configurar no KDE</translation>
+        </message>
+        <message>
+            <source>Configure window switcher keyboard shortcuts and behavior in KDE.</source>
+            <translation>Configure os atalhos de teclado e o comportamento do alternador de janelas no KDE.</translation>
         </message>
     </context>
 </TS>

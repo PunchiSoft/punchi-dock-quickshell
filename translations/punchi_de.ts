@@ -2738,6 +2738,10 @@
             <source>Your previous window switcher is unavailable. KDE's default switcher is now active.</source>
             <translation>Dein vorheriger Fensterwechsler ist nicht verfügbar. Der KDE-Standardwechsler ist jetzt aktiv.</translation>
         </message>
+            <message>
+            <source>If the changes don’t appear when you reopen the window switcher, save your work. You may need to sign out and sign back in.</source>
+            <translation>Wenn die Änderungen beim erneuten Öffnen des Fensterwechslers nicht erscheinen, speichere deine Arbeit. Möglicherweise musst du dich abmelden und wieder anmelden.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiEnergyService</name>
@@ -8232,6 +8236,102 @@
             <source>Unavailable</source>
             <translation>Nicht verfügbar</translation>
         </message>
+            <message>
+            <source>Alternative shortcuts</source>
+            <translation>Alternative Tastenkürzel</translation>
+        </message>
+        <message>
+            <source>Configure in KDE</source>
+            <translation>In KDE einrichten</translation>
+        </message>
+        <message>
+            <source>Configure window switcher keyboard shortcuts and behavior in KDE.</source>
+            <translation>Richte Tastenkürzel und Verhalten des Fensterwechslers in KDE ein.</translation>
+        </message>
+        <message>
+            <source>Keyboard shortcuts</source>
+            <translation>Tastenkürzel</translation>
+        </message>
+            <message>
+            <source>Could not read the KDE keyboard shortcuts. Try again later.</source>
+            <translation>Die Tastenkürzel von KDE konnten nicht gelesen werden. Versuche es später erneut.</translation>
+        </message>
+        <message>
+            <source>KDE lets you configure a second window switcher with its own shortcuts.</source>
+            <translation>Mit KDE kannst du einen zweiten Fensterwechsler mit eigenen Tastenkürzeln einrichten.</translation>
+        </message>
+        <message>
+            <source>Switch between open windows.</source>
+            <translation>Wechselt zwischen geöffneten Fenstern.</translation>
+        </message>
+        <message>
+            <source>Switch between windows of the same application.</source>
+            <translation>Wechselt zwischen Fenstern derselben Anwendung.</translation>
+        </message>
+            <message>
+            <source>%1 ms</source>
+            <translation>%1 ms</translation>
+        </message>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <source>Activities</source>
+            <translation>Aktivitäten</translation>
+        </message>
+        <message>
+            <source>Alternative switcher shortcuts</source>
+            <translation>Tastenkürzel des alternativen Fensterwechslers</translation>
+        </message>
+        <message>
+            <source>Delay</source>
+            <translation>Verzögerung</translation>
+        </message>
+        <message>
+            <source>Desktops</source>
+            <translation>Arbeitsflächen</translation>
+        </message>
+        <message>
+            <source>Display</source>
+            <translation>Anzeige</translation>
+        </message>
+        <message>
+            <source>Grouping</source>
+            <translation>Gruppierung</translation>
+        </message>
+        <message>
+            <source>Highlight</source>
+            <translation>Hervorhebung</translation>
+        </message>
+        <message>
+            <source>KDE switcher behavior</source>
+            <translation>Verhalten des KDE-Fensterwechslers</translation>
+        </message>
+        <message>
+            <source>Minimized windows</source>
+            <translation>Minimierte Fenster</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Aus</translation>
+        </message>
+        <message>
+            <source>On</source>
+            <translation>Ein</translation>
+        </message>
+        <message>
+            <source>Order</source>
+            <translation>Reihenfolge</translation>
+        </message>
+        <message>
+            <source>Screens</source>
+            <translation>Bildschirme</translation>
+        </message>
+        <message>
+            <source>You can use any of the combinations in each row.</source>
+            <translation>Du kannst jede der Kombinationen in jeder Zeile verwenden.</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarTrayAutoHidePreview</name>
@@ -8653,6 +8753,93 @@
         <message>
             <source>Temperature: %1 °C. Alert threshold: %2 °C.</source>
             <translation>Temperatur: %1 °C. Warnschwelle: %2 °C.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiDockWindowsSettings</name>
+        <message>
+            <source>If the changes do not appear when you open the window switcher again, save your work, sign out and sign back in.</source>
+            <translation>Wenn die Änderungen beim erneuten Öffnen des Fensterwechslers nicht erscheinen, speichere deine Arbeit, melde dich ab und wieder an.</translation>
+        </message>
+        <message>
+            <source>Ring size</source>
+            <translation>Kreisgröße</translation>
+        </message>
+        <message>
+            <source>Icon animation</source>
+            <translation>Symbolanimation</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialModeChooser</name>
+        <message>
+            <source>Windows stay in place while the selection changes.</source>
+            <translation>Die Fenster bleiben an ihrem Platz, während sich die Auswahl ändert.</translation>
+        </message>
+        <message>
+            <source>The ring rotates with the keyboard or the mouse wheel. The pointer holds the ring still.</source>
+            <translation>Der Kreis dreht sich mit der Tastatur oder dem Mausrad. Der Zeiger hält die Drehung an.</translation>
+        </message>
+        <message>
+            <source>Ring behavior</source>
+            <translation>Kreisverhalten</translation>
+        </message>
+        <message>
+            <source>Replay</source>
+            <translation>Wiederholen</translation>
+        </message>
+        <message>
+            <source>Next design</source>
+            <translation>Nächstes Design</translation>
+        </message>
+        <message>
+            <source>Reserved space</source>
+            <translation>Reservierter Platz</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialModeTile</name>
+        <message>
+            <source>Rotating ring</source>
+            <translation>Drehender Kreis</translation>
+        </message>
+        <message>
+            <source>Fixed ring</source>
+            <translation>Fester Kreis</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialShortcutRow</name>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <source>Not assigned</source>
+            <translation>Nicht zugewiesen</translation>
+        </message>
+        <message>
+            <source>Unavailable</source>
+            <translation>Nicht verfügbar</translation>
+        </message>
+        <message>
+            <source>or</source>
+            <translation>oder</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiRadialShortcutHeader</name>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <source>Configure in KDE</source>
+            <translation>In KDE einrichten</translation>
+        </message>
+        <message>
+            <source>Configure window switcher keyboard shortcuts and behavior in KDE.</source>
+            <translation>Richte Tastenkürzel und Verhalten des Fensterwechslers in KDE ein.</translation>
         </message>
     </context>
 </TS>
