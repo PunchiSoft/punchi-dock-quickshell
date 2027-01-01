@@ -12,6 +12,13 @@ Punchi runs alongside **KDE Plasma 6 and KWin on Wayland**. Start with the
 dock, then choose whether to add the top panel, audio controls or a radial
 window switcher. Plasma keeps its panels and session services.
 
+> [!WARNING]
+> **In development.** There is no stable release yet. We recommend trying
+> Punchi without installing it. A Plasma Wayland session is required.
+> X11 and other desktops are outside the project's scope.
+>
+> [Validated environments](docs-public/getting-started/compatibility.md) · [Known limitations](docs-public/troubleshooting.md#known-limitations)
+
 > [!NOTE]
 > **Made with love, for the community.** A native port of the [Punchi Dock
 > Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) plasmoid,
@@ -27,13 +34,6 @@ window switcher. Plasma keeps its panels and session services.
 single-window launchers into live in-dock previews on Fedora 45 with KDE Plasma
 6.8.4, KWin 6.8.4 and Quickshell 0.2.1 on Wayland. The launcher set is the
 maintainer's, not the first-run default.</em></p>
-
-> [!WARNING]
-> **In development.** There is no stable release yet. We recommend trying
-> Punchi without installing it. A Plasma Wayland session is required.
-> X11 and other desktops are outside the project's scope.
->
-> [Validated environments](docs-public/getting-started/compatibility.md) · [Known limitations](docs-public/troubleshooting.md#known-limitations)
 
 ## Quick start
 
