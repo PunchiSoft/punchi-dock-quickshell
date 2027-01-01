@@ -130,15 +130,24 @@ ColumnLayout {
             }
 
             ColumnLayout {
+                id: mediaMetadataColumn
+                objectName: "clockMediaMetadataColumn"
                 Layout.row: 0
                 Layout.column: 1
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                Layout.alignment: Qt.AlignTop
                 spacing: 4
 
                 RowLayout {
+                    id: mediaChipRow
+                    objectName: "clockMediaChipRow"
                     Layout.fillWidth: true
-                    Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 1.25)
+                    Layout.minimumHeight: Math.round(Kirigami.Units.gridUnit * 1.45)
+                    Layout.preferredHeight: Math.max(
+                        Math.round(Kirigami.Units.gridUnit * 1.45),
+                        playerChip.implicitHeight,
+                        openAppButton.implicitHeight)
                     spacing: Kirigami.Units.smallSpacing
 
                     AbstractButton {
@@ -293,42 +302,79 @@ ColumnLayout {
                 }
 
                 Label {
+                    id: mediaTitleLabel
                     objectName: "clockMediaTitle"
                     text: root.control && root.control.available && root.control.title
                         ? root.control.title : qsTr("No media player")
                     font.bold: true
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
+                    maximumLineCount: 1
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    Layout.minimumHeight: Math.ceil(titleMetrics.lineSpacing) + 2
+                    Layout.preferredHeight: Math.ceil(titleMetrics.lineSpacing) + 2
+                    Layout.maximumHeight: Math.ceil(titleMetrics.lineSpacing) + 2
                     textFormat: Text.PlainText
+                    FontMetrics {
+                        id: titleMetrics
+                        font: mediaTitleLabel.font
+                    }
+                    HoverHandler {
+                        id: titleHover
+                        blocking: false
+                    }
+                    PunchiBalloonTooltip {
+                        objectName: "clockMediaTitleTooltip"
+                        targetItem: mediaTitleLabel
+                        preferredEdge: "top"
+                        text: mediaTitleLabel.text
+                        visible: mediaTitleLabel.truncated && titleHover.hovered
+                    }
                 }
 
                 Label {
+                    id: mediaArtistLabel
                     objectName: "clockMediaArtist"
                     text: root.control && root.control.available
                         ? (root.control.artist || root.control.statusText)
                         : qsTr("Start playback in any MPRIS player")
                     font: Kirigami.Theme.smallFont
                     color: Kirigami.Theme.disabledTextColor
+                    maximumLineCount: 1
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    Layout.minimumHeight: Math.ceil(artistMetrics.lineSpacing) + 1
+                    Layout.preferredHeight: Math.ceil(artistMetrics.lineSpacing) + 1
                     textFormat: Text.PlainText
+                    FontMetrics {
+                        id: artistMetrics
+                        font: mediaArtistLabel.font
+                    }
                 }
 
                 Label {
+                    id: mediaAlbumLabel
                     objectName: "clockMediaAlbum"
                     readonly property string albumText: root.control && root.control.album
                         ? String(root.control.album) : ""
-                    visible: !!(root.control && root.control.available && albumText.length > 0
-                        && albumText !== root.control.artist && albumText !== root.control.title)
-                    text: albumText
+                    readonly property bool hasAlbum: !!(root.control && root.control.available
+                        && albumText.length > 0 && albumText !== root.control.artist
+                        && albumText !== root.control.title)
+                    text: hasAlbum ? albumText : ""
+                    opacity: hasAlbum ? 1.0 : 0.0
+                    Accessible.ignored: !hasAlbum
                     font.family: Kirigami.Theme.smallFont.family
                     font.pointSize: Math.max(7, Kirigami.Theme.smallFont.pointSize - 1)
                     color: Kirigami.Theme.disabledTextColor
+                    maximumLineCount: 1
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    Layout.minimumHeight: Math.ceil(albumMetrics.lineSpacing) + 1
+                    Layout.preferredHeight: Math.ceil(albumMetrics.lineSpacing) + 1
                     textFormat: Text.PlainText
+                    FontMetrics {
+                        id: albumMetrics
+                        font: mediaAlbumLabel.font
+                    }
                 }
             }
 

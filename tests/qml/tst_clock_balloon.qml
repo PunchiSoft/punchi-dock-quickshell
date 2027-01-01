@@ -879,6 +879,27 @@ TestCase {
         const progressRow = findChild(mediaTab, "clockMediaProgressRow")
         verify(progressRow !== null && progressRow.visible)
 
+        // Switching between a long titled track with album and a short single-line
+        // track without album must keep card height and transport button Y identical
+        // and keep the player chip cleanly inside the card top edge.
+        const metadataCol = findChild(mediaTab, "clockMediaMetadataColumn")
+        const nextBtn = findChild(mediaTab, "clockMediaNext")
+        const longHeight = mediaTab.implicitHeight
+        const longNextY = nextBtn.mapToItem(mediaTab, 0, 0).y
+        media.title = "Odín"
+        media.artist = "Destripando la Historia"
+        media.album = ""
+        verify(waitForRendering(balloon))
+        compare(mediaTab.implicitHeight, longHeight)
+        compare(nextBtn.mapToItem(mediaTab, 0, 0).y, longNextY)
+        verify(metadataCol.mapToItem(mediaTab, 0, 0).y >= 0)
+        verify(findChild(mediaTab, "clockMediaChipRow").mapToItem(mediaTab, 0, 0).y >= 0)
+        media.title = "A very long song title that elides cleanly on one reserved line without shifting controls"
+        media.album = "Album Name"
+        verify(waitForRendering(balloon))
+        compare(mediaTab.implicitHeight, longHeight)
+        compare(nextBtn.mapToItem(mediaTab, 0, 0).y, longNextY)
+
         mouseClick(findChild(mediaTab, "clockMediaNext"))
         verify(media.dispatched.indexOf("next") >= 0)
     }
