@@ -10,14 +10,19 @@
 
 Punchi läuft neben **KDE Plasma 6 und KWin unter Wayland**. Beginne mit dem Dock und aktiviere bei Bedarf die obere Leiste, die Audiosteuerung oder den kreisförmigen Fensterwechsler. Die Plasma-Leisten und Sitzungsdienste bleiben erhalten.
 
-> [!WARNING]
-> **In Entwicklung.** Es gibt noch keine stabile Version. Wir empfehlen, Punchi zuerst ohne Installation auszuprobieren. Du brauchst eine Plasma-Sitzung unter Wayland. X11 und andere Desktop-Umgebungen werden nicht unterstützt.
+> [!NOTE]
+> **Mit Liebe für die Community entwickelt.** Punchi führt das Plasma-Widget [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) als eigenständige Anwendung weiter. Manche sagen, Docks seien aus der Mode gekommen wie der Punchi-Punchi. Windows hat sie vielleicht vergessen. Linux vergisst sie nie.
 >
-> [Getestete Umgebungen](docs-public/getting-started/compatibility.md) · [Bekannte Einschränkungen](docs-public/troubleshooting.md#known-limitations)
+> **Linux für alle!**
 
 <p align="center"><img src="assets/demo/dock-magnification.webp" width="880" alt="Vergrößerte Symbole und Live-Fenstervorschau mit Schließen-Schaltfläche"></p>
 
 <p align="center"><em>Das Dock vergrößert Symbole unter dem Mauszeiger und zeigt bei Anwendungen mit einem Fenster eine Live-Vorschau. Aufnahme unter Fedora 45 mit Plasma und KWin 6.8.4 sowie Quickshell 0.2.1 auf Wayland. Die angehefteten Anwendungen wurden individuell ausgewählt.</em></p>
+
+> [!WARNING]
+> **In Entwicklung.** Es gibt noch keine stabile Version. Wir empfehlen, Punchi zuerst ohne Installation auszuprobieren. Du brauchst eine Plasma-Sitzung unter Wayland. X11 und andere Desktop-Umgebungen werden nicht unterstützt.
+>
+> [Getestete Umgebungen](docs-public/getting-started/compatibility.md) · [Bekannte Einschränkungen](docs-public/troubleshooting.md#known-limitations)
 
 ## Schnellstart
 
@@ -176,11 +181,6 @@ flowchart TD
 [Architektur und Abhängigkeiten](docs-public/architecture/overview.md)
 
 Die Ausgangssprache ist Englisch. Die Qt-Kataloge für `es`, `pt_BR` und `de` übersetzen die Texte aus QML, JavaScript und C++. Änderungen an den Einstellungen wirken sich direkt auf die geöffneten Oberflächen aus.
-
-> [!NOTE]
-> **Mit Liebe für die Community entwickelt.** Punchi führt das Plasma-Widget [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered) als eigenständige Anwendung weiter. Manche sagen, Docks seien aus der Mode gekommen wie der Punchi-Punchi. Windows hat sie vielleicht vergessen. Linux vergisst sie nie.
->
-> **Linux für alle!**
 
 ## Entwicklung und Unterstützung
 
