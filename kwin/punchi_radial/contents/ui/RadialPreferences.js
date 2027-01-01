@@ -7,6 +7,7 @@ var SCHEMA_VERSION = 1
 var VALID_SIZES = ["small", "normal", "large"]
 var VALID_CAPACITIES = [6, 8, 10]
 var VALID_HOVER_ANIMATIONS = ["none", "individual", "pulse", "bounce", "radialHop"]
+var VALID_RING_MODES = ["fixed", "rotating"]
 
 var DEFAULTS = {
     version: SCHEMA_VERSION,
@@ -17,7 +18,8 @@ var DEFAULTS = {
     showWindowTitle: true,
     showPageDots: true,
     animatePageTransitions: true,
-    animateCenterTransitions: true
+    animateCenterTransitions: true,
+    ringMode: "fixed"
 }
 
 function normalizeString(value, allowed, fallback) {
@@ -58,7 +60,8 @@ function normalizePreferences(raw) {
             showWindowTitle: DEFAULTS.showWindowTitle,
             showPageDots: DEFAULTS.showPageDots,
             animatePageTransitions: DEFAULTS.animatePageTransitions,
-            animateCenterTransitions: DEFAULTS.animateCenterTransitions
+            animateCenterTransitions: DEFAULTS.animateCenterTransitions,
+            ringMode: DEFAULTS.ringMode
         }
     }
     var ver = Number(raw.version)
@@ -75,6 +78,7 @@ function normalizePreferences(raw) {
         showWindowTitle: normalizeBool(raw.showWindowTitle, DEFAULTS.showWindowTitle),
         showPageDots: normalizeBool(raw.showPageDots, DEFAULTS.showPageDots),
         animatePageTransitions: normalizeBool(raw.animatePageTransitions, DEFAULTS.animatePageTransitions),
-        animateCenterTransitions: normalizeBool(raw.animateCenterTransitions, DEFAULTS.animateCenterTransitions)
+        animateCenterTransitions: normalizeBool(raw.animateCenterTransitions, DEFAULTS.animateCenterTransitions),
+        ringMode: normalizeString(raw.ringMode, VALID_RING_MODES, DEFAULTS.ringMode)
     }
 }

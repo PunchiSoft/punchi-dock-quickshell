@@ -87,6 +87,7 @@ KWin.TabBoxSwitcher {
                         property bool showPageDots: true
                         property bool animatePageTransitions: true
                         property bool animateCenterTransitions: true
+                        property string ringMode: "fixed"
                     }
 
                     Settings {
@@ -149,7 +150,8 @@ KWin.TabBoxSwitcher {
                         showWindowTitle: radialSettings.showWindowTitle,
                         showPageDots: radialSettings.showPageDots,
                         animatePageTransitions: radialSettings.animatePageTransitions,
-                        animateCenterTransitions: radialSettings.animateCenterTransitions
+                        animateCenterTransitions: radialSettings.animateCenterTransitions,
+                        ringMode: radialSettings.ringMode
                     })
 
                     Component.onCompleted: {

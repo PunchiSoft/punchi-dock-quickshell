@@ -413,6 +413,11 @@ QtObject {
     property bool radialSwitcherShowDots: defaultProfile.radialSwitcherShowDots
     property bool radialSwitcherAnimatePage: defaultProfile.radialSwitcherAnimatePage
     property bool radialSwitcherAnimateCenter: defaultProfile.radialSwitcherAnimateCenter
+    property string radialSwitcherRingMode: defaultProfile.radialSwitcherRingMode
+    onRadialSwitcherRingModeChanged: {
+        if (["fixed", "rotating"].indexOf(radialSwitcherRingMode) < 0)
+            radialSwitcherRingMode = defaultProfile.radialSwitcherRingMode
+    }
     property bool recentApplicationsEnabled: defaultProfile.recentApplicationsEnabled
     property int recentApplicationsCount: defaultProfile.recentApplicationsCount
     property string recentApplicationsPresentation: defaultProfile.recentApplicationsPresentation
@@ -746,7 +751,7 @@ QtObject {
             reducedMotion, bounceEnabled, windowMinimizeReaction, minimizeEffect,
             radialSwitcherSize, radialSwitcherCapacity, radialSwitcherHoverAnimation,
             radialSwitcherShowAppName, radialSwitcherShowTitle, radialSwitcherShowDots,
-            radialSwitcherAnimatePage, radialSwitcherAnimateCenter, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
+            radialSwitcherAnimatePage, radialSwitcherAnimateCenter, radialSwitcherRingMode, maximumIconScale, pinnedIds, iconOverrides, recentApplicationsEnabled,
             recentApplicationsCount, recentApplicationsPresentation, recentApplicationsContainerLayout,
             updateBadgeEnabled, popupScale, popupIconSize, popupListIconSize, popupFanIconSize,
             popupFanRowLimit, popupFanRowAngle, popupFanSpeedPercent,
@@ -1020,6 +1025,8 @@ QtObject {
                     "radialSwitcherShowDots", "radialSwitcherAnimatePage",
                     "radialSwitcherAnimateCenter"])
                 this[key] = typeof data[key] === "boolean" ? data[key] : defaultProfile[key]
+            radialSwitcherRingMode = ["fixed", "rotating"].indexOf(data.radialSwitcherRingMode) >= 0
+                ? data.radialSwitcherRingMode : defaultProfile.radialSwitcherRingMode
             if (inRange(data.recentApplicationsCount,
                     PunchiDefaultProfile.limits.recentApplicationsCount, true))
                 recentApplicationsCount = data.recentApplicationsCount

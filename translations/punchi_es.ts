@@ -2631,6 +2631,10 @@
             <translation>Pulso</translation>
         </message>
         <message>
+            <source>Punchi mode</source>
+            <translation>Modo Punchi</translation>
+        </message>
+        <message>
             <source>Punchi Radial is unavailable. Try reinstalling Punchi Dock to restore this feature.</source>
             <translation>Punchi Radial no está disponible. Intenta reinstalar Punchi Dock para recuperar esta función.</translation>
         </message>

@@ -326,6 +326,7 @@ private slots:
         prefs.insert(QStringLiteral("showPageDots"), false);
         prefs.insert(QStringLiteral("animatePageTransitions"), true);
         prefs.insert(QStringLiteral("animateCenterTransitions"), false);
+        prefs.insert(QStringLiteral("ringMode"), QStringLiteral("rotating"));
         QVERIFY(ctrl.writeVisualPreferences(prefs));
 
         const QString iniPath = KWinRadialSwitcherController::visualPreferencesPath();
@@ -344,6 +345,7 @@ private slots:
             QCOMPARE(readBack.value(QStringLiteral("showApplicationName")).toBool(), false);
             QCOMPARE(readBack.value(QStringLiteral("showPageDots")).toBool(), false);
             QCOMPARE(readBack.value(QStringLiteral("animateCenterTransitions")).toBool(), false);
+            QCOMPARE(readBack.value(QStringLiteral("ringMode")).toString(), QStringLiteral("rotating"));
         }
 
         // Invalid values fall back safely.
@@ -351,6 +353,7 @@ private slots:
         bad.insert(QStringLiteral("size"), QStringLiteral("enormous"));
         bad.insert(QStringLiteral("capacity"), 999);
         bad.insert(QStringLiteral("hoverAnimation"), QStringLiteral("explode"));
+        bad.insert(QStringLiteral("ringMode"), QStringLiteral("spinning"));
         QVERIFY(ctrl.writeVisualPreferences(bad));
         {
             QSettings readBack2(iniPath, QSettings::IniFormat);
@@ -358,6 +361,7 @@ private slots:
             QCOMPARE(readBack2.value(QStringLiteral("size")).toString(), QStringLiteral("normal"));
             QCOMPARE(readBack2.value(QStringLiteral("capacity")).toInt(), 8);
             QCOMPARE(readBack2.value(QStringLiteral("hoverAnimation")).toString(), QStringLiteral("radialHop"));
+            QCOMPARE(readBack2.value(QStringLiteral("ringMode")).toString(), QStringLiteral("fixed"));
         }
     }
 

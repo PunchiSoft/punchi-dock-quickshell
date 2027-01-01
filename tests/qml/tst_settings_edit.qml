@@ -2178,18 +2178,22 @@ TestCase {
         toggle2.checked = true
         toggle2.toggled()
         view2.settings.radialSwitcherCapacity = 10
+        view2.settings.radialSwitcherRingMode = "rotating"
         control(window, "applyDockSettings").clicked()
         tryCompare(ctrl, "setEnabledCalls", 1)
         compare(ctrl.lastRequestedEnabled, true)
         compare(ctrl.lastExpectedStyle, "thumbnail_grid")
         compare(window.radialSwitcher.active, true)
         compare(window.settings.radialSwitcherCapacity, 10)
+        compare(window.settings.radialSwitcherRingMode, "rotating")
         verify(ctrl.writePrefsCalls >= 1)
+        compare(ctrl.lastPrefs.ringMode, "rotating")
 
         // Reset defaults resets visual draft fields without changing active KWin switcher.
         const beforeDisableCalls = ctrl.setEnabledCalls
         control(window, "resetDockSettings").clicked()
         compare(view2.settings.radialSwitcherCapacity, 8)
+        compare(view2.settings.radialSwitcherRingMode, "fixed")
         compare(ctrl.setEnabledCalls, beforeDisableCalls)
         compare(window.radialSwitcher.active, true)
 

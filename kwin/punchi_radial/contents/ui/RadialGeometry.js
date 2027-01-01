@@ -80,12 +80,52 @@ function sectorGeometry(slotIndex, sectorCount) {
     }
 }
 
+// Rest angle that places local slot s at twelve o'clock. n is the page's sector
+// count, never the capacity setting. Zero for an empty or single-sector page.
+function restAngleForSlot(slotIndex, sectorCount) {
+    var n = Math.floor(Number(sectorCount) || 0)
+    if (n <= 1)
+        return 0
+    var s = Math.floor(Number(slotIndex) || 0)
+    if (s < 0 || s >= n)
+        return 0
+    return -s * (2 * Math.PI) / n
+}
+
+// Nearest 2π-equivalent of restAngle to the displayed angle. An exact half-turn
+// uses tieSign: positive is clockwise (Qt-positive), negative is counterclockwise.
+function nearestEquivalentAngle(displayed, restAngle, tieSign) {
+    var twoPi = 2 * Math.PI
+    var pi = Math.PI
+    var from = Number(displayed)
+    var rest = Number(restAngle)
+    if (!Number.isFinite(from))
+        from = 0
+    if (!Number.isFinite(rest))
+        rest = 0
+    var nearest = rest + Math.round((from - rest) / twoPi) * twoPi
+    var delta = nearest - from
+    if (Math.abs(Math.abs(delta) - pi) <= 1e-6)
+        return from + (Number(tieSign) < 0 ? -pi : pi)
+    return nearest
+}
+
 // Pure hit test against the fixed ring geometry (independent of animated icon hop).
-// Returns -1 inside the central dead zone or outside the outer ring.
-function hitTestSector(x, y, cx, cy, innerRadius, outerRadius, sectorCount) {
+// rotation is the displayed ring angle in radians; omitted or zero keeps the
+// original path. Returns -1 inside the central dead zone or outside the outer ring.
+function hitTestSector(x, y, cx, cy, innerRadius, outerRadius, sectorCount, rotation) {
     var count = Math.floor(Number(sectorCount) || 0)
     if (count <= 0 || outerRadius <= innerRadius || innerRadius < 0)
         return -1
+    var rot = Number(rotation)
+    if (Number.isFinite(rot) && rot !== 0) {
+        var c = Math.cos(rot)
+        var s = Math.sin(rot)
+        var dx0 = x - cx
+        var dy0 = y - cy
+        x = cx + c * dx0 + s * dy0
+        y = cy - s * dx0 + c * dy0
+    }
     var dx = x - cx
     var dy = y - cy
     var dist = Math.hypot(dx, dy)

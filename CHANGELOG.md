@@ -11,6 +11,10 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 ### Added
 
+- Add **Punchi Orbit**, an optional Punchi Radial mode. Keyboard and wheel
+  navigation rotate the selected window to the top. Pointer navigation holds
+  the ring in place for selection and closing. **Punchi Radial** remains the default
+  and does not rotate. Choose it in **Settings → Windows → Punchi mode**.
 - Show up to 60 seconds of CPU, memory and GPU activity in **Performance**.
   Select a gauge to isolate a shaded, smoothed trace or hover to inspect a sample.
   Tooltips follow samples, explain gaps and identify selectable gauges.

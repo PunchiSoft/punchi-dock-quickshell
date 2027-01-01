@@ -59,7 +59,7 @@ staged in the Settings draft until **Apply** or **Accept** (reverted on
 Switcher module (`kcm_kwintabbox`) via **Configure in KDE**, and provides
 **Restore KDE default** when Punchi Radial was selected outside Punchi without
 a recovery snapshot. When Punchi Radial is active or staged, the card loads a
-static schematic diagram preview and visual controls (circle size, 6/8/10
+static schematic diagram preview and visual controls (Punchi mode, circle size, 6/8/10
 windows per page, selection animation, center label/dots visibility, and
 page/center transition toggles) synced to KWin via the standalone
 `radial-switcher.conf` INI projection. Main and alternative window-switcher

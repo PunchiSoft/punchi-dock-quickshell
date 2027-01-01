@@ -203,6 +203,7 @@ const profile = {
     radialSwitcherShowDots: true,
     radialSwitcherAnimatePage: true,
     radialSwitcherAnimateCenter: true,
+    radialSwitcherRingMode: "fixed",
     maximumIconScale: 2.0,
     pinnedIds: ["files", "terminal", "item:folder:home", "browser", "kate",
         "systemsettings", "discover", "gwenview", "okular", "item:downloads",

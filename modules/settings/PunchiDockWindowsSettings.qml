@@ -47,6 +47,11 @@ ColumnLayout {
         {value: "large", label: qsTr("Large")}
     ]
     readonly property var radialCapacityOptions: [6, 8, 10]
+    // Product names stay untranslated literals. The row label is the only prose.
+    readonly property var radialModeOptions: [
+        {value: "fixed", label: "Punchi Radial"},
+        {value: "rotating", label: "Punchi Orbit"}
+    ]
     readonly property var radialHoverOptions: [
         {value: "none", label: qsTr("None"), tip: ""},
         {value: "individual", label: qsTr("Individual"), tip: ""},
@@ -462,6 +467,28 @@ ColumnLayout {
                     onActivated: function(index) {
                         if (root.settings !== null && root.radialCapacityOptions[index] !== undefined)
                             root.settings.radialSwitcherCapacity = root.radialCapacityOptions[index]
+                    }
+                }
+            }
+
+            PunchiSettingsRow {
+                Layout.fillWidth: true
+                text: qsTr("Punchi mode")
+                ComboBox {
+                    id: ringModeCombo
+                    objectName: "radialRingModeCombo"
+                    Layout.preferredWidth: Math.max(implicitWidth, Kirigami.Units.gridUnit * 10)
+                    model: root.radialModeOptions.map(item => item.label)
+                    currentIndex: {
+                        const val = root.settings !== null
+                            ? String(root.settings.radialSwitcherRingMode || "fixed") : "fixed"
+                        const idx = root.radialModeOptions.findIndex(item => item.value === val)
+                        return idx >= 0 ? idx : 0
+                    }
+                    Accessible.name: qsTr("Punchi mode")
+                    onActivated: function(index) {
+                        if (root.settings !== null && root.radialModeOptions[index])
+                            root.settings.radialSwitcherRingMode = root.radialModeOptions[index].value
                     }
                 }
             }

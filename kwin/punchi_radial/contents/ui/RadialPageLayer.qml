@@ -32,6 +32,10 @@ Item {
     property string minimizedTooltipText: RadialStrings.text("minimizedWindow", Qt.locale().name)
     property string decorationClosePath: ""
     property size decorationButtonSize: Qt.size(16, 16)
+    // Displayed ring angle in radians. Zero keeps Punchi Radial's fixed layout.
+    property real ringRotation: 0
+    // Punchi Orbit keeps the selection wedge fixed at twelve o'clock.
+    property bool orbitMode: false
 
     signal closeButtonClicked(int globalIndex, string windowId)
 
@@ -44,6 +48,12 @@ Item {
 
     width: metrics.canvasSide
     height: metrics.canvasSide
+    readonly property int selectedLocalSlot: {
+        if (selectedGlobalIndex < pageStart)
+            return -1
+        const local = selectedGlobalIndex - pageStart
+        return local >= 0 && local < sectorCount ? local : -1
+    }
 
     function updateSlotMetadata(slotIndex: int, entry: var, expectedGlobalIndex: int): void {
         const next = Object.assign({}, root.slotMetadataMap)
@@ -194,40 +204,6 @@ Item {
                 uy: sectorItem.geom.uy
             }
 
-            // Static annular sector arc rebuilt only on layout/count changes.
-            Shape {
-                id: sectorShape
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                antialiasing: true
-
-                ShapePath {
-                    strokeWidth: sectorItem.isSelected ? 1.5 : 1.0
-                    strokeColor: sectorItem.isSelected
-                        ? Kirigami.Theme.highlightColor
-                        : Qt.alpha(Kirigami.Theme.textColor, 0.14)
-                    fillColor: sectorItem.isSelected
-                        ? Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
-                        : Qt.alpha(Kirigami.Theme.backgroundColor, 0.88)
-                    fillRule: ShapePath.OddEvenFill
-
-                    Behavior on fillColor {
-                        enabled: root.motionEnabled
-                        ColorAnimation {
-                            duration: RadialMotion.scaledDuration(
-                                RadialMotion.SECTOR_TRANSITION_MS, Kirigami.Units.shortDuration, root.motionEnabled)
-                        }
-                    }
-
-                    PathSvg {
-                        path: RadialGeometry.sectorArcPath(
-                            root.centerX, root.centerY,
-                            root.metrics.innerRadius, root.metrics.outerRadius,
-                            sectorItem.slotIndex, Math.max(1, root.sectorCount))
-                    }
-                }
-            }
-
             // Upright application icon translated strictly along outward unit vector.
             Item {
                 id: iconAnchor
@@ -237,18 +213,28 @@ Item {
                 x: Math.round(root.centerX + root.metrics.iconRadius * sectorItem.geom.ux - width / 2)
                 y: Math.round(root.centerY + root.metrics.iconRadius * sectorItem.geom.uy - height / 2)
 
-                transform: [
-                    Scale {
-                        origin.x: iconAnchor.width / 2
-                        origin.y: iconAnchor.height / 2
-                        xScale: motion.stretchX * motion.itemScale
-                        yScale: motion.stretchY * motion.itemScale
-                    },
-                    Translate {
-                        x: motion.translateX
-                        y: motion.translateY
-                    }
-                ]
+                // Hop stays in the rotated layer so it remains radial. Stretch is applied
+                // in local axes and then counter-rotated, which keeps it screen-aligned.
+                transform: Translate {
+                    x: motion.translateX
+                    y: motion.translateY
+                }
+
+                Item {
+                    anchors.fill: parent
+                    transform: [
+                        Scale {
+                            origin.x: iconAnchor.width / 2
+                            origin.y: iconAnchor.height / 2
+                            xScale: motion.stretchX * motion.itemScale
+                            yScale: motion.stretchY * motion.itemScale
+                        },
+                        Rotation {
+                            origin.x: iconAnchor.width / 2
+                            origin.y: iconAnchor.height / 2
+                            angle: -root.ringRotation * 180 / Math.PI
+                        }
+                    ]
 
                 Kirigami.Icon {
                     id: iconImage
@@ -293,6 +279,7 @@ Item {
                     PlasmaComponents3.ToolTip.visible: minimizedBadge.visible && minimizedBadgeHover.hovered
                     PlasmaComponents3.ToolTip.text: root.minimizedTooltipText
                 }
+                }
             }
 
             // Contextual close button fixed inside the sector near its outer edge,
@@ -325,6 +312,7 @@ Item {
                 decorationImagePath: root.decorationClosePath
                 decorationButtonSize: root.decorationButtonSize
                 tooltipText: root.closeTooltipText
+                contentAngle: -root.ringRotation * 180 / Math.PI
 
                 onVisibleChanged: if (!visible) clearPressedTarget()
                 onPressed: {
@@ -350,9 +338,96 @@ Item {
         }
     }
 
-    Repeater {
-        id: sectorRepeater
-        model: delegateModel
+    Item {
+        id: shapeRing
+        objectName: "punchiRadialShapeRing"
+        anchors.fill: parent
+        transform: Rotation {
+            origin.x: root.metrics.center
+            origin.y: root.metrics.center
+            angle: root.ringRotation * 180 / Math.PI
+        }
+
+        Repeater {
+            model: root.sectorCount
+            Shape {
+                id: sectorArc
+                required property int index
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                antialiasing: true
+
+                readonly property bool marked: !root.orbitMode && sectorArc.index === root.selectedLocalSlot
+
+                ShapePath {
+                    strokeWidth: sectorArc.marked ? 1.5 : 1.0
+                    strokeColor: sectorArc.marked
+                        ? Kirigami.Theme.highlightColor
+                        : Qt.alpha(Kirigami.Theme.textColor, 0.14)
+                    fillColor: sectorArc.marked
+                        ? Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
+                        : Qt.alpha(Kirigami.Theme.backgroundColor, 0.88)
+                    fillRule: ShapePath.OddEvenFill
+
+                    Behavior on fillColor {
+                        enabled: root.motionEnabled && !root.orbitMode
+                        ColorAnimation {
+                            duration: RadialMotion.scaledDuration(
+                                RadialMotion.SECTOR_TRANSITION_MS, Kirigami.Units.shortDuration, root.motionEnabled)
+                        }
+                    }
+
+                    PathSvg {
+                        path: RadialGeometry.sectorArcPath(
+                            root.centerX, root.centerY,
+                            root.metrics.innerRadius, root.metrics.outerRadius,
+                            sectorArc.index, Math.max(1, root.sectorCount))
+                    }
+                }
+            }
+        }
+    }
+
+    Shape {
+        id: fixedWedge
+        objectName: "punchiRadialFixedWedge"
+        visible: root.orbitMode && root.sectorCount > 0
+        anchors.fill: parent
+        z: 1
+        preferredRendererType: Shape.CurveRenderer
+        antialiasing: true
+
+        ShapePath {
+            // Stronger than a stacked 0.28 tint: the rotating sectors stay
+            // opaque, so the fixed selector has to cover the slice underneath.
+            strokeWidth: 2
+            strokeColor: Kirigami.Theme.highlightColor
+            fillColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.62)
+            fillRule: ShapePath.OddEvenFill
+            PathSvg {
+                path: RadialGeometry.sectorArcPath(
+                    root.centerX, root.centerY,
+                    root.metrics.innerRadius, root.metrics.outerRadius,
+                    0, Math.max(1, root.sectorCount))
+            }
+        }
+    }
+
+    Item {
+        id: iconRing
+        objectName: "punchiRadialIconRing"
+        anchors.fill: parent
+        z: 2
+        transform: Rotation {
+            origin.x: root.metrics.center
+            origin.y: root.metrics.center
+            angle: root.ringRotation * 180 / Math.PI
+        }
+
+        Repeater {
+            id: sectorRepeater
+            model: delegateModel
+        }
     }
 
     function slotMetadata(slotIndex: int): var {

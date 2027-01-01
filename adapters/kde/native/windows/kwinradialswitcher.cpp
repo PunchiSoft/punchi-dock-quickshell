@@ -1156,6 +1156,9 @@ bool KWinRadialSwitcherController::writeVisualPreferences(const QVariantMap &pre
     const bool showDots = preferences.value(QStringLiteral("showPageDots"), true).toBool();
     const bool animPage = preferences.value(QStringLiteral("animatePageTransitions"), true).toBool();
     const bool animCenter = preferences.value(QStringLiteral("animateCenterTransitions"), true).toBool();
+    const QString ringMode = validEnum(preferences.value(QStringLiteral("ringMode")),
+        {QStringLiteral("fixed"), QStringLiteral("rotating")},
+        QStringLiteral("fixed"));
 
     QByteArray ini = QStringLiteral(
         "[Radial]\n"
@@ -1167,7 +1170,8 @@ bool KWinRadialSwitcherController::writeVisualPreferences(const QVariantMap &pre
         "showWindowTitle=%5\n"
         "showPageDots=%6\n"
         "animatePageTransitions=%7\n"
-        "animateCenterTransitions=%8\n")
+        "animateCenterTransitions=%8\n"
+        "ringMode=%9\n")
         .arg(size)
         .arg(capacity)
         .arg(hoverAnimation)
@@ -1176,6 +1180,7 @@ bool KWinRadialSwitcherController::writeVisualPreferences(const QVariantMap &pre
         .arg(showDots ? QStringLiteral("true") : QStringLiteral("false"))
         .arg(animPage ? QStringLiteral("true") : QStringLiteral("false"))
         .arg(animCenter ? QStringLiteral("true") : QStringLiteral("false"))
+        .arg(ringMode)
         .toUtf8();
     // QSettings's process-wide QConfFile cache keys on (size, mtime); ensure a
     // rapid same-size replacement always changes file size so KWin reloads immediately.

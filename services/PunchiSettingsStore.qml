@@ -196,6 +196,7 @@ Scope {
         function onRadialSwitcherShowDotsChanged() { root.save() }
         function onRadialSwitcherAnimatePageChanged() { root.save() }
         function onRadialSwitcherAnimateCenterChanged() { root.save() }
+        function onRadialSwitcherRingModeChanged() { root.save() }
         // The menu options live in their own settings category; without these
         // handlers a change reached the open menu and was never written back.
         function onMenuBackgroundOpacityChanged() { root.save() }

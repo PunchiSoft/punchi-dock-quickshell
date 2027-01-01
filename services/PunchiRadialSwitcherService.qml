@@ -71,7 +71,8 @@ QtObject {
             showWindowTitle: Boolean(root.settings.radialSwitcherShowTitle),
             showPageDots: Boolean(root.settings.radialSwitcherShowDots),
             animatePageTransitions: Boolean(root.settings.radialSwitcherAnimatePage),
-            animateCenterTransitions: Boolean(root.settings.radialSwitcherAnimateCenter)
+            animateCenterTransitions: Boolean(root.settings.radialSwitcherAnimateCenter),
+            ringMode: String(root.settings.radialSwitcherRingMode || "fixed")
         })
     }
 
@@ -120,6 +121,7 @@ QtObject {
         function onRadialSwitcherShowDotsChanged(): void { root.syncVisualPreferences() }
         function onRadialSwitcherAnimatePageChanged(): void { root.syncVisualPreferences() }
         function onRadialSwitcherAnimateCenterChanged(): void { root.syncVisualPreferences() }
+        function onRadialSwitcherRingModeChanged(): void { root.syncVisualPreferences() }
         function onProfileApplied(): void { root.syncVisualPreferences() }
     }
 }
