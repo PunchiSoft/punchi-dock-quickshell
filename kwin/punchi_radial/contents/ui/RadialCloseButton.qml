@@ -17,6 +17,8 @@ ToolButton {
     property string decorationImagePath: ""
     property size decorationButtonSize: Qt.size(16, 16)
     property string tooltipText: ""
+    // Counter-rotation so the glyph stays upright while the sector moves.
+    property real contentAngle: 0
 
     readonly property bool usingDecoration: themedGlyph.imagePath.length > 0
         && themedGlyph.hasElementPrefix("active")
@@ -24,6 +26,7 @@ ToolButton {
     padding: 0
     display: AbstractButton.IconOnly
     hoverEnabled: true
+    HoverHandler { cursorShape: Qt.PointingHandCursor; blocking: false }
     activeFocusOnTab: true
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.Button
@@ -51,6 +54,13 @@ ToolButton {
     }
 
     contentItem: Item {
+        id: closeContent
+        transform: Rotation {
+            origin.x: closeContent.width / 2
+            origin.y: closeContent.height / 2
+            angle: root.contentAngle
+        }
+
         KSvg.FrameSvgItem {
             id: themedGlyph
             objectName: "radialCloseDecorationGlyph"

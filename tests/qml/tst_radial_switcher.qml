@@ -479,5 +479,230 @@ Item {
             compare(closed, [0, 1])
             m.destroy()
         }
+
+        function test_orbitAnglesTiesAndRotatedHitTesting(): void {
+            const pi = Math.PI
+            compare(RadialGeometry.restAngleForSlot(0, 8), 0)
+            compare(RadialGeometry.restAngleForSlot(0, 1), 0)
+            fuzzyCompare(RadialGeometry.restAngleForSlot(1, 8), -pi / 4, 1e-9)
+            // A short balanced page uses its own count, not the capacity.
+            fuzzyCompare(RadialGeometry.restAngleForSlot(1, 3), -2 * pi / 3, 1e-9)
+
+            fuzzyCompare(RadialGeometry.nearestEquivalentAngle(0, -pi, 1), pi, 1e-9)
+            fuzzyCompare(RadialGeometry.nearestEquivalentAngle(0, -pi, -1), -pi, 1e-9)
+            fuzzyCompare(RadialGeometry.nearestEquivalentAngle(0, -pi / 4, 1), -pi / 4, 1e-9)
+            fuzzyCompare(RadialGeometry.nearestEquivalentAngle(3 * pi, 0, 1), 4 * pi, 1e-9)
+            fuzzyCompare(RadialGeometry.nearestEquivalentAngle(3 * pi, 0, -1), 2 * pi, 1e-9)
+
+            const m = RadialGeometry.computeMetrics(1280, 720, 18, "normal")
+            const top = RadialGeometry.hitTestSector(
+                m.center, m.center - m.iconRadius, m.center, m.center,
+                m.innerRadius, m.outerRadius, 8, RadialGeometry.restAngleForSlot(1, 8))
+            compare(top, 1)
+            compare(RadialGeometry.hitTestSector(
+                m.center, m.center - m.iconRadius, m.center, m.center,
+                m.innerRadius, m.outerRadius, 8), 0)
+            compare(RadialGeometry.hitTestSector(
+                -40, -40 - m.iconRadius, -40, -40,
+                m.innerRadius, m.outerRadius, 8, 0), 0)
+        }
+
+        function test_orbitOpensAlignedAndFixedModeDoesNotRotate(): void {
+            const m = makeListModel(8)
+            const fixed = createTemporaryObject(surfaceComp, root, {
+                model: m,
+                currentIndex: 3,
+                reducedMotion: true
+            })
+            verify(fixed !== null)
+            compare(fixed.prefs.ringMode, "fixed")
+            compare(fixed.visualRingAngle, 0)
+
+            const orbit = createTemporaryObject(surfaceComp, root, {
+                model: m,
+                currentIndex: 3,
+                reducedMotion: true,
+                preferences: { version: 1, ringMode: "rotating", capacity: 8 }
+            })
+            verify(orbit !== null)
+            verify(waitForRendering(orbit))
+            tryVerify(() => orbit.ringOpened)
+            const expected = RadialGeometry.restAngleForSlot(3, 8)
+            fuzzyCompare(orbit.visualRingAngle, expected, 1e-4)
+            fuzzyCompare(orbit.displayedRingAngle, expected, 1e-4)
+            const orbitLayer = findChild(orbit, "punchiRadialCurrentLayer")
+            const wedge = findChild(orbitLayer, "punchiRadialFixedWedge")
+            verify(wedge !== null && wedge.visible)
+            compare(wedge.rotation, 0)
+            const fixedLayer = findChild(fixed, "punchiRadialCurrentLayer")
+            const fixedWedge = findChild(fixedLayer, "punchiRadialFixedWedge")
+            verify(fixedWedge !== null && !fixedWedge.visible)
+            orbit.preferences = { version: 1, ringMode: "nope", capacity: 8 }
+            compare(orbit.prefs.ringMode, "fixed")
+            compare(orbit.visualRingAngle, 0)
+            fixed.destroy()
+            orbit.destroy()
+            m.destroy()
+        }
+
+        function test_orbitPointerKeepsIdentityAndResumesNativeNavigation(): void {
+            const windows = makeListModel(4)
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: windows, canClose: true, reducedMotion: false,
+                preferences: {version: 1, size: "small", ringMode: "rotating", capacity: 8}
+            })
+            tryVerify(() => surface.ringOpened)
+            const activated = []
+            const closed = []
+            surface.indexRequested.connect(i => surface.currentIndex = i)
+            surface.activationRequested.connect(i => activated.push(i))
+            surface.closeRequested.connect(i => closed.push(i))
+            const c = surface.metrics.center
+            const r = surface.metrics.iconRadius
+            const layer = findChild(surface, "punchiRadialCurrentLayer")
+            const wedge = findChild(layer, "punchiRadialFixedWedge")
+            mouseMove(surface, c, c)
+            mouseMove(surface, c + r, c)
+            tryVerify(() => surface.closeHoverReady)
+            compare(surface.currentIndex, 1)
+            compare(surface.ringSlotAt(c + r, c), 1)
+            verify(!wedge.visible)
+            mouseMove(surface, c + r, c + 30)
+            compare(surface.currentIndex, 1)
+            mouseClick(surface, c + r, c)
+            compare(activated, [1])
+            mousePress(surface, c + r, c)
+            windows.setProperty(1, "windowId", "replacement")
+            mouseRelease(surface, c + r, c)
+            compare(activated, [1])
+            mouseMove(surface, c, c + r)
+            const close = findChild(surface, "punchiRadialClose-2")
+            tryVerify(() => close.visible)
+            mouseClick(close, close.width / 2, close.height / 2)
+            compare(closed, [2])
+            // KWin changes the index directly for wheel and Tab navigation.
+            surface.currentIndex = 3
+            tryVerify(() => Math.abs(surface.visualRingAngle - surface.ringAngleTarget) < 1e-5)
+            verify(wedge.visible)
+            compare(surface.ringSlotAt(c, c - r), 3)
+            compare(surface.hoveredSlot, -1)
+            windows.destroy()
+        }
+
+        function test_orbitPointerInterruptsKeyboardTurn(): void {
+            const windows = makeListModel(4)
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: windows, currentIndex: 0, canClose: true,
+                preferences: {version: 1, ringMode: "rotating", capacity: 8}
+            })
+            tryVerify(() => surface.ringOpened)
+            surface.indexRequested.connect(i => surface.currentIndex = i)
+            const c = surface.metrics.center
+            const r = surface.metrics.iconRadius
+            mouseMove(surface, c, c)
+            surface.currentIndex = 1
+            mouseMove(surface, c, c + r)
+            const held = surface.visualRingAngle
+            const target = surface.ringSlotAt(c, c + r)
+            verify(target >= 0)
+            compare(surface.currentIndex, target)
+            tryVerify(() => surface.closeHoverReady)
+            compare(surface.visualRingAngle, held)
+            compare(surface.ringSlotAt(c, c + r), target)
+            compare(surface.hoveredSlot, target)
+            windows.destroy()
+        }
+
+        function test_orbitReflowsAfterModelResizeAndCancelsInterruptedPress(): void {
+            const windows = makeListModel(4)
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: windows, currentIndex: 2, reducedMotion: true,
+                preferences: {version: 1, ringMode: "rotating", capacity: 8}
+            })
+            tryVerify(() => surface.ringOpened)
+            const c = surface.metrics.center
+            const r = surface.metrics.iconRadius
+            const activated = []
+            surface.activationRequested.connect(i => activated.push(i))
+            mousePress(surface, c, c - r)
+            windows.remove(3)
+            mouseRelease(surface, c, c - r)
+            compare(activated, [])
+            compare(surface.currentIndex, 2)
+            tryCompare(surface, "visualRingAngle", RadialGeometry.restAngleForSlot(2, 3))
+            tryVerify(() => surface.ringSlotAt(c, c - r) === 2)
+            windows.append({caption: "New window", windowId: "new"})
+            tryCompare(surface, "visualRingAngle", RadialGeometry.restAngleForSlot(2, 4))
+            windows.destroy()
+        }
+
+        function test_orbitTiePageFreezeAndStationaryPointer(): void {
+            const pair = makeListModel(2)
+            const tied = createTemporaryObject(surfaceComp, root, {
+                model: pair,
+                currentIndex: 0,
+                reducedMotion: true,
+                canClose: true,
+                preferences: { version: 1, ringMode: "rotating", capacity: 8 }
+            })
+            verify(tied !== null)
+            tryVerify(() => tied.ringOpened)
+            tied.pendingTieSign = -1
+            tied.currentIndex = 1
+            fuzzyCompare(tied.displayedRingAngle, -Math.PI, 1e-4)
+            compare(tied.currentIndex, 1)
+
+            const many = makeListModel(10)
+            const paged = createTemporaryObject(surfaceComp, root, {
+                model: many,
+                currentIndex: 2,
+                reducedMotion: true,
+                preferences: { version: 1, ringMode: "rotating", capacity: 8 }
+            })
+            verify(paged !== null)
+            tryVerify(() => paged.ringOpened)
+            const before = paged.displayedRingAngle
+            paged.currentIndex = 6
+            fuzzyCompare(paged.outgoingRingAngle, before, 1e-4)
+            const page = RadialGeometry.pageForGlobalIndex(10, 8, 6)
+            fuzzyCompare(paged.visualRingAngle,
+                         RadialGeometry.restAngleForSlot(page.localIndex, page.count), 1e-4)
+
+            const quad = makeListModel(4)
+            const surface = createTemporaryObject(surfaceComp, root, {
+                model: quad,
+                currentIndex: 0,
+                reducedMotion: true,
+                canClose: true,
+                preferences: { version: 1, ringMode: "rotating", capacity: 8 }
+            })
+            verify(surface !== null)
+            tryVerify(() => surface.ringOpened)
+            surface.indexRequested.connect(index => { surface.currentIndex = index })
+            const cx = surface.metrics.center
+            const cy = surface.metrics.center
+            const radius = surface.metrics.iconRadius
+            mouseMove(surface, cx, cy - radius)
+            mouseMove(surface, cx + radius, cy)
+            compare(surface.currentIndex, 1)
+            // Orbit now holds the hovered target until keyboard navigation resumes.
+            compare(surface.hoveredSlot, 1)
+            compare(surface.visualRingAngle, 0)
+            compare(surface.closeHoverReady, false)
+            surface.forceActiveFocus()
+            keyClick(Qt.Key_Right)
+            compare(surface.currentIndex, 2)
+            compare(surface.hoveredSlot, -1)
+            // A small follow-up move must not chase the sector that rotated underneath.
+            mouseMove(surface, cx + radius + 6, cy + 4)
+            compare(surface.currentIndex, 2)
+            // A later, clearly different aim selects once. After a half turn the
+            // bottom of the ring is slot 0, not the unrotated bottom slot.
+            mouseMove(surface, cx, cy + radius)
+            compare(surface.currentIndex, 0)
+            pair.destroy()
+            many.destroy()
+            quad.destroy()
+        }
     }
 }

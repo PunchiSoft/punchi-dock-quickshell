@@ -15,6 +15,10 @@ var HOP_STRETCH_IN_X = 1.045
 var HOP_STRETCH_IN_Y = 0.960
 var HOP_LIFT_GRID_UNITS = 0.3
 
+// Trial alignment time for Punchi Orbit. Shorter than the page fade so the
+// selected sector reaches twelve o'clock without waiting on activation.
+// Visual review may revise the number; the curve stays the surface OutCubic.
+var RING_ROTATION_MS = 140
 var SECTOR_TRANSITION_MS = 100
 var CENTER_TRANSITION_MS = 100
 var PAGE_TRANSITION_MS = 130

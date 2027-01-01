@@ -74,6 +74,25 @@ FocusScope {
     property string closePendingWindowId: ""
     property int closePendingGlobalIndex: -1
 
+    // Punchi Orbit. The displayed angle is continuous; the visual angle stays at
+    // the selected rest position until the first open alignment has been applied.
+    property real displayedRingAngle: 0
+    property real ringAngleTarget: 0
+    property real outgoingRingAngle: 0
+    property bool ringMotionReady: false
+    property bool ringOpened: false
+    property int orbitCountSeen: -1
+    property int pendingTieSign: 0
+    property int orbitIndexSeen: -2
+    property int orbitPageSeen: -2
+    property string orbitModeSeen: ""
+    property real lastPointerX: 0
+    property real lastPointerY: 0
+    property bool lastPointerValid: false
+    // Pointer navigation holds the current transform, including mid-turn.
+    property bool pointerOwnsRing: false
+    property int pointerRequest: -1
+
     // Diagnostics & test hooks for bounded delegate verification.
     readonly property int activeDelegateCount: currentLayer.instantiatedCount
         + (outgoingLayer.visible ? outgoingLayer.instantiatedCount : 0)
@@ -92,6 +111,16 @@ FocusScope {
             enterFade.start()
         else
             opacity = 1.0
+        root.updateOrbitAngle()
+        root.ringMotionReady = true
+        // The host assigns currentIndex after this handler returns. Stay in the
+        // opening snap until that assignment has been applied.
+        Qt.callLater(function() {
+            if (!root)
+                return
+            root.updateOrbitAngle()
+            root.ringOpened = root.totalCount > 0
+        })
     }
     Component.onDestruction: {
         closeHoverTimer.stop()
@@ -143,7 +172,10 @@ FocusScope {
             }
         }
         previousPageIndex = nextPage
+        root.updateOrbitAngle()
     }
+
+    onCurrentIndexChanged: root.updateOrbitAngle()
 
     ParallelAnimation {
         id: pageCrossFade
@@ -178,7 +210,7 @@ FocusScope {
         closeHoverReady = false
         closePendingWindowId = ""
         closePendingGlobalIndex = -1
-        ringPointerArea.clearMiddlePress()
+        ringPointerArea.clearPress()
     }
 
     function scheduleHoverCloseForSlot(slot: int): void {
@@ -226,6 +258,121 @@ FocusScope {
         }
     }
 
+    readonly property real ringRestAngle: {
+        if (!prefs || prefs.ringMode !== "rotating")
+            return 0
+        const info = RadialGeometry.pageForGlobalIndex(
+            totalCount, prefs.capacity, Math.max(0, safeCurrentIndex))
+        if (info.count <= 1 || info.localIndex < 0)
+            return 0
+        return RadialGeometry.restAngleForSlot(info.localIndex, info.count)
+    }
+    readonly property real visualRingAngle: prefs.ringMode !== "rotating"
+        ? 0
+        : (ringMotionReady ? displayedRingAngle : ringRestAngle)
+
+    NumberAnimation {
+        id: ringAngleAnimation
+        target: root
+        property: "displayedRingAngle"
+        duration: RadialMotion.scaledDuration(
+            RadialMotion.RING_ROTATION_MS, Kirigami.Units.shortDuration, root.motionEnabled)
+        easing.type: Easing.OutCubic
+    }
+
+    function consumeTieSign(fromIndex, toIndex): int {
+        if (root.pendingTieSign !== 0) {
+            const sign = root.pendingTieSign
+            root.pendingTieSign = 0
+            return sign
+        }
+        return toIndex >= fromIndex ? 1 : -1
+    }
+
+    function requestSelection(index, tieSign): void {
+        if (index === root.safeCurrentIndex) {
+            root.pendingTieSign = 0
+            return
+        }
+        root.pendingTieSign = tieSign
+        root.indexRequested(index)
+    }
+
+    function holdRing(): void {
+        if (root.prefs.ringMode !== "rotating") return
+        ringAngleAnimation.stop()
+        root.ringAngleTarget = root.displayedRingAngle
+        root.pointerOwnsRing = true
+    }
+
+    function selectByPointer(index: int): void {
+        root.pointerRequest = index
+        root.requestSelection(index, 1)
+    }
+
+    function releaseRing(): void {
+        root.pointerRequest = -1
+        root.pointerOwnsRing = false
+        root.hoveredSlot = -1
+        root.cancelHoverClose()
+        root.pointerDeliberate = false
+        root.pointerOriginCaptured = root.lastPointerValid
+        root.pointerOriginX = root.lastPointerX
+        root.pointerOriginY = root.lastPointerY
+    }
+
+    function applyRingAngle(target: real, animated: bool): void {
+        ringAngleAnimation.stop()
+        root.ringAngleTarget = target
+        if (!animated || !root.ringMotionReady || Math.abs(root.displayedRingAngle - target) < 1e-5) {
+            root.displayedRingAngle = target
+            return
+        }
+        ringAngleAnimation.from = root.displayedRingAngle
+        ringAngleAnimation.to = target
+        ringAngleAnimation.start()
+    }
+
+    function updateOrbitAngle(): void {
+        if (!root.prefs || root.prefs.capacity === undefined)
+            return
+        const info = RadialGeometry.pageForGlobalIndex(
+            root.totalCount, root.prefs.capacity, Math.max(0, root.safeCurrentIndex))
+        if (!info || info.pageIndex === undefined)
+            return
+        const pageChanged = root.orbitPageSeen >= 0 && info.pageIndex !== root.orbitPageSeen
+        const indexChanged = root.orbitIndexSeen >= 0 && root.safeCurrentIndex !== root.orbitIndexSeen
+        const tie = indexChanged ? root.consumeTieSign(root.orbitIndexSeen, root.safeCurrentIndex) : 1
+        const rotating = root.prefs.ringMode === "rotating"
+        const countChanged = root.orbitCountSeen !== info.count
+        const rest = rotating ? RadialGeometry.restAngleForSlot(info.localIndex, info.count) : 0
+        const opening = !root.ringOpened && !root.pointerOwnsRing
+        const modeChanged = root.orbitModeSeen !== root.prefs.ringMode
+        if (pageChanged && root.ringOpened)
+            root.outgoingRingAngle = root.visualRingAngle
+        if (opening || pageChanged || modeChanged || countChanged) {
+            if (rotating || root.pointerOwnsRing)
+                root.releaseRing()
+            root.applyRingAngle(rest, false)
+        } else if (rotating && indexChanged && root.pointerRequest !== root.safeCurrentIndex) {
+            // KWin delivers both Tab and native wheel navigation as index changes.
+            root.releaseRing()
+            root.applyRingAngle(RadialGeometry.nearestEquivalentAngle(root.displayedRingAngle, rest, tie),
+                                root.motionEnabled)
+        }
+        if (indexChanged) root.pointerRequest = -1
+        root.orbitCountSeen = info.count
+        root.orbitModeSeen = root.prefs.ringMode
+        root.orbitIndexSeen = root.safeCurrentIndex
+        root.orbitPageSeen = info.pageIndex
+    }
+
+    onPreferencesChanged: root.updateOrbitAngle()
+    onMotionEnabledChanged: {
+        if (!root.motionEnabled && root.ringMotionReady)
+            root.applyRingAngle(root.ringAngleTarget, false)
+    }
+
     readonly property var selectedMeta: {
         void(modelRevision)
         void(activePageInfo)
@@ -264,6 +411,7 @@ FocusScope {
         motionEnabled: false
         hoverAnimation: "none"
         metrics: root.metrics
+        ringRotation: root.outgoingRingAngle
     }
 
     // Active page ring (<= 10 sector delegates).
@@ -286,6 +434,8 @@ FocusScope {
         minimizedTooltipText: root.minimizedTooltipText
         decorationClosePath: root.decorationClosePath
         decorationButtonSize: root.decorationButtonSize
+        ringRotation: root.visualRingAngle
+        orbitMode: root.prefs.ringMode === "rotating" && !root.pointerOwnsRing
         onCloseButtonClicked: function(globalIndex, windowId) {
             const slot = globalIndex - root.activePageInfo.start
             root.dispatchSafeClose(slot, windowId)
@@ -296,7 +446,8 @@ FocusScope {
         if (!root.enabled || currentLayer.pageSyncPending)
             return -1
         return RadialGeometry.hitTestSector(x, y, root.metrics.center, root.metrics.center,
-            root.metrics.innerRadius, root.metrics.outerRadius, root.activePageInfo.count)
+            root.metrics.innerRadius, root.metrics.outerRadius, root.activePageInfo.count,
+            root.visualRingAngle)
     }
 
     // HoverHandler stays active even when the pointer moves onto a sector's close
@@ -305,16 +456,28 @@ FocusScope {
     HoverHandler {
         id: ringHoverHandler
         target: root
+        cursorShape: hovered && root.ringSlotAt(point.position.x, point.position.y) >= 0
+            ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPointChanged: {
             const p = point.position
+            // A ring transform can re-emit the same point. That is not movement
+            // and must not select the sector that rotated underneath.
+            if (root.lastPointerValid
+                    && Math.hypot(p.x - root.lastPointerX, p.y - root.lastPointerY) < 0.5)
+                return
+            root.lastPointerX = p.x
+            root.lastPointerY = p.y
+            root.lastPointerValid = true
             if (!root.pointerOriginCaptured) {
                 root.pointerOriginCaptured = true
                 root.pointerOriginX = p.x
                 root.pointerOriginY = p.y
                 return
             }
+            if (ringPointerArea.pressed || point.pressedButtons !== Qt.NoButton) return
             if (!root.pointerDeliberate) {
-                if (Math.hypot(p.x - root.pointerOriginX, p.y - root.pointerOriginY) < 4)
+                const threshold = root.prefs.ringMode === "rotating" ? 8 : 4
+                if (Math.hypot(p.x - root.pointerOriginX, p.y - root.pointerOriginY) < threshold)
                     return
                 root.pointerDeliberate = true
             }
@@ -322,10 +485,11 @@ FocusScope {
             if (slot !== root.hoveredSlot) {
                 root.hoveredSlot = slot
                 if (slot >= 0) {
+                    root.holdRing()
                     const globalIdx = RadialGeometry.globalIndexForSlot(
                         root.totalCount, root.prefs.capacity, root.activePageInfo.pageIndex, slot)
                     if (globalIdx >= 0 && globalIdx !== root.safeCurrentIndex)
-                        root.indexRequested(globalIdx)
+                        root.selectByPointer(globalIdx)
                     root.scheduleHoverCloseForSlot(slot)
                 } else {
                     root.cancelHoverClose()
@@ -349,67 +513,47 @@ FocusScope {
         hoverEnabled: false
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
 
-        property bool middlePressActive: false
-        property int middlePressedSlot: -1
-        property int middlePressedGlobalIndex: -1
-        property string middlePressedWindowId: ""
+        property int pressedSlot: -1
+        property int pressedIndex: -1
+        property int pressedRevision: -1
+        property string pressedId: ""
 
-        function clearMiddlePress(): void {
-            middlePressActive = false
-            middlePressedSlot = -1
-            middlePressedGlobalIndex = -1
-            middlePressedWindowId = ""
+        function clearPress(): void {
+            pressedSlot = -1
+            pressedIndex = -1
+            pressedId = ""
         }
 
         onPressed: function(mouse) {
-            if (mouse.button !== Qt.MiddleButton) {
-                clearMiddlePress()
-                return
-            }
+            clearPress()
             const slot = root.ringSlotAt(mouse.x, mouse.y)
-            if (slot < 0) {
-                clearMiddlePress()
-                return
-            }
             const meta = currentLayer.slotMetadata(slot)
-            if (!meta || !meta.closeable || !root.isValidWindowId(meta.windowId)) {
-                clearMiddlePress()
+            if (!meta || (mouse.button === Qt.MiddleButton && !meta.closeable))
                 return
-            }
-            middlePressActive = true
-            middlePressedSlot = slot
-            middlePressedGlobalIndex = meta.globalIndex
-            middlePressedWindowId = meta.windowId
+            root.holdRing()
+            pressedSlot = slot
+            pressedRevision = root.modelRevision
+            pressedIndex = meta.globalIndex
+            pressedId = meta.windowId
         }
-
-        onCanceled: clearMiddlePress()
-
+        onCanceled: clearPress()
         onClicked: function(mouse) {
             const slot = root.ringSlotAt(mouse.x, mouse.y)
-            if (slot < 0) {
-                clearMiddlePress()
-                return
-            }
-            const globalIdx = RadialGeometry.globalIndexForSlot(
-                root.totalCount, root.prefs.capacity, root.activePageInfo.pageIndex, slot)
-            if (globalIdx < 0) {
-                clearMiddlePress()
-                return
-            }
-            if (mouse.button === Qt.MiddleButton) {
-                const wasActive = middlePressActive
-                const expectedSlot = middlePressedSlot
-                const expectedGlobal = middlePressedGlobalIndex
-                const expectedId = middlePressedWindowId
-                clearMiddlePress()
-                if (wasActive && slot === expectedSlot && globalIdx === expectedGlobal)
-                    root.dispatchSafeClose(slot, expectedId)
-                return
-            }
-            if (root.noModifierGrab || globalIdx === root.safeCurrentIndex)
-                root.activationRequested(globalIdx)
+            const meta = currentLayer.slotMetadata(slot)
+            const index = pressedIndex
+            const idAtPress = pressedId
+            const matches = meta && slot === pressedSlot && index === meta.globalIndex
+                && index === root.activePageInfo.start + slot && index < root.totalCount
+                && idAtPress === meta.windowId
+                && (root.isValidWindowId(idAtPress) || pressedRevision === root.modelRevision)
+            clearPress()
+            if (!matches) return
+            if (mouse.button === Qt.MiddleButton)
+                root.dispatchSafeClose(slot, idAtPress)
+            else if (root.noModifierGrab || index === root.safeCurrentIndex)
+                root.activationRequested(index)
             else
-                root.indexRequested(globalIdx)
+                root.selectByPointer(index)
         }
     }
 
@@ -514,11 +658,11 @@ FocusScope {
             return
         if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
             root.cancelHoverClose()
-            root.indexRequested((root.safeCurrentIndex + 1) % root.totalCount)
+            root.requestSelection((root.safeCurrentIndex + 1) % root.totalCount, 1)
             event.accepted = true
         } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
             root.cancelHoverClose()
-            root.indexRequested((root.safeCurrentIndex - 1 + root.totalCount) % root.totalCount)
+            root.requestSelection((root.safeCurrentIndex - 1 + root.totalCount) % root.totalCount, -1)
             event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             root.activationRequested(root.safeCurrentIndex)
