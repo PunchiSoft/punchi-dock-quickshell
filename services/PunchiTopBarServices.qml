@@ -69,6 +69,7 @@ QtObject {
     readonly property var mediaProvider: mediaLoader.item
     readonly property var brightnessProvider: brightnessLoader.item
     readonly property var audioProvider: audioLoader.item
+    readonly property var audioDeviceObserver: audioDeviceObserverLoader.item
     readonly property var networkProvider: networkLoader.item
     readonly property var bluetoothProvider: bluetoothLoader.item
     readonly property var storageProvider: storageLoader.item
@@ -129,6 +130,11 @@ QtObject {
             ? String(root.settings.topBarWeatherLocation.country || "") : ""
     }
     readonly property PunchiAudioPreferencesAdapter audioPreferences: PunchiAudioPreferencesAdapter {}
+    readonly property PunchiAudioOutputsService audioOutputs: PunchiAudioOutputsService {
+        bluetooth: root.bluetooth
+        deviceObserver: root.audioDeviceObserver
+        audioProvider: root.audioProvider
+    }
     readonly property PunchiAudioControlService audio: PunchiAudioControlService {
         provider: root.audioProvider
         preferences: root.audioPreferences
@@ -425,6 +431,12 @@ QtObject {
         active: root.active
         component: Component {
             PunchiAudioAdapter { active: true }
+        }
+    }
+    readonly property LazyLoader audioDeviceObserverLoader: LazyLoader {
+        active: root.active
+        component: Component {
+            PunchiAudioDeviceObserverAdapter { active: true }
         }
     }
     readonly property LazyLoader networkLoader: LazyLoader {

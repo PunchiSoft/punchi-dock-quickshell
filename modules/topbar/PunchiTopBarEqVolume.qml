@@ -176,6 +176,15 @@ RowLayout {
             }
         }
 
+        Label {
+            objectName: "clockMediaEqVolumeLabel"
+            Layout.alignment: Qt.AlignHCenter
+            text: qsTranslate("PunchiTopBarMediaEqualizer", "Volume")
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            textFormat: Text.PlainText
+        }
+
         AbstractButton {
             id: muteButton
             objectName: "clockMediaEqMuteButton"

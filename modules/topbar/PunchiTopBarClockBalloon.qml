@@ -16,6 +16,8 @@ ColumnLayout {
     property var spectrum: null
     property var equalizer: null
     property var audio: null
+    property var audioOutputs: null
+    property bool showOutputSelector: true
     property bool mediaSpectrumMulticolor: true
     property string mediaArtworkStyle: "rounded"
     property var performanceAlerts: ({})
@@ -48,6 +50,7 @@ ColumnLayout {
 
     signal systemMonitorRequested()
     signal powerSettingsRequested()
+    signal audioSettingsRequested()
     signal plasmaWeatherRequested()
     signal regionalSettingsRequested()
     signal kweatherRequested()
@@ -376,6 +379,9 @@ ColumnLayout {
                 spectrum: root.spectrum
                 equalizer: root.equalizer
                 audio: root.audio
+                outputsService: root.audioOutputs
+                showOutputSelector: root.showOutputSelector
+                onAudioSettingsRequested: root.audioSettingsRequested()
                 multicolorSpectrum: root.mediaSpectrumMulticolor
                 artworkStyle: root.mediaArtworkStyle
                 mediaLayout: root.mediaLayout

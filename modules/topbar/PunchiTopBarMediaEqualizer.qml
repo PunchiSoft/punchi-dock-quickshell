@@ -17,7 +17,15 @@ PunchiTopBarSection {
 
     property var equalizer: null
     property var audio: null
+    property var outputsService: null
+    property bool showOutputSelector: true
+    property bool outputShownAbove: false
     property bool reducedMotion: false
+    signal audioSettingsRequested()
+    readonly property bool hasInlineOutput: root.showOutputSelector
+        && !!(root.outputsService && root.outputsService.outputs && root.outputsService.outputs.length > 0)
+    readonly property bool wideControls: root.width === 0
+        || root.width >= (root.hasInlineOutput ? 620 : 540)
     // Keep the compact height independent of the allocated height. Only the
     // tracks share spare space, so playback and preset controls stay put.
     readonly property int minimumTrackHeight: 84
@@ -66,9 +74,12 @@ PunchiTopBarSection {
     readonly property var activeGains: root.equalizer && Array.isArray(root.equalizer.gains)
         ? root.equalizer.gains : EqPolicy.flatGains()
     readonly property real preampDb: root.equalizer ? Number(root.equalizer.preampDb || 0) : 0
-    readonly property bool compactHeaderStatus: root.width > 0 && root.width < 460
+    readonly property bool compactHeaderStatus: root.width > 0
+        && (root.width < 460 || (root.hasInlineOutput && root.wideControls && root.width < 760))
     readonly property bool showPreampStatus: root.eqActive && root.equalizer
         && (root.equalizer.headroomVerified || root.modeApplied)
+    readonly property real headerPillHeight: Math.max(
+        22, Math.max(Kirigami.Units.iconSizes.small, preampReadout.implicitHeight) + 4)
     readonly property string outputName: root.equalizer ? String(root.equalizer.targetDescription || "") : ""
     function formatSignedDb(value: real): string {
         const rounded = Math.round(Number(value) * 10) / 10
@@ -188,85 +199,141 @@ PunchiTopBarSection {
     padding: Kirigami.Units.mediumSpacing
     spacing: Kirigami.Units.smallSpacing
 
-    // Header row: equalizer icon, title, active preset chip and master switch.
-    RowLayout {
+    // Unified two-row control grid:
+    // Row 0: PunchiSound title, master switch & DSP pill | Audio output selector
+    // Row 1: Presets & Reset                             | Sound mode switch & combo
+    // Both right-hand labels share column 1 and both right-hand combos share
+    // column 3 with identical width and right-edge alignment.
+    GridLayout {
+        id: controlsHeaderGrid
         Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing
+        columns: root.wideControls ? 4 : 3
+        columnSpacing: Kirigami.Units.smallSpacing
+        rowSpacing: Kirigami.Units.smallSpacing
 
-        Kirigami.Icon {
-            source: "view-media-equalizer"
-            fallback: "audio-volume-high-symbolic"
-            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-            Layout.preferredHeight: Kirigami.Units.iconSizes.small
-            isMask: true
-            color: root.eqActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-            Accessible.ignored: true
-        }
+        RowLayout {
+            id: header
+            Layout.row: 0
+            Layout.column: 0
+            Layout.columnSpan: root.wideControls ? 1 : 3
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: Math.max(powerSwitch.implicitHeight, outputCombo.implicitHeight, root.headerPillHeight)
+            spacing: Kirigami.Units.smallSpacing
 
-        Label {
-            objectName: "clockMediaEqBrandLabel"
-            text: "PunchiSound"
-            font.weight: Font.DemiBold
-            color: Kirigami.Theme.textColor
-            textFormat: Text.PlainText
-        }
+            Kirigami.Icon {
+                source: "view-media-equalizer"
+                fallback: "audio-volume-high-symbolic"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                isMask: true
+                color: root.eqActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                Accessible.ignored: true
+            }
 
-        Rectangle {
-            visible: root.eqEnabled && root.eqAvailable
-            radius: height / 2
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
-            implicitWidth: presetChipLabel.implicitWidth + Kirigami.Units.smallSpacing * 2
-            implicitHeight: presetChipLabel.implicitHeight + 4
             Label {
-                id: presetChipLabel
-                anchors.centerIn: parent
-                text: root.hasActiveSoundMode
-                    ? root.soundModeLabel(root.soundMode)
-                    : root.presetLabel(root.activePreset)
-                font: Kirigami.Theme.smallFont
+                objectName: "clockMediaEqBrandLabel"
+                text: "PunchiSound"
+                font.weight: Font.Bold
                 color: Kirigami.Theme.textColor
                 textFormat: Text.PlainText
             }
-        }
 
-        Item { Layout.fillWidth: true }
+            Switch {
+                id: powerSwitch
+                objectName: "clockMediaEqPowerSwitch"
+                enabled: root.eqAvailable
+                checked: root.eqEnabled && root.eqAvailable
+                Accessible.name: qsTr("Enable equalizer")
+                PunchiPointerCursor {}
+                onToggled: if (root.equalizer) root.equalizer.setEnabled(checked)
+                PunchiBalloonTooltip {
+                    objectName: "clockMediaEqPowerTooltip"
+                    targetItem: powerSwitch
+                    text: powerSwitch.Accessible.name
+                    textFormat: Text.PlainText
+                    visible: powerSwitch.hovered && !powerSwitch.pressed
+                }
+            }
 
-        // Unified DSP protection pill: pairs live-verified limiter shield with
-        // static preamp headroom compensation in one calm green header status
-        // chip. Keeps the live limiter label/row strictly for verified sound
-        // modes, while EQ-only headroom keeps its own honest label + shield.
-        Rectangle {
-            id: headerDspPill
-            objectName: "clockMediaEqHeaderStatusPill"
-            visible: root.modeApplied || root.showPreampStatus
-            radius: height / 2
-            color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.12)
-            border.width: 1
-            border.color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.28)
-            implicitWidth: headerDspRow.implicitWidth + Kirigami.Units.smallSpacing * 2.5
-            implicitHeight: Math.max(22, headerDspRow.implicitHeight + 4)
-
-            RowLayout {
-                id: headerDspRow
-                anchors.centerIn: parent
-                spacing: 5
+            // Unified DSP protection pill: pairs live-verified limiter shield
+            // with static preamp headroom compensation in one calm green chip.
+            Rectangle {
+                id: headerDspPill
+                objectName: "clockMediaEqHeaderStatusPill"
+                visible: root.modeApplied || root.showPreampStatus
+                radius: height / 2
+                color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.12)
+                border.width: 1
+                border.color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.28)
+                implicitWidth: headerDspRow.implicitWidth + Kirigami.Units.smallSpacing * 2.5
+                implicitHeight: Math.max(root.headerPillHeight, headerDspRow.implicitHeight + 4)
 
                 RowLayout {
-                    id: limiterShield
-                    objectName: "clockMediaEqLimiterShield"
-                    visible: root.modeApplied
-                    spacing: 4
-                    HoverHandler { id: shieldHover; blocking: false }
-                    PunchiBalloonTooltip {
-                        id: shieldTip
-                        objectName: "clockMediaEqLimiterTooltip"
-                        targetItem: limiterShield
-                        preferredEdge: "top"
-                        text: qsTr("Automatically adjusts audio levels to reduce distortion while preserving clarity.")
-                        visible: limiterShield.visible && shieldHover.hovered
+                    id: headerDspRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    RowLayout {
+                        id: limiterShield
+                        objectName: "clockMediaEqLimiterShield"
+                        visible: root.modeApplied
+                        spacing: 4
+                        HoverHandler { id: shieldHover; blocking: false }
+                        PunchiBalloonTooltip {
+                            id: shieldTip
+                            objectName: "clockMediaEqLimiterTooltip"
+                            targetItem: limiterShield
+                            preferredEdge: "top"
+                            text: qsTr("Automatically adjusts audio levels to reduce distortion while preserving clarity.")
+                            visible: limiterShield.visible && shieldHover.hovered
+                        }
+
+                        Kirigami.Icon {
+                            source: "security-high-symbolic"
+                            fallback: "emblem-checked"
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            isMask: true
+                            color: Kirigami.Theme.positiveTextColor
+                            Accessible.ignored: true
+                        }
+
+                        Label {
+                            id: reductionLabel
+                            objectName: "clockMediaEqReduction"
+                            visible: !root.compactHeaderStatus
+                            Accessible.description: shieldTip.text
+                            readonly property real reduction: root.modeApplied ? Number(root.equalizer.reductionDb || 0) : 0
+                            readonly property string idleText: qsTr("Smart anti-clipping")
+                            readonly property string reductionText: qsTr("Anti-clipping · −%1 dB")
+                            readonly property real reservedWidth: Math.ceil(Math.max(
+                                idleMetrics.advanceWidth, activeMetrics.advanceWidth))
+                            Layout.preferredWidth: reductionLabel.reservedWidth
+                            Layout.minimumWidth: reductionLabel.reservedWidth
+                            Layout.maximumWidth: reductionLabel.reservedWidth
+                            horizontalAlignment: Text.AlignRight
+                            text: reduction > 0 ? reductionText.arg(reduction.toLocaleString(Qt.locale(), "f", 1)) : idleText
+                            TextMetrics { id: idleMetrics; font: reductionLabel.font; text: reductionLabel.idleText }
+                            TextMetrics { id: activeMetrics; font: reductionLabel.font; text: reductionLabel.reductionText.arg("88.8") }
+                            font: Kirigami.Theme.smallFont
+                            color: Kirigami.Theme.positiveTextColor
+                            textFormat: Text.PlainText
+                        }
+                    }
+
+                    Rectangle {
+                        visible: limiterShield.visible && preampReadout.visible && !root.compactHeaderStatus
+                        implicitWidth: 3
+                        implicitHeight: 3
+                        radius: 1.5
+                        color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.55)
+                        Accessible.ignored: true
                     }
 
                     Kirigami.Icon {
+                        objectName: "clockMediaEqPreampShieldIcon"
+                        visible: !root.modeApplied && root.showPreampStatus
                         source: "security-high-symbolic"
                         fallback: "emblem-checked"
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
@@ -277,89 +344,222 @@ PunchiTopBarSection {
                     }
 
                     Label {
-                        id: reductionLabel
-                        objectName: "clockMediaEqReduction"
-                        visible: !root.compactHeaderStatus
-                        Accessible.description: shieldTip.text
-                        readonly property real reduction: root.modeApplied ? Number(root.equalizer.reductionDb || 0) : 0
-                        readonly property string idleText: qsTr("Smart anti-clipping")
-                        readonly property string reductionText: qsTr("Anti-clipping · −%1 dB")
-                        readonly property real reservedWidth: Math.ceil(Math.max(
-                            idleMetrics.advanceWidth, activeMetrics.advanceWidth))
-                        Layout.preferredWidth: reductionLabel.reservedWidth
-                        Layout.minimumWidth: reductionLabel.reservedWidth
-                        Layout.maximumWidth: reductionLabel.reservedWidth
-                        horizontalAlignment: Text.AlignRight
-                        text: reduction > 0 ? reductionText.arg(reduction.toLocaleString(Qt.locale(), "f", 1)) : idleText
-                        TextMetrics { id: idleMetrics; font: reductionLabel.font; text: reductionLabel.idleText }
-                        TextMetrics { id: activeMetrics; font: reductionLabel.font; text: reductionLabel.reductionText.arg("88.8") }
-                        font: Kirigami.Theme.smallFont
+                        id: preampReadout
+                        objectName: "clockMediaEqPreampReadout"
+                        visible: root.showPreampStatus
+                        readonly property string formattedDb: root.formatSignedDb(root.preampDb)
+                        text: (root.modeApplied || root.compactHeaderStatus)
+                            ? qsTr("%1 dB").arg(formattedDb)
+                            : qsTr("Auto adjustment %1 dB").arg(formattedDb)
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.features: ({ "tnum": 1 })
                         color: Kirigami.Theme.positiveTextColor
                         textFormat: Text.PlainText
+                        HoverHandler { id: preampHover; blocking: false }
+                        PunchiBalloonTooltip {
+                            objectName: "clockMediaEqPreampTooltip"
+                            targetItem: preampReadout
+                            preferredEdge: "top"
+                            text: qsTr("Automatically lowers the overall level slightly to prevent distortion when boosting frequencies.")
+                            visible: preampReadout.visible && preampHover.hovered
+                        }
                     }
                 }
+            }
 
-                Rectangle {
-                    visible: limiterShield.visible && preampReadout.visible
-                    implicitWidth: 3
-                    implicitHeight: 3
-                    radius: 1.5
-                    color: Qt.alpha(Kirigami.Theme.positiveTextColor, 0.55)
-                    Accessible.ignored: true
+            Item { Layout.fillWidth: true }
+        }
+
+        RowLayout {
+            id: outputLabelRow
+            visible: root.hasInlineOutput
+            Layout.row: root.wideControls ? 0 : 1
+            Layout.column: root.wideControls ? 1 : 0
+            Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                objectName: "clockMediaOutputIcon"
+                readonly property var device: root.outputsService?.activeOutput
+                readonly property bool displayDevice: device?.transport === "hdmi" || device?.iconName === "video-display"
+                source: displayDevice ? "video-display-symbolic" : String(device?.iconName || "audio-volume-high")
+                fallback: displayDevice ? "monitor-symbolic" : "audio-volume-high"
+                isMask: true
+                color: Kirigami.Theme.highlightColor
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Layout.preferredWidth
+                Accessible.ignored: true
+            }
+
+            Label {
+                text: qsTranslate("PunchiTopBarClockMedia", "Audio output")
+                font.family: Kirigami.Theme.defaultFont.family
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
+                font.weight: Font.Bold
+                color: Kirigami.Theme.textColor
+                textFormat: Text.PlainText
+            }
+        }
+
+        Item {
+            visible: root.hasInlineOutput
+            Layout.row: root.wideControls ? 0 : 1
+            Layout.column: root.wideControls ? 2 : 1
+        }
+
+        PunchiTopBarOutputCombo {
+            id: outputCombo
+            objectName: "clockMediaOutputToggle"
+            visible: root.hasInlineOutput
+            Layout.row: root.wideControls ? 0 : 1
+            Layout.column: root.wideControls ? 3 : 2
+            Layout.alignment: Qt.AlignVCenter
+            Layout.fillWidth: !root.wideControls
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 9.5
+            Layout.maximumWidth: root.wideControls ? Kirigami.Units.gridUnit * 9.5 : Number.POSITIVE_INFINITY
+            service: root.outputsService
+            reducedMotion: root.reducedMotion
+            Accessible.name: qsTranslate("PunchiTopBarClockMedia", "Select audio output")
+            onSettingsRequested: root.audioSettingsRequested()
+        }
+
+        RowLayout {
+            id: presetsRow
+            visible: root.eqAvailable
+            Layout.row: root.wideControls ? 1 : 2
+            Layout.column: 0
+            Layout.columnSpan: root.wideControls ? 1 : 3
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                source: "waveform-symbolic"
+                fallback: "view-media-equalizer"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                isMask: true
+                color: Kirigami.Theme.highlightColor
+                Accessible.ignored: true
+            }
+
+            Label {
+                text: qsTr("Presets")
+                font.family: Kirigami.Theme.defaultFont.family
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
+                font.weight: Font.Bold
+                color: Kirigami.Theme.textColor
+                textFormat: Text.PlainText
+            }
+
+            PunchiTopBarEqPresetCombo {
+                id: presetCombo
+                objectName: "clockMediaEqPresetCombo"
+                Layout.fillWidth: false
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 7.5
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 7.5
+                enabled: root.eqAvailable && root.eqEnabled
+                Kirigami.StyleHints.iconName: "tools-wizard-symbolic"
+                Accessible.name: qsTr("Equalizer")
+                model: root.presetOptions.map(option => option.label)
+                currentIndex: root.presetIndex(root.activePreset)
+                onActivated: function(index) {
+                    if (root.equalizer && index >= 0 && index < root.presetOptions.length)
+                        root.equalizer.setPreset(root.presetOptions[index].id)
                 }
+            }
 
-                Kirigami.Icon {
-                    objectName: "clockMediaEqPreampShieldIcon"
-                    visible: !root.modeApplied && root.showPreampStatus
-                    source: "security-high-symbolic"
-                    fallback: "emblem-checked"
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    isMask: true
-                    color: Kirigami.Theme.positiveTextColor
-                    Accessible.ignored: true
-                }
-
-                Label {
-                    id: preampReadout
-                    objectName: "clockMediaEqPreampReadout"
-                    visible: root.showPreampStatus
-                    readonly property string formattedDb: root.formatSignedDb(root.preampDb)
-                    text: root.modeApplied
-                        ? qsTr("%1 dB").arg(formattedDb)
-                        : qsTr("Auto adjustment %1 dB").arg(formattedDb)
-                    font.family: Kirigami.Theme.smallFont.family
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    font.features: ({ "tnum": 1 })
-                    color: Kirigami.Theme.positiveTextColor
+            Button {
+                id: resetButton
+                objectName: "clockMediaEqResetButton"
+                text: qsTr("Reset")
+                display: AbstractButton.IconOnly
+                icon.name: "edit-undo"
+                icon.width: Kirigami.Units.iconSizes.small
+                icon.height: Kirigami.Units.iconSizes.small
+                Layout.preferredWidth: implicitHeight
+                enabled: root.eqAvailable && root.eqEnabled
+                Accessible.name: qsTr("Reset equalizer to flat")
+                PunchiPointerCursor {}
+                onClicked: if (root.equalizer) root.equalizer.resetFlat()
+                PunchiBalloonTooltip {
+                    objectName: "clockMediaEqResetTooltip"
+                    targetItem: resetButton
+                    text: resetButton.Accessible.name
                     textFormat: Text.PlainText
-                    HoverHandler { id: preampHover; blocking: false }
-                    PunchiBalloonTooltip {
-                        objectName: "clockMediaEqPreampTooltip"
-                        targetItem: preampReadout
-                        preferredEdge: "top"
-                        text: qsTr("Automatically lowers the overall level slightly to prevent distortion when boosting frequencies.")
-                        visible: preampReadout.visible && preampHover.hovered
-                    }
+                    visible: resetButton.hovered && !resetButton.pressed && resetButton.enabled
                 }
+            }
+
+            Item { Layout.fillWidth: true }
+        }
+
+        RowLayout {
+            id: soundModeLabelRow
+            visible: root.eqAvailable
+            Layout.row: root.wideControls ? 1 : 3
+            Layout.column: root.wideControls ? 1 : 0
+            Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                objectName: "clockMediaEqSoundModeIcon"
+                source: "tools-wizard-symbolic"
+                fallback: "preferences-desktop-effects"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                isMask: true
+                color: Kirigami.Theme.highlightColor
+                Accessible.ignored: true
+            }
+
+            Label {
+                text: qsTr("Sound mode")
+                font.family: Kirigami.Theme.defaultFont.family
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
+                font.weight: Font.Bold
+                color: Kirigami.Theme.textColor
+                textFormat: Text.PlainText
             }
         }
 
         Switch {
-            id: powerSwitch
-            Layout.leftMargin: Kirigami.Units.smallSpacing
-            objectName: "clockMediaEqPowerSwitch"
-            enabled: root.eqAvailable
-            checked: root.eqEnabled && root.eqAvailable
-            Accessible.name: qsTr("Enable equalizer")
+            id: modeSwitch
+            objectName: "clockMediaEqModeSwitch"
+            visible: root.eqAvailable
+            Layout.row: root.wideControls ? 1 : 3
+            Layout.column: root.wideControls ? 2 : 1
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
+            checked: root.hasActiveSoundMode
+            enabled: root.eqAvailable && root.eqEnabled && (root.soundModeAvailable || checked)
+            Accessible.name: qsTr("Sound mode")
             PunchiPointerCursor {}
-            onToggled: if (root.equalizer) root.equalizer.setEnabled(checked)
-            PunchiBalloonTooltip {
-                objectName: "clockMediaEqPowerTooltip"
-                targetItem: powerSwitch
-                text: powerSwitch.Accessible.name
-                textFormat: Text.PlainText
-                visible: powerSwitch.hovered && !powerSwitch.pressed
+            onToggled: if (root.equalizer) root.equalizer.setSoundModeEnabled(checked)
+        }
+
+        ComboBox {
+            id: soundModeCombo
+            objectName: "clockMediaEqSoundModeCombo"
+            visible: root.eqAvailable
+            Layout.row: root.wideControls ? 1 : 3
+            Layout.column: root.wideControls ? 3 : 2
+            Layout.fillWidth: !root.wideControls
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 9.5
+            Layout.maximumWidth: root.wideControls ? Kirigami.Units.gridUnit * 9.5 : Number.POSITIVE_INFINITY
+            enabled: root.eqAvailable && root.eqEnabled && root.soundModeAvailable && root.hasActiveSoundMode
+            Accessible.name: qsTr("Sound mode")
+            PunchiPointerCursor {}
+            model: root.soundModeOptions.map(option => option.label)
+            currentIndex: root.hasActiveSoundMode ? root.soundModeIndex(root.soundMode) : -1
+            displayText: root.hasActiveSoundMode ? currentText : qsTr("Off")
+            onActivated: function(index) {
+                if (root.equalizer && typeof root.equalizer.setSoundMode === "function"
+                        && index >= 0 && index < root.soundModeOptions.length)
+                    root.equalizer.setSoundMode(root.soundModeOptions[index].id)
             }
         }
     }
@@ -373,12 +573,6 @@ PunchiTopBarSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
-        }
-
         Label {
             objectName: "clockMediaEqStatusNotice"
             visible: root.statusNoticeText.length > 0
@@ -390,102 +584,6 @@ PunchiTopBarSection {
             textFormat: Text.PlainText
             Accessible.role: Accessible.StaticText
             Accessible.name: text
-        }
-
-        // Independent selectors row: Equalizer + Reset on the left, Sound mode on the right.
-        // Wraps cleanly into two rows on constrained widths so neither selector truncates.
-        GridLayout {
-            Layout.fillWidth: true
-            columns: root.width > 0 && root.width < 540 ? 1 : 2
-            columnSpacing: Kirigami.Units.mediumSpacing
-            rowSpacing: Kirigami.Units.smallSpacing
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-
-                Label {
-                    text: qsTr("Presets")
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                    textFormat: Text.PlainText
-                }
-
-                PunchiTopBarEqPresetCombo {
-                    id: presetCombo
-                    objectName: "clockMediaEqPresetCombo"
-                    Layout.fillWidth: true
-                    enabled: root.eqAvailable && root.eqEnabled
-                    Accessible.name: qsTr("Equalizer")
-                    model: root.presetOptions.map(option => option.label)
-                    currentIndex: root.presetIndex(root.activePreset)
-                    onActivated: function(index) {
-                        if (root.equalizer && index >= 0 && index < root.presetOptions.length)
-                            root.equalizer.setPreset(root.presetOptions[index].id)
-                    }
-                }
-
-                Button {
-                    id: resetButton
-                    objectName: "clockMediaEqResetButton"
-                    text: qsTr("Reset")
-                    display: AbstractButton.IconOnly
-                    icon.name: "edit-undo"
-                    icon.width: Kirigami.Units.iconSizes.small
-                    icon.height: Kirigami.Units.iconSizes.small
-                    Layout.preferredWidth: implicitHeight
-                    enabled: root.eqAvailable && root.eqEnabled
-                    Accessible.name: qsTr("Reset equalizer to flat")
-                    PunchiPointerCursor {}
-                    onClicked: if (root.equalizer) root.equalizer.resetFlat()
-                    PunchiBalloonTooltip {
-                        objectName: "clockMediaEqResetTooltip"
-                        targetItem: resetButton
-                        text: resetButton.Accessible.name
-                        textFormat: Text.PlainText
-                        visible: resetButton.hovered && !resetButton.pressed && resetButton.enabled
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-
-                Label {
-                    text: qsTr("Sound mode")
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                    textFormat: Text.PlainText
-                }
-
-                Switch {
-                    id: modeSwitch
-                    objectName: "clockMediaEqModeSwitch"
-                    checked: root.hasActiveSoundMode
-                    enabled: root.eqAvailable && root.eqEnabled && (root.soundModeAvailable || checked)
-                    Accessible.name: qsTr("Sound mode")
-                    PunchiPointerCursor {}
-                    onToggled: if (root.equalizer) root.equalizer.setSoundModeEnabled(checked)
-                }
-
-                ComboBox {
-                    id: soundModeCombo
-                    objectName: "clockMediaEqSoundModeCombo"
-                    Layout.fillWidth: true
-                    enabled: root.eqAvailable && root.eqEnabled && root.soundModeAvailable && root.hasActiveSoundMode
-                    Accessible.name: qsTr("Sound mode")
-                    PunchiPointerCursor {}
-                    model: root.soundModeOptions.map(option => option.label)
-                    currentIndex: root.hasActiveSoundMode ? root.soundModeIndex(root.soundMode) : -1
-                    displayText: root.hasActiveSoundMode ? currentText : qsTr("Off")
-                    onActivated: function(index) {
-                        if (root.equalizer && typeof root.equalizer.setSoundMode === "function"
-                                && index >= 0 && index < root.soundModeOptions.length)
-                            root.equalizer.setSoundMode(root.soundModeOptions[index].id)
-                    }
-                }
-            }
         }
 
         Label {
@@ -539,10 +637,11 @@ PunchiTopBarSection {
         RowLayout {
             id: tracks
             objectName: "clockMediaEqTracks"
-            // Reserve the value and unit rows, including the larger mute
-            // button and the two gaps shared by all the vertical controls.
+            // Reserve the value, label and unit rows, including the mute button
+            // and the three gaps shared by all the vertical controls.
             readonly property int captionSpace: Math.ceil(valueLabel.implicitHeight)
-                + Math.ceil(Math.max(unitLabel.implicitHeight, 18, Kirigami.Units.iconSizes.small)) + 8
+                + Math.ceil(unitLabel.implicitHeight)
+                + Math.max(18, Kirigami.Units.iconSizes.small) + 12
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredHeight: root.minimumTrackHeight + captionSpace
@@ -672,7 +771,7 @@ PunchiTopBarSection {
         RowLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
-            visible: root.outputName.length > 0
+            visible: !root.outputShownAbove && root.outputName.length > 0
 
             Kirigami.Icon {
                 source: "audio-speakers-symbolic"

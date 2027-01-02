@@ -122,6 +122,15 @@ ColumnLayout {
         }
     }
 
+    Label {
+        objectName: "clockMediaEqEffectLabel"
+        Layout.alignment: Qt.AlignHCenter
+        text: qsTr("Effect")
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+        textFormat: Text.PlainText
+    }
+
     Kirigami.Icon {
         Layout.alignment: Qt.AlignHCenter
         source: "preferences-desktop-effects-symbolic"
