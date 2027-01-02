@@ -1497,6 +1497,7 @@ Item {
                 media: root.controls ? root.controls.media : null
                 spectrum: root.controls && root.controls.spectrum ? root.controls.spectrum : null
                 equalizer: root.controls && root.controls.audioEqualizer ? root.controls.audioEqualizer : null
+                audioOutputs: root.controls && root.controls.audioOutputs ? root.controls.audioOutputs : null
                 audio: root.controls ? root.controls.audio : null
                 mediaSpectrumMulticolor: root.clockMediaSpectrumMulticolor
                 mediaArtworkStyle: root.clockMediaArtworkStyle
@@ -1532,6 +1533,7 @@ Item {
                     root.closePopups()
                     root.systemMonitorRequested()
                 }
+                onAudioSettingsRequested: { root.closePopups(); root.settingsModuleRequested("audio") }
                 onPowerSettingsRequested: {
                     root.closePopups()
                     root.settingsModuleRequested("energy")

@@ -39,6 +39,18 @@ the legacy development baseline. New pending work accumulates under `Unreleased`
 
 - Align the PunchiSound preset dropdown popup width (`PunchiTopBarEqPresetCombo`)
   exactly to its trigger button so the open list matches both edges cleanly.
+- Add a physical audio output selector to Dashboard **Media** (anchored on the
+  right of the **PunchiSound** header, or below the player when PunchiSound is
+  hidden), backed by a passive read-only PipeWire `Device`/`Profile`/`EnumRoute`/
+  `Route`/`Metadata` observer (`AudioDeviceObserver`), active-profile filtering
+  and Bluetooth Hands-Free (`HFP/HSP`) distinction, marquee long-title scrolling
+  respecting reduced motion, hover system descriptions, virtual/DSP exclusion,
+  and `es`/`pt_BR`/`de` catalog entries.
+- Reorganize Dashboard **Media** and **PunchiSound** controls: place the master
+  switch and unified DSP protection pill beside the **PunchiSound** title, give
+  **Presets** and **Sound mode** aligned widths with symbolic icons and bolder
+  labels, add **Effect** and **Volume** captions to the vertical sliders, and
+  move the audio visualizer information button next to **Focus**.
 - Unify PunchiSound's **Smart anti-clipping** shield and **Auto adjustment**
   headroom readout into a single compact green protection pill in the equalizer
   header beside the master switch (keeping the live limiter label strictly for

@@ -216,6 +216,194 @@ TestCase {
         compare(balloon.height, frame)
     }
 
+    function test_reorganizedMediaAndEqualizerControls() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.topBarClockMediaEqualizerEnabled = true
+        const audio = createTemporaryObject(fakeAudioProviderFixture, test)
+        const service = createTemporaryObject(serviceFixture, test, {
+            provider: createTemporaryObject(fakeEqProviderFixture, test),
+            audioProvider: audio,
+            settings: settings
+        })
+        const balloon = createTemporaryObject(balloonFixture, test, {
+            equalizer: service,
+            audio: { ready: true, percent: 80, maximumPercent: 100, muted: false }
+        })
+        balloon.currentTab = 2
+        service.setEnabled(true)
+        const scroll = findChild(balloon, "clockMediaScroll")
+        verify(waitForRendering(scroll))
+        const eq = findChild(balloon, "clockMediaEqualizerSection")
+        const brand = findChild(eq, "clockMediaEqBrandLabel")
+        const power = findChild(eq, "clockMediaEqPowerSwitch")
+        const pill = findChild(eq, "clockMediaEqHeaderStatusPill")
+        const effectLabel = findChild(eq, "clockMediaEqEffectLabel")
+        const volumeLabel = findChild(eq, "clockMediaEqVolumeLabel")
+        verify(brand && power && pill && effectLabel && volumeLabel)
+        verify(power.mapToItem(eq, 0, 0).x >= brand.mapToItem(eq, brand.width, 0).x)
+        verify(pill.visible && pill.mapToItem(eq, 0, 0).x >= power.mapToItem(eq, power.width, 0).x)
+        verify(Math.abs(power.mapToItem(eq, 0, power.height / 2).y
+            - brand.mapToItem(eq, 0, brand.height / 2).y) <= 2)
+        verify(effectLabel.visible && effectLabel.text.length > 0)
+        verify(volumeLabel.visible && volumeLabel.text.length > 0)
+    }
+
+    Component {
+        id: outputFixture
+        QtObject {
+            property string activeId: "headphones"
+            property string activeFriendlyName: "Headphones"
+            property string activeTransportLabel: "Bluetooth"
+            property var activeOutput: ({ id: activeId, friendlyName: activeFriendlyName,
+                available: true, sinkName: "bluez_output.AA_BB.a2dp-sink" })
+            property var outputs: [activeOutput, { id: "screen", friendlyName: "Monitor", available: true }]
+            property bool requestPending: false
+            signal outputSwitchConfirmed(string id, string sink)
+        }
+    }
+
+    function test_outputSelectorSharesEqualizerSpace() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.topBarClockMediaEqualizerEnabled = true
+        const service = createTemporaryObject(serviceFixture, test, {
+            provider: createTemporaryObject(fakeEqProviderFixture, test),
+            audioProvider: createTemporaryObject(fakeAudioProviderFixture, test),
+            settings: settings
+        })
+        const balloon = createTemporaryObject(balloonFixture, test, {
+            equalizer: service, audioOutputs: createTemporaryObject(outputFixture, test)
+        })
+        balloon.currentTab = 2
+        const scroll = findChild(balloon, "clockMediaScroll")
+        const eq = findChild(balloon, "clockMediaEqualizerSection")
+        verify(waitForRendering(scroll))
+        verify(findChild(balloon, "clockMediaOutputToggle").enabled)
+        service.setEnabled(true)
+        verify(waitForRendering(scroll))
+        const frame = balloon.height
+        const toggle = findChild(balloon, "clockMediaOutputToggle")
+        const outputIcon = findChild(eq, "clockMediaOutputIcon")
+        verify(outputIcon.visible && outputIcon.width > 0)
+        const shield = findChild(eq, "clockMediaEqHeaderStatusPill")
+        verify(shield.visible)
+        const playingPosition = toggle.mapToItem(eq, 0, 0)
+        const playingWidth = toggle.width
+        const iconPosition = outputIcon.mapToItem(eq, 0, 0)
+        for (const playing of [false, true]) {
+            service.provider.active = playing
+            verify(waitForRendering(scroll))
+            compare(shield.visible, playing)
+            compare(toggle.mapToItem(eq, 0, 0), playingPosition)
+            compare(toggle.width, playingWidth)
+            compare(outputIcon.mapToItem(eq, 0, 0), iconPosition)
+        }
+        const top = toggle.mapToItem(scroll, 0, 0).y
+        const brand = findChild(eq, "clockMediaEqBrandLabel")
+        const power = findChild(eq, "clockMediaEqPowerSwitch")
+        const body = findChild(eq, "clockMediaEqBody")
+        const soundModeIcon = findChild(eq, "clockMediaEqSoundModeIcon")
+        const soundModeCombo = findChild(eq, "clockMediaEqSoundModeCombo")
+        verify(top > 0 && toggle.width > 0 && soundModeIcon && soundModeCombo)
+        verify(toggle.mapToItem(eq, 0, 0).x >= brand.mapToItem(eq, brand.width, 0).x)
+        verify(power.mapToItem(eq, power.width, 0).x <= toggle.mapToItem(eq, 0, 0).x)
+        verify(toggle.mapToItem(eq, toggle.width, 0).x <= eq.width)
+        verify(Math.abs(toggle.mapToItem(eq, 0, toggle.height / 2).y
+            - brand.mapToItem(eq, 0, brand.height / 2).y) <= 2)
+        // Right-hand labels and combos share identical vertical columns across both rows.
+        verify(Math.abs(outputIcon.mapToItem(eq, 0, 0).x
+            - soundModeIcon.mapToItem(eq, 0, 0).x) <= 1)
+        verify(Math.abs(toggle.mapToItem(eq, 0, 0).x
+            - soundModeCombo.mapToItem(eq, 0, 0).x) <= 1)
+        verify(Math.abs(toggle.width - soundModeCombo.width) <= 1)
+        verify(!findChild(balloon, "clockMediaEqOutputLabel").visible)
+        mouseClick(toggle)
+        tryCompare(toggle.popup, "opened", true)
+        verify(body.visible)
+        verify(toggle.popup.width >= toggle.width)
+        const popupLeft = toggle.mapToItem(balloon, toggle.popup.x, 0).x
+        verify(popupLeft >= -1 && popupLeft + toggle.popup.width <= balloon.Window.width + 1)
+        const picker = toggle.popup.contentItem.item
+        verify(waitForRendering(picker))
+        compare(toggle.mapToItem(scroll, 0, 0).y, top)
+        verify(picker.mapToItem(scroll, 0, picker.height).y <= scroll.height + 1)
+        compare(balloon.height, frame)
+        const list = findChild(picker, "audioOutputList")
+        const devices = balloon.audioOutputs.outputs.slice()
+        for (let i = 0; i < 12; ++i)
+            devices.push({ id: "usb" + i, friendlyName: "USB " + i, available: true })
+        balloon.audioOutputs.outputs = devices
+        tryCompare(list, "count", devices.length)
+        tryCompare(list, "height", 3 * list.rowHeight + 2 * list.spacing)
+        verify(list.contentHeight > list.height)
+        list.positionViewAtEnd()
+        tryVerify(() => list.itemAtIndex(devices.length - 1) !== null)
+        compare(balloon.height, frame)
+        picker.outputSelected("headphones")
+        tryCompare(toggle.popup, "visible", false)
+        verify(body.visible)
+        mouseClick(toggle)
+        balloon.currentTab = 0
+        balloon.currentTab = 2
+        tryCompare(toggle.popup, "visible", false)
+        verify(body.visible)
+        balloon.width = 580
+        verify(waitForRendering(scroll))
+        const midToggle = findChild(balloon, "clockMediaOutputToggle")
+        verify(midToggle.visible && midToggle.width > 0)
+        verify(midToggle.mapToItem(eq, midToggle.width, 0).x <= eq.width + 1)
+        verify(midToggle.mapToItem(eq, 0, 0).y >= brand.mapToItem(eq, 0, brand.height).y)
+        balloon.width = 350
+        verify(waitForRendering(scroll))
+        const narrow = findChild(balloon, "clockMediaOutputToggle")
+        verify(narrow.visible && narrow.width > 0)
+        verify(narrow.mapToItem(eq, 0, 0).y >= brand.mapToItem(eq, 0, brand.height).y)
+        balloon.width = 700
+        verify(waitForRendering(scroll))
+        service.provider.available = false
+        service.provider.unavailableReason = "unsupported-mode"
+        service.provider.unsupportedModeLabel = "HFP/HSP"
+        verify(waitForRendering(scroll))
+        const pausedNotice = findChild(eq, "clockMediaEqStatusNotice")
+        verify(pausedNotice && pausedNotice.visible)
+        verify(!findChild(eq, "clockMediaEqPresetCombo").visible)
+        verify(!findChild(eq, "clockMediaEqSoundModeCombo").visible)
+        service.provider.available = true
+        service.provider.unavailableReason = ""
+        service.provider.unsupportedModeLabel = ""
+        balloon.showOutputSelector = false
+        tryVerify(() => findChild(balloon, "clockMediaEqOutputLabel").visible)
+    }
+
+    function test_outputSelectorStandaloneWhenEqualizerHidden() {
+        const settings = createTemporaryObject(settingsFixture, test)
+        settings.topBarClockMediaEqualizerEnabled = false
+        const service = createTemporaryObject(serviceFixture, test, {
+            provider: createTemporaryObject(fakeEqProviderFixture, test),
+            audioProvider: createTemporaryObject(fakeAudioProviderFixture, test),
+            settings: settings
+        })
+        const balloon = createTemporaryObject(balloonFixture, test, {
+            equalizer: service, audioOutputs: createTemporaryObject(outputFixture, test)
+        })
+        balloon.currentTab = 2
+        const scroll = findChild(balloon, "clockMediaScroll")
+        verify(waitForRendering(scroll))
+        const eqLoader = findChild(balloon, "clockMediaEqualizerLoader")
+        const standalone = findChild(balloon, "clockMediaOutputSection")
+        verify(eqLoader && !eqLoader.active)
+        verify(standalone && standalone.visible)
+        const toggle = findChild(standalone, "clockMediaOutputToggle")
+        verify(toggle && toggle.visible && toggle.enabled)
+        mouseClick(toggle)
+        tryCompare(toggle.popup, "opened", true)
+        const picker = toggle.popup.contentItem.item
+        verify(waitForRendering(picker))
+        const list = findChild(picker, "audioOutputList")
+        compare(list.count, 2)
+        keyClick(Qt.Key_Escape)
+        tryCompare(toggle.popup, "visible", false)
+    }
+
     function test_mediaEqUiControlsAndFourColorModes() {
         const s = createTemporaryObject(settingsFixture, test)
         const prov = createTemporaryObject(fakeEqProviderFixture, test)

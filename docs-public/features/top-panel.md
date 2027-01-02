@@ -331,7 +331,13 @@ edits:
    read-only and does not activate any physical microphone. Below the player sits
    **PunchiSound** (`topBarClockMediaEqualizerEnabled`, shown by default in
    **Settings → Panel → Clock & Dashboard → Media**, with audio processing off
-   until switched on in one click). With PunchiSound off, the saved preset
+   until switched on in one click) alongside the **Audio output** selector
+   anchored on the right of its header (or below the player when PunchiSound is
+   hidden). The selector lists physical PipeWire outputs filtered by the active
+   device profile, distinguishes active Bluetooth Hands-Free (`HFP/HSP`) routes
+   from A2DP playback, scrolls long names smoothly on hover or keyboard focus
+   (respecting reduced motion), and shows the system device description on hover.
+   With PunchiSound off, the saved preset
    and curve stay visible in muted colors. Use the main switch to enable
    editing and processing. Output volume and mute remain independent.
    PunchiSound pairs two independent selectors —
@@ -348,8 +354,8 @@ edits:
    Use the **Sound mode** switch to enable **Auto**, **Music**, **Cinema**,
    **Games**, **Voice** or **Night**. The first activation selects **Auto**.
    Switching it off leaves EQ active and remembers the last mode for that
-   output. The vertical **Intensity** slider (`0–100%`) stays to the left
-   of system **Volume** and displays `—` when disabled. While EQ is enabled,
+   output. The vertical **Effect** slider (`0–100%`, accessible as **Intensity**)
+   stays to the left of system **Volume** and displays `—` when disabled. While EQ is enabled,
    a virtual stereo sink and passive playback stream stay linked through
    WirePlumber. Switching modes or turning **Sound mode** on or off blends
    the two signals over 40 ms without reconnecting the player. EQ alone

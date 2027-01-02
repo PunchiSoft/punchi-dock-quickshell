@@ -16,6 +16,9 @@ ColumnLayout {
     property var spectrum: null
     property var equalizer: null
     property var audio: null
+    property var outputsService: null
+    property bool showOutputSelector: true
+    signal audioSettingsRequested()
     property bool multicolorSpectrum: true
     property string artworkStyle: "rounded"
     property string mediaLayout: "classic"
@@ -245,6 +248,25 @@ ColumnLayout {
 
                     Item { Layout.fillWidth: true }
 
+                    ToolButton {
+                        id: spectrumInfoBtn
+                        objectName: "clockMediaSpectrumInfo"
+                        PunchiPointerCursor {}
+                        visible: root.spectrumActive
+                        icon.name: "help-about-symbolic"
+                        icon.width: Kirigami.Units.iconSizes.small
+                        icon.height: Kirigami.Units.iconSizes.small
+                        icon.color: Kirigami.Theme.disabledTextColor
+                        Layout.alignment: Qt.AlignVCenter
+                        Accessible.name: qsTr("Audio visualizer information")
+                        PunchiBalloonTooltip {
+                            objectName: "clockMediaSpectrumInfoTooltip"
+                            targetItem: spectrumInfoBtn
+                            text: qsTr("Monitors playback output only while Media is open; does not use your microphone.")
+                            visible: spectrumInfoBtn.hovered || spectrumInfoBtn.activeFocus
+                        }
+                    }
+
                     AbstractButton {
                         id: openAppButton
                         objectName: "clockMediaOpenApp"
@@ -433,24 +455,6 @@ ColumnLayout {
                     }
                 }
 
-                ToolButton {
-                    id: spectrumInfoBtn
-                    objectName: "clockMediaSpectrumInfo"
-                    PunchiPointerCursor {}
-                    visible: root.spectrumActive
-                    icon.name: "help-about-symbolic"
-                    icon.width: Kirigami.Units.iconSizes.small
-                    icon.height: Kirigami.Units.iconSizes.small
-                    icon.color: Kirigami.Theme.disabledTextColor
-                    Layout.alignment: Qt.AlignBottom
-                    Accessible.name: qsTr("Audio visualizer information")
-                    PunchiBalloonTooltip {
-                        objectName: "clockMediaSpectrumInfoTooltip"
-                        targetItem: spectrumInfoBtn
-                        text: qsTr("Monitors playback output only while Media is open; does not use your microphone.")
-                        visible: spectrumInfoBtn.hovered || spectrumInfoBtn.activeFocus
-                    }
-                }
             }
 
             RowLayout {
@@ -694,6 +698,54 @@ ColumnLayout {
         }
     }
 
+    readonly property bool hasOutputs: !!(root.showOutputSelector && root.outputsService?.outputs?.length)
+
+    // Keep output selection available when PunchiSound is hidden.
+    PunchiTopBarSection {
+        objectName: "clockMediaOutputSection"
+        visible: root.hasOutputs && !equalizerLoader.active
+        Layout.fillWidth: true
+        Loader {
+            Layout.fillWidth: true
+            active: root.hasOutputs && !equalizerLoader.active
+            sourceComponent: Component {
+                RowLayout {
+                    spacing: Kirigami.Units.smallSpacing
+                    Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
+                    Kirigami.Icon {
+                        objectName: "clockMediaOutputIcon"
+                        readonly property var device: root.outputsService?.activeOutput
+                        readonly property bool displayDevice: device?.transport === "hdmi" || device?.iconName === "video-display"
+                        source: displayDevice ? "video-display-symbolic" : String(device?.iconName || "audio-volume-high")
+                        fallback: displayDevice ? "monitor-symbolic" : "audio-volume-high"
+                        isMask: true
+                        color: Kirigami.Theme.highlightColor
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Layout.preferredWidth
+                        Accessible.ignored: true
+                    }
+                    Label {
+                        text: qsTr("Audio output")
+                        font.weight: Font.Bold
+                        color: Kirigami.Theme.textColor
+                        textFormat: Text.PlainText
+                    }
+                    PunchiTopBarOutputCombo {
+                        objectName: "clockMediaOutputToggle"
+                        service: root.outputsService
+                        reducedMotion: root.reducedMotion
+                        Accessible.name: qsTr("Select audio output")
+                        Layout.fillWidth: false
+                        Layout.minimumWidth: 0
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 9.5
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * 9.5
+                        onSettingsRequested: root.audioSettingsRequested()
+                    }
+                }
+            }
+        }
+    }
+
     Loader {
         id: equalizerLoader
         Layout.fillHeight: root.expandable
@@ -705,7 +757,13 @@ ColumnLayout {
             PunchiTopBarMediaEqualizer {
                 equalizer: root.equalizer
                 audio: root.audio
+                outputsService: root.outputsService
+                showOutputSelector: root.showOutputSelector
+                outputShownAbove: root.hasOutputs && !!root.outputsService.activeFriendlyName
+                    && !!root.outputsService.activeOutput?.sinkName
+                    && root.outputsService.activeOutput.sinkName === root.equalizer?.targetNodeName
                 reducedMotion: root.reducedMotion
+                onAudioSettingsRequested: root.audioSettingsRequested()
             }
         }
     }

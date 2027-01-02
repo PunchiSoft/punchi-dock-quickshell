@@ -13,12 +13,24 @@ QtObject {
     // Bind the node's audio interface before anyone reads it.
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property PwObjectTracker tracker: PwObjectTracker {
-        objects: root.active && root.sink ? [root.sink] : []
+        objects: {
+            if (!root.active) return []
+            const result = []
+            for (const node of root.nodeModel.values) {
+                if (!node || !node.isSink || node.isStream) continue
+                const lower = String(node.name || "").toLowerCase()
+                if (node === root.sink || (!lower.startsWith("punchi.") && lower !== "auto_null"))
+                    result.push(node)
+            }
+            return result
+        }
     }
     readonly property bool available: root.active && Pipewire.ready
     readonly property bool ready: root.available && root.sink !== null
         && root.sink.ready && root.sink.audio !== null
-    // Node names are registry metadata. Reading them does not bind audio streams.
+    // Node names include virtual external EQ sinks (EasyEffects/JamesDSP) so
+    // PunchiSound can detect conflicts, while `physicalSinks` excludes virtual
+    // and DSP nodes for user-facing output selection.
     readonly property ObjectModel nodeModel: Pipewire.nodes
     readonly property var playbackNodeNames: {
         if (!root.available) return []
@@ -29,6 +41,43 @@ QtObject {
             if (node && node.isSink && !node.isStream && node.name) names.push(node.name)
         }
         return names
+    }
+    readonly property var physicalSinks: {
+        if (!root.available) return []
+        const nodes = root.nodeModel.values
+        const out = []
+        for (let i = 0; i < nodes.length; ++i) {
+            const node = nodes[i]
+            if (!node || !node.isSink || node.isStream || !node.name) continue
+            const lower = String(node.name).toLowerCase()
+            const props = node.properties || ({})
+            if (lower.startsWith("punchi.") || lower === "auto_null"
+                || String(props["node.virtual"] || "").toLowerCase() === "true"
+                || String(props["media.role"] || "").toUpperCase() === "DSP") continue
+            out.push({
+                nodeId: String(node.id),
+                name: String(node.name),
+                nodeDescription: String(node.description || ""),
+                description: String(node.description || node.nickname || node.name),
+                deviceId: String(props["device.id"] || ""),
+                profileDevice: String(props["card.profile.device"] || ""),
+                channels: Number(props["audio.channels"] || 2),
+                properties: props
+            })
+        }
+        return out
+    }
+    function setDefaultSinkByName(targetName: string): bool {
+        if (!root.available || !targetName) return false
+        const nodes = root.nodeModel.values
+        for (let i = 0; i < nodes.length; ++i) {
+            const node = nodes[i]
+            if (node && node.isSink && !node.isStream && String(node.name || "") === targetName) {
+                Pipewire.preferredDefaultAudioSink = node
+                return true
+            }
+        }
+        return false
     }
     readonly property string nodeId: root.ready ? String(root.sink.id) : ""
     readonly property string nodeName: root.ready ? String(root.sink.name || "") : ""

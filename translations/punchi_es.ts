@@ -5147,6 +5147,14 @@
             <source>Repeat: Off</source>
             <translation>Repetir: desactivado</translation>
         </message>
+        <message>
+            <source>Audio output</source>
+            <translation>Salida de audio</translation>
+        </message>
+        <message>
+            <source>Select audio output</source>
+            <translation>Seleccionar salida de audio</translation>
+        </message>
     </context>
     <context>
         <name>PunchiTopBarClockPerformance</name>
@@ -8588,6 +8596,10 @@
     <context>
         <name>PunchiTopBarEqIntensity</name>
         <message>
+            <source>Effect</source>
+            <translation>Efecto</translation>
+        </message>
+        <message>
             <source>Intensity</source>
             <translation>Intensidad</translation>
         </message>
@@ -8840,6 +8852,48 @@
         <message>
             <source>Configure window switcher keyboard shortcuts and behavior in KDE.</source>
             <translation>Configura los atajos de teclado y el comportamiento del selector de ventanas en KDE.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiTopBarAudioOutputSelector</name>
+        <message>
+            <source>%1%</source>
+            <translation>%1 %</translation>
+        </message>
+        <message>
+            <source>, active</source>
+            <translation>, activo</translation>
+        </message>
+        <message>
+            <source>Could not switch outputs. Check your sound settings.</source>
+            <translation>No se pudo cambiar la salida. Revísala en la configuración de sonido.</translation>
+        </message>
+        <message>
+            <source>Disconnected</source>
+            <translation>Desconectado</translation>
+        </message>
+        <message>
+            <source>No audio output devices available</source>
+            <translation>No hay dispositivos de salida de audio disponibles</translation>
+        </message>
+        <message>
+            <source>Sound settings</source>
+            <translation>Configuración de sonido</translation>
+        </message>
+        <message>
+            <source>Unverified ID</source>
+            <translation>ID sin verificar</translation>
+        </message>
+    </context>
+    <context>
+        <name>PunchiAudioOutputsService</name>
+        <message>
+            <source>Bluetooth · Hands-free</source>
+            <translation>Bluetooth · Manos libres</translation>
+        </message>
+        <message>
+            <source>Built-in</source>
+            <translation>Integrados</translation>
         </message>
     </context>
 </TS>
