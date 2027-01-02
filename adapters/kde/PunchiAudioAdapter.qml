@@ -13,7 +13,17 @@ QtObject {
     // Bind the node's audio interface before anyone reads it.
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property PwObjectTracker tracker: PwObjectTracker {
-        objects: root.active && root.sink ? [root.sink] : []
+        objects: {
+            if (!root.active) return []
+            const result = []
+            for (const node of root.nodeModel.values) {
+                if (!node || !node.isSink || node.isStream) continue
+                const lower = String(node.name || "").toLowerCase()
+                if (node === root.sink || (!lower.startsWith("punchi.") && lower !== "auto_null"))
+                    result.push(node)
+            }
+            return result
+        }
     }
     readonly property bool available: root.active && Pipewire.ready
     readonly property bool ready: root.available && root.sink !== null
